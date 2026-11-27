@@ -1,7 +1,9 @@
 import { afterAll, describe, expect, test } from "bun:test"
 import { sql } from "drizzle-orm"
-import { migrate } from "drizzle-orm/node-postgres/migrator"
+import { Client } from "pg"
+import { migrateDatabase } from "@/core/db/migrate"
 import { createTestDatabase } from "../../test/database"
+import { databaseAt } from "./database"
 import { readMigrations, statusOf } from "./migration-status"
 
 const database = await createTestDatabase()
@@ -10,7 +12,7 @@ describe.skipIf(!database)("migration history upgrade", () => {
   const t = database as NonNullable<typeof database>
   afterAll(() => t.drop())
 
-  const target = { target: "local", url: t?.url, host: "test" } as const
+  const target = { ...databaseAt(t?.url ?? "postgresql://localhost/unused"), host: "test" }
 
   test("matches v1 migrations by name even when their timestamps differ", async () => {
     await t.db.execute(sql`update drizzle.__drizzle_migrations set created_at = 0`)
@@ -46,7 +48,7 @@ describe.skipIf(!database)("migration history upgrade", () => {
     `)
     expect(columns).toEqual([])
 
-    await migrate(t.db, { migrationsFolder: "drizzle" })
+    await migrateDatabase(t.db)
     expect(await statusOf(target)).toEqual(before)
     const { rows } = await t.db.execute<{ name: string }>(
       sql`select name from drizzle.__drizzle_migrations order by name`
@@ -61,6 +63,32 @@ describe.skipIf(!database)("migration history upgrade", () => {
     expect(status.kind).toBe("ok")
     if (status.kind !== "ok") throw new Error("Ledger could not be read")
     expect(status.pending).toEqual([first.name])
+  })
+
+  test("reports unreachable instead of hanging when the ledger query stalls after connecting", async () => {
+    // Another session holds the ledger exclusively, so the check connects but its select waits.
+    const holder = new Client({ connectionString: t.url })
+    await holder.connect()
+    await holder.query("begin")
+    await holder.query("lock table drizzle.__drizzle_migrations in access exclusive mode")
+
+    try {
+      const started = performance.now()
+      expect(await statusOf(target, { timeout: 300 })).toMatchObject({
+        kind: "unreachable",
+        reason: "Query read timeout"
+      })
+      // The stalled connection is destroyed rather than waited on until the lock is released.
+      expect(performance.now() - started).toBeLessThan(2_000)
+    } finally {
+      await holder.query("rollback")
+      await holder.end()
+    }
+  })
+
+  test("reports unreachable when nothing is listening", async () => {
+    const status = await statusOf(databaseAt("postgresql://nobody@127.0.0.1:1/missing"))
+    expect(status.kind).toBe("unreachable")
   })
 
   test("reports every migration pending when the ledger is absent", async () => {

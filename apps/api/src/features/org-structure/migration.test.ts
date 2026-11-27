@@ -5,12 +5,11 @@ import { join } from "node:path"
 import { GROUP_POLICIES, GroupType } from "@csk-hub/shared/core/org-structure"
 import { sql } from "drizzle-orm"
 import { migrate } from "drizzle-orm/node-postgres/migrator"
-import { Client } from "pg"
 import { user } from "@/core/db/schema/auth"
 import { group, section } from "@/core/db/schema/org-structure"
 import { post, postRead } from "@/core/db/schema/posts"
-import { insertReferenceData } from "../../../scripts/ops/reference-data"
 import { createTestDatabase } from "../../../test/database"
+import { bootstrapOrgStructure } from "./defaults"
 
 const folder = mkdtempSync(join(tmpdir(), "csk-before-organisation-redesign-"))
 cpSync("drizzle", folder, { recursive: true })
@@ -76,7 +75,7 @@ describe.skipIf(!database)("consolidated organisation migration", () => {
   )
 
   test("migrates an empty organisation, retains unrelated data and reseeds valid Group identities", async () => {
-    const { db, url } = database as NonNullable<typeof database>
+    const { db } = database as NonNullable<typeof database>
     const userId = crypto.randomUUID()
     await db.insert(user).values({ id: userId, name: "Existing User", email: `${userId}@example.com` })
     const {
@@ -115,14 +114,8 @@ describe.skipIf(!database)("consolidated organisation migration", () => {
       ]
     })
 
-    const client = new Client({ connectionString: url })
-    await client.connect()
-    try {
-      expect((await insertReferenceData(client, 2026)).length).toBeGreaterThan(0)
-      expect(await insertReferenceData(client, 2026)).toEqual([])
-    } finally {
-      await client.end()
-    }
+    expect(await bootstrapOrgStructure(db, "2026-10-22")).toEqual({ created: true })
+    expect(await bootstrapOrgStructure(db, "2026-10-22")).toEqual({ created: false })
     const groups = await db.select().from(group)
     const annual = groups.filter(({ type }) => GROUP_POLICIES[type].lifetime === "annual")
     expect(annual).toHaveLength(18)

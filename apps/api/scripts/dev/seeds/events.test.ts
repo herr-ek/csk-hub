@@ -1,6 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test"
 import { eq, sql } from "drizzle-orm"
-import { Client } from "pg"
 import { user } from "@/core/db/schema/auth"
 import {
   absenceReason,
@@ -12,10 +11,10 @@ import {
   rehearsal,
   socialEvent
 } from "@/core/db/schema/events"
-import { createTestDatabase } from "../test/database"
-import { insertReferenceData } from "./ops/reference-data"
-import { seedEvents } from "./seed-events"
-import { seedGroups } from "./seed-groups"
+import { bootstrapOrgStructure } from "@/features/org-structure/defaults"
+import { createTestDatabase } from "../../../test/database"
+import { seedEvents } from "./events"
+import { seedGroups } from "./groups"
 
 const database = await createTestDatabase()
 
@@ -28,10 +27,7 @@ describe.skipIf(!database)("seedEvents", () => {
   })
 
   test("writes the scheme's examples, keeping the Events rules, once", async () => {
-    const client = new Client({ connectionString: t.url })
-    await client.connect()
-    await insertReferenceData(client)
-    await client.end()
+    await bootstrapOrgStructure(t.db, "2026-10-18")
     // Enough singers for three in each Choir, so KK's example Responses have someone to give them.
     await t.db.insert(user).values(
       Array.from({ length: 9 }, (_, index) => ({

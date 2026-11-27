@@ -1,10 +1,11 @@
 #!/usr/bin/env bun
 import type { JSONContent } from "@tiptap/core"
 import { and, asc, eq, inArray, isNull, or } from "drizzle-orm"
+import type { Db } from "@/core/db/client"
 import { user } from "@/core/db/schema/auth"
 import { post } from "@/core/db/schema/posts"
-import { assertLocalDatabase } from "./ops/guards"
-import { SEED_USERS, type SeedDatabase, seedId } from "./ops/seed-data"
+import { SEED_USERS, type SeedDatabase, seedId } from "./data"
+import { runSeed } from "./run"
 
 // Fictional announcements, not actual CSK event information.
 const ANNOUNCEMENTS = [
@@ -283,12 +284,9 @@ export async function seedPosts(database: SeedDatabase) {
   })
 }
 
-if (import.meta.main) {
-  assertLocalDatabase("Seeding Posts")
-  const { db } = await import("@/core/db")
-  try {
-    console.log(`Created ${(await seedPosts(db)).created} of 24 example Posts.`)
-  } finally {
-    await db.$client.end()
-  }
+/** Seeds and says what was added. */
+export async function runSeedPosts(database: Db) {
+  console.log(`Created ${(await seedPosts(database)).created} of 24 example Posts.`)
 }
+
+if (import.meta.main) await runSeed("seed-posts", runSeedPosts)

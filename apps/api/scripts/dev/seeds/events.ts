@@ -3,6 +3,7 @@ import { currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-str
 import { and, asc, eq, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm"
 import type { PgInsertValue } from "drizzle-orm/pg-core"
 import type { db as applicationDb } from "@/core/db"
+import type { Db } from "@/core/db/client"
 import { user } from "@/core/db/schema/auth"
 import {
   absenceReason,
@@ -17,7 +18,7 @@ import {
   socialEvent
 } from "@/core/db/schema/events"
 import { directMembership, group, section } from "@/core/db/schema/org-structure"
-import { assertLocalDatabase } from "./ops/guards"
+import { runSeed } from "./run"
 
 /**
  * Writes the tables directly, so scripts never depend on a feature, and keeps the Events rules by
@@ -390,7 +391,7 @@ async function requireGroup(database: Database, name: string | null, type: Group
     .limit(1)
   if (!row) {
     throw new Error(
-      `No active ${name ?? type} group; run \`bun run ops reference-data\` and \`bun run ops seed-groups\` first.`
+      `No active ${name ?? type} group; run \`bun run ops org bootstrap\` and \`bun run ops seed-groups\` first.`
     )
   }
   return row.id
@@ -448,12 +449,10 @@ async function eventTitled(database: Database, title: string) {
   return row?.id
 }
 
-if (import.meta.main) {
-  assertLocalDatabase("Seeding events")
-  const { db } = await import("@/core/db")
-
-  const { created } = await seedEvents(db)
-  await db.$client.end()
-
+/** Seeds and says what was added. */
+export async function runSeedEvents(database: Db) {
+  const { created } = await seedEvents(database)
   console.log(created.length > 0 ? `Created Events: ${created.join(", ")}` : "Example Events already exist.")
 }
+
+if (import.meta.main) await runSeed("seed-events", runSeedEvents)

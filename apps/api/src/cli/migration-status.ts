@@ -1,31 +1,21 @@
-import { fileURLToPath } from "node:url"
 import { readMigrationFiles } from "drizzle-orm/migrator"
 import { Client } from "pg"
 import { secureConnection } from "@/core/db/tls"
-import { type Database, databaseFor, type Target } from "./target"
+import type { DatabaseTarget } from "./database"
+import { migrationsFolder } from "./migrations-folder"
 
 /**
  * A ledger comparison, not a schema diff: it does not detect a column altered by hand in the
  * Supabase dashboard.
  */
 
-export type TargetStatus =
-  | { kind: "not-configured" }
+export type MigrationStatus =
   | { kind: "unreachable"; host: string; reason: string }
   | { kind: "ok"; host: string; applied: string[]; pending: string[] }
 
-const MIGRATIONS_FOLDER = fileURLToPath(new URL("../../drizzle", import.meta.url))
-
 /** Uses the same parser and SQL hashes as Drizzle. */
 export function readMigrations() {
-  return readMigrationFiles({ migrationsFolder: MIGRATIONS_FOLDER })
-}
-
-export async function statusFor(target: Target): Promise<TargetStatus> {
-  const database = databaseFor(target)
-  if (!database) return { kind: "not-configured" }
-
-  return statusOf(database)
+  return readMigrationFiles({ migrationsFolder: migrationsFolder() })
 }
 
 /**
@@ -34,18 +24,19 @@ export async function statusFor(target: Target): Promise<TargetStatus> {
  * the client while the timed-out query is still active destroys the socket.
  */
 export async function statusOf(
-  database: Database,
+  database: DatabaseTarget,
   { timeout = 10_000 }: { timeout?: number } = {}
-): Promise<Exclude<TargetStatus, { kind: "not-configured" }>> {
+): Promise<MigrationStatus> {
   const { host } = database
   const entries = readMigrations()
-  const client = new Client({
-    ...secureConnection(database.url),
-    connectionTimeoutMillis: timeout,
-    query_timeout: timeout
-  })
+  let client: Client | undefined
 
   try {
+    client = new Client({
+      ...secureConnection(database.url),
+      connectionTimeoutMillis: timeout,
+      query_timeout: timeout
+    })
     await client.connect()
 
     const { rows } = await client.query<{ name: string | null; hash: string }>(
@@ -71,7 +62,7 @@ export async function statusOf(
 
     return { kind: "unreachable", host, reason: describeError(error) }
   } finally {
-    await client.end().catch(() => {})
+    await client?.end().catch(() => {})
   }
 }
 

@@ -1,10 +1,5 @@
 import { createHash } from "node:crypto"
-import type { GroupType } from "@csk-hub/shared/core/org-structure"
-import { sectionName } from "@csk-hub/shared/core/org-structure"
 import type { db } from "@/core/db"
-import type { voice } from "@/core/db/schema/voice"
-
-type Voice = (typeof voice.enumValues)[number]
 
 export type SeedDatabase = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]
 
@@ -28,18 +23,4 @@ export const SEED_USERS = Array.from({ length: 100 }, (_, index) => {
 export function seedId(key: string): string {
   const hex = createHash("sha256").update(`csk-hub-demo:${key}`).digest("hex")
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`
-}
-
-/** Stable identity keys for reference Groups whose display names admins may edit. */
-export function referenceChoirId(name: "MK" | "DK" | "KK") {
-  return seedId(`reference:choir:${name}`)
-}
-
-/** Retain the original UUID token, using the immutable Choir code rather than its editable name. */
-export function referenceSectionId(choir: "MK" | "DK" | "KK", voice: Voice) {
-  return seedId(`reference:section:${choir}:${sectionName(choir, voice)}`)
-}
-
-export function referenceContinuingGroupId(type: GroupType) {
-  return seedId(`reference:continuing:${type}`)
 }
