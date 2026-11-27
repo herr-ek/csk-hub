@@ -1,23 +1,23 @@
 import { validateMessageBody } from "@csk-hub/shared/features/messaging/model/message-body"
 import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { and, eq, sql } from "drizzle-orm"
-import { requirePermission } from "@/core/authz"
-import { db } from "@/core/db"
 import { conversation, conversationReadState, directConversation } from "@/core/db/schema/messaging"
+import type { MessagingContext } from "../model/context"
 import { appendMessage } from "./append-message"
 import { requireActiveDirectRecipient } from "./direct-recipient"
 
 type StartDirectConversationInput = { recipientId: string; text: unknown; idempotencyKey: string }
 
-export async function startDirectConversation(input: StartDirectConversationInput) {
+export async function startDirectConversation(input: StartDirectConversationInput, context: MessagingContext) {
+  const { database, authorize } = context
   const body = validateMessageBody(input.text)
 
   if (!body.success) throw new MessagingAccessError(body.error)
   if (!input.recipientId.trim()) throw new MessagingAccessError("recipient-required")
   if (!input.idempotencyKey.trim()) throw new MessagingAccessError("idempotency-key-required")
 
-  return db.transaction(async (tx) => {
-    const { userId } = await requirePermission({ action: "app.access" }, tx)
+  return database.transaction(async (tx) => {
+    const { userId } = await authorize({ action: "app.access" }, tx)
     if (userId === input.recipientId) throw new MessagingAccessError("self-recipient")
     const recipientId = await requireActiveDirectRecipient(tx, input.recipientId)
 

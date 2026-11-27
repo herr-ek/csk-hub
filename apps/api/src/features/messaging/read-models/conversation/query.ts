@@ -1,7 +1,5 @@
 import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { and, asc, desc, eq, isNull, lt } from "drizzle-orm"
-import { requirePermission } from "@/core/authz"
-import { db } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import {
   conversation,
@@ -11,14 +9,19 @@ import {
   message
 } from "@/core/db/schema/messaging"
 import { groupHistoryVisibility } from "../../group-conversations/access"
+import type { MessagingContext } from "../../model/context"
 import { canReceiveDirectMessages, getDirectCounterpartId } from "../../model/direct-conversation"
 import { createReadToken } from "./read-token"
 
 const MESSAGE_PAGE_SIZE = 50
 
-async function getDirectConversationPage(conversationId: string, beforeSequence?: number) {
-  const { userId } = await requirePermission({ action: "app.access" })
-  const [pair] = await db
+async function getDirectConversationPage(
+  { database, authorize }: MessagingContext,
+  conversationId: string,
+  beforeSequence?: number
+) {
+  const { userId } = await authorize({ action: "app.access" })
+  const [pair] = await database
     .select({ firstMemberId: directConversation.firstMemberId, secondMemberId: directConversation.secondMemberId })
     .from(directConversation)
     .where(eq(directConversation.conversationId, conversationId))
@@ -30,10 +33,14 @@ async function getDirectConversationPage(conversationId: string, beforeSequence?
   if (!otherMemberId) throw new MessagingAccessError("conversation-view-forbidden")
 
   const [otherMember] = otherMemberId
-    ? await db.select({ name: user.name, banned: user.banned }).from(user).where(eq(user.id, otherMemberId)).limit(1)
+    ? await database
+        .select({ name: user.name, banned: user.banned })
+        .from(user)
+        .where(eq(user.id, otherMemberId))
+        .limit(1)
     : []
 
-  const rows = await db
+  const rows = await database
     .select({
       id: message.id,
       sequence: message.sequence,
@@ -75,9 +82,13 @@ async function getDirectConversationPage(conversationId: string, beforeSequence?
 }
 
 /** Keep the viewer's departure cutoff stable while loading their timeline window. */
-async function getGroupConversationPage(conversationId: string, beforeSequence?: number) {
-  return db.transaction(async (tx) => {
-    const { userId } = await requirePermission({ action: "app.access" }, tx)
+async function getGroupConversationPage(
+  { database, authorize }: MessagingContext,
+  conversationId: string,
+  beforeSequence?: number
+) {
+  return database.transaction(async (tx) => {
+    const { userId } = await authorize({ action: "app.access" }, tx)
     const [membership] = await tx
       .select({
         name: groupConversation.name,
@@ -140,14 +151,19 @@ async function getGroupConversationPage(conversationId: string, beforeSequence?:
   })
 }
 
-export async function getConversationPage(conversationId: string, beforeSequence?: number) {
-  const [target] = await db
+export async function getConversationPage(
+  conversationId: string,
+  beforeSequence: number | undefined,
+  context: MessagingContext
+) {
+  const { database } = context
+  const [target] = await database
     .select({ kind: conversation.kind })
     .from(conversation)
     .where(eq(conversation.id, conversationId))
     .limit(1)
   if (!target) throw new MessagingAccessError("conversation-not-found")
   return target.kind === "group"
-    ? getGroupConversationPage(conversationId, beforeSequence)
-    : getDirectConversationPage(conversationId, beforeSequence)
+    ? getGroupConversationPage(context, conversationId, beforeSequence)
+    : getDirectConversationPage(context, conversationId, beforeSequence)
 }
