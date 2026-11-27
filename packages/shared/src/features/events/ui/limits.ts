@@ -1,4 +1,4 @@
-// Checked in the browser and again by the Server Actions.
+// Checked in the browser and again by the API.
 
 export const TITLE_MAX_LENGTH = 200
 export const SHORT_TEXT_MAX_LENGTH = 200

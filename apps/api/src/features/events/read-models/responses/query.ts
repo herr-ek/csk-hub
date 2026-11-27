@@ -1,17 +1,16 @@
 import { collectsResponses, type RsvpAnswer } from "@csk-hub/shared/features/events/model"
 import { eq } from "drizzle-orm"
-import { can } from "@/core/authz"
-import { db } from "@/core/db"
 import { event } from "@/core/db/schema/events"
+import type { EventsAccess } from "../../access"
 import { listActiveAudience, listResponses } from "../../responses"
 
 export type EventResponsesView = NonNullable<Awaited<ReturnType<typeof getEventResponses>>>
 
 /** For Admins only: null for anyone else, and for an Event that collects no Responses and has none. */
-export async function getEventResponses(eventId: string, now: Date = new Date()) {
+export async function getEventResponses(eventId: string, { database, authorize }: EventsAccess, now: Date = new Date()) {
   // shortcut: Admin-only for now; delegated Event managers get this view with their own policy.
-  if (!(await can({ action: "event.administer" }))) return null
-  return db.transaction(async (tx) => {
+  if (!(await authorize(database)).can({ action: "event.administer" })) return null
+  return database.transaction(async (tx) => {
     const [row] = await tx
       .select({
         id: event.id,

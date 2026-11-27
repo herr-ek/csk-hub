@@ -1,29 +1,26 @@
-import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test"
+import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { createAuthorization } from "@/core/authz/authorization"
 import { user } from "@/core/db/schema/auth"
+import type { EventsAccess } from "../../access"
 import { createEvent } from "../../events"
 import { createEventsTestDatabase, eventInput, expectSuccess } from "../../test-support"
-
-mock.module("@/core/i18n/server", () => ({ getTranslations: async () => (key: string) => key }))
+import { listManagedEvents } from "./query"
 
 const database = await createEventsTestDatabase()
-mock.module("@/core/db", () => ({ db: database?.db }))
-
-const access = database
-  ? createAuthorization({ database: database.db, readSession: async () => ({ user: { id: "admin" } }) })
-  : undefined
-mock.module("@/core/authz", () => ({ forCurrentRequest: access?.forCurrentRequest }))
-
-const { listManagedEvents } = await import("./query")
 
 describe.skipIf(!database)("the admin Events list", () => {
   const t = database as NonNullable<typeof database>
   afterAll(() => t.drop())
+  const access: EventsAccess = {
+    database: t.db,
+    authorize: createAuthorization({ database: t.db, readSession: async () => ({ user: { id: "admin" } }) })
+      .forCurrentRequest
+  }
   beforeAll(async () => {
     await t.db.insert(user).values({ id: "admin", name: "Admin", email: "list-admin@example.test", role: "admin" })
   })
 
-  test("names the Organiser group and the Target groups, archived or not, in name order", async () => {
+  test("names the Organiser group and the Target groups, archived or not", async () => {
     const choir = await t.choir()
     const organiser = await t.group("gig-group")
     const { id } = expectSuccess(
@@ -33,8 +30,7 @@ describe.skipIf(!database)("the admin Events list", () => {
           targets: [
             { groupId: null, voiceFamily: "S" },
             { groupId: choir, voiceFamily: "B" },
-            { groupId: organiser, voiceFamily: null },
-            { groupId: choir, voiceFamily: "A" }
+            { groupId: organiser, voiceFamily: null }
           ]
         }),
         createdBy: null
@@ -42,21 +38,21 @@ describe.skipIf(!database)("the admin Events list", () => {
     )
     await t.archiveGroup(organiser)
 
-    const rows = await listManagedEvents({ when: "upcoming" }, new Date("2026-01-01T00:00:00Z"))
+    const rows = await listManagedEvents({ when: "upcoming" }, new Date("2026-01-01T00:00:00Z"), access)
     const row = rows.find((candidate) => candidate.id === id)
 
-    expect(row?.organiserGroup).toStartWith("gig-group ")
-    expect(row?.targets.map(({ group, voiceFamily }) => [group?.split(" ")[0] ?? null, voiceFamily])).toEqual([
-      ["choir", "A"],
+    expect(row?.organiserGroup).toMatchObject({ type: "gig-group", name: expect.stringMatching(/^gig-group /) })
+    expect(row?.targets.map(({ group, voiceFamily }) => [group?.type ?? null, voiceFamily] as const)).toEqual(expect.arrayContaining([
+      [null, "S"],
       ["choir", "B"],
-      ["gig-group", null],
-      [null, "S"]
-    ])
+      ["gig-group", null]
+    ]))
+    expect(row?.targets).toHaveLength(3)
   })
 
   test("leaves the Organiser group empty when the Event has none", async () => {
     const { id } = expectSuccess(await createEvent(t.db, { ...eventInput(), createdBy: null }))
-    const rows = await listManagedEvents({ when: "upcoming" }, new Date("2026-01-01T00:00:00Z"))
+    const rows = await listManagedEvents({ when: "upcoming" }, new Date("2026-01-01T00:00:00Z"), access)
     expect(rows.find((candidate) => candidate.id === id)).toMatchObject({ organiserGroup: null, targets: [] })
   })
 })

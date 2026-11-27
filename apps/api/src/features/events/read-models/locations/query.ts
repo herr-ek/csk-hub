@@ -1,14 +1,13 @@
 import { asc, count, desc, eq } from "drizzle-orm"
-import { requirePermission } from "@/core/authz"
-import { db } from "@/core/db"
 import { event, location } from "@/core/db/schema/events"
+import type { EventsAccess } from "../../access"
 
 export type LocationRow = Awaited<ReturnType<typeof listLocations>>[number]
 
-/** Active ones first. */
-export async function listLocations() {
-  await requirePermission({ action: "event.administer" })
-  return db
+/** Active ones first. Admin-only (`event.administer`). */
+export async function listLocations({ database, authorize }: EventsAccess) {
+  ;(await authorize(database)).requirePermission({ action: "event.administer" })
+  return database
     .select({
       id: location.id,
       name: location.name,

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test"
+import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import type { OrgStructureResult } from "@csk-hub/shared/core/org-structure"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { stockholmInstant } from "@csk-hub/shared/features/events/model"
@@ -18,10 +18,6 @@ import { getEventPage, listUpcomingEventsForUser } from "./query"
 // The calendar reads against a real database. The groups and Memberships come from the
 // org-structure module's own commands, the Events from this module's, so both modules' rules hold.
 
-mock.module("@/core/i18n/server", () => ({
-  getTranslations: async () => (key: string, values?: Record<string, string>) =>
-    key === "types.GigCommittee" ? "Gigmästeri" : key === "labels.annual" ? `${values?.type} ${values?.year}` : key
-}))
 
 const database = await createEventsTestDatabase()
 
@@ -241,7 +237,7 @@ describe.skipIf(!database)("calendar reads", () => {
         status: "Published",
         locationText: "Kårhuset, the big hall",
         location: null,
-        organiserGroup: "Gigmästeri 26/27",
+        organiserGroup: { type: "gig-committee", name: null, organisationYear: expect.any(Number) },
         responsibleName: "Olof",
         leaderName: null,
         costInfo: null,
@@ -249,7 +245,7 @@ describe.skipIf(!database)("calendar reads", () => {
           { label: "Dress code", value: "Kavaj" },
           { label: "Bring", value: "Music folder" }
         ],
-        targets: [{ groupName: "KK", voiceFamily: "B" }]
+        targets: [{ group: expect.objectContaining({ type: "choir", name: "KK" }), voiceFamily: "B" }]
       })
       expect(page?.callTime?.toISOString()).toBe(at("2026-10-21T16:30").toISOString())
       expect(JSON.stringify(page)).not.toContain("Eva Berg")

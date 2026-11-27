@@ -14,9 +14,7 @@ import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, eq, gt, inArray, ne } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { z } from "zod"
-import { forCurrentRequest } from "@/core/authz"
 import { evaluatePermission } from "@/core/authz/policy-registry"
-import { db } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import {
   event,
@@ -29,18 +27,19 @@ import {
   socialEvent
 } from "@/core/db/schema/events"
 import {
+  type GroupLabelParts,
   getGroupAuthorizationFacts,
-  listGroupNames,
-  listLocalizedGroupLabels,
+  listGroupLabelParts,
   listMembershipsOfUser,
   lockGroupAuthorizationFacts
 } from "@/features/org-structure"
-import { eventGroupContext } from "../access"
+import { type EventsAccess, eventGroupContext } from "../access"
 import { type AudienceTarget, inAudience } from "../audience"
 import type { EventsDatabase } from "../operation"
 import { listActiveAudience, listPickableAbsenceReasons, listResponses } from "../responses"
 
-export type CalendarTarget = AudienceTarget & { groupName: string | null }
+/** `group` holds the parts a client names the Target group by. */
+export type CalendarTarget = AudienceTarget & { group: GroupLabelParts | null }
 
 export type UpcomingEvent = {
   id: string
@@ -204,7 +203,7 @@ export async function getEventPage(
   if (!row || row.status === "Draft") return null
 
   const targetsByEvent = await targetsOf(database, [row.id])
-  const organiser = await groupsById(database, row.organiserGroupId ? [row.organiserGroupId] : [])
+  const organiser = await listGroupLabelParts(database, row.organiserGroupId ? [row.organiserGroupId] : [])
   const targets = targetsByEvent.get(row.id) ?? []
   const memberships = await listMembershipsOfUser(database, viewer.userId, { from: stockholmDate(row.startsAt) })
   const facts = await getGroupAuthorizationFacts(database, viewer.userId)
@@ -240,13 +239,13 @@ export async function getEventPage(
     location: row.locationName
       ? { name: row.locationName, address: row.locationAddress, mapUrl: row.locationMapUrl }
       : null,
-    organiserGroup: row.organiserGroupId ? (organiser.get(row.organiserGroupId)?.name ?? null) : null,
+    organiserGroup: row.organiserGroupId ? (organiser.get(row.organiserGroupId) ?? null) : null,
     details,
     // Each is set only on its own type: a Rehearsal's leader, a Gig's responsible User, a Social's cost.
     leaderName: row.type === "Rehearsal" ? row.leaderName : null,
     responsibleName: row.type === "Gig" ? row.responsibleName : null,
     costInfo: row.type === "Social" ? row.costInfo : null,
-    targets: targets.map(({ groupName, voiceFamily }) => ({ groupName, voiceFamily })),
+    targets: targets.map(({ group, voiceFamily }) => ({ group, voiceFamily })),
     responses: collectsResponses(row.participationMode)
       ? await responsesForAudience(database, row, viewer.userId, {
           inAudience: inAudience(memberships, { ...row, targets }, now),
@@ -313,21 +312,23 @@ async function targetsOf(database: EventsDatabase, eventIds: string[]) {
     .select({ eventId: eventTarget.eventId, groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
     .from(eventTarget)
     .where(inArray(eventTarget.eventId, eventIds))
-  const groups = await groupsById(
-    database,
-    rows.flatMap(({ groupId }) => (groupId ? [groupId] : []))
-  )
-  const targets = rows.map(({ eventId, groupId, voiceFamily }) => {
-    const found = groupId ? groups.get(groupId) : undefined
-    return {
-      eventId,
-      groupId,
-      groupType: found?.type ?? null,
-      groupName: found?.name ?? null,
-      voiceFamily: voiceFamily as VoiceFamily | null
-    }
-  })
-  targets.sort((a, b) => byPresentValue(a.groupName, b.groupName) || byPresentValue(a.voiceFamily, b.voiceFamily))
+  // Through org-structure, which alone reads its tables.
+  const groups = await listGroupLabelParts(database, [
+    ...new Set(rows.flatMap(({ groupId }) => (groupId ? [groupId] : [])))
+  ])
+  // Clients order the Targets by their own labels; only the voice families need an order here.
+  const targets = rows
+    .map(({ eventId, groupId, voiceFamily }) => {
+      const found = groupId ? groups.get(groupId) : undefined
+      return {
+        eventId,
+        groupId,
+        groupType: found?.type ?? null,
+        group: found ?? null,
+        voiceFamily: voiceFamily as VoiceFamily | null
+      }
+    })
+    .sort((a, b) => byPresentValue(a.voiceFamily, b.voiceFamily))
   for (const { eventId, ...target } of targets) {
     const list = byEvent.get(eventId) ?? []
     list.push(target)
@@ -336,25 +337,14 @@ async function targetsOf(database: EventsDatabase, eventIds: string[]) {
   return byEvent
 }
 
-/** Through org-structure, which alone reads its tables. */
-async function groupsById(database: EventsDatabase, groupIds: string[]) {
-  const labels = await listLocalizedGroupLabels(database)
-  return new Map(
-    (await listGroupNames(database, groupIds)).map((found) => [
-      found.id,
-      { ...found, name: labels.get(found.id) ?? found.id }
-    ])
-  )
-}
-
 function minDate(a: string, b: string) {
   return a < b ? a : b
 }
 
 /** Protected calendar collection: derive fresh active identity instead of accepting browser claims. */
-export async function listCurrentUpcomingEvents(now: Date, database: EventsDatabase = db) {
+export async function listCurrentUpcomingEvents(now: Date, { database, authorize }: EventsAccess) {
   return database.transaction(async (tx) => {
-    const access = await forCurrentRequest(tx)
+    const access = await authorize(tx)
     const actor = access.requirePermission({ action: "app.access" })
     await lockGroupAuthorizationFacts(tx, actor.userId, [])
     return listUpcomingEventsForUser(tx, actor.userId, now, actor.isAdmin)
@@ -362,9 +352,9 @@ export async function listCurrentUpcomingEvents(now: Date, database: EventsDatab
 }
 
 /** Protected calendar detail; hidden resources map to null without exposing authz diagnostics. */
-export async function getCurrentEventPage(eventId: string, now: Date, database: EventsDatabase = db) {
+export async function getCurrentEventPage(eventId: string, now: Date, { database, authorize }: EventsAccess) {
   return database.transaction(async (tx) => {
-    const access = await forCurrentRequest(tx)
+    const access = await authorize(tx)
     const actor = access.requirePermission({ action: "app.access" })
     await lockGroupAuthorizationFacts(tx, actor.userId, [])
     return getEventPage(tx, eventId, actor, now)
