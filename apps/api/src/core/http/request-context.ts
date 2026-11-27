@@ -57,6 +57,14 @@ export type ApiDependencies = Readonly<{
    * must match the request's own host.
    */
   publicOrigin?: string
+  /**
+   * Starts delivering the outbox records a write queued. Call it after the write's transaction
+   * commits; it returns at once. The host decides how delivery runs: in Docker it wakes the
+   * process's worker, on Vercel it keeps a bounded run alive past the response.
+   */
+  scheduleDelivery: () => void
+  /** Aborts when the host shuts down, so long-lived responses such as event streams end. */
+  shutdown?: AbortSignal
 }>
 
 export type ApiEnv = {
@@ -69,5 +77,7 @@ export type ApiEnv = {
     database: Database
     auth: AuthHandlers
     secret: string
+    /** See `ApiDependencies.scheduleDelivery`: call it after a write that queued activity commits. */
+    scheduleDelivery: () => void
   }
 }

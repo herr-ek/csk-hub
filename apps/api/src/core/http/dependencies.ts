@@ -15,12 +15,17 @@ export function createApiDependencies({
   auth,
   database,
   secret,
-  publicOrigin
+  publicOrigin,
+  scheduleDelivery = () => {},
+  shutdown
 }: {
   auth: Auth
   database: Database
   secret: string
   publicOrigin?: string
+  /** By default nothing is woken: queued records wait for a worker's next poll. */
+  scheduleDelivery?: () => void
+  shutdown?: AbortSignal
 }): ApiDependencies {
   return {
     auth: {
@@ -34,6 +39,8 @@ export function createApiDependencies({
     database,
     secret,
     publicOrigin,
+    scheduleDelivery,
+    shutdown,
     async resolveRequest(headers, responseHeaders) {
       let impersonatedBy: string | null = null
       let sessionId: string | null = null
