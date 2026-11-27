@@ -43,7 +43,15 @@ describe("web architecture rules", () => {
   }, 30_000)
 
   test("should not have circular dependencies", async () => {
-    expect(await projectFiles().inFolder("src/**").should().haveNoCycles().check()).toEqual([])
+    const violations = await projectFiles().inFolder("src/**").should().haveNoCycles().check()
+    // The generated API client's own runtime has a type-only cycle; it is regenerated, not edited.
+    const generated = "src/core/api-client/generated/"
+    const own = violations.filter(
+      (violation) =>
+        !("cycle" in violation) ||
+        !(violation.cycle as { sourceLabel: string }[]).every((edge) => edge.sourceLabel.startsWith(generated))
+    )
+    expect(own).toEqual([])
   })
 
   test("never imports the API, or code waiting in legacy-next", () => {

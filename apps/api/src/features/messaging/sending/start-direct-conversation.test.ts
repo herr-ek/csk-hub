@@ -16,8 +16,6 @@ function selectRows(rows: unknown[]) {
 }
 
 mock.module("@/core/authz", () => ({ requirePermission, AuthorizationDeniedError }))
-mock.module("server-only", () => ({}))
-
 const db = {
   select: mock(),
   transaction: mock()

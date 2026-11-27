@@ -1,5 +1,3 @@
-import "server-only"
-
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import {
   type IsoDate,

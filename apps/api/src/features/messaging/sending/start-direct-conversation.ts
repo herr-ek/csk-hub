@@ -1,5 +1,3 @@
-import "server-only"
-
 import { validateMessageBody } from "@csk-hub/shared/features/messaging/model/message-body"
 import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { and, eq, sql } from "drizzle-orm"

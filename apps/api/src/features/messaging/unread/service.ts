@@ -1,5 +1,3 @@
-import "server-only"
-
 import { and, count, eq, exists, sql } from "drizzle-orm"
 import { cache } from "react"
 import { db } from "@/core/db"

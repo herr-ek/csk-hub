@@ -1,0 +1,79 @@
+import { z } from "@hono/zod-openapi"
+import type { Context } from "hono"
+
+/**
+ * Stable, machine-readable failure codes. Clients branch and translate on `code`; messages are
+ * never part of the contract. Add codes freely; never rename or repurpose one.
+ */
+export const apiErrorCodes = ["UNAUTHENTICATED", "FORBIDDEN", "NOT_FOUND", "VALIDATION_FAILED", "INTERNAL"] as const
+
+export type ApiErrorCode = (typeof apiErrorCodes)[number]
+
+export const ApiErrorSchema = z
+  .object({
+    code: z.enum(apiErrorCodes).openapi({ description: "Stable error code. Clients must tolerate unknown codes." })
+  })
+  .openapi("ApiError")
+
+export const ValidationErrorSchema = z
+  .object({
+    code: z.literal("VALIDATION_FAILED"),
+    issues: z.array(
+      z.object({
+        path: z.array(z.union([z.string(), z.number()])),
+        code: z.string().openapi({ description: "Zod issue code or a validation message ID." })
+      })
+    )
+  })
+  .openapi("ValidationError")
+
+function errorResponse(description: string) {
+  return { description, content: { "application/json": { schema: ApiErrorSchema } } }
+}
+
+/**
+ * Shared failure documentation for `createRoute({ responses })`, so every route describes its
+ * failures with the same shapes: `responses: { 200: ..., 401: errorResponses[401] }`.
+ */
+export const errorResponses = {
+  400: {
+    description: "The request failed validation.",
+    content: { "application/json": { schema: ValidationErrorSchema } }
+  },
+  401: errorResponse("No active signed-in User."),
+  403: errorResponse("The current User may not perform this operation."),
+  404: errorResponse("The resource does not exist or is not visible to the current User.")
+}
+
+/** Answers with a stable error code; messages never cross the API boundary. */
+export function apiError(c: Context, status: 400 | 401 | 403 | 404 | 500, code: ApiErrorCode) {
+  return c.json({ code }, status)
+}
+
+/**
+ * A feature's kebab-case failure kind as its wire code: `group-name-taken` travels as
+ * `GROUP_NAME_TAKEN`. Web clients map the code back to the kind to translate it.
+ */
+export function domainErrorCode<Kind extends string>(kind: Kind) {
+  return kind.toUpperCase().replaceAll("-", "_") as Uppercase<Kind>
+}
+
+/**
+ * Documents the 409 a command answers when one of its domain rules refuses it. `kinds` lists
+ * every failure kind the route can return.
+ */
+export function domainErrorResponse(name: string, kinds: readonly [string, ...string[]]) {
+  const codes = kinds.map(domainErrorCode) as [string, ...string[]]
+  return {
+    description: "A domain rule refused the operation.",
+    content: { "application/json": { schema: z.object({ code: z.enum(codes) }).openapi(name) } }
+  }
+}
+
+/**
+ * The one mapping from a domain failure to HTTP: 409 with the kind's code. Authorization denials
+ * are not domain failures; they go through `handleApiError`.
+ */
+export function domainError(c: Context, kind: string) {
+  return c.json({ code: domainErrorCode(kind) }, 409)
+}

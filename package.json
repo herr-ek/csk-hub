@@ -15,7 +15,9 @@
     "ops": "bun run --cwd apps/api ops",
     "db:generate": "bun run --cwd apps/api db:generate",
     "auth:generate": "bun run --cwd apps/api auth:generate",
-    "pr": "bun run tst && bun lint && bun typecheck",
+    "api:generate": "bun run --cwd apps/api contract && bun install --cwd tools/openapi-client --frozen-lockfile && bun run --cwd tools/openapi-client generate",
+    "api:check": "bun run api:generate && bun tools/openapi-client/check.ts",
+    "pr": "bun run tst && bun lint && bun typecheck && bun run api:check",
     "fallow": "bunx fallow"
   },
   "devDependencies": {

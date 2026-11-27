@@ -1,5 +1,3 @@
-import "server-only"
-
 import { and, eq, exists, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
 import type { AuthorizationDatabase, RequestAuthorization } from "@/core/authz"
 import type { AuthorizationActor, PostAddress, PostRelationships } from "@/core/authz/model"

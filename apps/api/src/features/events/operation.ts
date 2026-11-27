@@ -1,5 +1,3 @@
-import "server-only"
-
 import type { EventResult, EventViolation } from "@csk-hub/shared/features/events/model"
 import type { db } from "@/core/db"
 

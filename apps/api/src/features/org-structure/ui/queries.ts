@@ -1,5 +1,3 @@
-import "server-only"
-
 import { COMMITTEE_TYPES, cskToday, currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-structure"
 import {
   isUnplaced,

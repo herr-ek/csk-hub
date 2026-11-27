@@ -1,5 +1,3 @@
-import "server-only"
-
 import { MessagingAccessError, type MessagingErrorKind } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { and, eq, type SQL, type SQLWrapper, sql } from "drizzle-orm"
 import { conversation, groupMembership } from "@/core/db/schema/messaging"

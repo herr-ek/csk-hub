@@ -1,5 +1,3 @@
-import "server-only"
-
 import { type ActivityEvent, activityChangeSchema } from "@csk-hub/shared/core/realtime/events"
 import { and, eq } from "drizzle-orm"
 import { env } from "@/core/config/env"

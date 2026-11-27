@@ -1,5 +1,3 @@
-import "server-only"
-
 import { isVoiceDivision, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { eq, sql } from "drizzle-orm"
 import type { db } from "@/core/db"

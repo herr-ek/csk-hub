@@ -1,5 +1,3 @@
-import "server-only"
-
 import { eq, sql } from "drizzle-orm"
 import { type Database, db } from "@/core/db"
 import { userPreferences } from "@/core/db/schema/user-preferences"

@@ -1,5 +1,3 @@
-import "server-only"
-
 import { and, eq, gt, isNull, or } from "drizzle-orm"
 import { getRequestSession } from "@/core/auth/request-session"
 import { db } from "@/core/db"

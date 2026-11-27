@@ -1,5 +1,3 @@
-import "server-only"
-
 import type { IsoDate, OrgStructureResult, OrgStructureViolation } from "@csk-hub/shared/core/org-structure"
 import { sql } from "drizzle-orm"
 import type { db } from "@/core/db"

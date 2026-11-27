@@ -188,7 +188,8 @@ through `bun run typecheck`.
 `@/core/authz/authorization`, is the internal server composition seam for those tests and for
 `index.ts`. The application entrypoint `@/core/authz` exposes `can`, `requirePermission`,
 `forCurrentRequest`, denial errors and caller-facing types; it does not re-export the factory.
-Production wiring supplies the application database and `getFreshRequestSession`. Never use
+The API's request resolution (`createApiDependencies` in `core/http`) supplies the database and
+`readFreshSession` for the request's headers. Never use
 the factory to accept browser-supplied identity.
 
 Event viewing contexts require trusted resource facts, dated audience Memberships and a server

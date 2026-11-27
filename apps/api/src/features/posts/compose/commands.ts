@@ -1,5 +1,3 @@
-import "server-only"
-
 import { logger } from "@csk-hub/shared/core/logging"
 import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { eq } from "drizzle-orm"

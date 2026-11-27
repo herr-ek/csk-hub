@@ -1,5 +1,3 @@
-import "server-only"
-
 import { and, asc, eq, ilike, isNull, ne, or } from "drizzle-orm"
 import { requirePermission } from "@/core/authz"
 import { db } from "@/core/db"

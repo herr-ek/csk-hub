@@ -7,7 +7,16 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!**/node_modules", "!**/dist", "!**/*.md", "!apps/api/drizzle", "!apps/web/legacy-next"]
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/dist",
+      "!**/*.md",
+      "!apps/api/drizzle",
+      "!apps/web/legacy-next",
+      "!apps/api/openapi.json",
+      "!apps/web/src/core/api-client/generated"
+    ]
   },
   "formatter": {
     "enabled": true,

@@ -1,5 +1,3 @@
-import "server-only"
-
 import { currentOrganisationYear, GroupType, type IsoDate, type PositionCode } from "@csk-hub/shared/core/org-structure"
 import { divisionsOf, type VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { type AnyColumn, and, asc, eq, gt, inArray, isNull, lte, or, type SQL, type SQLWrapper, sql } from "drizzle-orm"

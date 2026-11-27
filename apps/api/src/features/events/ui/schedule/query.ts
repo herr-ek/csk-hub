@@ -1,5 +1,3 @@
-import "server-only"
-
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { addDays, type IsoDate, stockholmDate, stockholmInstant } from "@csk-hub/shared/features/events/model"
 import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm"

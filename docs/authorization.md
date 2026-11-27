@@ -101,9 +101,9 @@ the separate rules for selecting audiences, including Board and Choir exceptions
 
 ## Freshness, locks and limitations
 
-`getFreshRequestSession()` bypasses Better Auth's five-minute cookie cache, disables session
-refresh and is not React-cached. Authz reloads the authenticated User's roles and `banned` status.
-`getRequestSession()` remains suitable for presentation metadata, with ordinary refresh behavior.
+`readFreshSession()` bypasses Better Auth's five-minute cookie cache and disables session
+refresh; the API resolves it afresh for each protected operation. Authz reloads the authenticated
+User's roles and `banned` status.
 
 `requirePermission(request, tx)` shares transaction visibility but acquires no authorization
 locks. `forCurrentRequest(tx?)` resolves one actor snapshot for synchronous checks within one
