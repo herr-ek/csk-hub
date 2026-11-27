@@ -18,7 +18,6 @@ import { getEventPage, listUpcomingEventsForUser } from "./query"
 // The calendar reads against a real database. The groups and Memberships come from the
 // org-structure module's own commands, the Events from this module's, so both modules' rules hold.
 
-
 const database = await createEventsTestDatabase()
 
 const at = (value: string) => stockholmInstant(value) as Date

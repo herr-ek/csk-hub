@@ -7,7 +7,11 @@ import { listActiveAudience, listResponses } from "../../responses"
 export type EventResponsesView = NonNullable<Awaited<ReturnType<typeof getEventResponses>>>
 
 /** For Admins only: null for anyone else, and for an Event that collects no Responses and has none. */
-export async function getEventResponses(eventId: string, { database, authorize }: EventsAccess, now: Date = new Date()) {
+export async function getEventResponses(
+  eventId: string,
+  { database, authorize }: EventsAccess,
+  now: Date = new Date()
+) {
   // shortcut: Admin-only for now; delegated Event managers get this view with their own policy.
   if (!(await authorize(database)).can({ action: "event.administer" })) return null
   return database.transaction(async (tx) => {

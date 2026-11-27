@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, ServerSentEventsResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcknowledgeActivityData, AcknowledgeActivityErrors, AcknowledgeActivityResponses, ActivateAccountData, ActivateAccountErrors, ActivateAccountResponses, AddGroupMembersData, AddGroupMembersErrors, AddGroupMembersResponses, CreatePostData, CreatePostErrors, CreatePostResponses, DescribeConsentRequestData, DescribeConsentRequestErrors, DescribeConsentRequestResponses, DiscardDraftData, DiscardDraftErrors, DiscardDraftResponses, EditPublishedPostData, EditPublishedPostErrors, EditPublishedPostResponses, GetConversationData, GetConversationErrors, GetConversationResponses, GetConversationUnreadData, GetConversationUnreadErrors, GetConversationUnreadResponses, GetCurrentActorData, GetCurrentActorErrors, GetCurrentActorResponses, GetCurrentCapabilitiesData, GetCurrentCapabilitiesErrors, GetCurrentCapabilitiesResponses, GetEditablePostData, GetEditablePostErrors, GetEditablePostResponses, GetMemberIdSessionData, GetMemberIdSessionErrors, GetMemberIdSessionResponses, GetMemberProfileData, GetMemberProfileErrors, GetMemberProfileResponses, GetPostComposeOptionsData, GetPostComposeOptionsErrors, GetPostComposeOptionsResponses, GetPostData, GetPostErrors, GetPostResponses, GetPostUnreadData, GetPostUnreadErrors, GetPostUnreadResponses, GetProfileEditorData, GetProfileEditorErrors, GetProfileEditorResponses, GetPushSubscriptionStatusData, GetPushSubscriptionStatusErrors, GetPushSubscriptionStatusResponses, IssueMemberIdData, IssueMemberIdErrors, IssueMemberIdResponses, LeaveGroupConversationData, LeaveGroupConversationErrors, LeaveGroupConversationResponses, ListConversationsData, ListConversationsErrors, ListConversationsResponses, ListLatestPostsData, ListLatestPostsErrors, ListLatestPostsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListNewsFeedData, ListNewsFeedErrors, ListNewsFeedResponses, ListOwnDraftsData, ListOwnDraftsErrors, ListOwnDraftsResponses, MarkConversationReadData, MarkConversationReadErrors, MarkConversationReadResponses, MarkPostReadData, MarkPostReadErrors, MarkPostReadResponses, RecallPostData, RecallPostErrors, RecallPostResponses, RegisterPushSubscriptionData, RegisterPushSubscriptionErrors, RegisterPushSubscriptionResponses, RemovePushSubscriptionData, RemovePushSubscriptionErrors, RemovePushSubscriptionResponses, RenameGroupConversationData, RenameGroupConversationErrors, RenameGroupConversationResponses, SaveDraftData, SaveDraftErrors, SaveDraftResponses, SearchMessageRecipientsData, SearchMessageRecipientsErrors, SearchMessageRecipientsResponses, SendMessageData, SendMessageErrors, SendMessageResponses, SendTestPushNotificationData, SendTestPushNotificationErrors, SendTestPushNotificationResponses, StartConversationData, StartConversationErrors, StartConversationResponses, StreamActivityData, StreamActivityErrors, StreamActivityResponse, StreamActivityResponses, UpdateLocalePreferenceData, UpdateLocalePreferenceErrors, UpdateLocalePreferenceResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses, VerifyMemberIdData, VerifyMemberIdErrors, VerifyMemberIdResponses } from './types.gen';
+import type { AcknowledgeActivityData, AcknowledgeActivityErrors, AcknowledgeActivityResponses, ActivateAccountData, ActivateAccountErrors, ActivateAccountResponses, AddGroupMembersData, AddGroupMembersErrors, AddGroupMembersResponses, ArchiveAbsenceReasonData, ArchiveAbsenceReasonErrors, ArchiveAbsenceReasonResponses, ArchiveLocationData, ArchiveLocationErrors, ArchiveLocationResponses, ChangeEventStatusData, ChangeEventStatusErrors, ChangeEventStatusResponses, CreateAbsenceReasonData, CreateAbsenceReasonErrors, CreateAbsenceReasonResponses, CreateEventData, CreateEventErrors, CreateEventResponses, CreateLocationData, CreateLocationErrors, CreateLocationResponses, CreatePostData, CreatePostErrors, CreatePostResponses, CreateRehearsalSeriesData, CreateRehearsalSeriesErrors, CreateRehearsalSeriesResponses, DeleteEventData, DeleteEventErrors, DeleteEventResponses, DescribeConsentRequestData, DescribeConsentRequestErrors, DescribeConsentRequestResponses, DiscardDraftData, DiscardDraftErrors, DiscardDraftResponses, EditPublishedPostData, EditPublishedPostErrors, EditPublishedPostResponses, GetConversationData, GetConversationErrors, GetConversationResponses, GetConversationUnreadData, GetConversationUnreadErrors, GetConversationUnreadResponses, GetCurrentActorData, GetCurrentActorErrors, GetCurrentActorResponses, GetCurrentCapabilitiesData, GetCurrentCapabilitiesErrors, GetCurrentCapabilitiesResponses, GetEditablePostData, GetEditablePostErrors, GetEditablePostResponses, GetEventEditorData, GetEventEditorErrors, GetEventEditorResponses, GetEventFormOptionsData, GetEventFormOptionsErrors, GetEventFormOptionsResponses, GetEventPageData, GetEventPageErrors, GetEventPageResponses, GetMemberIdSessionData, GetMemberIdSessionErrors, GetMemberIdSessionResponses, GetMemberProfileData, GetMemberProfileErrors, GetMemberProfileResponses, GetPostComposeOptionsData, GetPostComposeOptionsErrors, GetPostComposeOptionsResponses, GetPostData, GetPostErrors, GetPostResponses, GetPostUnreadData, GetPostUnreadErrors, GetPostUnreadResponses, GetProfileEditorData, GetProfileEditorErrors, GetProfileEditorResponses, GetPushSubscriptionStatusData, GetPushSubscriptionStatusErrors, GetPushSubscriptionStatusResponses, GetRehearsalScheduleData, GetRehearsalScheduleErrors, GetRehearsalScheduleResponses, IssueMemberIdData, IssueMemberIdErrors, IssueMemberIdResponses, LeaveGroupConversationData, LeaveGroupConversationErrors, LeaveGroupConversationResponses, ListAbsenceReasonsData, ListAbsenceReasonsErrors, ListAbsenceReasonsResponses, ListConversationsData, ListConversationsErrors, ListConversationsResponses, ListLatestPostsData, ListLatestPostsErrors, ListLatestPostsResponses, ListLocationsData, ListLocationsErrors, ListLocationsResponses, ListManagedEventsData, ListManagedEventsErrors, ListManagedEventsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListNewsFeedData, ListNewsFeedErrors, ListNewsFeedResponses, ListOwnDraftsData, ListOwnDraftsErrors, ListOwnDraftsResponses, ListUpcomingEventsData, ListUpcomingEventsErrors, ListUpcomingEventsResponses, MarkConversationReadData, MarkConversationReadErrors, MarkConversationReadResponses, MarkPostReadData, MarkPostReadErrors, MarkPostReadResponses, PreviewRehearsalSeriesData, PreviewRehearsalSeriesErrors, PreviewRehearsalSeriesResponses, PublishRehearsalDraftsData, PublishRehearsalDraftsErrors, PublishRehearsalDraftsResponses, RecallPostData, RecallPostErrors, RecallPostResponses, RegisterPushSubscriptionData, RegisterPushSubscriptionErrors, RegisterPushSubscriptionResponses, RemovePushSubscriptionData, RemovePushSubscriptionErrors, RemovePushSubscriptionResponses, RenameAbsenceReasonData, RenameAbsenceReasonErrors, RenameAbsenceReasonResponses, RenameGroupConversationData, RenameGroupConversationErrors, RenameGroupConversationResponses, RespondToEventData, RespondToEventErrors, RespondToEventResponses, SaveDraftData, SaveDraftErrors, SaveDraftResponses, SearchMessageRecipientsData, SearchMessageRecipientsErrors, SearchMessageRecipientsResponses, SendMessageData, SendMessageErrors, SendMessageResponses, SendTestPushNotificationData, SendTestPushNotificationErrors, SendTestPushNotificationResponses, SetEventLocationData, SetEventLocationErrors, SetEventLocationResponses, StartConversationData, StartConversationErrors, StartConversationResponses, StreamActivityData, StreamActivityErrors, StreamActivityResponse, StreamActivityResponses, UpdateEventData, UpdateEventErrors, UpdateEventResponses, UpdateLocalePreferenceData, UpdateLocalePreferenceErrors, UpdateLocalePreferenceResponses, UpdateLocationData, UpdateLocationErrors, UpdateLocationResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses, VerifyMemberIdData, VerifyMemberIdErrors, VerifyMemberIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -392,3 +392,210 @@ export const discardDraft = <ThrowOnError extends boolean = false>(options: Opti
  * Records that the caller opened a published Post. Idempotent.
  */
 export const markPostRead = <ThrowOnError extends boolean = false>(options: Options<MarkPostReadData, ThrowOnError>): RequestResult<MarkPostReadResponses, MarkPostReadErrors, ThrowOnError> => (options.client ?? client).post<MarkPostReadResponses, MarkPostReadErrors, ThrowOnError>({ url: '/api/v1/posts/{postId}/read', ...options });
+
+/**
+ * The caller's upcoming Events: Published and Cancelled ones in their Audience, never a Draft.
+ */
+export const listUpcomingEvents = <ThrowOnError extends boolean = false>(options?: Options<ListUpcomingEventsData, ThrowOnError>): RequestResult<ListUpcomingEventsResponses, ListUpcomingEventsErrors, ThrowOnError> => (options?.client ?? client).get<ListUpcomingEventsResponses, ListUpcomingEventsErrors, ThrowOnError>({ url: '/api/v1/events', ...options });
+
+/**
+ * Creates a Draft Event, organised by a Group the caller may organise for (any, for Admins).
+ */
+export const createEvent = <ThrowOnError extends boolean = false>(options: Options<CreateEventData, ThrowOnError>): RequestResult<CreateEventResponses, CreateEventErrors, ThrowOnError> => (options.client ?? client).post<CreateEventResponses, CreateEventErrors, ThrowOnError>({
+    url: '/api/v1/events',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The Events the caller may manage, upcoming soonest first or past most recent first.
+ */
+export const listManagedEvents = <ThrowOnError extends boolean = false>(options?: Options<ListManagedEventsData, ThrowOnError>): RequestResult<ListManagedEventsResponses, ListManagedEventsErrors, ThrowOnError> => (options?.client ?? client).get<ListManagedEventsResponses, ListManagedEventsErrors, ThrowOnError>({ url: '/api/v1/events/managed', ...options });
+
+/**
+ * What the new Event form may choose from. Refused to a caller who may create no Event.
+ */
+export const getEventFormOptions = <ThrowOnError extends boolean = false>(options?: Options<GetEventFormOptionsData, ThrowOnError>): RequestResult<GetEventFormOptionsResponses, GetEventFormOptionsErrors, ThrowOnError> => (options?.client ?? client).get<GetEventFormOptionsResponses, GetEventFormOptionsErrors, ThrowOnError>({ url: '/api/v1/events/form-options', ...options });
+
+/**
+ * Every Location with how many Events use it. Admin-only.
+ */
+export const listLocations = <ThrowOnError extends boolean = false>(options?: Options<ListLocationsData, ThrowOnError>): RequestResult<ListLocationsResponses, ListLocationsErrors, ThrowOnError> => (options?.client ?? client).get<ListLocationsResponses, ListLocationsErrors, ThrowOnError>({ url: '/api/v1/events/locations', ...options });
+
+/**
+ * Adds a Location. Names are unique among active Locations. Admin-only.
+ */
+export const createLocation = <ThrowOnError extends boolean = false>(options: Options<CreateLocationData, ThrowOnError>): RequestResult<CreateLocationResponses, CreateLocationErrors, ThrowOnError> => (options.client ?? client).post<CreateLocationResponses, CreateLocationErrors, ThrowOnError>({
+    url: '/api/v1/events/locations',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Changes an active Location; every Event using it shows the change. Admin-only.
+ */
+export const updateLocation = <ThrowOnError extends boolean = false>(options: Options<UpdateLocationData, ThrowOnError>): RequestResult<UpdateLocationResponses, UpdateLocationErrors, ThrowOnError> => (options.client ?? client).put<UpdateLocationResponses, UpdateLocationErrors, ThrowOnError>({
+    url: '/api/v1/events/locations/{locationId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Archives a Location: Events keep it, new ones cannot choose it. Admin-only.
+ */
+export const archiveLocation = <ThrowOnError extends boolean = false>(options: Options<ArchiveLocationData, ThrowOnError>): RequestResult<ArchiveLocationResponses, ArchiveLocationErrors, ThrowOnError> => (options.client ?? client).post<ArchiveLocationResponses, ArchiveLocationErrors, ThrowOnError>({ url: '/api/v1/events/locations/{locationId}/archive', ...options });
+
+/**
+ * Every Absence reason with how many Responses give it. Admin-only.
+ */
+export const listAbsenceReasons = <ThrowOnError extends boolean = false>(options?: Options<ListAbsenceReasonsData, ThrowOnError>): RequestResult<ListAbsenceReasonsResponses, ListAbsenceReasonsErrors, ThrowOnError> => (options?.client ?? client).get<ListAbsenceReasonsResponses, ListAbsenceReasonsErrors, ThrowOnError>({ url: '/api/v1/events/absence-reasons', ...options });
+
+/**
+ * Adds an Absence reason. Labels are unique among active ones. Admin-only.
+ */
+export const createAbsenceReason = <ThrowOnError extends boolean = false>(options: Options<CreateAbsenceReasonData, ThrowOnError>): RequestResult<CreateAbsenceReasonResponses, CreateAbsenceReasonErrors, ThrowOnError> => (options.client ?? client).post<CreateAbsenceReasonResponses, CreateAbsenceReasonErrors, ThrowOnError>({
+    url: '/api/v1/events/absence-reasons',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Renames an active Absence reason; Responses giving it show the new label. Admin-only.
+ */
+export const renameAbsenceReason = <ThrowOnError extends boolean = false>(options: Options<RenameAbsenceReasonData, ThrowOnError>): RequestResult<RenameAbsenceReasonResponses, RenameAbsenceReasonErrors, ThrowOnError> => (options.client ?? client).put<RenameAbsenceReasonResponses, RenameAbsenceReasonErrors, ThrowOnError>({
+    url: '/api/v1/events/absence-reasons/{reasonId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Archives an Absence reason: Responses keep it, it is no longer offered. Admin-only.
+ */
+export const archiveAbsenceReason = <ThrowOnError extends boolean = false>(options: Options<ArchiveAbsenceReasonData, ThrowOnError>): RequestResult<ArchiveAbsenceReasonResponses, ArchiveAbsenceReasonErrors, ThrowOnError> => (options.client ?? client).post<ArchiveAbsenceReasonResponses, ArchiveAbsenceReasonErrors, ThrowOnError>({ url: '/api/v1/events/absence-reasons/{reasonId}/archive', ...options });
+
+/**
+ * The Choirs' Series Rehearsals the caller may schedule, with the Choirs and Locations to choose from.
+ *
+ * For Admins and current Position holders of an active Board group (`event.scheduleRehearsals`).
+ */
+export const getRehearsalSchedule = <ThrowOnError extends boolean = false>(options?: Options<GetRehearsalScheduleData, ThrowOnError>): RequestResult<GetRehearsalScheduleResponses, GetRehearsalScheduleErrors, ThrowOnError> => (options?.client ?? client).get<GetRehearsalScheduleResponses, GetRehearsalScheduleErrors, ThrowOnError>({ url: '/api/v1/events/rehearsal-schedule', ...options });
+
+/**
+ * The dates a weekly Series would get, each flagged when the Choir already rehearses that day.
+ */
+export const previewRehearsalSeries = <ThrowOnError extends boolean = false>(options: Options<PreviewRehearsalSeriesData, ThrowOnError>): RequestResult<PreviewRehearsalSeriesResponses, PreviewRehearsalSeriesErrors, ThrowOnError> => (options.client ?? client).post<PreviewRehearsalSeriesResponses, PreviewRehearsalSeriesErrors, ThrowOnError>({
+    url: '/api/v1/events/rehearsal-schedule/preview',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Creates a Series of Draft Rehearsals for a whole Choir on the given dates, all or nothing.
+ */
+export const createRehearsalSeries = <ThrowOnError extends boolean = false>(options: Options<CreateRehearsalSeriesData, ThrowOnError>): RequestResult<CreateRehearsalSeriesResponses, CreateRehearsalSeriesErrors, ThrowOnError> => (options.client ?? client).post<CreateRehearsalSeriesResponses, CreateRehearsalSeriesErrors, ThrowOnError>({
+    url: '/api/v1/events/rehearsal-series',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Publishes the listed Draft Rehearsals, all or nothing; any no longer a Draft is left as it is.
+ */
+export const publishRehearsalDrafts = <ThrowOnError extends boolean = false>(options: Options<PublishRehearsalDraftsData, ThrowOnError>): RequestResult<PublishRehearsalDraftsResponses, PublishRehearsalDraftsErrors, ThrowOnError> => (options.client ?? client).post<PublishRehearsalDraftsResponses, PublishRehearsalDraftsErrors, ThrowOnError>({
+    url: '/api/v1/events/rehearsal-schedule/publish',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Deletes an Event in any status with everything recorded for it; the editor's `impact` says what.
+ */
+export const deleteEvent = <ThrowOnError extends boolean = false>(options: Options<DeleteEventData, ThrowOnError>): RequestResult<DeleteEventResponses, DeleteEventErrors, ThrowOnError> => (options.client ?? client).delete<DeleteEventResponses, DeleteEventErrors, ThrowOnError>({ url: '/api/v1/events/{eventId}', ...options });
+
+/**
+ * An Event as its Audience reads it, with the caller's own Response.
+ *
+ * A Draft, and any Event outside the caller's Audience unless they are an Admin or manage it, is 404 like a missing one.
+ */
+export const getEventPage = <ThrowOnError extends boolean = false>(options: Options<GetEventPageData, ThrowOnError>): RequestResult<GetEventPageResponses, GetEventPageErrors, ThrowOnError> => (options.client ?? client).get<GetEventPageResponses, GetEventPageErrors, ThrowOnError>({ url: '/api/v1/events/{eventId}', ...options });
+
+/**
+ * Saves the whole Event form as one change. The status is untouched.
+ *
+ * The caller must manage the Event both as it is and as it would be after the change.
+ */
+export const updateEvent = <ThrowOnError extends boolean = false>(options: Options<UpdateEventData, ThrowOnError>): RequestResult<UpdateEventResponses, UpdateEventErrors, ThrowOnError> => (options.client ?? client).put<UpdateEventResponses, UpdateEventErrors, ThrowOnError>({
+    url: '/api/v1/events/{eventId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * An Event as its managers edit it, with the form's options and what deleting it would remove.
+ *
+ * 404 for an Event the caller may not manage, as for a missing one.
+ */
+export const getEventEditor = <ThrowOnError extends boolean = false>(options: Options<GetEventEditorData, ThrowOnError>): RequestResult<GetEventEditorResponses, GetEventEditorErrors, ThrowOnError> => (options.client ?? client).get<GetEventEditorResponses, GetEventEditorErrors, ThrowOnError>({ url: '/api/v1/events/{eventId}/editor', ...options });
+
+/**
+ * Publishes, cancels or reinstates an Event. A Published Event never returns to Draft.
+ */
+export const changeEventStatus = <ThrowOnError extends boolean = false>(options: Options<ChangeEventStatusData, ThrowOnError>): RequestResult<ChangeEventStatusResponses, ChangeEventStatusErrors, ThrowOnError> => (options.client ?? client).post<ChangeEventStatusResponses, ChangeEventStatusErrors, ThrowOnError>({
+    url: '/api/v1/events/{eventId}/status',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Changes only an Event's Location, keeping everything else it has.
+ */
+export const setEventLocation = <ThrowOnError extends boolean = false>(options: Options<SetEventLocationData, ThrowOnError>): RequestResult<SetEventLocationResponses, SetEventLocationErrors, ThrowOnError> => (options.client ?? client).put<SetEventLocationResponses, SetEventLocationErrors, ThrowOnError>({
+    url: '/api/v1/events/{eventId}/location',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Records or replaces the caller's Response. Only the Event's Audience may answer, before it starts.
+ */
+export const respondToEvent = <ThrowOnError extends boolean = false>(options: Options<RespondToEventData, ThrowOnError>): RequestResult<RespondToEventResponses, RespondToEventErrors, ThrowOnError> => (options.client ?? client).post<RespondToEventResponses, RespondToEventErrors, ThrowOnError>({
+    url: '/api/v1/events/{eventId}/response',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});

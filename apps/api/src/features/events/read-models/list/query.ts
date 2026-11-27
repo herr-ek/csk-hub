@@ -80,7 +80,10 @@ export async function listManagedEvents(filters: EventListFilters, now: Date, { 
       organiserGroup: labelOf(organiserGroupId),
       targets: targets
         .filter(({ eventId }) => eventId === row.id)
-        .map(({ groupId, voiceFamily }) => ({ group: labelOf(groupId), voiceFamily: voiceFamily as VoiceFamily | null }))
+        .map(({ groupId, voiceFamily }) => ({
+          group: labelOf(groupId),
+          voiceFamily: voiceFamily as VoiceFamily | null
+        }))
     }))
   })
 }

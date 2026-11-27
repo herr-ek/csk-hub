@@ -8,7 +8,7 @@ import type { EventsAccess } from "../access"
 import { createEvent } from "../events"
 import { changeEventStatus } from "../lifecycle"
 import { createEventsTestDatabase, eventInput, expectSuccess } from "../test-support"
-import { getCurrentEventPage as currentPage, listCurrentUpcomingEvents as currentList } from "./query"
+import { listCurrentUpcomingEvents as currentList, getCurrentEventPage as currentPage } from "./query"
 
 const database = await createEventsTestDatabase()
 let viewer: string | null = null
