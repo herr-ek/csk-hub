@@ -1,6 +1,4 @@
 import { afterAll, afterEach, describe, expect, type Mock, setSystemTime, test } from "bun:test"
-import { getMemberIdSession, issueMemberId, verifyMemberId } from "../../../web/src/core/api-client/generated"
-import { createClient } from "../../../web/src/core/api-client/generated/client"
 import { logger } from "@csk-hub/shared/core/logging"
 import { eq } from "drizzle-orm"
 import { createAuth } from "@/core/auth/create-auth"
@@ -8,6 +6,8 @@ import { session, user } from "@/core/db/schema/auth"
 import { directMembership } from "@/core/db/schema/org-structure"
 import { createApiDependencies } from "@/core/http"
 import { createChoir } from "@/features/org-structure/structure"
+import { getMemberIdSession, issueMemberId, verifyMemberId } from "../../../web/src/core/api-client/generated"
+import { createClient } from "../../../web/src/core/api-client/generated/client"
 import { clearedCookies, sessionCookieNames } from "../../test/api"
 import { createTestDatabase } from "../../test/database"
 import { createApi } from "./app"
@@ -75,7 +75,10 @@ describe.skipIf(!database)("Member ID over HTTP", () => {
   }
 
   async function joinChoir(userId: string, name: string) {
-    const created = await createChoir(t.db, { name, sections: (["S", "A", "T", "B"] as const).map((voice) => ({ voice })) })
+    const created = await createChoir(t.db, {
+      name,
+      sections: (["S", "A", "T", "B"] as const).map((voice) => ({ voice }))
+    })
     if (!created.success) throw new Error("Choir creation was refused")
     const id = created.data.choirId
     await t.db.insert(directMembership).values({ userId, groupId: id, startDate: "2026-01-01" })
@@ -248,6 +251,76 @@ describe.skipIf(!database)("Member ID over HTTP", () => {
     })
   })
 
+  describe("answers other methods and trailing slashes as the released handlers did", () => {
+    const allowed = {
+      "/api/member-id/session": "GET, HEAD, OPTIONS",
+      "/api/member-id/issue": "OPTIONS, POST",
+      "/api/member-id/verify": "OPTIONS, POST"
+    }
+
+    function expectBare(response: Response, status: number) {
+      expect(response.status).toBe(status)
+      expect(response.headers.get("content-type")).toBeNull()
+      expect(response.headers.get("cache-control")).toBeNull()
+    }
+
+    test("lists the allowed methods for OPTIONS", async () => {
+      for (const [path, allow] of Object.entries(allowed)) {
+        const response = await legacyRequest(path, { method: "OPTIONS" })
+        expectBare(response, 204)
+        expect(response.headers.get("allow")).toBe(allow)
+        expect(await response.text()).toBe("")
+      }
+    })
+
+    test("refuses other methods with an empty 405", async () => {
+      const cookie = await signIn((await createMember()).email)
+      for (const [path, method] of [
+        ["/api/member-id/session", "POST"],
+        ["/api/member-id/session", "PUT"],
+        ["/api/member-id/session", "DELETE"],
+        ["/api/member-id/issue", "GET"],
+        ["/api/member-id/issue", "HEAD"],
+        ["/api/member-id/issue", "PATCH"],
+        ["/api/member-id/verify", "GET"]
+      ] as const) {
+        const response = await legacyRequest(path, { method, cookie })
+        expectBare(response, 405)
+        expect(response.headers.get("allow")).toBeNull()
+        expect(response.headers.getSetCookie()).toEqual([])
+        expect(await response.text()).toBe("")
+      }
+    })
+
+    test("answers HEAD for the session like GET, without a body", async () => {
+      const response = await legacyRequest("/api/member-id/session", { method: "HEAD" })
+      expect(response.status).toBe(401)
+      expectPrivate(response)
+      expect(await response.text()).toBe("")
+    })
+
+    test("redirects a trailing slash to the URL without it", async () => {
+      for (const [method, path, location] of [
+        ["GET", "/api/member-id/session/", "/api/member-id/session"],
+        ["GET", "/api/member-id/session/?a=1", "/api/member-id/session?a=1"],
+        ["POST", "/api/member-id/issue/", "/api/member-id/issue"],
+        ["POST", "/api/member-id/verify/", "/api/member-id/verify"],
+        ["GET", "/api/member-id/", "/api/member-id"]
+      ] as const) {
+        const response = await legacyRequest(path, { method })
+        expect(response.status).toBe(308)
+        expect(response.headers.get("location")).toBe(location)
+        expect(await response.text()).toBe(location)
+      }
+    })
+
+    test("answers unknown Member ID paths with the API's not-found code", async () => {
+      const response = await legacyRequest("/api/member-id/nope")
+      expect(response.status).toBe(404)
+      expect(await response.json()).toEqual({ code: "NOT_FOUND" })
+    })
+  })
+
   describe("rejects malformed verification input before authentication", () => {
     async function expectInvalidRequest(response: Response, status: number) {
       expect(response.status).toBe(status)
@@ -372,6 +445,24 @@ describe.skipIf(!database)("Member ID over HTTP", () => {
         401,
         "UNAUTHENTICATED"
       )
+    })
+
+    test("serves the profile and verification to an impersonated session, as before", async () => {
+      const admin = await createMember({ role: "admin" })
+      const impersonatedAdmin = await createMember({ role: "admin" })
+      const adminCookie = await signIn(impersonatedAdmin.email)
+      const member = await createMember()
+      const memberCookie = await signIn(member.email)
+      const code = JSON.stringify({ token: await issueCode(await signIn((await createMember()).email)) })
+      await t.db.update(session).set({ impersonatedBy: admin.id }).where(eq(session.userId, impersonatedAdmin.id))
+      await t.db.update(session).set({ impersonatedBy: admin.id }).where(eq(session.userId, member.id))
+
+      const profile = await legacyRequest("/api/member-id/session", { cookie: memberCookie })
+      expect(profile.status).toBe(200)
+      expect(await profile.json()).toMatchObject({ member: { id: member.id }, canVerify: false })
+      expect((await verify(adminCookie, code)).status).toBe(200)
+      await expectStatus(await verify(adminCookie, anyCode), 400, "INVALID_CODE")
+      await expectStatus(await verify(memberCookie, code), 403, "FORBIDDEN")
     })
 
     test("refuses verification by a non-Admin before looking at the code", async () => {

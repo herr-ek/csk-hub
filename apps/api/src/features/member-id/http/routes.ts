@@ -177,6 +177,28 @@ function memberIdError(c: Context, status: 400 | 401 | 403 | 413 | 415 | 503, co
  */
 export const memberIdRouter = createRouter()
 
+// The released Next.js handlers redirected trailing slashes, answered OPTIONS with the allowed
+// methods and refused other methods with an empty 405. These answers carry no caching headers.
+memberIdRouter.use("*", async (c, next) => {
+  if (!c.req.path.endsWith("/")) return next()
+  const url = new URL(c.req.url)
+  const location = `${url.pathname.replace(/\/+$/, "")}${url.search}`
+  return c.body(location, 308, { Location: location })
+})
+
+function allowOnly(allow: string): MiddlewareHandler {
+  const methods = new Set(allow.split(", "))
+  return async (c, next) => {
+    if (c.req.method === "OPTIONS") return c.body(null, 204, { Allow: allow })
+    if (methods.has(c.req.method)) return next()
+    return c.body(null, 405)
+  }
+}
+
+memberIdRouter.use("/session", allowOnly("GET, HEAD, OPTIONS"))
+memberIdRouter.use("/issue", allowOnly("OPTIONS, POST"))
+memberIdRouter.use("/verify", allowOnly("OPTIONS, POST"))
+
 memberIdRouter.use("*", async (c, next) => {
   await next()
   c.header("Cache-Control", "no-store, private")
