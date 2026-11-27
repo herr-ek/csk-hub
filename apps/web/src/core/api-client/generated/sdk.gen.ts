@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, ServerSentEventsResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcknowledgeActivityData, AcknowledgeActivityErrors, AcknowledgeActivityResponses, ActivateAccountData, ActivateAccountErrors, ActivateAccountResponses, DescribeConsentRequestData, DescribeConsentRequestErrors, DescribeConsentRequestResponses, GetCurrentActorData, GetCurrentActorErrors, GetCurrentActorResponses, GetCurrentCapabilitiesData, GetCurrentCapabilitiesErrors, GetCurrentCapabilitiesResponses, GetMemberIdSessionData, GetMemberIdSessionErrors, GetMemberIdSessionResponses, GetMemberProfileData, GetMemberProfileErrors, GetMemberProfileResponses, GetProfileEditorData, GetProfileEditorErrors, GetProfileEditorResponses, IssueMemberIdData, IssueMemberIdErrors, IssueMemberIdResponses, ListMembersData, ListMembersErrors, ListMembersResponses, RemovePushSubscriptionData, RemovePushSubscriptionErrors, RemovePushSubscriptionResponses, StreamActivityData, StreamActivityErrors, StreamActivityResponse, StreamActivityResponses, UpdateLocalePreferenceData, UpdateLocalePreferenceErrors, UpdateLocalePreferenceResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses, VerifyMemberIdData, VerifyMemberIdErrors, VerifyMemberIdResponses } from './types.gen';
+import type { AcknowledgeActivityData, AcknowledgeActivityErrors, AcknowledgeActivityResponses, ActivateAccountData, ActivateAccountErrors, ActivateAccountResponses, DescribeConsentRequestData, DescribeConsentRequestErrors, DescribeConsentRequestResponses, GetCurrentActorData, GetCurrentActorErrors, GetCurrentActorResponses, GetCurrentCapabilitiesData, GetCurrentCapabilitiesErrors, GetCurrentCapabilitiesResponses, GetMemberIdSessionData, GetMemberIdSessionErrors, GetMemberIdSessionResponses, GetMemberProfileData, GetMemberProfileErrors, GetMemberProfileResponses, GetProfileEditorData, GetProfileEditorErrors, GetProfileEditorResponses, GetPushSubscriptionStatusData, GetPushSubscriptionStatusErrors, GetPushSubscriptionStatusResponses, IssueMemberIdData, IssueMemberIdErrors, IssueMemberIdResponses, ListMembersData, ListMembersErrors, ListMembersResponses, RegisterPushSubscriptionData, RegisterPushSubscriptionErrors, RegisterPushSubscriptionResponses, RemovePushSubscriptionData, RemovePushSubscriptionErrors, RemovePushSubscriptionResponses, SendTestPushNotificationData, SendTestPushNotificationErrors, SendTestPushNotificationResponses, StreamActivityData, StreamActivityErrors, StreamActivityResponse, StreamActivityResponses, UpdateLocalePreferenceData, UpdateLocalePreferenceErrors, UpdateLocalePreferenceResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses, VerifyMemberIdData, VerifyMemberIdErrors, VerifyMemberIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -88,7 +88,45 @@ export const updateLocalePreference = <ThrowOnError extends boolean = false>(opt
 });
 
 /**
- * Removes the caller's own binding for a push endpoint, as on signing out. A signed-in User who has become inactive may still remove theirs.
+ * Whether this browser's push endpoint is bound to the caller.
+ *
+ * A read sent as POST so the endpoint, a bearer-like secret, stays out of URLs and logs. Another User's binding reads as `unbound`; an unsupported endpoint reads as `unsupported`, so the browser can drop it.
+ */
+export const getPushSubscriptionStatus = <ThrowOnError extends boolean = false>(options: Options<GetPushSubscriptionStatusData, ThrowOnError>): RequestResult<GetPushSubscriptionStatusResponses, GetPushSubscriptionStatusErrors, ThrowOnError> => (options.client ?? client).post<GetPushSubscriptionStatusResponses, GetPushSubscriptionStatusErrors, ThrowOnError>({
+    url: '/api/v1/account/push-subscriptions/status',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Binds a browser push subscription to the caller, taking it over from any earlier owner.
+ */
+export const registerPushSubscription = <ThrowOnError extends boolean = false>(options: Options<RegisterPushSubscriptionData, ThrowOnError>): RequestResult<RegisterPushSubscriptionResponses, RegisterPushSubscriptionErrors, ThrowOnError> => (options.client ?? client).post<RegisterPushSubscriptionResponses, RegisterPushSubscriptionErrors, ThrowOnError>({
+    url: '/api/v1/account/push-subscriptions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Sends a test notification to the caller's own active subscriptions.
+ */
+export const sendTestPushNotification = <ThrowOnError extends boolean = false>(options: Options<SendTestPushNotificationData, ThrowOnError>): RequestResult<SendTestPushNotificationResponses, SendTestPushNotificationErrors, ThrowOnError> => (options.client ?? client).post<SendTestPushNotificationResponses, SendTestPushNotificationErrors, ThrowOnError>({
+    url: '/api/v1/account/push-subscriptions/test',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Removes the caller's own binding for a push endpoint, as on disabling notifications or signing out. A signed-in User who has become inactive may still remove theirs.
  *
  * Sent as POST so the endpoint, a bearer-like secret, stays out of URLs and logs.
  */

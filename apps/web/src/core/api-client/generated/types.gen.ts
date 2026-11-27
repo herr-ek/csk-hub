@@ -182,19 +182,56 @@ export type LocalePreference = {
     locale: 'en' | 'sv' | 'de';
 };
 
-export type PushSubscriptionRemoval = {
-    removed: boolean;
-};
-
-export type PushSubscriptionError = {
-    /**
-     * The endpoint is not a supported browser push endpoint.
-     */
-    code: 'INVALID_SUBSCRIPTION';
+export type PushSubscriptionStatus = {
+    binding: 'bound' | 'unbound' | 'unsupported';
 };
 
 export type PushEndpoint = {
     endpoint: string;
+};
+
+export type PushSubscriptionError = {
+    /**
+     * The endpoint or keys are not a supported browser push subscription.
+     */
+    code: 'INVALID_SUBSCRIPTION';
+};
+
+/**
+ * A browser's `PushSubscription.toJSON()`.
+ */
+export type PushSubscription = {
+    endpoint: string;
+    expirationTime?: number | null;
+    keys: {
+        p256dh: string;
+        auth: string;
+    };
+};
+
+export type PushDeliveryResult = {
+    success: true;
+    accepted: number;
+    failed: number;
+    failureCategories: {
+        [key: string]: number;
+    };
+} | {
+    success: false;
+    error: 'noActiveSubscriptions' | 'noRecipients' | 'deliveryFailed';
+    accepted: number;
+    failed: number;
+    failureCategories: {
+        [key: string]: number;
+    };
+};
+
+export type PushTestMessage = {
+    message: string;
+};
+
+export type PushSubscriptionRemoval = {
+    removed: boolean;
 };
 
 export type ActivationError = {
@@ -637,6 +674,93 @@ export type UpdateLocalePreferenceResponses = {
 };
 
 export type UpdateLocalePreferenceResponse = UpdateLocalePreferenceResponses[keyof UpdateLocalePreferenceResponses];
+
+export type GetPushSubscriptionStatusData = {
+    body: PushEndpoint;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/push-subscriptions/status';
+};
+
+export type GetPushSubscriptionStatusErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type GetPushSubscriptionStatusError = GetPushSubscriptionStatusErrors[keyof GetPushSubscriptionStatusErrors];
+
+export type GetPushSubscriptionStatusResponses = {
+    /**
+     * The binding.
+     */
+    200: PushSubscriptionStatus;
+};
+
+export type GetPushSubscriptionStatusResponse = GetPushSubscriptionStatusResponses[keyof GetPushSubscriptionStatusResponses];
+
+export type RegisterPushSubscriptionData = {
+    body: PushSubscription;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/push-subscriptions';
+};
+
+export type RegisterPushSubscriptionErrors = {
+    /**
+     * Not a supported push subscription, or the request failed validation.
+     */
+    400: PushSubscriptionError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type RegisterPushSubscriptionError = RegisterPushSubscriptionErrors[keyof RegisterPushSubscriptionErrors];
+
+export type RegisterPushSubscriptionResponses = {
+    /**
+     * Bound.
+     */
+    204: void;
+};
+
+export type RegisterPushSubscriptionResponse = RegisterPushSubscriptionResponses[keyof RegisterPushSubscriptionResponses];
+
+export type SendTestPushNotificationData = {
+    body: PushTestMessage;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/push-subscriptions/test';
+};
+
+export type SendTestPushNotificationErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type SendTestPushNotificationError = SendTestPushNotificationErrors[keyof SendTestPushNotificationErrors];
+
+export type SendTestPushNotificationResponses = {
+    /**
+     * How the push providers answered.
+     */
+    200: PushDeliveryResult;
+};
+
+export type SendTestPushNotificationResponse = SendTestPushNotificationResponses[keyof SendTestPushNotificationResponses];
 
 export type RemovePushSubscriptionData = {
     body: PushEndpoint;
