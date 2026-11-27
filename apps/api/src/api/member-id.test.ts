@@ -309,6 +309,7 @@ describe.skipIf(!database)("Member ID over HTTP", () => {
       ] as const) {
         const response = await legacyRequest(path, { method })
         expect(response.status).toBe(308)
+        expect(response.headers.get("cache-control")).toBeNull()
         expect(response.headers.get("location")).toBe(location)
         expect(await response.text()).toBe(location)
       }
@@ -416,6 +417,34 @@ describe.skipIf(!database)("Member ID over HTTP", () => {
 
       await t.db.update(user).set({ banned: true }).where(eq(user.id, member.id))
       expect((await legacyRequest("/api/member-id/session", { cookie })).headers.getSetCookie()).toEqual([])
+    })
+
+    test("accepts POSTs without an Origin or from a foreign Origin, as before", async () => {
+      const member = await createMember()
+      const memberCookie = await signIn(member.email)
+      const admin = await createMember({ role: "admin" })
+      const adminCookie = await signIn(admin.email)
+
+      for (const sentOrigin of [undefined, "https://attacker.example", "null"]) {
+        const headers = (cookie: string): Record<string, string> => ({
+          cookie,
+          "content-type": "application/json",
+          ...(sentOrigin ? { origin: sentOrigin } : {})
+        })
+        const issued = await api.request(`${origin}/api/member-id/issue`, {
+          method: "POST",
+          headers: headers(memberCookie)
+        })
+        expect(issued.status).toBe(200)
+        const { token } = await issued.json()
+        const verified = await api.request(`${origin}/api/member-id/verify`, {
+          method: "POST",
+          headers: headers(adminCookie),
+          body: JSON.stringify({ token })
+        })
+        expect(verified.status).toBe(200)
+        expect((await verified.json()).member.id).toBe(member.id)
+      }
     })
 
     test("refuses an Inactive User's existing session", async () => {

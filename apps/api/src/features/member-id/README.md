@@ -6,16 +6,28 @@ Missing photos and accounts without Choir affiliations are allowed.
 
 ## HTTP contract
 
-Use the existing Better Auth `/api/auth` endpoints to sign in and retain cookies. Cookie-bearing
-POST requests require an `Origin` header matching Hub's configured origin. Signup remains disabled.
+The endpoints are a Hono router (`http/routes.ts`) mounted by `src/api/app.ts` at `/api/member-id`,
+outside `/api/v1`. Their schemas are published in `apps/api/openapi.json` with the generated client
+in `apps/web/src/core/api-client/generated` (`getMemberIdSession`, `issueMemberId`,
+`verifyMemberId`), but the representations below predate the `/api/v1` conventions and stay frozen,
+including Unix-millisecond timestamps and these codes.
+
+Use the existing Better Auth `/api/auth` endpoints to sign in and retain cookies. Signup remains
+disabled. These endpoints sit outside the `/api/v1` `Origin` guard, so POSTs need no `Origin`
+header; Better Auth's `SameSite=Lax` session cookie keeps cross-site browser POSTs unauthenticated.
+A `401` for a revoked or expired session also deletes its session cookies, as Better Auth does.
 All member-ID responses use `Cache-Control: no-store, private`. Error bodies contain a stable `code`;
 clients own their presentation and translation.
 
 | Endpoint | Request | Response |
 | --- | --- | --- |
-| `GET /api/member-id/session` | Active, non-impersonated session | `{ member, canVerify }` |
-| `POST /api/member-id/issue` | Same session; no body required | `{ token, issuedAt, expiresAt, rotateAfterMs }` |
-| `POST /api/member-id/verify` | Active, non-impersonated Admin session; JSON `{ token }` | `{ member, verifiedAt }` |
+| `GET /api/member-id/session` | Active session (impersonated sessions included) | `{ member, canVerify }` |
+| `POST /api/member-id/issue` | Active, non-impersonated session; no body required | `{ token, issuedAt, expiresAt, rotateAfterMs }` |
+| `POST /api/member-id/verify` | Active Admin session (impersonated sessions included); JSON `{ token }` | `{ member, verifiedAt }` |
+
+As the earlier Next.js handlers did, `OPTIONS` answers `204` with an `Allow` header, other methods
+an empty `405` (`HEAD` works for `session` only), and a trailing slash redirects with `308` to the
+URL without it. These answers carry no caching headers. Unknown paths answer `404 NOT_FOUND`.
 
 `member` is `{ id, name, image, accountStatus: "active", choirs: [{ id, name }] }`.
 `image` may be null. Choirs use org-structure's existing current/open-ended Membership semantics
@@ -27,6 +39,8 @@ Errors: `401 UNAUTHENTICATED` (including inactive callers), `403 FORBIDDEN`, `40
 (including expired codes, inactive subjects and revoked sessions), `400 INVALID_REQUEST`,
 `413 INVALID_REQUEST` (body over 4 KiB), `415 INVALID_REQUEST` (non-JSON verification), and
 `503 UNAVAILABLE`. No response distinguishes a missing subject from a forbidden/invalid code.
+Verification checks the body before authentication, so `415`, `413` and `400 INVALID_REQUEST`
+come before `401` or `403`.
 
 ## Token and privacy contract
 
@@ -48,7 +62,9 @@ may record endpoint requests, but code values travel only in POST bodies.
 
 ## Verification
 
-`bun test src/features/member-id/token.test.ts src/core/authz/policies.test.ts test/authz.test.ts`
-checks expiry boundaries, overlapping codes, tampering, encryption and role/impersonation policies.
-The last file requires disposable local PostgreSQL databases. Also run typecheck and lint. Native
+From `apps/api`,
+`bun test src/api/member-id.test.ts src/features/member-id/token.test.ts src/core/authz/policies.test.ts test/authz.test.ts`
+checks the HTTP contract (with the iPhone's request shapes and the generated TypeScript client),
+expiry boundaries, overlapping codes, tampering, encryption and role/impersonation policies.
+The HTTP and authz suites require disposable local PostgreSQL databases. Also run typecheck and lint. Native
 camera verification requires a supported physical iPhone; Simulator cannot exercise the scanner.
