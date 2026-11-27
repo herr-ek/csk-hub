@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { eventFormSchema, readEventForm } from "./form-input"
+import { readEventForm } from "@csk-hub/shared/features/events/form-input"
+import { eventFormSchema } from "./event-input"
 
 function form(values: Record<string, string>) {
   const data = new FormData()

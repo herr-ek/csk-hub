@@ -2,17 +2,29 @@ import { GroupType } from "@csk-hub/shared/core/org-structure"
 import type { EventType } from "@csk-hub/shared/features/events/model"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { eq } from "drizzle-orm"
-import { forCurrentRequest } from "@/core/authz"
-import { type Database, db } from "@/core/db"
+import type { RequestAuthorization } from "@/core/authz"
+import type { Database } from "@/core/db"
 import { event, eventTarget } from "@/core/db/schema/events"
 import { getGroupAuthorizationFacts, lockGroupAuthorizationFacts } from "@/features/org-structure"
 
-type EventAccess = Awaited<ReturnType<typeof forCurrentRequest>>
+/**
+ * Resolves the request's actor afresh on a connection, as `forCurrentRequest` of
+ * `createAuthorization` does: the HTTP layer binds it to the request's validated session.
+ */
+export type EventAuthorizer = (connection: Database) => Promise<RequestAuthorization>
+
+/** What every protected Events read and command runs with. */
+export type EventsAccess = { database: Database; authorize: EventAuthorizer }
+
+type EventAccess = RequestAuthorization
 type GroupFacts = Awaited<ReturnType<typeof getGroupAuthorizationFacts>>
 type EventAction = "event.read" | "event.update" | "event.changeStatus" | "event.delete"
 
-export async function getEventManagementScope(database: Parameters<typeof lockGroupAuthorizationFacts>[0]) {
-  const access = await forCurrentRequest(database)
+export async function getEventManagementScope(
+  database: Parameters<typeof lockGroupAuthorizationFacts>[0],
+  authorize: EventAuthorizer
+) {
+  const access = await authorize(database)
   const actor = access.requirePermission({ action: "app.access" })
   const initial = await getGroupAuthorizationFacts(database, actor.userId)
   const ids = managedEventGroupIds(access, initial)
@@ -61,10 +73,10 @@ export async function withEventPermission<T>(
   eventId: string | null,
   proposed: { organiserGroupId: string | null; type?: EventType; targets?: readonly TargetInput[] } | undefined,
   work: (database: Database, actorId: string) => Promise<T>,
-  database: Database = db
+  { database, authorize }: EventsAccess
 ): Promise<T> {
   return database.transaction(async (tx) => {
-    const access = await forCurrentRequest(tx)
+    const access = await authorize(tx)
     const actor = access.requirePermission({ action: "app.access" })
     const [observed] = eventId
       ? await tx.select({ organiserGroupId: event.organiserGroupId }).from(event).where(eq(event.id, eventId))
@@ -137,9 +149,9 @@ export function managedEventGroupIds(access: EventAccess, facts: GroupFacts) {
 }
 
 /** Presentation hints only; command and read entrypoints establish authority independently. */
-export async function getEventManagementCapabilities() {
-  return db.transaction(async (tx) => {
-    const { access, facts } = await getEventManagementScope(tx)
+export async function getEventManagementCapabilities({ database, authorize }: EventsAccess) {
+  return database.transaction(async (tx) => {
+    const { access, facts } = await getEventManagementScope(tx, authorize)
     return {
       canCreate: access.actor?.isAdmin === true || managedEventGroupIds(access, facts).length > 0,
       canAdminister: access.can({ action: "event.administer" }),
@@ -156,10 +168,10 @@ export async function getEventManagementCapabilities() {
  */
 export async function withRehearsalSchedulePermission<T>(
   work: (database: Database, scope: RehearsalScheduleScope) => Promise<T>,
-  database: Database = db
+  { database, authorize }: EventsAccess
 ): Promise<T> {
   return database.transaction(async (tx) => {
-    const access = await forCurrentRequest(tx)
+    const access = await authorize(tx)
     const actor = access.requirePermission({ action: "app.access" })
     const initial = await getGroupAuthorizationFacts(tx, actor.userId)
     const facts = await lockGroupAuthorizationFacts(tx, actor.userId, boardGroupIds(initial))

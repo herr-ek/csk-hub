@@ -1,14 +1,13 @@
 import { asc, count, desc, eq } from "drizzle-orm"
-import { requirePermission } from "@/core/authz"
-import { db } from "@/core/db"
 import { absenceReason, eventResponse } from "@/core/db/schema/events"
+import type { EventsAccess } from "../../access"
 
 export type AbsenceReasonRow = Awaited<ReturnType<typeof listAbsenceReasons>>[number]
 
-/** Active ones first. */
-export async function listAbsenceReasons() {
-  await requirePermission({ action: "event.administer" })
-  return db
+/** Active ones first. Admin-only (`event.administer`). */
+export async function listAbsenceReasons({ database, authorize }: EventsAccess) {
+  ;(await authorize(database)).requirePermission({ action: "event.administer" })
+  return database
     .select({
       id: absenceReason.id,
       label: absenceReason.label,

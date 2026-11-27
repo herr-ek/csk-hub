@@ -1,11 +1,11 @@
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { addDays, type IsoDate, stockholmDate, stockholmInstant } from "@csk-hub/shared/features/events/model"
 import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm"
-import { type Database, db } from "@/core/db"
+import type { Database } from "@/core/db"
 import { event, eventSeries, eventTarget, location } from "@/core/db/schema/events"
 import { group } from "@/core/db/schema/org-structure"
-import { listActiveGroups, listLocalizedGroupLabels } from "@/features/org-structure"
-import { withRehearsalSchedulePermission } from "../../access"
+import { listActiveGroups, listGroupLabelParts } from "@/features/org-structure"
+import { type EventsAccess, withRehearsalSchedulePermission } from "../../access"
 
 export type ScheduleFilters = {
   /** Upcoming includes ongoing Events. */
@@ -36,14 +36,21 @@ function soleChoirTargets(database: Database) {
     .as("sole_choir_target")
 }
 
-/** Upcoming soonest first, past most recent first. */
-export async function getRehearsalSchedule(filters: ScheduleFilters, now: Date, database: Database = db) {
+/**
+ * Upcoming soonest first, past most recent first. Choirs come with the parts a client names them
+ * by, unsorted.
+ */
+export async function getRehearsalSchedule(filters: ScheduleFilters, now: Date, access: EventsAccess) {
   return withRehearsalSchedulePermission(async (tx, { access, eventContext }) => {
-    const labels = await listLocalizedGroupLabels(tx)
-    const choirs = (await listActiveGroups(tx))
-      .filter(({ type }) => type === GroupType.Choir)
-      .map(({ id }) => ({ id, name: labels.get(id) ?? id }))
-      .sort((a, b) => a.name.localeCompare(b.name, "sv"))
+    const active = (await listActiveGroups(tx)).filter(({ type }) => type === GroupType.Choir)
+    const labels = await listGroupLabelParts(
+      tx,
+      active.map(({ id }) => id)
+    )
+    const choirs = active.flatMap(({ id }) => {
+      const label = labels.get(id)
+      return label ? [{ id, label }] : []
+    })
 
     const target = soleChoirTargets(tx)
     const upcoming = filters.when === "upcoming"
@@ -76,17 +83,18 @@ export async function getRehearsalSchedule(filters: ScheduleFilters, now: Date, 
       .limit(LIST_LIMIT)
       .for("share", { of: event })
 
-    const rehearsals = rows
-      .filter((row) =>
-        access.can({
-          action: "event.read",
-          context: eventContext({ ...row, targets: [{ groupId: row.choirGroupId, voiceFamily: null }] })
-        })
-      )
-      .map(({ type: _type, organiserGroupId: _organiser, seriesId: _series, ...row }) => ({
-        ...row,
-        choirName: labels.get(row.choirGroupId) ?? row.choirGroupId
-      }))
+    const visible = rows.filter((row) =>
+      access.can({
+        action: "event.read",
+        context: eventContext({ ...row, targets: [{ groupId: row.choirGroupId, voiceFamily: null }] })
+      })
+    )
+    // A Rehearsal's Choir may have been archived since, so it is named apart from the active ones.
+    const rowLabels = await listGroupLabelParts(tx, [...new Set(visible.map(({ choirGroupId }) => choirGroupId))])
+    const rehearsals = visible.flatMap(({ type: _type, organiserGroupId: _organiser, seriesId: _series, ...row }) => {
+      const choir = rowLabels.get(row.choirGroupId)
+      return choir ? [{ ...row, choir }] : []
+    })
 
     const usedLocations = [...new Set(rehearsals.flatMap(({ locationId }) => (locationId ? [locationId] : [])))]
     const locations = await tx
@@ -96,7 +104,7 @@ export async function getRehearsalSchedule(filters: ScheduleFilters, now: Date, 
       .orderBy(asc(location.name))
 
     return { choirs, locations, rehearsals, today: stockholmDate(now) }
-  }, database)
+  }, access)
 }
 
 /**
