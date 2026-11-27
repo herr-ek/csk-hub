@@ -52,6 +52,8 @@ invalid, expired or denied path, and localized navigation or direct links where 
   answers only where the journey is about them.
 - Extend `navigation.e2e.ts` when the area is a navigation destination: the four
   instant-navigation journeys run against the placeholder start page (`GET /api/v1/me`) until
-  feature pages exist. The real-time journey is `test.fixme` until #187 brings the event stream.
+  feature pages exist. The real-time journeys queue outbox rows with `sql`, which the API's worker
+  delivers without a request; they need Redis (`REDIS_URL`) in dev mode and skip without it. A
+  feature whose events change a page adds it to the real-time journey.
 
 `e2e/.results` keeps traces of failed journeys (`bunx playwright show-trace <trace.zip>`).
