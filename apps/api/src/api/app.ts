@@ -7,6 +7,7 @@ import { membersRouter } from "@/features/members/http"
 import { conversationActivityPolicy } from "@/features/messaging/activity"
 import { messagingRouter } from "@/features/messaging/http"
 import { oauthConsentRouter } from "@/features/oidc-clients/http"
+import { postsRouter } from "@/features/posts/http"
 import { currentActorRouter } from "./current-actor"
 
 const openApiInfo = {
@@ -91,6 +92,7 @@ export function createApi(dependencies: ApiDependencies) {
     .route("/", oauthConsentRouter)
     .route("/", membersRouter)
     .route("/", messagingRouter)
+    .route("/", postsRouter)
   api.route("/api/v1", v1)
 
   api.notFound((c) => apiError(c, 404, "NOT_FOUND"))

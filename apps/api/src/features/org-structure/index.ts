@@ -31,6 +31,7 @@ export {
   listEffectiveParticipationOfUserCurrent
 } from "./effective-reads"
 export { listOrganisationGroups, prepareOrganisationYear, updateOrganisationGroup } from "./group-management"
+export { GroupLabelSchema } from "./http/group-label"
 export { changeVoice, endMembership, placeSinger, placeSingerInSection, startMembership } from "./membership"
 export type { OrgStructureDatabase, OrgStructureTransaction } from "./operation"
 export {
@@ -56,7 +57,6 @@ export {
   createChoir,
   renameGroup
 } from "./structure"
-export { GroupLabelSchema } from "./http/group-label"
 export { type GroupLabelParts, listGroupLabelParts, listLocalizedGroupLabels } from "./ui/group-labels"
 export { getOrgAttention } from "./ui/queries"
 export { addGroupMembers, fillPosition, refillGigGroup } from "./year-commands"

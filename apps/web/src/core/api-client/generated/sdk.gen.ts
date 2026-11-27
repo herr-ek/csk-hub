@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, ServerSentEventsResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcknowledgeActivityData, AcknowledgeActivityErrors, AcknowledgeActivityResponses, ActivateAccountData, ActivateAccountErrors, ActivateAccountResponses, AddGroupMembersData, AddGroupMembersErrors, AddGroupMembersResponses, DescribeConsentRequestData, DescribeConsentRequestErrors, DescribeConsentRequestResponses, GetConversationData, GetConversationErrors, GetConversationResponses, GetConversationUnreadData, GetConversationUnreadErrors, GetConversationUnreadResponses, GetCurrentActorData, GetCurrentActorErrors, GetCurrentActorResponses, GetCurrentCapabilitiesData, GetCurrentCapabilitiesErrors, GetCurrentCapabilitiesResponses, GetMemberIdSessionData, GetMemberIdSessionErrors, GetMemberIdSessionResponses, GetMemberProfileData, GetMemberProfileErrors, GetMemberProfileResponses, GetProfileEditorData, GetProfileEditorErrors, GetProfileEditorResponses, GetPushSubscriptionStatusData, GetPushSubscriptionStatusErrors, GetPushSubscriptionStatusResponses, IssueMemberIdData, IssueMemberIdErrors, IssueMemberIdResponses, LeaveGroupConversationData, LeaveGroupConversationErrors, LeaveGroupConversationResponses, ListConversationsData, ListConversationsErrors, ListConversationsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, MarkConversationReadData, MarkConversationReadErrors, MarkConversationReadResponses, RegisterPushSubscriptionData, RegisterPushSubscriptionErrors, RegisterPushSubscriptionResponses, RemovePushSubscriptionData, RemovePushSubscriptionErrors, RemovePushSubscriptionResponses, RenameGroupConversationData, RenameGroupConversationErrors, RenameGroupConversationResponses, SearchMessageRecipientsData, SearchMessageRecipientsErrors, SearchMessageRecipientsResponses, SendMessageData, SendMessageErrors, SendMessageResponses, SendTestPushNotificationData, SendTestPushNotificationErrors, SendTestPushNotificationResponses, StartConversationData, StartConversationErrors, StartConversationResponses, StreamActivityData, StreamActivityErrors, StreamActivityResponse, StreamActivityResponses, UpdateLocalePreferenceData, UpdateLocalePreferenceErrors, UpdateLocalePreferenceResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses, VerifyMemberIdData, VerifyMemberIdErrors, VerifyMemberIdResponses } from './types.gen';
+import type { AcknowledgeActivityData, AcknowledgeActivityErrors, AcknowledgeActivityResponses, ActivateAccountData, ActivateAccountErrors, ActivateAccountResponses, AddGroupMembersData, AddGroupMembersErrors, AddGroupMembersResponses, CreatePostData, CreatePostErrors, CreatePostResponses, DescribeConsentRequestData, DescribeConsentRequestErrors, DescribeConsentRequestResponses, DiscardDraftData, DiscardDraftErrors, DiscardDraftResponses, EditPublishedPostData, EditPublishedPostErrors, EditPublishedPostResponses, GetConversationData, GetConversationErrors, GetConversationResponses, GetConversationUnreadData, GetConversationUnreadErrors, GetConversationUnreadResponses, GetCurrentActorData, GetCurrentActorErrors, GetCurrentActorResponses, GetCurrentCapabilitiesData, GetCurrentCapabilitiesErrors, GetCurrentCapabilitiesResponses, GetEditablePostData, GetEditablePostErrors, GetEditablePostResponses, GetMemberIdSessionData, GetMemberIdSessionErrors, GetMemberIdSessionResponses, GetMemberProfileData, GetMemberProfileErrors, GetMemberProfileResponses, GetPostComposeOptionsData, GetPostComposeOptionsErrors, GetPostComposeOptionsResponses, GetPostData, GetPostErrors, GetPostResponses, GetPostUnreadData, GetPostUnreadErrors, GetPostUnreadResponses, GetProfileEditorData, GetProfileEditorErrors, GetProfileEditorResponses, GetPushSubscriptionStatusData, GetPushSubscriptionStatusErrors, GetPushSubscriptionStatusResponses, IssueMemberIdData, IssueMemberIdErrors, IssueMemberIdResponses, LeaveGroupConversationData, LeaveGroupConversationErrors, LeaveGroupConversationResponses, ListConversationsData, ListConversationsErrors, ListConversationsResponses, ListLatestPostsData, ListLatestPostsErrors, ListLatestPostsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListNewsFeedData, ListNewsFeedErrors, ListNewsFeedResponses, ListOwnDraftsData, ListOwnDraftsErrors, ListOwnDraftsResponses, MarkConversationReadData, MarkConversationReadErrors, MarkConversationReadResponses, MarkPostReadData, MarkPostReadErrors, MarkPostReadResponses, RecallPostData, RecallPostErrors, RecallPostResponses, RegisterPushSubscriptionData, RegisterPushSubscriptionErrors, RegisterPushSubscriptionResponses, RemovePushSubscriptionData, RemovePushSubscriptionErrors, RemovePushSubscriptionResponses, RenameGroupConversationData, RenameGroupConversationErrors, RenameGroupConversationResponses, SaveDraftData, SaveDraftErrors, SaveDraftResponses, SearchMessageRecipientsData, SearchMessageRecipientsErrors, SearchMessageRecipientsResponses, SendMessageData, SendMessageErrors, SendMessageResponses, SendTestPushNotificationData, SendTestPushNotificationErrors, SendTestPushNotificationResponses, StartConversationData, StartConversationErrors, StartConversationResponses, StreamActivityData, StreamActivityErrors, StreamActivityResponse, StreamActivityResponses, UpdateLocalePreferenceData, UpdateLocalePreferenceErrors, UpdateLocalePreferenceResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses, VerifyMemberIdData, VerifyMemberIdErrors, VerifyMemberIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -284,3 +284,111 @@ export const renameGroupConversation = <ThrowOnError extends boolean = false>(op
  * Leaves a Group Conversation. History up to departure stays visible, read-only.
  */
 export const leaveGroupConversation = <ThrowOnError extends boolean = false>(options: Options<LeaveGroupConversationData, ThrowOnError>): RequestResult<LeaveGroupConversationResponses, LeaveGroupConversationErrors, ThrowOnError> => (options.client ?? client).post<LeaveGroupConversationResponses, LeaveGroupConversationErrors, ThrowOnError>({ url: '/api/v1/conversations/{conversationId}/leave', ...options });
+
+/**
+ * A page of the News feed, newest first, with the caller's unread marks.
+ *
+ * With `query`, only Posts whose title or body match it, in web-search syntax.
+ */
+export const listNewsFeed = <ThrowOnError extends boolean = false>(options?: Options<ListNewsFeedData, ThrowOnError>): RequestResult<ListNewsFeedResponses, ListNewsFeedErrors, ThrowOnError> => (options?.client ?? client).get<ListNewsFeedResponses, ListNewsFeedErrors, ThrowOnError>({ url: '/api/v1/posts', ...options });
+
+/**
+ * Writes a new Post, published at once or kept as the caller's Draft.
+ *
+ * A publish must name an audience: `audienceAll`, or at least one target.
+ */
+export const createPost = <ThrowOnError extends boolean = false>(options: Options<CreatePostData, ThrowOnError>): RequestResult<CreatePostResponses, CreatePostErrors, ThrowOnError> => (options.client ?? client).post<CreatePostResponses, CreatePostErrors, ThrowOnError>({
+    url: '/api/v1/posts',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The newest published Posts without their bodies, for overviews.
+ */
+export const listLatestPosts = <ThrowOnError extends boolean = false>(options?: Options<ListLatestPostsData, ThrowOnError>): RequestResult<ListLatestPostsResponses, ListLatestPostsErrors, ThrowOnError> => (options?.client ?? client).get<ListLatestPostsResponses, ListLatestPostsErrors, ThrowOnError>({ url: '/api/v1/posts/latest', ...options });
+
+/**
+ * The caller's private Drafts and the Recalled Group Posts they manage, most recently saved first.
+ */
+export const listOwnDrafts = <ThrowOnError extends boolean = false>(options?: Options<ListOwnDraftsData, ThrowOnError>): RequestResult<ListOwnDraftsResponses, ListOwnDraftsErrors, ThrowOnError> => (options?.client ?? client).get<ListOwnDraftsResponses, ListOwnDraftsErrors, ThrowOnError>({ url: '/api/v1/posts/drafts', ...options });
+
+/**
+ * The caller's unread Post count and when it next changes by itself.
+ */
+export const getPostUnread = <ThrowOnError extends boolean = false>(options?: Options<GetPostUnreadData, ThrowOnError>): RequestResult<GetPostUnreadResponses, GetPostUnreadErrors, ThrowOnError> => (options?.client ?? client).get<GetPostUnreadResponses, GetPostUnreadErrors, ThrowOnError>({ url: '/api/v1/posts/unread', ...options });
+
+/**
+ * The publishers and audiences the caller may choose for a new Post.
+ */
+export const getPostComposeOptions = <ThrowOnError extends boolean = false>(options?: Options<GetPostComposeOptionsData, ThrowOnError>): RequestResult<GetPostComposeOptionsResponses, GetPostComposeOptionsErrors, ThrowOnError> => (options?.client ?? client).get<GetPostComposeOptionsResponses, GetPostComposeOptionsErrors, ThrowOnError>({ url: '/api/v1/posts/compose-options', ...options });
+
+/**
+ * A published Post with the caller's permissions on it.
+ *
+ * Drafts, Recalled Posts, discarded Posts and Posts outside the caller's audience are 404.
+ */
+export const getPost = <ThrowOnError extends boolean = false>(options: Options<GetPostData, ThrowOnError>): RequestResult<GetPostResponses, GetPostErrors, ThrowOnError> => (options.client ?? client).get<GetPostResponses, GetPostErrors, ThrowOnError>({ url: '/api/v1/posts/{postId}', ...options });
+
+/**
+ * A Post as the caller may edit it, with the publishers and audiences they may choose.
+ *
+ * The caller's own Draft, a Recalled Group Post they manage, or a published Post they may change. Anything else is 404, including another author's Draft to an Admin.
+ */
+export const getEditablePost = <ThrowOnError extends boolean = false>(options: Options<GetEditablePostData, ThrowOnError>): RequestResult<GetEditablePostResponses, GetEditablePostErrors, ThrowOnError> => (options.client ?? client).get<GetEditablePostResponses, GetEditablePostErrors, ThrowOnError>({ url: '/api/v1/posts/{postId}/edit', ...options });
+
+/**
+ * Saves an unpublished Post the caller may edit, and publishes it when `publish` is true.
+ */
+export const saveDraft = <ThrowOnError extends boolean = false>(options: Options<SaveDraftData, ThrowOnError>): RequestResult<SaveDraftResponses, SaveDraftErrors, ThrowOnError> => (options.client ?? client).put<SaveDraftResponses, SaveDraftErrors, ThrowOnError>({
+    url: '/api/v1/posts/{postId}/draft',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Changes a published Post in place; readers see the change at once.
+ */
+export const editPublishedPost = <ThrowOnError extends boolean = false>(options: Options<EditPublishedPostData, ThrowOnError>): RequestResult<EditPublishedPostResponses, EditPublishedPostErrors, ThrowOnError> => (options.client ?? client).put<EditPublishedPostResponses, EditPublishedPostErrors, ThrowOnError>({
+    url: '/api/v1/posts/{postId}/published',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Unpublishes a Post: a personal Post goes back to its author's Drafts, a Group Post to its Group.
+ */
+export const recallPost = <ThrowOnError extends boolean = false>(options: Options<RecallPostData, ThrowOnError>): RequestResult<RecallPostResponses, RecallPostErrors, ThrowOnError> => (options.client ?? client).post<RecallPostResponses, RecallPostErrors, ThrowOnError>({
+    url: '/api/v1/posts/{postId}/recall',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Throws the caller's private Draft away for good. It is hidden, never deleted.
+ */
+export const discardDraft = <ThrowOnError extends boolean = false>(options: Options<DiscardDraftData, ThrowOnError>): RequestResult<DiscardDraftResponses, DiscardDraftErrors, ThrowOnError> => (options.client ?? client).post<DiscardDraftResponses, DiscardDraftErrors, ThrowOnError>({
+    url: '/api/v1/posts/{postId}/discard',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Records that the caller opened a published Post. Idempotent.
+ */
+export const markPostRead = <ThrowOnError extends boolean = false>(options: Options<MarkPostReadData, ThrowOnError>): RequestResult<MarkPostReadResponses, MarkPostReadErrors, ThrowOnError> => (options.client ?? client).post<MarkPostReadResponses, MarkPostReadErrors, ThrowOnError>({ url: '/api/v1/posts/{postId}/read', ...options });
