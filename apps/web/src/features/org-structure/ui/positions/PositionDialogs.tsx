@@ -1,8 +1,3 @@
-"use client"
-
-import { UserMinusIcon } from "lucide-react"
-import { type ReactElement, useState } from "react"
-import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import {
   type GroupType,
   groupTypeKey,
@@ -10,16 +5,19 @@ import {
   PositionCode,
   positionCodeKey,
   shiftDate
-} from "@/core/org-structure"
+} from "@csk-hub/shared/core/org-structure"
+import type { Person, PositionSlot, SlotHolder } from "@csk-hub/shared/features/org-structure/model"
+import { defaultStart, holdersByStatus, yearLabel } from "@csk-hub/shared/features/org-structure/roster"
+import { UserMinusIcon } from "lucide-react"
+import { type ReactElement, useState } from "react"
+import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { DateField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
-import { defaultStart, holdersByStatus, yearLabel } from "../../roster"
-import type { Person, PositionSlot, SlotHolder } from "../../roster-reads"
+import { sendFillPosition, sendVacatePosition, useOrganisationAction } from "../commands"
 import { DatesField } from "../DatesField"
 import { GroupCommandDialog } from "../group-command-dialog"
 import { usePeople } from "../PeopleContext"
 import { PersonPicker } from "../PersonPicker"
-import { fillPositionAction, vacatePositionAction } from "./actions"
 
 export function usePositionName() {
   const t = useTranslations("OrgAdmin.positions")
@@ -62,6 +60,7 @@ export function FillPositionDialog({
   const replaced = current ?? (start > today ? planned[0] : undefined)
   const bounds = slot.organisationYear === null ? null : organisationYearPeriod(slot.organisationYear)
   const longDate = (date: string) => format.dateTime(new Date(`${date}T12:00:00Z`), { dateStyle: "long" })
+  const action = useOrganisationAction(sendFillPosition)
 
   return (
     <GroupCommandDialog
@@ -74,7 +73,7 @@ export function FillPositionDialog({
             ? t("replaceDescription", { name: replaced.name })
             : t("appointDescription")
       }
-      action={fillPositionAction}
+      action={action}
       submitLabel={start > today ? t("plan") : replaced ? t("replace") : t("appoint")}
     >
       <input type="hidden" name="positionCode" value={slot.positionCode} />
@@ -129,6 +128,7 @@ export function VacatePositionDialog({ slot, holder }: { slot: PositionSlot; hol
   const positionName = usePositionName()
   const { today } = usePeople()
   const notBegun = holder.startDate >= today
+  const action = useOrganisationAction(sendVacatePosition)
   return (
     <GroupCommandDialog
       trigger={
@@ -137,7 +137,7 @@ export function VacatePositionDialog({ slot, holder }: { slot: PositionSlot; hol
         </Button>
       }
       title={t(notBegun ? "clearPlanTitle" : "leaveVacantTitle", { name: holder.name, position: positionName(slot) })}
-      action={vacatePositionAction}
+      action={action}
       submitLabel={notBegun ? t("clearPlan") : t("leaveVacant")}
       destructive
     >

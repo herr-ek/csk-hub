@@ -1,5 +1,6 @@
 import type { Page } from "../pages"
 import { accountPages } from "./account"
+import { adminPages } from "./admin"
 import { eventPages } from "./events"
 import { homePages } from "./home"
 import { memberPages } from "./members"
@@ -19,6 +20,7 @@ export const signedInPages: Page[] = [
   ...messagingPages,
   ...postPages,
   ...eventPages,
+  ...adminPages,
   ...oauthPages
 ]
 

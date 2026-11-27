@@ -1,8 +1,6 @@
-"use client"
-
+import type { GroupCommandError } from "@csk-hub/shared/features/org-structure/ui/command-state"
 import { useTranslations } from "@/core/i18n/translations"
 import { CommandDialog, type CommandDialogProps } from "@/shared/forms/CommandDialog"
-import type { GroupCommandError } from "./command-state"
 
 type GroupCommandDialogProps = Omit<
   CommandDialogProps<GroupCommandError>,

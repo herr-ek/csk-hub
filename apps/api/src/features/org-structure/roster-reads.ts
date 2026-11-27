@@ -209,13 +209,6 @@ export async function listPositionSlots(
     })
 }
 
-/** In catalogue order. */
-export function slotsGranting(slots: PositionSlot[], type: GroupType) {
-  return slots.filter(({ positionCode }) =>
-    (POSITION_DEFINITIONS[positionCode].grants as readonly GroupType[]).includes(type)
-  )
-}
-
 /** The years an Admin can step through, oldest first: every set-up year, and always the current and next. */
 export async function listOrganisationYears(database: OrgStructureDatabase, today: IsoDate): Promise<number[]> {
   const current = currentOrganisationYear(today)

@@ -17,8 +17,6 @@ mock.module("@/core/i18n/server", () => ({ ...intlServer, getTranslations: async
 const { addMembersAction, archiveGroupAction, createOtherGroupAction, removeMemberAction, renameGroupAction } =
   await import("./committees/actions")
 const { createGigGroupAction, refillGigGroupAction } = await import("./gig-groups/actions")
-const { changeVoiceAction, leaveChoirAction, placeSingerAction } = await import("./choirs/actions")
-const { fillPositionAction, vacatePositionAction } = await import("./positions/actions")
 const { getGroupHistory } = await import("./history/query")
 const { correctMembershipAction, correctTenureAction, recordMembershipAction, recordTenureAction } = await import(
   "./history/actions"
@@ -28,6 +26,7 @@ const { appointPosition, createOrganisationGroup, listAppointmentsOfUser, listEf
 )
 const { addDirectMembership, listDirectMembersAt, listDirectMemberships } = await import("../direct-membership")
 const { listOrganisationGroups, prepareOrganisationYear } = await import("../group-management")
+const { placeSinger } = await import("../membership")
 const IDLE = { status: "idle" } as const
 function form(values: Record<string, string | string[]>) {
   const data = new FormData()
@@ -62,11 +61,6 @@ describe.skipIf(!database)("admin organisation Server Actions", () => {
       archiveGroupAction,
       addMembersAction,
       removeMemberAction,
-      fillPositionAction,
-      vacatePositionAction,
-      placeSingerAction,
-      leaveChoirAction,
-      changeVoiceAction,
       recordMembershipAction,
       correctMembershipAction,
       recordTenureAction,
@@ -84,55 +78,12 @@ describe.skipIf(!database)("admin organisation Server Actions", () => {
   test("refuses forged annual years beyond the following year without revalidation", async () => {
     const userId = await t.user()
     expect(
-      await fillPositionAction(
-        IDLE,
-        form({ userId, positionCode: PositionCode.Chair, organisationYear: "2055", startDate: "2055-07-01" })
-      )
-    ).toEqual({ status: "error", error: "organisation-year-too-far-ahead" })
-    expect(
       await addMembersAction(
         IDLE,
         form({ type: GroupType.Archives, organisationYear: "2055", userIds: userId, startDate: "2055-07-01" })
       )
     ).toEqual({ status: "error", error: "organisation-year-too-far-ahead" })
     expect(revalidatePath).not.toHaveBeenCalled()
-  })
-
-  test("plans, swaps and clears a holder, and vacates one who has begun", async () => {
-    const [first, second] = [await t.user(), await t.user()]
-    const board = (userId: string, extra: Record<string, string> = {}) =>
-      fillPositionAction(
-        IDLE,
-        form({
-          userId,
-          positionCode: PositionCode.Treasurer,
-          organisationYear: "2054",
-          startDate: "2054-07-01",
-          ...extra
-        })
-      )
-    expect(await board(first)).toMatchObject({ status: "success" })
-    expect(await board(second)).toEqual({ status: "error", error: "period-conflict" })
-    const [planned] = await listAppointmentsOfUser(t.db, first)
-    if (!planned) throw new Error("Expected the planned holder.")
-    expect(await board(second, { replaces: planned.id })).toMatchObject({ status: "success" })
-    const [swapped] = await listAppointmentsOfUser(t.db, second)
-    if (!swapped) throw new Error("Expected the swapped holder.")
-    expect(await vacatePositionAction(IDLE, form({ appointmentId: swapped.id }))).toMatchObject({ status: "success" })
-    expect(await listAppointmentsOfUser(t.db, second)).toEqual([])
-
-    const current = { organisationYear: "2053", startDate: "2053-08-01" }
-    expect(await board(first, current)).toMatchObject({ status: "success" })
-    const [held] = await listAppointmentsOfUser(t.db, first)
-    if (!held) throw new Error("Expected the current holder.")
-    expect(await vacatePositionAction(IDLE, form({ appointmentId: held.id }))).toEqual({
-      status: "error",
-      error: "period-conflict"
-    })
-    expect(await vacatePositionAction(IDLE, form({ appointmentId: held.id, lastDay: "2053-10-22" }))).toMatchObject({
-      status: "success"
-    })
-    expect(await listAppointmentsOfUser(t.db, first)).toMatchObject([{ endDate: "2053-10-23" }])
   })
 
   test("adds several members at once and takes one out", async () => {
@@ -212,12 +163,9 @@ describe.skipIf(!database)("admin organisation Server Actions", () => {
     ).id
     const userId = await t.singer("B1")
     const sectionId = await t.groupId("KKB")
-    expect(
-      await placeSingerAction(
-        IDLE,
-        form({ choirId: await t.groupId("KK"), userId, voice: "B2", startDate: "2026-08-01" })
-      )
-    ).toMatchObject({ status: "success" })
+    expectSuccess(
+      await placeSinger(t.db, { choirId: await t.groupId("KK"), userId, voice: "B2", startDate: "2026-08-01" })
+    )
     expect(await recordMembershipAction(IDLE, form({ groupId, userId, startDate: "2026-09-01" }))).toEqual({
       status: "error",
       error: "invalid-membership-voice"
@@ -320,57 +268,6 @@ describe.skipIf(!database)("admin organisation Server Actions", () => {
     expect(await t.db.select().from(directMembership).where(eq(directMembership.id, membership.id))).toMatchObject([
       { startDate: "2050-10-01", endDate: "2051-06-01" }
     ])
-  })
-
-  test("singers are placed, change Voice and leave; ending a Position must be acknowledged", async () => {
-    const userId = await t.user()
-    const sectionId = await t.groupId("KKB")
-    const choirId = await t.groupId("KK")
-    const place = (user: string, voice: string, choir: string) =>
-      placeSingerAction(IDLE, form({ choirId: choir, userId: user, voice, startDate: "2024-08-01" }))
-    expect(await place(userId, "B2", choirId)).toMatchObject({ status: "success" })
-    expect(await place(await t.user(), "S1", await t.groupId("MK"))).toEqual({
-      status: "error",
-      error: "voice-not-sung-in-choir"
-    })
-    expect(
-      await changeVoiceAction(IDLE, form({ choirId, userId, voice: "B1", startDate: "2025-01-01" }))
-    ).toMatchObject({ status: "success" })
-    expectSuccess(await createOrganisationGroup(t.db, { type: GroupType.ParentsMeeting }))
-    expectSuccess(
-      await appointPosition(t.db, {
-        userId,
-        positionCode: PositionCode.SectionParent,
-        contextGroupId: sectionId,
-        startDate: "2025-02-01"
-      })
-    )
-    const leave = { choirId, userId, lastDay: "2025-06-01" }
-    expect(await leaveChoirAction(IDLE, form(leave))).toEqual({ status: "error", error: "membership-dependency" })
-    expect(await leaveChoirAction(IDLE, form({ ...leave, endAppointments: "true" }))).toMatchObject({
-      status: "success"
-    })
-    expect(await listDirectMembersAt(t.db, choirId, "2025-06-01")).toMatchObject([{ userId }])
-    expect(await listDirectMembersAt(t.db, choirId, "2025-06-02")).toEqual([])
-    expect(await listDirectMembersAt(t.db, sectionId, "2025-06-02")).toEqual([])
-    expect(await listAppointmentsOfUser(t.db, userId)).toMatchObject([{ endDate: "2025-06-02" }])
-  })
-
-  test("leaving a Choir accepts the last day of an already bounded membership", async () => {
-    const userId = await t.user()
-    const choirId = await t.groupId("MK")
-    const sectionId = await t.groupId("MKB1")
-    const lastDay = "2053-10-22"
-    const endDate = "2053-10-23"
-    expectSuccess(
-      await addDirectMembership(t.db, { userId, groupId: sectionId, voice: "B1", startDate: "2053-10-01", endDate })
-    )
-
-    expect(await leaveChoirAction(IDLE, form({ choirId, userId, lastDay }))).toMatchObject({ status: "success" })
-    for (const groupId of [choirId, sectionId]) {
-      expect(await listDirectMembersAt(t.db, groupId, lastDay)).toContainEqual(expect.objectContaining({ userId }))
-      expect(await listDirectMembersAt(t.db, groupId, endDate)).not.toContainEqual(expect.objectContaining({ userId }))
-    }
   })
 
   test("historical corrections offer archived sibling Sections but future corrections remain refused", async () => {

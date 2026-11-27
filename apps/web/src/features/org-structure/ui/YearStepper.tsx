@@ -1,10 +1,10 @@
+import { type IsoDate, organisationYearPeriod } from "@csk-hub/shared/core/org-structure"
+import { yearLabel, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
-import Link from "next/link"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { type IsoDate, organisationYearPeriod } from "@/core/org-structure"
+import { Link } from "@/core/navigation/router"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { cn } from "@/shared/utils"
-import { yearLabel, yearPhase } from "../roster"
 
 /** Each year is its own address. */
 export function YearStepper({
