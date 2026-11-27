@@ -1,4 +1,11 @@
-import { COMMITTEE_TYPES, cskToday, currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-structure"
+import {
+  COMMITTEE_TYPES,
+  cskToday,
+  currentOrganisationYear,
+  GroupType,
+  type IsoDate
+} from "@csk-hub/shared/core/org-structure"
+import type { HelperNotices } from "@csk-hub/shared/features/org-structure/model"
 import {
   isUnplaced,
   isVacant,
@@ -6,8 +13,7 @@ import {
   missingFamilies,
   selectedYear
 } from "@csk-hub/shared/features/org-structure/roster"
-import { requirePermission } from "@/core/authz"
-import { db } from "@/core/db"
+import type { OrgStructureDatabase } from "../operation"
 import {
   type ChoirStructure,
   type Committee,
@@ -24,9 +30,12 @@ import {
   slotsGranting
 } from "../roster-reads"
 
-async function screenContext(requestedYear?: string) {
-  await requirePermission({ action: "org.manage" })
-  const today = cskToday()
+/*
+ * The Admin pages' reads. They check no permission: the HTTP routes establish the `org.manage`
+ * boundary before calling them.
+ */
+
+async function screenContext(db: OrgStructureDatabase, today: IsoDate, requestedYear?: string) {
   const [years, people] = await Promise.all([listOrganisationYears(db, today), listPeople(db, today)])
   const currentYear = currentOrganisationYear(today)
   const year = selectedYear(requestedYear, years, currentYear)
@@ -46,11 +55,8 @@ function helperCommittees(slots: PositionSlot[], committees: Committee[]): Helpe
   )
 }
 
-/** Who would stop being a Helper, and where, by the key of the Position they would take. */
-export type HelperNotices = Record<string, { userId: string; type: GroupType }[]>
-
-export async function loadBoard(requestedYear?: string) {
-  const context = await screenContext(requestedYear)
+export async function loadBoard(db: OrgStructureDatabase, requestedYear?: string, today: IsoDate = cskToday()) {
+  const context = await screenContext(db, today, requestedYear)
   const [slots, committees] = await Promise.all([
     listPositionSlots(db, context.year, context.today),
     listCommittees(db, context.year, context.today)
@@ -59,8 +65,8 @@ export async function loadBoard(requestedYear?: string) {
   return { ...context, slots: board, helpers: helperCommittees(board, committees) }
 }
 
-export async function loadChoirPositions() {
-  const context = await screenContext()
+export async function loadChoirPositions(db: OrgStructureDatabase, today: IsoDate = cskToday()) {
+  const context = await screenContext(db, today)
   const [choirs, slots, nextSlots, committees, nextCommittees] = await Promise.all([
     listChoirs(db),
     listPositionSlots(db, context.currentYear, context.today),
@@ -99,8 +105,8 @@ function committeeGaps(
   }
 }
 
-export async function loadCommittees(requestedYear?: string) {
-  const context = await screenContext(requestedYear)
+export async function loadCommittees(db: OrgStructureDatabase, requestedYear?: string, today: IsoDate = cskToday()) {
+  const context = await screenContext(db, today, requestedYear)
   const [committees, slots, choirs] = await Promise.all([
     listCommittees(db, context.year, context.today),
     listPositionSlots(db, context.year, context.today),
@@ -118,9 +124,7 @@ export async function loadCommittees(requestedYear?: string) {
   }
 }
 
-export async function loadChoirs() {
-  await requirePermission({ action: "org.manage" })
-  const today = cskToday()
+export async function loadChoirs(db: OrgStructureDatabase, today: IsoDate = cskToday()) {
   const [choirs, people, dependents] = await Promise.all([
     listChoirs(db),
     listPeople(db, today),
@@ -129,22 +133,17 @@ export async function loadChoirs() {
   return { today, choirs, people, dependents }
 }
 
-export async function loadGigGroups() {
-  await requirePermission({ action: "org.manage" })
-  return listGigGroups(db, cskToday())
+export async function loadGigGroups(db: OrgStructureDatabase, today: IsoDate = cskToday()) {
+  return listGigGroups(db, today)
 }
 
-export async function loadGigGroup(groupId: string) {
-  await requirePermission({ action: "org.manage" })
-  const today = cskToday()
+export async function loadGigGroup(db: OrgStructureDatabase, groupId: string, today: IsoDate = cskToday()) {
   const [gigGroup, people] = await Promise.all([getGigGroup(db, groupId, today), listPeople(db, today)])
   return gigGroup ? { gigGroup, people, today } : null
 }
 
 /** What needs attention this year, for the Admin overview. */
-export async function getOrgAttention() {
-  await requirePermission({ action: "org.manage" })
-  const today = cskToday()
+export async function getOrgAttention(db: OrgStructureDatabase, today: IsoDate = cskToday()) {
   const year = currentOrganisationYear(today)
   const [slots, committees, choirs, people] = await Promise.all([
     listPositionSlots(db, year, today),

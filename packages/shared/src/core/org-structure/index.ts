@@ -10,7 +10,7 @@ export {
 } from "./dates"
 export type { EffectiveGroup, EffectivePosition } from "./effective"
 export { GroupType, PositionCode } from "./identifiers"
-export type { OrgStructureResult, OrgStructureViolation } from "./result"
+export { ORG_STRUCTURE_VIOLATIONS, type OrgStructureResult, type OrgStructureViolation } from "./result"
 
 /**
  * The group types whose Positions are elected posts, as each Board member is elected to one post:
