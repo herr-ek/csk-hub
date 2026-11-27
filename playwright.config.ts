@@ -53,7 +53,11 @@ export default defineConfig({
           reuseExistingServer: false,
           stdout: "ignore",
           stderr: "pipe",
-          env: { API_DEV_ORIGIN: `http://localhost:${E2E_API_PORT}` }
+          env: {
+            API_DEV_ORIGIN: `http://localhost:${E2E_API_PORT}`,
+            // The push journey stubs the browser's push service, so any decodable key will do.
+            VITE_VAPID_PUBLIC_KEY: process.env.VITE_VAPID_PUBLIC_KEY || "AQAB"
+          }
         }
       ]
 })

@@ -31,7 +31,7 @@ so `submitLogin` waits out a 429.
 | --- | --- |
 | `run.ts` | The runner: target database, seeding, then Playwright. |
 | `fixtures.ts` | Ports, origin and the `E2EFixtures` type: who is seeded. |
-| `support.ts` | Helpers journeys share: `fixtures`, `signIn`, `submitLogin`, `chooseLocale`, `sql`, `storeEmailToken`, `primaryNavigation`, `skeletons`. |
+| `support.ts` | Helpers journeys share: `fixtures`, `signIn`, `submitLogin`, `submitRateLimited`, `chooseLocale`, `sql`, `storeEmailToken`, `primaryNavigation`, `skeletons`. |
 | `totp.ts` | Authenticator-app codes for the two-factor fixture. |
 | `*.e2e.ts` | The journeys, one file per area. |
 | `../playwright.config.ts` | Browser, timeouts, and the dev-mode web servers. |

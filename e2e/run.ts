@@ -152,6 +152,8 @@ try {
     changer: await seed("Changing Chris", "changer"),
     forgetful: await seed("Forgetful Fia", "forgetful"),
     leaving: await seed("Leaving Lea", "leaving"),
+    polyglot: await seed("Polyglot Pia", "polyglot"),
+    keyholder: await seed("Keyholder Kim", "keyholder"),
     invitee: await seed("Invited Ines", "invitee", "user", { invited: true }),
     oidcClient: { clientId: oidcClient.client_id, name: "Journey app" }
   }
