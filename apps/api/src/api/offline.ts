@@ -19,5 +19,6 @@ export const offlineDependencies: ApiDependencies = {
   },
   resolveRequest: unavailable,
   database: db,
-  secret: ""
+  secret: "",
+  scheduleDelivery: unavailable
 }

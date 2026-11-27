@@ -4,11 +4,20 @@ import { db } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { listUsersWithActiveSubscriptions, sendToAll, sendToUsers } from "@/core/notifications"
 import { queueActivity } from "@/core/realtime/outbox"
-import { scheduleActivityDispatch } from "@/features/messaging/activity"
 import type { BroadcastResult } from "./types"
 
-/** Authorized callers select recipients. Broadcast push stays bulk and immediate; in-app feedback is queued separately. */
-export async function notifyUsers(message: string, userIds?: string[]): Promise<BroadcastResult> {
+/** What a broadcast needs from its host: `scheduleDelivery` wakes outbox delivery after commit. */
+export type BroadcastContext = { scheduleDelivery: () => void }
+
+/**
+ * Authorized callers select recipients. Broadcast push stays bulk and immediate; in-app feedback
+ * is queued separately (`push: false` outbox rows) and delivered through `scheduleDelivery`.
+ */
+export async function notifyUsers(
+  { scheduleDelivery }: BroadcastContext,
+  message: string,
+  userIds?: string[]
+): Promise<BroadcastResult> {
   const ids = userIds ? [...new Set(userIds)] : undefined
   if (ids && !ids.length) return { success: false, error: "noRecipients" }
   let queued = 0
@@ -26,7 +35,7 @@ export async function notifyUsers(message: string, userIds?: string[]): Promise<
       )
       return inserted ? recipients.length : 0
     })
-    if (queued) scheduleActivityDispatch()
+    if (queued) scheduleDelivery()
   }
   const result = await (ids ? sendToUsers(ids, { body: message }) : sendToAll({ body: message }))
   if (result.success) return { ...result, delivery: "sent" }
