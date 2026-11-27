@@ -826,11 +826,21 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           failureCategories: {}
         })
         await withWorker(async () => {
-          await waitUntil(async () => push.mock.calls.length === 1)
-          const [failed] = await testDatabase.db.select().from(activityDelivery)
+          // The attempt records its outcome as it releases the lease, after the provider has answered.
+          await waitUntil(
+            async () =>
+              push.mock.calls.length === 1 &&
+              (await testDatabase.db.select().from(activityDelivery))[0]?.leaseToken === null
+          )
+          const [failed] = await testDatabase.db
+            .select({
+              pushCompletedAt: activityDelivery.pushCompletedAt,
+              retryInMs: sql<number>`(extract(epoch from ${activityDelivery.pushAfter} - now()) * 1000)::float8`
+            })
+            .from(activityDelivery)
           expect(failed?.pushCompletedAt).toBeNull()
           // The first retry waits two seconds; later ones back off to at most a minute.
-          expect(failed?.pushAfter && failed.pushAfter.getTime() - Date.now()).toBeGreaterThan(1_000)
+          expect(failed?.retryInMs).toBeGreaterThan(1_000)
           await waitUntil(
             async () => (await testDatabase.db.select().from(activityDelivery))[0]?.pushCompletedAt != null,
             5_000
