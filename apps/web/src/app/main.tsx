@@ -4,7 +4,7 @@ import "./globals.css"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { RouterProvider } from "@tanstack/react-router"
 import { ThemeProvider } from "@wrksz/themes"
-import { StrictMode } from "react"
+import { lazy, StrictMode, Suspense } from "react"
 import { createRoot } from "react-dom/client"
 import { browserApiClient, reloadSessionOnUnauthenticatedCommand } from "@/core/api-client/browser"
 import { reloadSession } from "@/core/auth/session"
@@ -13,6 +13,11 @@ import { Toaster } from "@/shared/ui/base/toast"
 import { createQueryClient } from "./query-client"
 import { createAppRouter } from "./router"
 import { registerServiceWorker } from "./service-worker"
+
+// Vercel-only: Web Analytics page views, in Vercel builds only (see vite.config.ts).
+const Analytics = import.meta.env.VERCEL_ANALYTICS
+  ? lazy(() => import("@vercel/analytics/react").then((m) => ({ default: m.Analytics })))
+  : () => null
 
 // A read on screen or a command answering 401: reload the session and let the router re-check the
 // page's access.
@@ -36,6 +41,9 @@ createRoot(document.getElementById("root") as HTMLElement).render(
           <RouterProvider router={router} />
           <Toaster />
         </ThemeProvider>
+        <Suspense fallback={null}>
+          <Analytics />
+        </Suspense>
       </I18nProvider>
     </QueryClientProvider>
   </StrictMode>

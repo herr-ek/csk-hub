@@ -27,7 +27,8 @@ Implemented User workflows include:
 
 ## Stack
 
-- [Next.js](https://nextjs.org/) 16 with the App Router and React 19
+- [Vite](https://vite.dev/) with React 19, [TanStack Router](https://tanstack.com/router) and
+  [TanStack Query](https://tanstack.com/query); [Hono](https://hono.dev/) on Bun for the API
 - [Better Auth](https://www.better-auth.com/) for authentication
 - [Drizzle ORM](https://orm.drizzle.team/) with PostgreSQL
 - [Bun](https://bun.sh/) for scripts and tests
@@ -38,8 +39,8 @@ Implemented User workflows include:
 The Hub is moving from Next.js to a Hono API and a Vite app. The repository is a Bun workspace
 (`apps/api`, `apps/web`, `packages/shared`; see
 [codebase structure](docs/codebase-structure.md#workspace-packages)). The API runs on its own
-(`bun run --cwd apps/api dev`, port 3101); the Vite web app (port 3100) is only a placeholder
-so far. `bun run dev` starts both. [`deploy/`](deploy/README.md) holds the Compose stack, the
+(`bun run --cwd apps/api dev`, port 3101); the Vite web app (port 3100) has its shell, sign-in
+and account recovery screens, and gains feature screens area by area. `bun run dev` starts both. [`deploy/`](deploy/README.md) holds the Compose stack, the
 release images and the Vercel notes.
 
 ## Local development
@@ -93,6 +94,13 @@ Prerequisites: [Bun](https://bun.sh/), Docker, and OpenSSL.
    `api:check` regenerates the OpenAPI contract and the web app's API client and fails if the
    committed copies are stale; run `bun run api:generate` and commit the result after changing an
    API route.
+
+6. Run the browser journeys (Playwright) against the API and the web app on a disposable
+   database, or against the Compose stack with `--stack`; see [`e2e/README.md`](e2e/README.md):
+
+   ```bash
+   bun --env-file=.env run e2e
+   ```
 
 ### Local accounts and demo data
 
@@ -174,13 +182,10 @@ Email delivery is controlled by `EMAIL_MODE`:
 
 ## Web Analytics
 
-Vercel Web Analytics tracks page views through the shared root layout using
-`@vercel/analytics/next`. Enable Web Analytics in the Vercel project's Analytics
-tab, then deploy the app to start collecting data. No environment variables are
-required. Local development uses the SDK's debug mode without sending analytics.
-
-The proxy excludes `/_vercel/*` so analytics requests bypass authentication and
-locale redirects.
+Vercel Web Analytics tracks page views with `@vercel/analytics/react`, loaded only in Vercel
+builds (Vercel sets `VERCEL=1` while building; see `apps/web/vite.config.ts`). Enable Web
+Analytics in the Vercel project's Analytics tab, then deploy the app to start collecting data. No
+environment variables are required. Local and Docker builds load no analytics.
 
 ## Checks and useful commands
 
@@ -189,6 +194,7 @@ bun run tst         # run the test suite
 bun run typecheck   # TypeScript checks
 bun run lint        # Biome checks
 bun run build       # production build
+bun --env-file=.env run e2e   # browser journeys (Playwright)
 bun run pr          # tests, lint, and build
 bun run ops         # database status and guarded database operations
 ```

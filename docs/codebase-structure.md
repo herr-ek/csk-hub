@@ -10,6 +10,7 @@ For naming, function style, and comments, see [code-style.md](code-style.md). Us
 - [Workspace packages](#workspace-packages)
 - [Migration state](#migration-state)
 - [HTTP API](#http-api)
+- [Web app](#web-app)
 - [Feature modules](#feature-modules)
 - [Dependency direction](#dependency-direction)
 - [Drizzle schema](#drizzle-schema)
@@ -62,12 +63,13 @@ folder.
 
 ## Migration State
 
-The Hub is moving from Next.js to a Hono API and a Vite app. The API runs (see [HTTP API](#http-api));
-the Vite app does not exist yet.
+The Hub is moving from Next.js to a Hono API and a Vite app. The API runs (see [HTTP API](#http-api)),
+and so does the Vite app's shell: routing, session, translations, navigation and the sign-in
+screens (see [Web app](#web-app)). Feature screens arrive area by area.
 `apps/web/legacy-next/` holds the code that only runs under Next.js, at its former paths: routes,
-the proxy, Server Actions, `*.server.ts` session helpers, and the screens and tests that depend on
-them or on API modules. It is excluded from typecheck, lint and tests. Port a module out of it with
-`git mv`; do not import it or add to it.
+Server Actions, `*.server.ts` session helpers, and the screens and tests that depend on them or on
+API modules. It is excluded from typecheck, lint and tests. Port a module out of it with `git mv`;
+do not import it or add to it.
 
 Three API modules stand where Next.js supplied request state for feature services that are not
 yet served over HTTP. They throw, and tests replace them: `getRequestSession` and
@@ -96,6 +98,17 @@ The OpenAPI contract (`apps/api/openapi.json`) and the web app's client
 run `bun run api:generate`; `bun run api:check` fails when either is stale. The generator runs from
 `tools/openapi-client/`, which has its own `package.json` and lockfile and is not a workspace
 member, because Hey API needs TypeScript 6.
+
+## Web App
+
+`apps/web` is a Vite React SPA with TanStack Router and TanStack Query. `src/app` is its
+composition root: the route tree, the query client, the layouts and each area's list of pages in
+`src/app/routes/`. A feature exports its screens from its `index.ts` and its query options from
+its `queries.ts`; the router imports the queries statically and the screens lazily, so each
+feature is a code chunk of its own. Screens call the API through the generated client
+(`src/core/api-client`) and Better Auth through `authClient`. The
+[web shell guide](../apps/web/src/app/README.md) covers the session, the access guards, caching
+and how to add a page.
 
 ## Feature Modules
 
@@ -275,5 +288,9 @@ Use a limited number of high-value end-to-end tests for important workflows. Add
 API tests that cross the HTTP boundary use `createApiHarness` from `apps/api/test/api.ts`: the real
 API and Better Auth over a disposable database, with sign-in, the generated client and helpers that
 change a User's authority behind the API's back.
+
+Browser journeys live in `e2e/` and run with `bun run e2e` against the real API and web app, in
+dev mode or against the Compose stack (`--stack`). Each feature area adds a happy path and a
+relevant invalid, expired or denied path; see [`e2e/README.md`](../e2e/README.md).
 
 When adding a seam, only introduce an adapter abstraction when at least two adapters are real or imminent. One adapter usually means the seam is hypothetical.

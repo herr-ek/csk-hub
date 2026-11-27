@@ -37,6 +37,8 @@ export default defineConfig(({ mode }) => {
       ]
     },
     envDir,
+    // Vercel-only: Vercel sets VERCEL=1 while it builds; Web Analytics loads only in that build.
+    define: { "import.meta.env.VERCEL_ANALYTICS": JSON.stringify(env.VERCEL === "1") },
     build: { outDir: "dist", emptyOutDir: true, sourcemap: true },
     server: {
       port: Number(env.WEB_DEV_PORT ?? 3100),
