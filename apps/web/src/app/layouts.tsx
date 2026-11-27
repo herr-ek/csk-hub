@@ -14,6 +14,7 @@ import type { UnreadSources } from "@/core/navigation/unread-sources"
 import type { AffectedReads } from "@/core/realtime/ActivityConnection"
 import { ActivitySubscription } from "@/core/realtime/ActivitySubscription"
 import { ThemeSwitch } from "@/core/theme/ThemeSwitch"
+import { conversationsQueryKey, useConversationUnreadCount } from "@/features/messaging/queries"
 import { CenteredPage } from "@/shared/layouts/centered-page"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
@@ -30,19 +31,22 @@ function SavedLocale() {
 }
 
 /**
- * The unread counts beside the navigation links. The posts and messaging tickets fill in `news`
- * and `messages` from their cached unread reads.
+ * The unread counts beside the navigation links. The posts ticket fills in `news` from its
+ * cached unread read.
  */
 function useUnreadSources(): UnreadSources {
-  return {}
+  return { messages: useConversationUnreadCount() }
 }
 
 /**
- * The cached reads each real-time change affects. The posts and messaging tickets add theirs:
- * `posts.changed` the News feed, `message.created` and `conversation.changed` the Conversations,
- * `unread.changed` both unread counts. `notification.created` only shows its toast.
+ * The cached reads each real-time change affects. The posts ticket adds its own: `posts.changed`
+ * the News feed and `unread.changed` the News unread count. `notification.created` only shows
+ * its toast.
  */
-const affectedReads: AffectedReads = () => []
+const affectedReads: AffectedReads = ({ kind }) =>
+  kind === "message.created" || kind === "conversation.changed" || kind === "unread.changed"
+    ? [conversationsQueryKey]
+    : []
 
 /** The signed-in shell: navigation with unread badges, live updates, then the page. */
 export function AppLayout() {

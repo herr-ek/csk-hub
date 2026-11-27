@@ -93,10 +93,21 @@ if (!process.env.CSK_ACTIVITY_TEST) {
     const { queueActivity } = await import("@/core/realtime/outbox")
     const { activityEventSchema, activityReadySchema } = await import("@csk-hub/shared/core/realtime/events")
     const { activityStreamKey } = await import("@/core/realtime/broker")
-    const { startDirectConversation, sendMessage } = await import("@/features/messaging/sending")
-    const { createGroupConversation, leaveGroupConversation } = await import("@/features/messaging/group-conversations")
-    const { markConversationRead } = await import("@/features/messaging/ui/conversation/read")
-    const { createReadToken } = await import("@/features/messaging/ui/conversation/read-token")
+    const sending = await import("@/features/messaging/sending")
+    const groups = await import("@/features/messaging/group-conversations")
+    const reading = await import("@/features/messaging/read-models/conversation/read")
+    const { createReadToken } = await import("@/features/messaging/read-models/conversation/read-token")
+    const { requirePermission } = await import("@/core/authz")
+    // Messaging commands act as the identity bound above, as the HTTP routes pass their request's own.
+    const messaging = { database: testDatabase.db, authorize: requirePermission }
+    const startDirectConversation = (input: Parameters<typeof sending.startDirectConversation>[0]) =>
+      sending.startDirectConversation(input, messaging)
+    const sendMessage = (input: Parameters<typeof sending.sendMessage>[0]) => sending.sendMessage(input, messaging)
+    const createGroupConversation = (input: Parameters<typeof groups.createGroupConversation>[0]) =>
+      groups.createGroupConversation(input, messaging)
+    const leaveGroupConversation = (conversationId: string) => groups.leaveGroupConversation(conversationId, messaging)
+    const markConversationRead = (conversationId: string, sequence: number, token: string) =>
+      reading.markConversationRead(conversationId, sequence, token, messaging)
     const { MAX_DELIVERY_ATTEMPTS, dispatchActivity, nextActivityDelay, pendingActivityStats, pruneActivity } =
       await import("@/core/realtime/dispatch")
     const { startActivityWorker } = await import("@/core/realtime/worker")

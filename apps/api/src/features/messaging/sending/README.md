@@ -1,6 +1,6 @@
 # Sending Messages
 
-`sending` is the server-only module that turns an authenticated send intent into one durable
+`sending` is the module that turns an authenticated send intent into one durable
 Message. Its interface has two commands; callers never need to know about database locks,
 sequences, retries, or read cursors.
 
@@ -9,15 +9,15 @@ sequences, retries, or read cursors.
 Callers import only from `@/features/messaging/sending`:
 
 ```ts
-sendMessage({ conversationId, text, idempotencyKey })
-startDirectConversation({ recipientId, text, idempotencyKey })
+sendMessage({ conversationId, text, idempotencyKey }, context)
+startDirectConversation({ recipientId, text, idempotencyKey }, context)
 ```
 
-Both commands derive the sender from the authenticated request. Callers supply identifiers and
-untrusted form values, never a sender identity or a database transaction. A successful command
-returns the persisted Message identity, its Conversation and sequence, plus whether this request
-created it. Expected user-safe failures are `MessagingAccessError`s; UI adapters translate them
-into localized command state.
+Both commands derive the sender from the context's `authorize`, which the HTTP routes bind to the
+authenticated request. Callers supply identifiers and untrusted values, never a sender identity or a
+database transaction. A successful command returns the persisted Message identity, its Conversation
+and sequence, plus whether this request created it. Expected user-safe failures are
+`MessagingAccessError`s; the routes answer them with stable codes, which the web app translates.
 
 `index.ts` is the module seam. The remaining files are implementation:
 
@@ -116,13 +116,14 @@ original rationale is recorded in
 
 ## Error and retry behavior
 
-Validation and access failures use stable `MessagingErrorKind` values from `model/messaging-error.ts`.
-Unexpected database and programming errors are not converted here; they propagate so the UI adapter
-can present a generic failure while server observability retains the original error.
+Validation and access failures use stable `MessagingErrorKind` values from the shared
+`features/messaging/model/messaging-error.ts`. Unexpected database and programming errors are not
+converted here; they propagate so the API answers `INTERNAL` while server observability retains the
+original error.
 
-Server Actions are transport adapters: they parse `FormData`, call this module, invalidate routes
-and translate errors. Commands derive fresh active identity through `app.access` and recheck
-inside their transaction. Conversation locks, recipient checks and departure cutoffs remain
+The routes in `http/` are transport adapters: they validate the request, call this module, schedule
+delivery after a new Message and map failures to statuses. Commands derive active identity through
+`app.access` and recheck inside their transaction. Conversation locks, recipient checks and departure cutoffs remain
 feature-owned. A fresh actor check does not itself lock the User or Session against a later
 revocation. Keep Conversation and recipient rules here rather than duplicating them in the transport.
 
