@@ -4,8 +4,8 @@ import { createApiHarness } from "@test/api"
 import { eq } from "drizzle-orm"
 import { event } from "@/core/db/schema/events"
 import { directMembership } from "@/core/db/schema/org-structure"
-import { changeEventStatus, createEvent, type EventInput } from "@/features/events"
-import { createEventsTestDatabase, expectSuccess, uniqueName } from "@/features/events/test-support"
+import { changeEventStatus, createEvent, type EventInput } from ".."
+import { createEventsTestDatabase, expectSuccess, uniqueName } from "../test-support"
 
 const database = await createEventsTestDatabase()
 

@@ -165,7 +165,7 @@ The tests run against a real, freshly migrated database created beside the local
 `POSTGRES_URL` and dropped afterwards (`test/database.ts`). Without a reachable local Postgres
 they are skipped with a warning. `test-support.ts` writes the groups the tests name directly,
 since this feature reaches org-structure only through its entrypoint. `schema.test.ts` tests the
-database's own constraints by writing the tables directly. `src/api/events.test.ts` tests the
+database's own constraints by writing the tables directly. `http/routes.test.ts` tests the
 routes through HTTP: audience visibility, organiser and Admin scope, Responses, the lifecycle, the
 Rehearsal schedule, Locations and Absence reasons.
 
