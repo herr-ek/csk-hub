@@ -1,5 +1,4 @@
 import { describe, expect, mock, test } from "bun:test"
-import { AuthorizationDeniedError } from "@/core/authz/authorization"
 
 const requirePermission = mock(async () => ({ userId: "sender", isAdmin: false }))
 const execute = mock(async () => undefined)
@@ -15,7 +14,6 @@ function selectRows(rows: unknown[]) {
   return query
 }
 
-mock.module("@/core/authz", () => ({ requirePermission, AuthorizationDeniedError }))
 const db = {
   select: mock(),
   transaction: mock()
@@ -23,6 +21,10 @@ const db = {
 mock.module("@/core/db", () => ({ db }))
 
 const { startDirectConversation } = await import("./start-direct-conversation")
+const messaging = {
+  database: (await import("@/core/db")).db,
+  authorize: requirePermission
+} as unknown as import("@/features/messaging/model/context").MessagingContext
 
 describe("startDirectConversation", () => {
   test("advances the sender's read cursor in the Message transaction", async () => {
@@ -54,7 +56,7 @@ describe("startDirectConversation", () => {
     db.transaction.mockImplementationOnce((callback: (transaction: typeof tx) => unknown) => callback(tx))
 
     await expect(
-      startDirectConversation({ recipientId: "recipient", text: "Hello", idempotencyKey: "request-1" })
+      startDirectConversation({ recipientId: "recipient", text: "Hello", idempotencyKey: "request-1" }, messaging)
     ).resolves.toEqual({ id: "message-1", conversationId: "conversation-1", sequence: 1, created: true })
 
     expect(updateSet).toHaveBeenCalledWith({ lastReadSequence: 1 })
@@ -68,7 +70,7 @@ describe("startDirectConversation", () => {
     db.transaction.mockImplementationOnce((callback: (transaction: typeof tx) => unknown) => callback(tx))
 
     await expect(
-      startDirectConversation({ recipientId: "recipient", text: "Hello", idempotencyKey: "request-2" })
+      startDirectConversation({ recipientId: "recipient", text: "Hello", idempotencyKey: "request-2" }, messaging)
     ).rejects.toMatchObject({ kind: "recipient-inactive" })
 
     expect(execute).not.toHaveBeenCalled()
