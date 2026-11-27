@@ -3,9 +3,16 @@ import { fixtures, primaryNavigation, signIn } from "./support"
 
 const { alto, tenor, admin } = fixtures
 
+// Sign-in is rate limited in the stack, so each journey covers what one sign-in can.
 test("a member searches the directory and opens another member's profile", async ({ page }) => {
   await signIn(page, alto)
   await primaryNavigation(page).getByRole("link", { name: "Members", exact: true }).click()
+
+  await page.getByLabel("Find a member").fill("nobody-by-this-name")
+  await page.getByRole("button", { name: "Search" }).click()
+  await expect(page.getByText("No members match your search.")).toBeVisible()
+  await page.getByRole("link", { name: "Clear search" }).click()
+  await expect(page).toHaveURL(/\/members$/)
 
   await page.getByLabel("Find a member").fill(tenor.name)
   await page.getByRole("button", { name: "Search" }).click()
@@ -19,16 +26,6 @@ test("a member searches the directory and opens another member's profile", async
   await expect(page.getByRole("heading", { level: 1, name: tenor.name })).toBeVisible()
   await expect(page.getByText(`@${tenor.username}`)).toBeVisible()
   await expect(page.getByText(tenor.email)).toHaveCount(0)
-})
-
-test("a search without matches says so", async ({ page }) => {
-  await signIn(page, alto)
-
-  await page.goto(`/members?query=${encodeURIComponent("nobody-by-this-name")}`)
-
-  await expect(page.getByText("No members match your search.")).toBeVisible()
-  await page.getByRole("link", { name: "Clear search" }).click()
-  await expect(page).toHaveURL(/\/members$/)
 })
 
 test("a member edits their own voices and sees them on their profile", async ({ page }) => {
@@ -56,7 +53,9 @@ test("a member edits their own voices and sees them on their profile", async ({ 
   await expect(voices.getByText("A2", { exact: true })).toHaveCount(wanted ? 1 : 0)
 })
 
-test("another member's profile has no edit control and the API refuses the edit", async ({ page }) => {
+test("another member's profile has no edit control, the API refuses the edit, and unknown members are not found", async ({
+  page
+}) => {
   await signIn(page, admin)
   await page.goto(`/members/${alto.id}`)
 
@@ -76,11 +75,8 @@ test("another member's profile has no edit control and the API refuses the edit"
     alto.id
   )
   expect(status).toBe(403)
-})
 
-test("an unknown member's profile renders Page not found", async ({ page }) => {
-  await signIn(page, alto)
-
+  // An unknown member looks the same as one the caller may not see.
   await page.goto(`/members/${crypto.randomUUID()}`)
 
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible()
