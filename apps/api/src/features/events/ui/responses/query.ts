@@ -1,10 +1,10 @@
 import "server-only"
 
+import { collectsResponses, type RsvpAnswer } from "@csk-hub/shared/features/events/model"
 import { eq } from "drizzle-orm"
 import { can } from "@/core/authz"
 import { db } from "@/core/db"
 import { event } from "@/core/db/schema/events"
-import { collectsResponses, type RsvpAnswer } from "../../model"
 import { listActiveAudience, listResponses } from "../../responses"
 
 export type EventResponsesView = NonNullable<Awaited<ReturnType<typeof getEventResponses>>>

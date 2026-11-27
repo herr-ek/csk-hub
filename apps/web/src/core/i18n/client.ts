@@ -1,3 +1,3 @@
 "use client"
 
-export { NextIntlClientProvider, useLocale } from "next-intl"
+export { IntlProvider as NextIntlClientProvider, useLocale } from "use-intl"

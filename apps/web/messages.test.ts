@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
+import { type Locale, locales } from "@csk-hub/shared/core/i18n/locales"
 import de from "./messages/de.json"
 import en from "./messages/en.json"
 import sv from "./messages/sv.json"
-import { type Locale, locales } from "./src/core/i18n/locales"
 
 const messages = { en, sv, de } satisfies Record<Locale, object>
 

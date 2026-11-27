@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
+import { createDocumentSchema, type RichTextDocument, richText } from "@csk-hub/shared/features/rich-text/document"
 import { getSchema } from "@tiptap/core"
 import { Node } from "@tiptap/pm/model"
 import { renderToStaticMarkup } from "react-dom/server"
-import { createDocumentSchema, type RichTextDocument, richText } from "../document"
 import { renderRichText } from "./rich-text-content"
 import {
   blockquote,

@@ -1,6 +1,6 @@
 import "server-only"
 
-import { logger } from "@/core/logging"
+import { logger } from "@csk-hub/shared/core/logging"
 import { sendEmail } from "../client"
 import { emailVerificationOtpTemplate } from "../templates/email-verification-otp"
 import { forgetPasswordOtpTemplate } from "../templates/forget-password-otp"

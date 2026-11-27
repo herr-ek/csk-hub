@@ -1,5 +1,3 @@
-import { z } from "zod"
-import type { EventInput } from "../../events"
 import {
   EVENT_TYPES,
   type EventType,
@@ -8,8 +6,15 @@ import {
   PARTICIPATION_MODES,
   type ParticipationMode,
   stockholmInstant
-} from "../../model"
-import { DETAIL_LABEL_MAX_LENGTH, LONG_TEXT_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH, TITLE_MAX_LENGTH } from "../limits"
+} from "@csk-hub/shared/features/events/model"
+import {
+  DETAIL_LABEL_MAX_LENGTH,
+  LONG_TEXT_MAX_LENGTH,
+  SHORT_TEXT_MAX_LENGTH,
+  TITLE_MAX_LENGTH
+} from "@csk-hub/shared/features/events/ui/limits"
+import { z } from "zod"
+import type { EventInput } from "../../events"
 
 // The Target and Event detail rows travel as `target.<row>.<field>` and `detail.<row>.<field>`, in
 // form order. Rules the module enforces, such as a blank title or an end before the start, are left

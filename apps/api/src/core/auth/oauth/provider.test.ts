@@ -1,22 +1,27 @@
 import { afterAll, describe, expect, test } from "bun:test"
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2"
-import { betterAuth } from "better-auth"
-import { admin, jwt } from "better-auth/plugins"
-import { eq } from "drizzle-orm"
-import * as schema from "@/core/db/schema/auth"
-import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
+import {
+  type ClaimGroupId,
+  claimGroups,
+  type OAuthCatalogue,
+  signInScope
+} from "@csk-hub/shared/core/auth/oauth/catalogue"
+import { getOAuthResumePath } from "@csk-hub/shared/core/auth/oauth/continuation"
 import {
   cskToday,
   currentOrganisationYear,
   GroupType,
   organisationYearPeriod,
   PositionCode
-} from "@/core/org-structure"
+} from "@csk-hub/shared/core/org-structure"
+import { betterAuth } from "better-auth"
+import { admin, jwt } from "better-auth/plugins"
+import { eq } from "drizzle-orm"
+import * as schema from "@/core/db/schema/auth"
+import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import { createTestDatabase } from "../../../../test/database"
 import { createAuthPlugins } from "../auth-plugins"
-import { type ClaimGroupId, claimGroups, type OAuthCatalogue, signInScope } from "./catalogue"
 import { readClaimSettings, readClientMetadata, withReleasedClaims } from "./client-claims"
-import { getOAuthResumePath } from "./continuation"
 import { createOAuthProvider, oauthDisabledPaths } from "./provider"
 
 const database = await createTestDatabase()

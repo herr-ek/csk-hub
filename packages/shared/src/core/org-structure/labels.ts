@@ -1,4 +1,4 @@
-import type { voice } from "@/core/db/schema/voice"
+import type { VOICES } from "../../shared/enum-values"
 import { GROUP_POLICIES } from "./catalogue"
 import { hasExplicitGroupName, sectionName } from "./group-names"
 import { GroupType, PositionCode } from "./identifiers"
@@ -26,7 +26,7 @@ export type GroupLabelInput = {
   name: string | null
   organisationYear: number | null
   choirName?: string | null
-  sectionVoice?: (typeof voice.enumValues)[number] | null
+  sectionVoice?: (typeof VOICES)[number] | null
 }
 
 export type GroupLabelTranslator = (

@@ -1,4 +1,4 @@
-import { GroupType } from "@/core/org-structure"
+import { GroupType } from "@csk-hub/shared/core/org-structure"
 import type { AuthorizationActor, PostAudienceTarget, PostRelationships } from "./model"
 
 /** Memberships effective on this operation's Stockholm calendar date. */

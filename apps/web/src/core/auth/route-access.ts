@@ -1,7 +1,7 @@
-import { locales } from "@/core/i18n/locales"
-import { getPostLoginPath, loginPath } from "@/core/navigation/navigation-utils"
-import { ROUTES } from "@/core/navigation/site"
-import { hasAdminRole } from "@/shared/roles"
+import { locales } from "@csk-hub/shared/core/i18n/locales"
+import { getPostLoginPath, loginPath } from "@csk-hub/shared/core/navigation/navigation-utils"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 
 /** Access rules use locale-neutral paths, including when Proxy sees an internal locale rewrite. */
 function accessPath(path: string): string {

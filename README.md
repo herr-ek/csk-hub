@@ -33,11 +33,18 @@ Implemented User workflows include:
 - [Bun](https://bun.sh/) for scripts and tests
 - TypeScript, Tailwind CSS, and Biome
 
+## Migration in progress
+
+The Hub is moving from Next.js to a Hono API and a Vite app. The repository is a Bun workspace
+(`apps/api`, `apps/web`, `packages/shared`; see
+[codebase structure](docs/codebase-structure.md#workspace-packages)). Until the new runtimes land,
+there is no application to start or build: tests, checks and the database ops CLI work.
+
 ## Local development
 
 Live Conversations, unread badges and notification fallback use optional standard
-SSE/Redis infrastructure. See [real-time setup](src/core/realtime/README.md) for Redis
-configuration and best-effort delivery through Next.js `after()`, with no separate worker.
+SSE/Redis infrastructure. See [real-time setup](apps/api/src/core/realtime/README.md) for Redis
+configuration and delivery.
 
 Prerequisites: [Bun](https://bun.sh/), Docker, and OpenSSL.
 
@@ -72,13 +79,13 @@ Prerequisites: [Bun](https://bun.sh/), Docker, and OpenSSL.
    bun run ops migrate
    ```
 
-5. Start the development server:
+5. Run the checks:
 
    ```bash
-   bun run dev
+   bun run tst
+   bun lint
+   bun typecheck
    ```
-
-Open [http://localhost:3000](http://localhost:3000).
 
 ### Local admin account
 
@@ -109,7 +116,7 @@ Sections, active and archived groups, dated Memberships and Position handovers, 
 capabilities, 24 published example Posts and example Events from the coming week on. It is
 safe to repeat and preserves existing credentials and edited Posts. Existing Users are
 retained, so a populated database can have more than 100 Users. The individual `seed-users`, `seed-groups`, `seed-posts` and `seed-events`
-commands are also available; see [local demo data](scripts/ops/README.md#local-demo-data).
+commands are also available; see [local demo data](apps/api/scripts/ops/README.md#local-demo-data).
 
 ## Routes
 
@@ -154,8 +161,8 @@ bun run ops migrate
 
 Use `bun run ops` for all database operations: migration status, migrations,
 Drizzle Studio and local seeding. It targets the local database unless you pass
-`--prod`. See [`scripts/ops/README.md`](scripts/ops/README.md) for commands and
-production safeguards, and [`src/core/db/README.md`](src/core/db/README.md) for
+`--prod`. See [`apps/api/scripts/ops/README.md`](apps/api/scripts/ops/README.md) for commands and
+production safeguards, and [`apps/api/src/core/db/README.md`](apps/api/src/core/db/README.md) for
 how the application connects.
 
 ## Email configuration

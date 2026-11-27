@@ -1,4 +1,4 @@
-import type { RichTextDocument } from "../document"
+import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 
 export const text = (value: string, ...marks: { type: string; attrs?: object }[]): RichTextDocument =>
   marks.length > 0 ? { type: "text", text: value, marks } : { type: "text", text: value }

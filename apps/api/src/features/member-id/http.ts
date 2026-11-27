@@ -1,6 +1,6 @@
 import "server-only"
 
-import { logger } from "@/core/logging"
+import { logger } from "@csk-hub/shared/core/logging"
 import { getMemberIdSession, issueMemberId, MemberIdError, verifyMemberId } from "./service"
 
 const headers = { "Cache-Control": "no-store, private", Pragma: "no-cache" }

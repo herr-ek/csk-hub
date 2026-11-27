@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test"
+import { GROUP_POLICIES, GroupType, POSITION_DEFINITIONS, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { sql } from "drizzle-orm"
 import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
-import { GROUP_POLICIES, GroupType, POSITION_DEFINITIONS, PositionCode } from "@/core/org-structure"
 import { createOrganisationGroup } from "./appointments"
 import { createOrgStructureTestDatabase, expectSuccess } from "./test-support"
 

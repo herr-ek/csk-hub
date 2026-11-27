@@ -12,7 +12,7 @@ mock.module("@/core/auth/auth-client", () => ({
   }
 }))
 
-import { ROUTES } from "@/core/navigation/site"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { requestPasswordReset, resetPassword } from "./service"
 
 beforeEach(() => {

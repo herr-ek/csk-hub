@@ -1,14 +1,14 @@
 import "server-only"
 
 import { createHash } from "node:crypto"
+import { groupMemberIds, normalizeGroupName } from "@csk-hub/shared/features/messaging/model/group-conversation"
+import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { and, eq, inArray, sql } from "drizzle-orm"
 import { requirePermission } from "@/core/authz"
 import { db } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { conversation, conversationReadState, groupConversation, groupMembership } from "@/core/db/schema/messaging"
 import { queueConversationActivity } from "../activity"
-import { groupMemberIds, normalizeGroupName } from "../model/group-conversation"
-import { MessagingAccessError } from "../model/messaging-error"
 import type { MessageTransaction } from "../sending"
 import { lockGroupConversation, requireActiveGroupMember } from "./access"
 

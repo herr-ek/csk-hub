@@ -1,5 +1,5 @@
+import { passwordSchema, validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { z } from "zod"
-import { passwordSchema, validationMessageIds } from "@/shared/schemas"
 
 export const changePasswordSchema = z
   .object({

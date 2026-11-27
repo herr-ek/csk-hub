@@ -1,5 +1,5 @@
-import { type IsoDate, organisationYearPeriod, shiftDate } from "@/core/org-structure"
-import { familyOf, type VoiceDivision, type VoiceFamily } from "@/features/voice/model"
+import { type IsoDate, organisationYearPeriod, shiftDate } from "../../core/org-structure"
+import { familyOf, type VoiceDivision, type VoiceFamily } from "../voice/model"
 
 export type Tenure = { startDate: IsoDate; endDate: IsoDate | null }
 export type TenureStatus = "ended" | "current" | "planned"

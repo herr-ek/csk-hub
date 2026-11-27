@@ -1,12 +1,12 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test"
 import { AsyncLocalStorage } from "node:async_hooks"
+import type { NotificationDeliveryResult } from "@csk-hub/shared/core/notifications/types"
 import { createTestDatabase } from "@test/database"
 import { and, eq, inArray, sql } from "drizzle-orm"
 import { createClient } from "redis"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { session, user } from "@/core/db/schema/auth"
 import { conversation, conversationReadState, groupConversation } from "@/core/db/schema/messaging"
-import type { NotificationDeliveryResult } from "@/core/notifications/types"
 
 // Real PostgreSQL/Redis, with only request identity and the external Web Push boundary replaced.
 // Keep these mocks isolated from the existing action/command unit tests.
@@ -51,7 +51,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
     const fixtureConversations: string[] = []
     const identity = new AsyncLocalStorage<{ userId: string; sessionId: string }>()
     mock.module("@/core/db", () => ({ db: testDatabase.db }))
-    mock.module("@/core/auth/session.server", () => ({
+    mock.module("@/core/auth/request-session", () => ({
       requireAuthenticatedUser: async () => {
         const current = identity.getStore()
         if (!current) throw new Error("Authentication required")
@@ -86,7 +86,9 @@ if (!process.env.CSK_ACTIVITY_TEST) {
       listUsersWithActiveSubscriptions
     }))
     const afterResponse: Array<() => Promise<void>> = []
-    mock.module("next/server", () => ({ after: (callback: () => Promise<void>) => afterResponse.push(callback) }))
+    mock.module("@/core/realtime/after-response", () => ({
+      after: (callback: () => Promise<void>) => afterResponse.push(callback)
+    }))
     const { env } = await import("@/core/config/env")
     const { queueActivity } = await import("@/core/realtime/outbox")
     const { activityStreamKey } = await import("@/core/realtime/broker")
@@ -97,7 +99,8 @@ if (!process.env.CSK_ACTIVITY_TEST) {
     const { dispatchActivity, nextActivityDelay, pruneActivity } = await import("@/core/realtime/dispatch")
     const { deliverPendingActivity } = await import("@/core/realtime/deliver-pending")
     const { conversationActivityPolicy, scheduleActivityDispatch } = await import("@/features/messaging/activity")
-    const { handleActivityStream, handleActivityAcknowledgement } = await import("@/app/api/realtime/delivery")
+    const { createActivityDelivery } = await import("@/core/realtime/server")
+    const { handleActivityStream, handleActivityAcknowledgement } = createActivityDelivery(conversationActivityPolicy)
     const { notifyUsers, searchNotificationRecipients } = await import("@/features/notification-broadcast/service")
     const { createPost, saveDraft, unpublishPost } = await import("@/features/posts/lifecycle")
     const { markPostRead, nextUnreadPostChangeAt } = await import("@/features/posts/unread/service")

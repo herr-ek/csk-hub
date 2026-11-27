@@ -1,13 +1,13 @@
 import "server-only"
 
+import { GroupType } from "@csk-hub/shared/core/org-structure"
+import { addDays, type IsoDate, stockholmDate, stockholmInstant } from "@csk-hub/shared/features/events/model"
 import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm"
 import { type Database, db } from "@/core/db"
 import { event, eventSeries, eventTarget, location } from "@/core/db/schema/events"
 import { group } from "@/core/db/schema/org-structure"
-import { GroupType } from "@/core/org-structure"
 import { listActiveGroups, listLocalizedGroupLabels } from "@/features/org-structure"
 import { withRehearsalSchedulePermission } from "../../access"
-import { addDays, type IsoDate, stockholmDate, stockholmInstant } from "../../model"
 
 export type ScheduleFilters = {
   /** Upcoming includes ongoing Events. */

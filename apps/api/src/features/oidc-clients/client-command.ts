@@ -1,5 +1,5 @@
+import { claimGroupIds, type OAuthCatalogue, standardLoginScopes } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { z } from "zod"
-import { claimGroupIds, type OAuthCatalogue, standardLoginScopes } from "@/core/auth/oauth/catalogue"
 
 const clientId = z.string().min(1)
 

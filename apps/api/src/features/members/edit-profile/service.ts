@@ -1,8 +1,7 @@
 import "server-only"
+import { isVoiceDivision, VOICE_DIVISIONS } from "@csk-hub/shared/features/voice/model"
 import { requirePermission } from "@/core/authz"
-
 import { listVoiceCapabilities, setVoiceCapabilities } from "@/features/voice"
-import { isVoiceDivision, VOICE_DIVISIONS } from "@/features/voice/model"
 import { InactiveViewerError, type MemberDatabase, requireActiveViewer } from "../service"
 import type { EditProfileState } from "./state"
 

@@ -1,11 +1,17 @@
 import { oauthProvider } from "@better-auth/oauth-provider"
+import {
+  type ClaimGroupId,
+  claimGroups,
+  type OAuthCatalogue,
+  oauthCatalogue,
+  providerScopes
+} from "@csk-hub/shared/core/auth/oauth/catalogue"
+import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { eq } from "drizzle-orm"
 import { evaluatePermission } from "@/core/authz/policy-registry"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
-import { hasAdminRole } from "@/shared/roles"
 import { bookieAccessRoles } from "./bookie-access"
-import { type ClaimGroupId, claimGroups, type OAuthCatalogue, oauthCatalogue, providerScopes } from "./catalogue"
 import { readClaimSettings } from "./client-claims"
 import { websiteAccessRoles } from "./website-access"
 

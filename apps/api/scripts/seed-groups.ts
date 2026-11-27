@@ -1,9 +1,9 @@
+import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { and, asc, count, eq, isNull, notExists, or, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, section } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
-import { GroupType } from "@/core/org-structure"
 import { assertLocalDatabase } from "./ops/guards"
 import { SEED_USERS, type SeedDatabase } from "./ops/seed-data"
 

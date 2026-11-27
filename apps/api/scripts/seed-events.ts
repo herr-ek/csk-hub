@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-structure"
 import { and, asc, eq, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm"
 import type { PgInsertValue } from "drizzle-orm/pg-core"
 import type { db as applicationDb } from "@/core/db"
@@ -16,7 +17,6 @@ import {
   socialEvent
 } from "@/core/db/schema/events"
 import { directMembership, group, section } from "@/core/db/schema/org-structure"
-import { currentOrganisationYear, GroupType } from "@/core/org-structure"
 import { assertLocalDatabase } from "./ops/guards"
 
 /**

@@ -1,5 +1,5 @@
+import { localeSchema } from "@csk-hub/shared/core/i18n/locale-validation"
 import { z } from "zod"
-import { localeSchema } from "@/core/i18n/locale-validation"
 
 const preferenceValuesSchema = z.object({
   locale: localeSchema.nullable()

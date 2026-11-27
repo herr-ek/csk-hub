@@ -1,6 +1,6 @@
+import { ADMIN_ROLE, parseRoles } from "@csk-hub/shared/shared/roles"
 import { Client } from "pg"
 import { secureConnection } from "@/core/db/tls"
-import { ADMIN_ROLE, parseRoles } from "@/shared/roles"
 import { confirmProductionWrite } from "./guards"
 import { announce, type Database } from "./target"
 

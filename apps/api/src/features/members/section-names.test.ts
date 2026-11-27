@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import type { OrgStructureResult } from "@csk-hub/shared/core/org-structure"
+import { GroupType, hasExplicitGroupName, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { and, eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
-import type { OrgStructureResult } from "@/core/org-structure"
-import { GroupType, hasExplicitGroupName, PositionCode } from "@/core/org-structure"
 import {
   appointPosition,
   createChoir,

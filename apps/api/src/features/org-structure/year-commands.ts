@@ -1,7 +1,5 @@
 import "server-only"
 
-import { and, asc, eq, gt, isNull } from "drizzle-orm"
-import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import {
   currentOrganisationYear,
   GROUP_POLICIES,
@@ -10,8 +8,10 @@ import {
   type OrgStructureResult,
   POSITION_DEFINITIONS,
   type PositionCode
-} from "@/core/org-structure"
-import type { VoiceDivision, VoiceFamily } from "@/features/voice/model"
+} from "@csk-hub/shared/core/org-structure"
+import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
+import { and, asc, eq, gt, isNull } from "drizzle-orm"
+import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import { replaceAppointmentHolder } from "./appointments"
 import { addDirectMembership, changeDirectMembership, removeDirectMembership } from "./direct-membership"
 import { cskToday } from "./effective-reads"

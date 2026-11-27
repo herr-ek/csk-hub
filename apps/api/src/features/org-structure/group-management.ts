@@ -1,7 +1,5 @@
 import "server-only"
 
-import { and, eq, sql } from "drizzle-orm"
-import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import {
   GROUP_POLICIES,
   GroupType,
@@ -9,7 +7,9 @@ import {
   type IsoDate,
   isAllowedOrganisationYear,
   organisationYearPeriod
-} from "@/core/org-structure"
+} from "@csk-hub/shared/core/org-structure"
+import { and, eq, sql } from "drizzle-orm"
+import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import { appointmentMemberships } from "./appointment-memberships"
 import { createOrganisationGroup } from "./appointments"
 import { cskToday } from "./effective-reads"

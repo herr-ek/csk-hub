@@ -1,10 +1,10 @@
 import { i18n, locales } from "@better-auth/i18n"
 import { passkey } from "@better-auth/passkey"
+import { adminPluginOptions } from "@csk-hub/shared/core/auth/permissions"
+import { app } from "@csk-hub/shared/core/config/app"
 import { admin, emailOTP, jwt, magicLink, openAPI, twoFactor, username } from "better-auth/plugins"
-import { app } from "@/core/config/app"
 import type { Database } from "@/core/db"
 import { createOAuthProvider } from "./oauth/provider"
-import { adminPluginOptions } from "./permissions"
 
 /** Hook order matters; production and database-backed tests share it. */
 export function createAuthPlugins(

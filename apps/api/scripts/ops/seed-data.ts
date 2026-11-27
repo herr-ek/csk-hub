@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto"
+import type { GroupType } from "@csk-hub/shared/core/org-structure"
+import { sectionName } from "@csk-hub/shared/core/org-structure"
 import type { db } from "@/core/db"
 import type { voice } from "@/core/db/schema/voice"
-import type { GroupType } from "@/core/org-structure"
-import { sectionName } from "@/core/org-structure"
 
 type Voice = (typeof voice.enumValues)[number]
 

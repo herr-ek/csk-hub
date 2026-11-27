@@ -1,4 +1,4 @@
-import { timeZone } from "@/core/i18n/time-zone"
+import { timeZone } from "../../../core/i18n/time-zone"
 
 // Events are stored as instants and shown in the choirs' own time zone. A form speaks in
 // wall-clock values in that zone; these convert between the two, across daylight saving.

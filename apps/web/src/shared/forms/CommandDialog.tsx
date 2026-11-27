@@ -1,5 +1,6 @@
 "use client"
 
+import { type CommandState, IDLE } from "@csk-hub/shared/shared/forms/command-state"
 import {
   type FormEvent,
   type ReactElement,
@@ -22,7 +23,6 @@ import {
 } from "@/shared/ui/base/dialog"
 import { FieldError, FieldGroup } from "@/shared/ui/base/field"
 import { toast } from "@/shared/ui/base/toast"
-import { type CommandState, IDLE } from "./command-state"
 
 export type CommandDialogProps<Error extends string> = {
   trigger: ReactElement

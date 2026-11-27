@@ -1,5 +1,5 @@
+import type { ActivityChange } from "@csk-hub/shared/core/realtime/events"
 import { index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
-import type { ActivityChange } from "@/core/realtime/events"
 import { user } from "./auth"
 
 /** Durable outbox: Redis only carries these record IDs. */

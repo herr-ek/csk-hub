@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
+import { localeSchema } from "@csk-hub/shared/core/i18n/locale-validation"
+import { getLocaleName, isLocale } from "@csk-hub/shared/core/i18n/locales"
 import { getLocaleCookieValue, localeCookie, writeLocaleCookie } from "./locale-cookie"
 import { resolveLocalePreference } from "./locale-preference"
-import { localeSchema } from "./locale-validation"
-import { getLocaleName, isLocale } from "./locales"
 
 describe("locale validation", () => {
   test("accepts configured locales", () => {

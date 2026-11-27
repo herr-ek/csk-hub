@@ -1,12 +1,12 @@
 import "server-only"
 
+import { validateMessageBody } from "@csk-hub/shared/features/messaging/model/message-body"
+import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { eq } from "drizzle-orm"
 import { requirePermission } from "@/core/authz"
 import { db } from "@/core/db"
 import { conversation } from "@/core/db/schema/messaging"
 import { requireActiveGroupMember } from "../group-conversations"
-import { validateMessageBody } from "../model/message-body"
-import { MessagingAccessError } from "../model/messaging-error"
 import { appendMessage } from "./append-message"
 import { resolveActiveDirectCounterpart } from "./direct-recipient"
 

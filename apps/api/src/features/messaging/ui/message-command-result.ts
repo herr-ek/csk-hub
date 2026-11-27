@@ -1,8 +1,8 @@
 import "server-only"
 
+import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
+import type { MessageCommandState } from "@csk-hub/shared/features/messaging/ui/composer/message-command-state"
 import { AuthorizationDeniedError } from "@/core/authz"
-import { MessagingAccessError } from "../model/messaging-error"
-import type { MessageCommandState } from "./composer/message-command-state"
 
 export function messageCommandErrorState(error: unknown, text: string): MessageCommandState {
   return {

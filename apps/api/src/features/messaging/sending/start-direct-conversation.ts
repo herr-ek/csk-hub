@@ -1,11 +1,11 @@
 import "server-only"
 
+import { validateMessageBody } from "@csk-hub/shared/features/messaging/model/message-body"
+import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { and, eq, sql } from "drizzle-orm"
 import { requirePermission } from "@/core/authz"
 import { db } from "@/core/db"
 import { conversation, conversationReadState, directConversation } from "@/core/db/schema/messaging"
-import { validateMessageBody } from "../model/message-body"
-import { MessagingAccessError } from "../model/messaging-error"
 import { appendMessage } from "./append-message"
 import { requireActiveDirectRecipient } from "./direct-recipient"
 

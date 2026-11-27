@@ -1,118 +1,84 @@
+import { beforeAll, describe, expect, test } from "bun:test"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
-import { join, relative, sep } from "node:path"
+import { join } from "node:path"
 import { projectFiles } from "archunit"
-import { beforeAll, describe, expect, test } from "vitest"
 
-const options = {
-  logging: {
-    enabled: true,
-    level: "warn"
-  }
-} as const
+// Paths are relative to this package, wherever the test runner started.
+const root = import.meta.dir
 
 function sourceFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name)
+  return readdirSync(join(root, dir), { withFileTypes: true }).flatMap((entry) => {
+    const path = `${dir}/${entry.name}`
     if (entry.isDirectory()) return sourceFiles(path)
     return /\.tsx?$/.test(entry.name) ? [path] : []
   })
 }
 
-function projectPath(file: string): string {
-  return relative(process.cwd(), file).split(sep).join("/")
+/** Every module specifier a file names, including type-only and dynamic imports and module mocks. */
+function specifiers(file: string): string[] {
+  const source = readFileSync(join(root, file), "utf8")
+  return [
+    ...source.matchAll(/(?:\bfrom|\bimport|\bimport\(|\brequire\(|mock\.module\()\s*\(?\s*["']([^"'\n]+)["']/g)
+  ].map(([, specifier]) => specifier as string)
 }
 
 /** The feature a file belongs to, or null when it sits outside `src/features`. */
 function featureOwning(file: string): string | null {
-  return projectPath(file).match(/^src\/features\/([\w.-]+)\//)?.[1] ?? null
+  return file.match(/^src\/features\/([\w.-]+)\//)?.[1] ?? null
 }
 
 /**
  * Subfeature entrypoints are legitimate targets, so a path counts as public when the
  * directory it names has an `index.ts`. Anything else is a deep implementation import.
  */
-function isEntrypoint(feature: string, subpath: string): boolean {
-  const normalizedSubpath = subpath.replace(/^\/+/, "")
-  return existsSync(join("src/features", feature, normalizedSubpath, "index.ts"))
+function isEntrypoint(sourceRoot: string, feature: string, subpath: string): boolean {
+  return existsSync(join(root, sourceRoot, "features", feature, subpath, "index.ts"))
 }
 
-describe("Architecture Rules", () => {
+describe("API architecture rules", () => {
   // Archunit parses the project once and caches the graph for every later rule. Pay for
   // that parse here, under a timeout sized for it, rather than in whichever rule runs first.
   beforeAll(async () => {
     await projectFiles().inPath("src/**").shouldNot().dependOnFiles().inPath("node_modules/**").check()
   }, 30_000)
 
-  test("only core i18n imports next-intl", () => {
-    const violations = sourceFiles("src")
-      .filter((file) => !projectPath(file).startsWith("src/core/i18n/"))
-      .filter((file) => /from\s+["']next-intl(?:\/[^"']+)?["']/.test(readFileSync(file, "utf8")))
-      .map(projectPath)
-
-    expect(violations).toEqual([])
-  })
-
-  test("only the session helper and proxy call auth.api.getSession", () => {
-    // The shared helper gates Better Auth's expiry clock read behind io().
-    const allowedPaths = new Set(["src/core/auth/session.server.ts", "src/proxy.ts"])
-    const violations = sourceFiles("src")
-      .filter((file) => !allowedPaths.has(projectPath(file)))
-      .filter((file) => /\bauth\s*\.\s*api\s*\.\s*getSession\s*\(/.test(readFileSync(file, "utf8")))
-      .map(projectPath)
-
-    expect(violations).toEqual([])
-  })
-
-  test("core should not depend on app", async () => {
-    const rule = projectFiles().inFolder("src/core/**").shouldNot().dependOnFiles().inPath("src/app/**")
-    await expect(rule).toPassAsync(options)
-  })
-
   test("should not have circular dependencies", async () => {
-    const rule = projectFiles().inFolder("src/**").should().haveNoCycles()
-    await expect(rule).toPassAsync(options)
-  })
-
-  test("shared does not depend on app", async () => {
-    const rule = projectFiles().inPath("src/shared/**").shouldNot().dependOnFiles().inPath("src/app/**")
-    await expect(rule).toPassAsync(options)
-  })
-
-  test("shared does not depend on core", async () => {
-    const rule = projectFiles().inPath("src/shared/**").shouldNot().dependOnFiles().inPath("src/core/**")
-    await expect(rule).toPassAsync(options)
+    expect(await projectFiles().inFolder("src/**").should().haveNoCycles().check()).toEqual([])
   })
 
   test("core does not depend on features", async () => {
-    const rule = projectFiles().inPath("src/core/**").shouldNot().dependOnFiles().inPath("src/features/**")
-    await expect(rule).toPassAsync(options)
+    expect(
+      await projectFiles().inPath("src/core/**").shouldNot().dependOnFiles().inPath("src/features/**").check()
+    ).toEqual([])
   })
 
-  test("shared does not depend on features", async () => {
-    const rule = projectFiles().inPath("src/shared/**").shouldNot().dependOnFiles().inPath("src/features/**")
-    await expect(rule).toPassAsync(options)
+  test("only core i18n imports the i18n library", () => {
+    const violations = sourceFiles("src")
+      .filter((file) => !file.startsWith("src/core/i18n/"))
+      .filter((file) => specifiers(file).some((specifier) => /^(next-intl|use-intl)(\/|$)/.test(specifier)))
+
+    expect(violations).toEqual([])
   })
 
   test("features are reached only through a public entrypoint", () => {
     const violations = sourceFiles("src").flatMap((file) => {
       const owner = featureOwning(file)
-      return [...readFileSync(file, "utf8").matchAll(/from\s+"@\/features\/([\w.-]+)(\/[^"]+)?"/g)]
-        .filter(([, feature, subpath]) => feature !== owner && subpath && !isEntrypoint(feature, subpath))
-        .map(([, feature, subpath]) => `${projectPath(file)} -> @/features/${feature}${subpath}`)
+      const source = readFileSync(join(root, file), "utf8")
+      return [...source.matchAll(/from\s+"(@|@csk-hub\/shared)\/features\/([\w.-]+)\/([^"]+)"/g)]
+        .filter(([, alias, feature, subpath]) => {
+          const sourceRoot = alias === "@" ? "src" : "../../packages/shared/src"
+          return feature !== owner && !isEntrypoint(sourceRoot, feature as string, subpath as string)
+        })
+        .map(([, alias, feature, subpath]) => `${file} -> ${alias}/features/${feature}/${subpath}`)
     })
 
     expect(violations).toEqual([])
   })
 
-  test("nothing outside app depends on app", async () => {
-    const violations = await projectFiles()
-      .inPath("src/**", {
-        except: { inPath: "src/app/**" }
-      })
-      .shouldNot()
-      .dependOnFiles()
-      .inPath("src/app/**")
-      .check()
+  test("only the request session helper calls auth.api.getSession", () => {
+    const violations = sourceFiles("src")
+      .filter((file) => file !== "src/core/auth/request-session.ts")
+      .filter((file) => /\bauth\s*\.\s*api\s*\.\s*getSession\s*\(/.test(readFileSync(join(root, file), "utf8")))
 
     expect(violations).toEqual([])
   })

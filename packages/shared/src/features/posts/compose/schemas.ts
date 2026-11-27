@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { validationMessageIds } from "@/shared/schemas"
+import { validationMessageIds } from "../../../shared/schemas"
 import { postDocument } from "../post-document"
 
 export const POST_TITLE_MAX_LENGTH = 200

@@ -1,5 +1,7 @@
 import "server-only"
 
+import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-utils"
+import type { ActivityToastText } from "@csk-hub/shared/core/realtime/toast-text"
 import { and, eq, isNull, or, sql } from "drizzle-orm"
 import { env } from "@/core/config/env"
 import { db } from "@/core/db"
@@ -11,10 +13,8 @@ import {
   groupConversation,
   groupMembership
 } from "@/core/db/schema/messaging"
-import { conversationPath } from "@/core/navigation/navigation-utils"
 import type { ActivityTransaction } from "@/core/realtime/outbox"
 import { queueActivity } from "@/core/realtime/outbox"
-import type { ActivityToastText } from "@/core/realtime/toast-text"
 import { messageSnippet } from "./message-snippet"
 
 async function activeConversationUsers(tx: ActivityTransaction, conversationId: string) {

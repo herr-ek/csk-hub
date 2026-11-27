@@ -1,9 +1,9 @@
 import "server-only"
 
+import { isVoiceDivision, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { eq, sql } from "drizzle-orm"
 import type { db } from "@/core/db"
 import { voiceCapability } from "@/core/db/schema/voice"
-import { isVoiceDivision, type VoiceDivision } from "./model"
 
 export type VoiceDatabase = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]
 

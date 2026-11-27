@@ -14,7 +14,7 @@ const db = { select: mock(), transaction: mock() }
 
 mock.module("@/core/db", () => ({ db }))
 mock.module("@/core/authz", () => ({ requirePermission }))
-mock.module("../model/messaging-error", () => ({ MessagingAccessError }))
+mock.module("@csk-hub/shared/features/messaging/model/messaging-error", () => ({ MessagingAccessError }))
 mock.module("./direct-recipient", () => ({ requireActiveDirectRecipient, resolveActiveDirectCounterpart }))
 mock.module("./append-message", () => ({ appendMessage }))
 

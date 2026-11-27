@@ -1,12 +1,8 @@
-import { defineRelations } from "drizzle-orm"
-import { drizzle } from "drizzle-orm/node-postgres"
 import { env } from "@/core/config/env"
-import * as authSchema from "@/core/db/schema/auth"
-import { secureConnection } from "@/core/db/tls"
+import { lazy } from "@/core/config/lazy"
+import { createDb } from "./client"
 
-export const db = drizzle({
-  connection: secureConnection(env.POSTGRES_URL),
-  relations: { ...defineRelations(authSchema), ...authSchema.authRelations }
-})
+/** The application's client for `POSTGRES_URL`, created on first use. */
+export const db = lazy(() => createDb(env.POSTGRES_URL))
 
 export type Database = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]

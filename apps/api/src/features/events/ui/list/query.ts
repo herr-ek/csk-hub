@@ -1,12 +1,12 @@
 import "server-only"
 
+import { byPresentValue, type EventStatus, type EventType } from "@csk-hub/shared/features/events/model"
+import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, desc, eq, gt, inArray, lte, sql } from "drizzle-orm"
 import { db } from "@/core/db"
 import { event, eventTarget } from "@/core/db/schema/events"
 import { listGroupNames, listLocalizedGroupLabels } from "@/features/org-structure"
-import type { VoiceFamily } from "@/features/voice/model"
 import { getEventManagementScope, managedEventGroupIds } from "../../access"
-import { byPresentValue, type EventStatus, type EventType } from "../../model"
 
 export type EventListFilters = {
   /** Upcoming includes ongoing Events. */

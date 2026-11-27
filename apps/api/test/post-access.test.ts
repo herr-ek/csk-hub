@@ -1,8 +1,15 @@
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test"
+import {
+  cskToday,
+  currentOrganisationYear,
+  GroupType,
+  organisationYearPeriod,
+  PositionCode
+} from "@csk-hub/shared/core/org-structure"
 import { and, defineRelations, eq, inArray, sql } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/node-postgres"
-import { createTranslator } from "next-intl"
 import { Pool } from "pg"
+import { createTranslator } from "use-intl/core"
 import { createAuthorization } from "@/core/authz/authorization"
 import type { PostAddress } from "@/core/authz/model"
 import { evaluatePermission } from "@/core/authz/policy-registry"
@@ -13,15 +20,8 @@ import { user } from "@/core/db/schema/auth"
 import { choir, directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { post, postTarget } from "@/core/db/schema/posts"
 import { voiceCapability } from "@/core/db/schema/voice"
-import {
-  cskToday,
-  currentOrganisationYear,
-  GroupType,
-  organisationYearPeriod,
-  PositionCode
-} from "@/core/org-structure"
 import { getPostAuthorizationFacts, lockCurrentGroupAuthorizationFacts } from "@/features/org-structure"
-import english from "../messages/en.json"
+import english from "../../web/messages/en.json"
 import { createTestDatabase } from "./database"
 
 mock.module("@/core/i18n/server", () => ({

@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test"
+import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { asc, eq } from "drizzle-orm"
 import { event, eventSeries, eventTarget, rehearsal } from "@/core/db/schema/events"
-import { GroupType } from "@/core/org-structure"
 import { setEventLocation } from "./events"
 import { archiveLocation, createLocation } from "./locations"
 import { createRehearsalSeries, type RehearsalSeriesInput } from "./rehearsal-series"

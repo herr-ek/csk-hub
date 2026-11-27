@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { GroupType } from "@/core/org-structure"
+import { GroupType } from "../../../core/org-structure"
 import { rehearsalKind } from "./rehearsal-kind"
 
 const kk = { groupType: GroupType.Choir, voiceFamily: null }

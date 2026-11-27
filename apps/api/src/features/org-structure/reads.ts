@@ -1,11 +1,11 @@
 import "server-only"
 
+import { currentOrganisationYear, GroupType, type IsoDate, type PositionCode } from "@csk-hub/shared/core/org-structure"
+import { divisionsOf, type VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { type AnyColumn, and, asc, eq, gt, inArray, isNull, lte, or, type SQL, type SQLWrapper, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
-import { currentOrganisationYear, GroupType, type IsoDate, type PositionCode } from "@/core/org-structure"
-import { divisionsOf, type VoiceFamily } from "@/features/voice/model"
 import { appointmentMemberships } from "./appointment-memberships"
 import { listEffectiveMembersAt } from "./appointments"
 import {

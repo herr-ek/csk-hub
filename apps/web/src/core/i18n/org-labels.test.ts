@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
-import { createTranslator } from "next-intl"
-import { formatGroupLabel, GroupType, PositionCode, positionCodeKey } from "@/core/org-structure"
+import { formatGroupLabel, GroupType, PositionCode, positionCodeKey } from "@csk-hub/shared/core/org-structure"
+import { createTranslator } from "use-intl/core"
 import { getMessages } from "./messages"
 
 for (const [locale, board, parents] of [

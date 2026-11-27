@@ -1,4 +1,4 @@
-import { cskToday, GroupType } from "@/core/org-structure"
+import { cskToday, GroupType } from "@csk-hub/shared/core/org-structure"
 import type {
   AuthorizationActor,
   AuthorizationPolicies,

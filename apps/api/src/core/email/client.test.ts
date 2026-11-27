@@ -1,5 +1,5 @@
 import { describe, expect, mock, test } from "bun:test"
-import { app } from "@/core/config/app"
+import { app } from "@csk-hub/shared/core/config/app"
 
 mock.module("server-only", () => ({}))
 

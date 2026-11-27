@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test"
+import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import { and, eq } from "drizzle-orm"
 import { directMembership } from "@/core/db/schema/org-structure"
-import { PositionCode } from "@/core/org-structure"
 import { addDirectMembership, listDirectMembersAt } from "./direct-membership"
 import { changeVoice, endMembership, placeSinger, placeSingerInSection, startMembership } from "./membership"
 import { createOrgStructureTestDatabase, expectSuccess } from "./test-support"

@@ -1,13 +1,13 @@
 import "server-only"
 
+import { GroupType } from "@csk-hub/shared/core/org-structure"
+import type { EventType } from "@csk-hub/shared/features/events/model"
+import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { eq } from "drizzle-orm"
 import { forCurrentRequest } from "@/core/authz"
 import { type Database, db } from "@/core/db"
 import { event, eventTarget } from "@/core/db/schema/events"
-import { GroupType } from "@/core/org-structure"
 import { getGroupAuthorizationFacts, lockGroupAuthorizationFacts } from "@/features/org-structure"
-import type { VoiceFamily } from "@/features/voice/model"
-import type { EventType } from "./model"
 
 type EventAccess = Awaited<ReturnType<typeof forCurrentRequest>>
 type GroupFacts = Awaited<ReturnType<typeof getGroupAuthorizationFacts>>

@@ -1,5 +1,7 @@
 import "server-only"
 
+import { logger } from "@csk-hub/shared/core/logging"
+import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { eq } from "drizzle-orm"
 import {
   AUTHORIZATION_DENIED,
@@ -9,8 +11,6 @@ import {
 } from "@/core/authz"
 import { db } from "@/core/db"
 import { post, postTarget } from "@/core/db/schema/posts"
-import { logger } from "@/core/logging"
-import { getErrorCode, getErrorName, getErrorStatus } from "@/shared/errors"
 import { getPostScope } from "../access"
 import * as lifecycle from "../lifecycle"
 import { isPostId } from "../service"

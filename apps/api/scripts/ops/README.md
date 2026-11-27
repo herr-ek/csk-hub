@@ -1,5 +1,9 @@
 # Ops CLI
 
+> Run these from the repository root; they run in `apps/api`, so `scripts/` and `src/` paths here
+> are relative to it, and the root `.env` is loaded. Without a Next.js build, nothing currently runs
+> the `prebuild` migration check described below.
+
 `bun run ops` is the single entrypoint for database operations: migration status,
 migrations, Drizzle Studio, granting admin and local seeding. There are no alternative
 `db:*` scripts to remember; `db:generate` and `auth:generate` remain because they work

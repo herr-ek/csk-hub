@@ -1,9 +1,9 @@
-import type { directMembership, section } from "@/core/db/schema/org-structure"
+import type { VOICES } from "../../shared/enum-values"
 
 import type { GroupType, IsoDate, PositionCode } from "./index"
 
-type Voice = (typeof section.$inferSelect)["voice"]
-type VoiceDivision = NonNullable<(typeof directMembership.$inferSelect)["voice"]>
+type Voice = (typeof VOICES)[number]
+type VoiceDivision = Exclude<Voice, "S" | "A" | "T" | "B">
 
 export type EffectivePosition = {
   id: string

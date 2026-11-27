@@ -1,4 +1,4 @@
-import type { VoiceDivision } from "@/features/voice/model"
+import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 
 export type EditProfileState =
   | { status: "idle" }

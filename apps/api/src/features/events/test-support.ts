@@ -1,6 +1,3 @@
-import { eq } from "drizzle-orm"
-import { user } from "@/core/db/schema/auth"
-import { choir, directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import {
   cskToday,
   currentOrganisationYear,
@@ -9,10 +6,13 @@ import {
   hasExplicitGroupName,
   organisationYearPeriod,
   PositionCode
-} from "@/core/org-structure"
+} from "@csk-hub/shared/core/org-structure"
+import type { EventResult } from "@csk-hub/shared/features/events/model"
+import { eq } from "drizzle-orm"
+import { user } from "@/core/db/schema/auth"
+import { choir, directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { createTestDatabase, type TestDatabase } from "../../../test/database"
 import type { EventInput } from "./events"
-import type { EventResult } from "./model"
 
 /**
  * A migrated throwaway database, or undefined without Postgres. Events only point at groups, so

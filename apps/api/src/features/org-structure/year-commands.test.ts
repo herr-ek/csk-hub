@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test"
+import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { eq } from "drizzle-orm"
 import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
-import { GroupType, PositionCode } from "@/core/org-structure"
 import {
   appointPosition,
   cancelPreparedAppointment,

@@ -1,3 +1,9 @@
+import {
+  EVENT_STATUS_VALUES,
+  EVENT_TYPE_VALUES,
+  PARTICIPATION_MODE_VALUES,
+  RSVP_ANSWER_VALUES
+} from "@csk-hub/shared/shared/enum-values"
 import type { JSONContent } from "@tiptap/core"
 import { defineRelations, sql } from "drizzle-orm"
 import {
@@ -32,29 +38,14 @@ import { voiceFamily } from "./voice"
 // copied back, and changing one later takes a hand-written migration. The triggers raise errors
 // that name a constraint, so callers can map them like any other constraint violation.
 
-export const eventType = pgEnum("event_type", [
-  "Rehearsal",
-  "Gig",
-  "Concert",
-  "Social",
-  "Rephelg",
-  "Körmöte",
-  "Booking",
-  "Meeting",
-  "Other"
-])
+export const eventType = pgEnum("event_type", EVENT_TYPE_VALUES)
 
-export const eventStatus = pgEnum("event_status", ["Draft", "Published", "Cancelled"])
+export const eventStatus = pgEnum("event_status", EVENT_STATUS_VALUES)
 
 // The code branches on every value.
-export const participationMode = pgEnum("participation_mode", [
-  "None",
-  "ResponseRequired",
-  "ResponseRequiredStrict",
-  "Registration"
-])
+export const participationMode = pgEnum("participation_mode", PARTICIPATION_MODE_VALUES)
 
-export const rsvpAnswer = pgEnum("rsvp_answer", ["Yes", "No", "Maybe"])
+export const rsvpAnswer = pgEnum("rsvp_answer", RSVP_ANSWER_VALUES)
 export const attendanceStatus = pgEnum("attendance_status", ["Present", "Excused", "Absent"])
 export const registrationStatus = pgEnum("registration_status", ["Registered", "Withdrawn"])
 export const registrationQuestionKind = pgEnum("registration_question_kind", [

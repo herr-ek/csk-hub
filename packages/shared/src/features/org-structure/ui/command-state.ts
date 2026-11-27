@@ -1,6 +1,6 @@
-import { ROUTES } from "@/core/navigation/site"
-import type { OrgStructureViolation } from "@/core/org-structure"
-import type { CommandState } from "@/shared/forms/command-state"
+import { ROUTES } from "../../../core/navigation/site"
+import type { OrgStructureViolation } from "../../../core/org-structure"
+import type { CommandState } from "../../../shared/forms/command-state"
 
 export type GroupCommandError = OrgStructureViolation | "invalid-input" | "unexpected"
 

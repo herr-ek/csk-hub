@@ -1,5 +1,5 @@
+import { normalizedEmailSchema, passwordSchema, validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { z } from "zod"
-import { normalizedEmailSchema, passwordSchema, validationMessageIds } from "@/shared/schemas"
 
 export const passwordResetRequestSchema = z.object({
   email: normalizedEmailSchema

@@ -16,7 +16,7 @@ mock.module("@/core/i18n/translations", () => ({
 // React only runs effects under `act` when it is told it is in a test.
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-const { createDocumentSchema, richText } = await import("../document")
+const { createDocumentSchema, richText } = await import("@csk-hub/shared/features/rich-text/document")
 const { RichTextEditor } = await import("./rich-text-editor")
 const { RichTextToolbar } = await import("./rich-text-toolbar")
 

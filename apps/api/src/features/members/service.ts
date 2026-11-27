@@ -1,10 +1,10 @@
 import "server-only"
 
+import type { IsoDate } from "@csk-hub/shared/core/org-structure"
+import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { and, asc, count, eq, ilike, isNull, ne, or } from "drizzle-orm"
 import type { db } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
-import type { IsoDate } from "@/core/org-structure"
-import { GroupType } from "@/core/org-structure"
 import {
   cskToday,
   listEffectiveChoirAffiliationsOfUsersAt,

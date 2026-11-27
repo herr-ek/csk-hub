@@ -1,10 +1,10 @@
 import { afterAll, describe, expect, test } from "bun:test"
+import { cskToday, GroupType, PositionCode, shiftDate } from "@csk-hub/shared/core/org-structure"
 import { eq, sql } from "drizzle-orm"
 import { AuthorizationDeniedError, createAuthorization } from "@/core/authz/authorization"
 import type { AuthorizationSession, PermissionContext, PermissionRequest } from "@/core/authz/model"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
-import { cskToday, GroupType, PositionCode, shiftDate } from "@/core/org-structure"
 import { listCurrentGroupsOfUser, listCurrentPositionsOfUser } from "@/features/org-structure"
 import { createTestDatabase } from "./database"
 

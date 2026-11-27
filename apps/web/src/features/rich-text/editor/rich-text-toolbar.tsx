@@ -1,5 +1,6 @@
 "use client"
 
+import { type DocumentSchema, safeLinkHref } from "@csk-hub/shared/features/rich-text/document"
 import type { Editor } from "@tiptap/react"
 import { useEditorState } from "@tiptap/react"
 import {
@@ -27,7 +28,6 @@ import { Input } from "@/shared/ui/base/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/base/popover"
 import { Separator } from "@/shared/ui/base/separator"
 import { Toggle } from "@/shared/ui/base/toggle"
-import { type DocumentSchema, safeLinkHref } from "../document"
 
 const headingIcons = [Heading1Icon, Heading2Icon, Heading3Icon, Heading4Icon, Heading5Icon, Heading6Icon]
 

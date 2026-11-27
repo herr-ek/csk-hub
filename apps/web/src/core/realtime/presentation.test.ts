@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import type { ActivityEvent } from "./events"
+import type { ActivityEvent } from "@csk-hub/shared/core/realtime/events"
 import { canPresentActivity } from "./presentation"
 
 test("deferred notifications expire at the server's push deadline", () => {

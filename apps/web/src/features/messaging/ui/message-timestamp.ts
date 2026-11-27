@@ -1,4 +1,4 @@
-import type { createFormatter } from "use-intl/core"
+import type { createFormatter } from "@/core/i18n/translations"
 
 export type MessageDateTimeFormatter = Pick<ReturnType<typeof createFormatter>, "dateTime">
 

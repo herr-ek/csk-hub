@@ -1,9 +1,10 @@
 import { afterAll, describe, expect, test } from "bun:test"
+import type { OrgStructureResult } from "@csk-hub/shared/core/org-structure"
+import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import type { Voice } from "@csk-hub/shared/features/voice/model"
 import { count, eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
 import { conversation, directConversation } from "@/core/db/schema/messaging"
-import type { OrgStructureResult } from "@/core/org-structure"
-import { GroupType, PositionCode } from "@/core/org-structure"
 import { findDirectConversation } from "@/features/messaging/reading"
 import {
   addDirectMembership,
@@ -22,7 +23,6 @@ import {
   startMembership
 } from "@/features/org-structure"
 import { setVoiceCapabilities } from "@/features/voice"
-import type { Voice } from "@/features/voice/model"
 import { createTestDatabase } from "../../../test/database"
 import { DIRECTORY_PAGE_SIZE, getMemberProfile, InactiveViewerError, listMemberDirectory } from "./service"
 

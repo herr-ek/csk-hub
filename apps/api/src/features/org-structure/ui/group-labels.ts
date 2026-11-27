@@ -1,11 +1,11 @@
 import "server-only"
 
+import { formatGroupLabel } from "@csk-hub/shared/core/org-structure"
 import { eq } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { type Database, db } from "@/core/db"
 import { group, section } from "@/core/db/schema/org-structure"
 import { getTranslations } from "@/core/i18n/server"
-import { formatGroupLabel } from "@/core/org-structure"
 
 export async function listLocalizedGroupLabels(database: Database = db) {
   const choir = alias(group, "label_owning_choir")

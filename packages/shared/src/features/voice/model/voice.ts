@@ -1,10 +1,10 @@
-import type { voice } from "@/core/db/schema/voice"
+import type { VOICES } from "../../../shared/enum-values"
 
 /**
  * A line someone sings, at either granularity: a family (B) or one of its divisions (B1). Never a
  * group of people.
  */
-export type Voice = (typeof voice.enumValues)[number]
+export type Voice = (typeof VOICES)[number]
 
 export type VoiceDivision = Extract<Voice, `${string}${1 | 2}`>
 

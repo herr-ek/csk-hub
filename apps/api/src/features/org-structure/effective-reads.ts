@@ -1,8 +1,5 @@
 import "server-only"
 
-import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm"
-import { alias } from "drizzle-orm/pg-core"
-import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import {
   cskToday,
   type EffectiveGroup,
@@ -11,13 +8,16 @@ import {
   type IsoDate,
   type PositionCode,
   sectionName
-} from "@/core/org-structure"
-import type { Voice } from "@/features/voice/model"
+} from "@csk-hub/shared/core/org-structure"
+import type { Voice } from "@csk-hub/shared/features/voice/model"
+import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
+import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { appointmentMemberships } from "./appointment-memberships"
 import type { OrgStructureDatabase } from "./operation"
 import { requireDate } from "./operation"
 
-export { cskToday } from "@/core/org-structure"
+export { cskToday } from "@csk-hub/shared/core/org-structure"
 
 /** One interpretation of a person's direct and appointment-granted participation on a date. */
 export async function listEffectiveParticipationOfUserAt(

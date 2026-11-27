@@ -1,8 +1,8 @@
 import "server-only"
 
+import { type EventStatus, statusChangesFrom } from "@csk-hub/shared/features/events/model"
 import { eq } from "drizzle-orm"
 import { event, eventAttendance, eventRegistration, eventResponse } from "@/core/db/schema/events"
-import { type EventStatus, statusChangesFrom } from "./model"
 import { type EventsDatabase, RuleViolation, runEventCommand } from "./operation"
 
 /** Cancelling keeps the Event and everything recorded for it. */
