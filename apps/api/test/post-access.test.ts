@@ -696,7 +696,7 @@ describe("Group Post access end to end", () => {
     // Later tests expect ordinary publication times.
     await db
       .update(post)
-      .set({ publishedAt: new Date() })
+      .set({ publishedAt: sql`now()` })
       .where(inArray(post.id, [...restricted, outsiderPost]))
   })
 

@@ -1,5 +1,3 @@
-"use client"
-
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
@@ -12,7 +10,7 @@ import {
   sendPushNotificationTest,
   subscribeUserToPush,
   unsubscribeUserFromPush
-} from "./push-notification-actions"
+} from "./push-subscriptions"
 
 function vapidKeyToUint8Array(base64String: string) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4)
@@ -78,7 +76,7 @@ export function PushNotificationSettings() {
 
   async function subscribeToPush() {
     if (isPending) return
-    const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+    const vapidPublicKey = import.meta.env.VITE_VAPID_PUBLIC_KEY
     if (!subscription && !vapidPublicKey) {
       setError(t("notConfigured"))
       return
@@ -221,6 +219,7 @@ export function PushNotificationSettings() {
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input
                 placeholder={t("testMessagePlaceholder")}
+                maxLength={500}
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
                 disabled={isPending}

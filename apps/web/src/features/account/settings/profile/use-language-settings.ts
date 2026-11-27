@@ -1,23 +1,18 @@
-"use client"
-
+import type { Locale } from "@csk-hub/shared/core/i18n/locales"
 import { useState } from "react"
-import type { Locale } from "@/core/i18n/locales"
+import { saveLocalePreference } from "@/core/i18n/locale-preference"
 import { useTranslations } from "@/core/i18n/translations"
-import { updateLocalePreference } from "./actions"
 
+/** Saves the member's locale preference before the locale switcher applies it. */
 export function useLanguageSettings() {
   const t = useTranslations("AccountSettings")
   const [error, setError] = useState<string>()
 
   async function persistLocale(locale: Locale) {
     setError(undefined)
-    try {
-      const result = await updateLocalePreference(locale)
-      if (result.success) return true
-    } catch {}
-
-    setError(t("languageUpdateFailed"))
-    return false
+    const saved = await saveLocalePreference(locale)
+    if (!saved) setError(t("languageUpdateFailed"))
+    return saved
   }
 
   return { error, persistLocale }

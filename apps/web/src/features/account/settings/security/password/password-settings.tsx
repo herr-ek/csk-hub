@@ -1,13 +1,11 @@
-"use client"
-
+import { passwordPolicy } from "@csk-hub/shared/shared/policy"
 import { type AnyFieldApi, useForm, useSelector } from "@tanstack/react-form"
-import { useRouter } from "next/navigation"
 import { useRef, useState } from "react"
 import type z from "zod"
 import { authClient } from "@/core/auth/auth-client"
 import { useTranslations } from "@/core/i18n/translations"
+import { useAppRouter } from "@/core/navigation/router"
 import { InputField } from "@/shared/forms/fields"
-import { passwordPolicy } from "@/shared/policy"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
@@ -17,7 +15,7 @@ import { changePasswordSchema } from "./schemas"
 
 export function PasswordSettings() {
   const t = useTranslations("AccountSettings")
-  const router = useRouter()
+  const router = useAppRouter()
   const [message, setMessage] = useState<string | null>(null)
   const submissionInProgress = useRef(false)
 
@@ -35,7 +33,7 @@ export function PasswordSettings() {
       try {
         await authClient.getSession()
       } catch {
-        // Refresh the server-rendered session state below even if the client refresh fails.
+        // Refresh the settings' own reads below even if the client refresh fails.
       }
       router.refresh()
       toast.add({ type: "error", title: t("passwordChangeUnconfirmed") })
