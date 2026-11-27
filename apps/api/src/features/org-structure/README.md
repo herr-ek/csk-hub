@@ -112,18 +112,19 @@ participation.
 
 The redesign migration requires an empty Group table and refuses retained Groups before any
 schema or data changes. It drops the legacy participation and Position tables without converting
-their records; Group and Section identities are recreated by reference seeding after the cutover.
+their records; `org bootstrap` recreates Group and Section identities after the cutover.
 Users, Posts and Post reads can remain when the organisation has been deliberately cleared.
-The [Ops cutover guide](../../../scripts/ops/README.md#organisation-model-cutover) distinguishes
+The [Ops cutover guide](../../cli/README.md#organisation-model-cutover) distinguishes
 a whole disposable local reset from a reviewed cutover preserving unrelated data and accounting
 for Event and other Group references. No automatic production cleanup or remapping is provided.
 
 Database tests create, migrate, and drop disposable PostgreSQL databases using the local
 `POSTGRES_URL`. Skipped database tests do not establish that migrations or constraints work.
 The cutover tests cover refusal with unchanged legacy data/schema/ledger and migration of an empty
-organisation followed by repeatable reference seeding with valid annual years. Enum renames
+organisation followed by an idempotent `org bootstrap` with valid annual years. Enum renames
 remain necessary because earlier migrations define the legacy PostgreSQL enum even without rows.
-Reference seeding matches Sections by Choir and Voice and retains stable seed UUID tokens.
+`org bootstrap` ([`defaults/`](defaults/index.ts)) creates the default structure only while no Group
+exists, so it never brings back a default that Admins renamed, archived or deleted.
 
 ## Filling a year
 

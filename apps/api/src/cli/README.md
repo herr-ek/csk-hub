@@ -1,102 +1,94 @@
-# Ops CLI
+# Database CLI
 
-> Run these from the repository root; they run in `apps/api`, so `scripts/` and `src/` paths here
-> are relative to it, and the root `.env` is loaded. Without a Next.js build, nothing currently runs
-> the `prebuild` migration check described below.
-
-`bun run ops` is the single entrypoint for database operations: migration status,
-migrations, Drizzle Studio, granting admin and local seeding. There are no alternative
-`db:*` scripts to remember; `db:generate` and `auth:generate` remain because they work
-offline.
+`bun run ops` is the single entrypoint for database operations. Run it from the repository root;
+it runs in `apps/api` and loads the root `.env`. The same CLI ships in the API image as
+`bun cli.js`, without the development commands. `db:generate` and `auth:generate` stay separate
+because they work offline.
 
 ```bash
 bun run ops                      # status, then an interactive menu
-bun run ops status               # local and production migration status side by side
-bun run ops migrate              # apply pending migrations locally
-bun run ops studio               # Drizzle Studio against the local database
-bun run ops grant-admin <email>  # make an existing user an admin
-bun run ops reference-data       # Choirs, Sections and fixed Groups; also with --prod
-bun run ops reset                # erase the local database, migrate it and add the reference data
-bun run ops seed-admin           # admin@example.com, password "password"; generated with --prod
-bun run ops seed-users           # 100 verified local example accounts, including three Admins
-bun run ops seed-groups          # balanced placements, groups, Positions and their history
-bun run ops seed-posts           # 24 published example Posts, after seed-users
-bun run ops seed-events          # example Events, Locations, a gig group, Absence reasons and Responses, after seed-groups
-bun run ops seed-demo            # reference data + all of the above, after migrating
+bun run ops status               # migration status of POSTGRES_URL and POSTGRES_URL_PROD
+bun run ops migrate              # apply pending migrations
+bun run ops studio               # Drizzle Studio
+bun run ops org bootstrap        # default Choirs, Sections and fixed Groups; new environments only
+bun run ops admin bootstrap --email <email> --name <name>   # invite an Admin
+bun run ops admin recover --email <email>                   # password reset for an Admin
+bun run ops grant-admin <email>  # make an existing user an Admin
 
-bun run ops --prod               # the menu, targeting production
+# Local databases only
+bun run ops reset                # erase, migrate and create the default org structure
+bun run ops seed-users           # 100 verified local example accounts, including three Admins
+bun run ops seed-groups          # balanced placements, example groups and their history
+bun run ops seed-posts           # 24 published example Posts, after seed-users
+bun run ops seed-events          # example Events and Responses, after seed-groups
+bun run ops seed-demo            # org structure and all of the above, after migrating
+
 bun run ops migrate --prod       # asks you to type "prod" first
-bun run ops migrate --prod --yes # unattended, e.g. in CI
-bun run ops grant-admin <email> --prod  # regain admin access in production
-bun run ops reference-data --prod       # the shared org structure, in production
-bun run ops seed-admin --prod           # first admin account in production
+bun run ops migrate --prod --yes # unattended
 ```
 
 ## Targets
 
-This directory is the only code that chooses a database. Local, from `POSTGRES_URL`, is
-the default. Production is reached only with `--prod`, which reads `POSTGRES_URL_PROD`.
+Commands use `POSTGRES_URL`. `--prod` uses `POSTGRES_URL_PROD` instead, and never falls back.
+`POSTGRES_URL_PROD` belongs only in a maintainer's own untracked `.env`. It must be the direct
+Supabase connection on port 5432, not the transaction pooler.
 
-`POSTGRES_URL_PROD` belongs only in a maintainer's own untracked `.env`. It must be the
-direct Supabase connection on port 5432, not the transaction pooler. Without it, the
-status reports production as `not configured` and carries on.
-
-When the CLI launches drizzle-kit or a seed script, it passes the selected URL to the
-child as `POSTGRES_URL`. `drizzle.config.ts` only reads that already-resolved value.
+Commands run in-process on a client for the selected URL. Studio is the exception: drizzle-kit is
+its own program, and gets the selected URL as `POSTGRES_URL`.
 
 ## Guardrails
 
-- Every production command prints a banner that names the host before it connects.
-- Production migrations require typing `prod`. `--yes` skips the prompt, and without a
-  terminal they refuse instead of waiting.
-- `grant-admin` against production also requires typing `prod`. It is the way to
-  regain admin access, and it is allowed in production because it creates no account
-  and no credentials. The user must already exist; their existing roles are kept, and
-  a deactivated user stays deactivated.
-- `reference-data` against production also requires typing `prod`. It is allowed there
-  because every environment needs the same org structure: Choirs, their Sections, continuing
-  Groups and annual Groups for the current and following Organisational year. Position definitions
-  live in code. It fabricates no people and only creates missing Group identities in one transaction.
-- `reset` refuses outright with `--prod`, and refuses any `POSTGRES_URL` that is not a
-  local database. Locally it asks before erasing; `--yes` skips the question, and without a
-  terminal it refuses instead of waiting. It drops the `public` and `drizzle` schemas, runs
-  every migration and creates the reference data, but seeds nothing.
-- `seed-admin` against production also requires typing `prod`. It is allowed there because
-  it creates one admin, `admin@example.com`, with a random password printed once to the
-  terminal. If the account already exists there, its password is left unchanged. Locally the
-  password is always `password`, like the other seeded accounts, and an existing local admin's
-  password is reset to it.
-- Every other seed refuses outright and exits non-zero with `--prod`. Those seed scripts also
-  refuse any `POSTGRES_URL` that is not a local database, including when run by hand.
+The guards look at the connection string actually used, not at flags.
 
-## Production build check
+- **Any database that is not on this machine** — chosen with `--prod`, or a container's own
+  `POSTGRES_URL` — prints a banner naming its host and asks you to type `prod`, for every
+  command including `status`. `--yes` skips the question. Without a terminal and without
+  `--yes`, the command refuses. `status` still shows the databases it didn't need to ask about.
+- **`reset` and every seed are local-only.** They refuse `--prod` and any `POSTGRES_URL` that is
+  not local, including when a seed script is run by hand. `--yes` doesn't change that. They live
+  in `scripts/dev` and are not in the image.
+- `reset` asks before erasing a local database; `--yes` skips the question, and without a
+  terminal it refuses.
 
-The `prebuild` hook in `package.json` runs `scripts/ops/pre-build.ts`, so `bun run build`
-checks the migrations before `next build`. On a production build (`VERCEL_ENV=production`)
-it compares the migrations on disk with the ledger of the database the deployment will use
-(the `POSTGRES_URL` Vercel injects), the same comparison `status` makes. If any migration is
-pending, the build fails and lists them. Preview and local builds skip the check.
+## Creating the org structure
 
-Vercel runs the project's `build` script, which triggers the hook. A Build Command override
-in the Vercel dashboard must stay `bun run build`; a direct `next build` would skip it.
+`org bootstrap` creates the Choirs MK, DK and KK with their Sections, the continuing Groups and
+the annual Groups of the current and following Organisational year, in one transaction. It does
+nothing once any Group exists, so it never brings back a default that Admins renamed, archived or
+deleted. Later Organisational years are set up by the Admin workflows when first filled.
 
-The check fails closed: the build stops if `POSTGRES_URL` is unset, or if connecting or
-reading the ledger takes longer than 10 seconds. It keeps no state, so after a failed build
-you can apply the migrations and redeploy the same commit:
+## Admin accounts
 
-```bash
-bun run ops migrate --prod   # then "Redeploy" the failed deployment in Vercel, or push again
-```
+- `admin bootstrap` creates the named Admin through Better Auth with no password and sends an
+  activation invitation. Another Admin existing is no reason to refuse. If the account is already
+  an Admin, it offers to resend the activation (not yet activated) or a password-reset email.
+  `--yes` also answers that question.
+- `admin recover` sends a password-reset email to an existing, active Admin.
+- Neither promotes or reactivates an account. `grant-admin` promotes an existing user, keeping
+  their other roles; a deactivated user stays deactivated.
+
+The Admin commands read the application's configuration: `BETTER_AUTH_URL`, which the email links
+point to, `BETTER_AUTH_SECRET`, the email settings and the VAPID keys. **With `--prod` from a
+laptop, set `BETTER_AUTH_URL` to the production origin and `EMAIL_MODE=smtp` with its settings.**
+The command prints both before asking for confirmation. `POSTGRES_URL` must be set too, although
+`--prod` never dials it.
+
+## Production migrations
+
+Nothing checks migrations during a build. On Vercel, run `bun run ops migrate --prod` before
+releasing a commit that needs a new schema. In the Compose stack, the `migrate` job runs on
+every start (see [`deploy/README.md`](../../../../deploy/README.md)).
 
 TLS verification follows the shared policy in `src/core/db/tls.ts`; see
 `src/core/db/README.md`.
 
 ## Local demo data
 
-After `bun run ops migrate`, run `bun run ops seed-demo`. It creates the shared reference
-data if needed, then seeds people, placements, Posts and Events in one transaction.
-It never resets the database. The individual seed commands remain available; run
-`reference-data`, `seed-users`, `seed-groups`, `seed-posts`, then `seed-events` for the same dataset.
+After `bun run ops migrate`, run `bun run ops seed-demo`. It creates the default org structure
+if there is none, sets up the current and following Organisational year, then seeds people,
+placements, Posts and Events, all in one transaction. It never resets the database. To run the
+individual seeds, do `org bootstrap`, `seed-users`, `seed-groups`, `seed-posts`, then
+`seed-events`.
 
 On an empty database the demo contains:
 
@@ -150,8 +142,8 @@ The conversion repaired three metadata issues:
 Keep the converted folders and the upgraded packages together when deploying.
 
 The first v1 `bun run ops migrate` upgrades the database ledger, adding `name` and
-`applied_at` and backfilling existing migration names. The status command and build
-check can read both ledger versions without writing to either: v1 uses folder
+`applied_at` and backfilling existing migration names. The status command
+can read both ledger versions without writing to either: v1 uses folder
 names, while a legacy ledger is matched by SQL hash. Test the ledger upgrade on a
 local copy before using the normal guarded production migration command.
 
@@ -167,7 +159,7 @@ The migration drops the old Membership, Position catalogue and holding tables wi
 converting their records. It does not preserve existing Group or Section identities. The
 legacy enum values must still be renamed even on an empty organisation because earlier
 migrations created the old PostgreSQL enum definition. Reference setup then creates fresh
-Choirs, Sections, continuing Groups and annual Groups with valid organisational years.
+Choirs, Sections, continuing Groups and annual Groups with valid organisational years (`org bootstrap`).
 
 For an intentionally disposable local database, run `bun run ops reset`, then
 `bun run ops seed-demo`. Reset erases the whole local database, including Users, Posts and
@@ -187,7 +179,7 @@ this migration:
    Users, Posts and Post reads need not be removed; an empty Group table is the prerequisite,
    not an empty database. This PR supplies no automatic production cleanup or reference remapping.
 4. Verify that the Group table is empty, apply `bun run ops migrate --prod`, then run
-   `bun run ops reference-data --prod`. Both commands retain their production confirmation.
+   `bun run ops org bootstrap --prod`. Both commands retain their production confirmation.
    Restore planned participation and remap retained references explicitly; local demo seeding
    is unavailable in production. Check Group labels, rosters and affected Events before
    resuming writes.
@@ -203,6 +195,5 @@ migration ledger to force a replay.
 ## Section identities
 
 Section names are derived from the current Choir name and the Section Voice; they are never
-seeded as editable names. Reference data matches existing Sections by owning Choir and Voice,
-while retaining the original stable UUID tokens for newly created reference Sections. A Choir
-rename therefore changes Section labels without replacing their identities or participation.
+stored as editable names. A Choir rename therefore changes Section labels without replacing
+their identities or participation.
