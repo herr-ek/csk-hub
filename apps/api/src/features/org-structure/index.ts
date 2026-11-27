@@ -56,6 +56,6 @@ export {
   createChoir,
   renameGroup
 } from "./structure"
-export { listLocalizedGroupLabels } from "./ui/group-labels"
+export { type GroupLabelParts, listGroupLabelParts, listLocalizedGroupLabels } from "./ui/group-labels"
 export { getOrgAttention } from "./ui/queries"
 export { addGroupMembers, fillPosition, refillGigGroup } from "./year-commands"

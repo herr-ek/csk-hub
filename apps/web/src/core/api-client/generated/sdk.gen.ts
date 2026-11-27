@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, ServerSentEventsResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcknowledgeActivityData, AcknowledgeActivityErrors, AcknowledgeActivityResponses, ActivateAccountData, ActivateAccountErrors, ActivateAccountResponses, DescribeConsentRequestData, DescribeConsentRequestErrors, DescribeConsentRequestResponses, GetCurrentActorData, GetCurrentActorErrors, GetCurrentActorResponses, GetCurrentCapabilitiesData, GetCurrentCapabilitiesErrors, GetCurrentCapabilitiesResponses, GetMemberIdSessionData, GetMemberIdSessionErrors, GetMemberIdSessionResponses, IssueMemberIdData, IssueMemberIdErrors, IssueMemberIdResponses, RemovePushSubscriptionData, RemovePushSubscriptionErrors, RemovePushSubscriptionResponses, StreamActivityData, StreamActivityErrors, StreamActivityResponse, StreamActivityResponses, UpdateLocalePreferenceData, UpdateLocalePreferenceErrors, UpdateLocalePreferenceResponses, VerifyMemberIdData, VerifyMemberIdErrors, VerifyMemberIdResponses } from './types.gen';
+import type { AcknowledgeActivityData, AcknowledgeActivityErrors, AcknowledgeActivityResponses, ActivateAccountData, ActivateAccountErrors, ActivateAccountResponses, DescribeConsentRequestData, DescribeConsentRequestErrors, DescribeConsentRequestResponses, GetCurrentActorData, GetCurrentActorErrors, GetCurrentActorResponses, GetCurrentCapabilitiesData, GetCurrentCapabilitiesErrors, GetCurrentCapabilitiesResponses, GetMemberIdSessionData, GetMemberIdSessionErrors, GetMemberIdSessionResponses, GetMemberProfileData, GetMemberProfileErrors, GetMemberProfileResponses, GetProfileEditorData, GetProfileEditorErrors, GetProfileEditorResponses, IssueMemberIdData, IssueMemberIdErrors, IssueMemberIdResponses, ListMembersData, ListMembersErrors, ListMembersResponses, RemovePushSubscriptionData, RemovePushSubscriptionErrors, RemovePushSubscriptionResponses, StreamActivityData, StreamActivityErrors, StreamActivityResponse, StreamActivityResponses, UpdateLocalePreferenceData, UpdateLocalePreferenceErrors, UpdateLocalePreferenceResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses, VerifyMemberIdData, VerifyMemberIdErrors, VerifyMemberIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -120,6 +120,35 @@ export const activateAccount = <ThrowOnError extends boolean = false>(options: O
  */
 export const describeConsentRequest = <ThrowOnError extends boolean = false>(options: Options<DescribeConsentRequestData, ThrowOnError>): RequestResult<DescribeConsentRequestResponses, DescribeConsentRequestErrors, ThrowOnError> => (options.client ?? client).post<DescribeConsentRequestResponses, DescribeConsentRequestErrors, ThrowOnError>({
     url: '/api/v1/oauth/consent-request',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Other active members, searched by name or username.
+ *
+ * Numbered pages of 24, ordered by name, because the directory shows page numbers and a member count.
+ */
+export const listMembers = <ThrowOnError extends boolean = false>(options?: Options<ListMembersData, ThrowOnError>): RequestResult<ListMembersResponses, ListMembersErrors, ThrowOnError> => (options?.client ?? client).get<ListMembersResponses, ListMembersErrors, ThrowOnError>({ url: '/api/v1/members', ...options });
+
+/**
+ * An active member's profile with the caller's permissions on it.
+ */
+export const getMemberProfile = <ThrowOnError extends boolean = false>(options: Options<GetMemberProfileData, ThrowOnError>): RequestResult<GetMemberProfileResponses, GetMemberProfileErrors, ThrowOnError> => (options.client ?? client).get<GetMemberProfileResponses, GetMemberProfileErrors, ThrowOnError>({ url: '/api/v1/members/{memberId}', ...options });
+
+/**
+ * The editable profile details of a member whose profile the caller may edit: only their own.
+ */
+export const getProfileEditor = <ThrowOnError extends boolean = false>(options: Options<GetProfileEditorData, ThrowOnError>): RequestResult<GetProfileEditorResponses, GetProfileEditorErrors, ThrowOnError> => (options.client ?? client).get<GetProfileEditorResponses, GetProfileEditorErrors, ThrowOnError>({ url: '/api/v1/members/{memberId}/profile', ...options });
+
+/**
+ * Replaces the voices a member can sing. Only the member themself may.
+ */
+export const updateProfile = <ThrowOnError extends boolean = false>(options: Options<UpdateProfileData, ThrowOnError>): RequestResult<UpdateProfileResponses, UpdateProfileErrors, ThrowOnError> => (options.client ?? client).put<UpdateProfileResponses, UpdateProfileErrors, ThrowOnError>({
+    url: '/api/v1/members/{memberId}/profile',
     ...options,
     headers: {
         'Content-Type': 'application/json',

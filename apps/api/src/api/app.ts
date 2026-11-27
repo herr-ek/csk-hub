@@ -3,6 +3,7 @@ import { type ApiDependencies, type ApiEnv, apiError, createRouter, handleApiErr
 import { createRealtimeRouter } from "@/core/realtime/http"
 import { accountRouter } from "@/features/account/http"
 import { memberIdRouter } from "@/features/member-id"
+import { membersRouter } from "@/features/members/http"
 import { conversationActivityPolicy } from "@/features/messaging/activity"
 import { oauthConsentRouter } from "@/features/oidc-clients/http"
 import { currentActorRouter } from "./current-actor"
@@ -83,7 +84,11 @@ export function createApi(dependencies: ApiDependencies) {
   })
   api.route("/api/realtime", createRealtimeRouter(conversationActivityPolicy, dependencies.shutdown))
 
-  const v1 = createRouter().route("/", currentActorRouter).route("/", accountRouter).route("/", oauthConsentRouter)
+  const v1 = createRouter()
+    .route("/", currentActorRouter)
+    .route("/", accountRouter)
+    .route("/", oauthConsentRouter)
+    .route("/", membersRouter)
   api.route("/api/v1", v1)
 
   api.notFound((c) => apiError(c, 404, "NOT_FOUND"))

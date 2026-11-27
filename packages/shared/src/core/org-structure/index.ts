@@ -33,4 +33,4 @@ export {
   POSITION_DEFINITIONS
 } from "./catalogue"
 export { EXPLICIT_GROUP_NAME_TYPES, hasExplicitGroupName, sectionName } from "./group-names"
-export { formatGroupLabel, groupTypeKey, positionCodeKey } from "./labels"
+export { formatGroupLabel, type GroupLabelInput, groupTypeKey, positionCodeKey } from "./labels"
