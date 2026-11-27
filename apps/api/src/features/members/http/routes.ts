@@ -1,11 +1,10 @@
-import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import { VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
-import { VOICES } from "@csk-hub/shared/shared/enum-values"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
 import { type ApiEnv, apiError, createRouter, errorResponses, jsonBody, jsonResponse } from "@/core/http"
 import { findDirectConversation } from "@/features/messaging/reading"
-import { type GroupLabelParts, listGroupLabelParts } from "@/features/org-structure"
+import { type GroupLabelParts, GroupLabelSchema, listGroupLabelParts } from "@/features/org-structure"
 import { getOwnVoiceCapabilities, saveOwnVoiceCapabilities } from "../edit-profile/service"
 import {
   DIRECTORY_PAGE_SIZE,
@@ -42,19 +41,6 @@ const MemberDirectorySchema = z
     items: z.array(DirectoryMemberSchema)
   })
   .openapi("MemberDirectory")
-
-const GroupLabelSchema = z
-  .object({
-    type: z.enum(GroupType),
-    name: z.string().nullable(),
-    organisationYear: z.number().int().nullable(),
-    choirName: z.string().nullable(),
-    sectionVoice: z.enum(VOICES).nullable()
-  })
-  .openapi("GroupLabel", {
-    description:
-      "What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice."
-  })
 
 const LabelledGroupSchema = z.object({ groupId: z.string(), label: GroupLabelSchema })
 
