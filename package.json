@@ -8,9 +8,12 @@
     "packages/*"
   ],
   "scripts": {
-    "tst": "bun run --cwd packages/shared test --dots && bun run --cwd apps/api test --dots && bun run --cwd apps/web test --dots",
+    "dev": "bun run --filter @csk-hub/api --filter @csk-hub/web dev",
+    "build": "bun run --cwd apps/api build && bun run --cwd apps/web build",
+    "vercel-build": "bun build apps/api/src/api/vercel.ts --target=node --external=pg-native --outfile=apps/api/dist/vercel.mjs",
+    "tst": "bun test ./deploy --dots && bun run --cwd packages/shared test --dots && bun run --cwd apps/api test --dots && bun run --cwd apps/web test --dots",
     "lint": "biome check",
-    "typecheck": "bun run --cwd packages/shared typecheck && bun run --cwd apps/api typecheck && bun run --cwd apps/web typecheck",
+    "typecheck": "bun run --cwd packages/shared typecheck && bun run --cwd apps/api typecheck && bun run --cwd apps/web typecheck && tsc --noEmit -p deploy",
     "format": "biome check --write --linter-enabled=false",
     "ops": "bun run --cwd apps/api ops",
     "db:generate": "bun run --cwd apps/api db:generate",

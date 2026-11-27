@@ -1,0 +1,10 @@
+# Added by deploy/local-stack.sh for a local stack only: both published ports stay on loopback,
+# and the database is published so browser journeys can seed their Users. Never use it for a
+# deployed stack.
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${DB_PORT:-5434}:5432"
+  web:
+    ports: !override
+      - "127.0.0.1:${APP_PORT:-8443}:8443"
