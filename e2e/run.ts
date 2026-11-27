@@ -151,6 +151,7 @@ try {
     secure: { ...secure, totpSecret: await enableTotp(secure) },
     changer: await seed("Changing Chris", "changer"),
     forgetful: await seed("Forgetful Fia", "forgetful"),
+    leaving: await seed("Leaving Lea", "leaving"),
     invitee: await seed("Invited Ines", "invitee", "user", { invited: true }),
     oidcClient: { clientId: oidcClient.client_id, name: "Journey app" }
   }

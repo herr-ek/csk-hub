@@ -97,7 +97,10 @@ export async function streamActivity(
               .withCommandOptions({ timeout: 20_000 })
               .xRead({ key, id: cursor }, { BLOCK: 15_000, COUNT: 50 })
             if (stopped) break
-            if (entries && !(await isActivitySessionActive(database, identity))) break
+            if (entries && !(await isActivitySessionActive(database, identity))) {
+              write(formatFrame({ event: "unauthorized", data: {} }))
+              break
+            }
             for (const entry of entries?.[0]?.messages ?? []) {
               cursor = entry.id
               const id = entry.message.delivery

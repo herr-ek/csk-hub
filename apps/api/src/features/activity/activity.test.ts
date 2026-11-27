@@ -617,7 +617,10 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           await stream.read()
           await testDatabase.db.delete(session).where(eq(session.id, recipient.sessionId))
           await dispatchActivity(conversationActivityPolicy)
-          expect(await stream.read()).not.toContain("message.created")
+          const next = await stream.read()
+          expect(next).not.toContain("message.created")
+          // The client reloads its session at once instead of reconnecting into a refusal.
+          expect(next).toContain("event: unauthorized")
         } finally {
           stream.close()
         }
