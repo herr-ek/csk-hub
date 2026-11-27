@@ -20,7 +20,7 @@ import {
   jsonBody,
   jsonResponse
 } from "@/core/http"
-import { GroupLabelSchema } from "@/features/org-structure"
+import { GroupLabelSchema, NullableGroupLabelSchema } from "@/features/org-structure"
 import type { PostAccess } from "../access"
 import {
   createPostCommand,
@@ -64,7 +64,7 @@ const PublishedPostFields = {
     .nullable()
     .openapi({ description: "Null when the reader may not see who wrote a Group Post, or after Erasure." }),
   showAuthor: z.boolean(),
-  publisher: GroupLabelSchema.nullable().openapi({ description: "The publishing Group; null for a personal Post." }),
+  publisher: NullableGroupLabelSchema.openapi({ description: "The publishing Group; null for a personal Post." }),
   audienceAll: z.boolean(),
   lastEditorName: z.string().nullable(),
   lastEditorRecorded: z.boolean().openapi({ description: "Whether the byline names the last editor." }),
@@ -73,7 +73,7 @@ const PublishedPostFields = {
 }
 
 const ReaderTargetSchema = z
-  .object({ group: GroupLabelSchema.nullable(), voiceFamily: VoiceFamilySchema.nullable() })
+  .object({ group: NullableGroupLabelSchema, voiceFamily: VoiceFamilySchema.nullable() })
   .openapi("PostReaderTarget", { description: "An audience target that matches the reader; null group is all CSK." })
 
 const NewsFeedEntrySchema = z

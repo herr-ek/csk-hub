@@ -7,9 +7,9 @@ features its documents may contain, and the column the document goes in.
 
 ```
 document/   what a document may contain, and how an untrusted one is normalised   (no React)
-editor/     the writing surface: editor, toolbar, editing affordances               (client)
-view/       the reading surface: the server renderer                               (server)
-prose/      the shared prose wrapper and stylesheet both surfaces draw inside      (either)
+editor/     the writing surface: editor, toolbar, editing affordances
+view/       the reading surface: the static renderer
+prose/      the shared prose wrapper and stylesheet both surfaces draw inside
 ```
 
 ## Consuming it
@@ -27,7 +27,7 @@ export const postDocument = createDocumentSchema([richText.headings([2, 3]), ric
 // Receiving: never store what the browser sent; store what the schema makes of it.
 const document = postDocument.parse(formData.get("body"))   // RichTextDocument | null
 
-// Reading: server-only, from `@/features/rich-text/view`.
+// Reading, from `@/features/rich-text/view`.
 <RichTextContent document={row.body} />
 
 // Reading inside something that is itself a link, such as a feed card.
@@ -40,8 +40,9 @@ is unsafe, and return `null` for a document the schema could not have produced o
 with nothing to read. The editor never makes such a document, so `null` means the input
 came from somewhere else, and the form should say so rather than repair it.
 
-`@/features/rich-text` is safe for Client Components. `@/features/rich-text/view` is
-server-only, because rendering a stored document must never ship the editor to a reader.
+`@/features/rich-text/view` draws a stored document with Tiptap's static renderer and never
+imports the editor, so a page that only reads stays free of the editor's code. Import the
+editor from `@/features/rich-text` only on pages that write.
 
 ## Adding a feature
 

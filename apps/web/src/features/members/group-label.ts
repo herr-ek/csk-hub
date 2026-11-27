@@ -1,20 +1,10 @@
-import {
-  formatGroupLabel,
-  type GroupLabelInput,
-  type PositionCode,
-  positionCodeKey
-} from "@csk-hub/shared/core/org-structure"
-import type { GroupLabel, MemberGroup } from "@/core/api-client/generated"
+import { type PositionCode, positionCodeKey } from "@csk-hub/shared/core/org-structure"
+import type { MemberGroup } from "@/core/api-client/generated"
 import { useTranslations } from "@/core/i18n/translations"
 
-type PositionTitle = Pick<MemberGroup["positions"][number], "positionCode" | "name">
+export { useGroupLabel } from "@/features/org-structure/group-label"
 
-/** Names Groups in the reader's locale from the label parts the API sends. */
-export function useGroupLabel() {
-  const t = useTranslations("Groups")
-  // The contract spells the shared enums as their string values.
-  return (label: GroupLabel) => formatGroupLabel(label as GroupLabelInput, t)
-}
+type PositionTitle = Pick<MemberGroup["positions"][number], "positionCode" | "name">
 
 /** A Position's title in the reader's locale; Positions outside the catalogue keep their stored name. */
 export function usePositionLabel() {

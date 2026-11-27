@@ -1,38 +1,40 @@
-import { notFound } from "next/navigation"
-import { getTranslations } from "@/core/i18n/server"
-import { newsPostPath } from "@/core/navigation/navigation-utils"
-import { ROUTES } from "@/core/navigation/site"
+import { newsPostPath } from "@csk-hub/shared/core/navigation/navigation-utils"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { useSuspenseQuery } from "@tanstack/react-query"
+import { useTranslations } from "@/core/i18n/translations"
+import { usePageTitle } from "@/core/navigation/page-title"
+import { useParam } from "@/core/navigation/router"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { PostTime } from "../PostTime"
-import { getEditablePost, getPostComposeOptions } from "../service"
-import { discardDraft, editPublishedPost, saveDraft } from "./actions"
+import { editablePostQuery } from "../queries"
 import { PostForm } from "./PostForm"
+import { useComposeOptions } from "./post-address"
+import { usePostCommands } from "./submit"
 
-export async function EditPostScreen({ postId }: { postId: string }) {
-  const post = await getEditablePost(postId)
-  // Someone else's draft, and a Post the reader may not change, look like no Post at all.
-  if (!post) notFound()
-
-  const [t, options] = await Promise.all([
-    getTranslations("Posts"),
-    getPostComposeOptions({ fixedPublisherId: post.identityFixed ? post.publisherGroupId : null })
-  ])
+/** Someone else's draft, and a Post the reader may not change, look like no Post at all. */
+export function EditPostScreen() {
+  const t = useTranslations("Posts")
+  const {
+    data: { post, options }
+  } = useSuspenseQuery(editablePostQuery(useParam("postId")))
+  const composeOptions = useComposeOptions()(options)
+  const commands = usePostCommands()
   const draft = post.state === "draft"
+  const title = post.recalled ? t("editRecalled") : draft ? t("editDraft") : t("editPublished")
+  usePageTitle(title)
 
   return (
     <ContentPage>
       <PostForm
         key={post.id}
-        action={draft ? saveDraft.bind(null, post.id) : editPublishedPost.bind(null, post.id)}
+        action={draft ? commands.saveDraft(post.id) : commands.editPublishedPost(post.id)}
         stage={post.recalled ? "recalled" : post.state}
-        canPublish={!post.recalled || post.canRepublish}
-        discardAction={draft && !post.recalled ? discardDraft.bind(null, post.id) : undefined}
+        canPublish={!draft || post.permissions.publish}
+        discardAction={post.permissions.discard ? commands.discardDraft(post.id) : undefined}
         header={
           <div>
-            <h1 className="font-heading text-2xl font-semibold">
-              {post.recalled ? t("editRecalled") : draft ? t("editDraft") : t("editPublished")}
-            </h1>
+            <h1 className="font-heading text-2xl font-semibold">{title}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {draft ? (
                 <>
@@ -45,7 +47,7 @@ export async function EditPostScreen({ postId }: { postId: string }) {
             </p>
           </div>
         }
-        options={options}
+        options={composeOptions}
         initial={post}
         unsaved={{ slot: post.id, version: String(post.revision) }}
         cancelHref={draft ? ROUTES.news : newsPostPath(post.id)}

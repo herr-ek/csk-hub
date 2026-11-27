@@ -1,13 +1,11 @@
-"use client"
-
+import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { PencilIcon } from "lucide-react"
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import { useId, useRef, useState } from "react"
-import type { PostAddress, PostAudienceTarget } from "@/core/authz/model"
+import type { PostAudienceTarget } from "@/core/api-client/generated"
 import { useTranslations } from "@/core/i18n/translations"
 import { useValidationMessage } from "@/core/i18n/validation-errors"
 import { SelectField } from "@/shared/forms/fields"
-import { validationMessageIds } from "@/shared/schemas"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import {
   Dialog,
@@ -22,7 +20,7 @@ import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/shared/u
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/base/radio-group"
 import { cn } from "@/shared/utils"
 import { PostAudience } from "../PostAudience"
-import type { PostComposeOptions } from "../service"
+import type { PostAddress, PostComposeOptions } from "./post-address"
 
 type TargetRow = PostAudienceTarget & { key: number }
 

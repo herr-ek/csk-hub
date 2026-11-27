@@ -4,10 +4,9 @@ import { MotionGlobalConfig } from "motion/react"
 import { act, cloneElement, createContext, type ReactElement, type ReactNode, useContext } from "react"
 import { createPortal } from "react-dom"
 import { createRoot, type Root } from "react-dom/client"
-import type { PostAddress } from "@/core/authz/model"
-import { NextIntlClientProvider } from "@/core/i18n/client"
+import { I18nProvider } from "@/core/i18n/client"
 import { getMessages } from "@/core/i18n/messages"
-import type { PostComposeOptions } from "../service"
+import type { PostAddress, PostComposeOptions } from "./post-address"
 
 // Happy DOM cannot drive Base UI's dialog. The stand-in keeps what matters here: the content
 // renders in a portal outside the form, and only while open.
@@ -73,7 +72,7 @@ test("the form submits the address only once the dialog applies it", async () =>
   const changes: PostAddress[] = []
   await act(async () =>
     root?.render(
-      <NextIntlClientProvider locale="en" messages={getMessages("en")} timeZone="Europe/Stockholm">
+      <I18nProvider initial={{ locale: "en", messages: getMessages("en") }}>
         <form>
           <PostAddressFields
             initial={{ publisherGroupId: choir.id, audienceAll: false, targets: [] }}
@@ -82,7 +81,7 @@ test("the form submits the address only once the dialog applies it", async () =>
             onChange={(address) => changes.push(address)}
           />
         </form>
-      </NextIntlClientProvider>
+      </I18nProvider>
     )
   )
   const form = container.querySelector("form")

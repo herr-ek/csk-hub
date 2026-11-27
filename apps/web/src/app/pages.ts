@@ -38,15 +38,28 @@ export type Page = {
 
 // biome-ignore lint/suspicious/noExplicitAny: each page's query keys have their own tuple type.
 type Loadable = Pick<UseSuspenseQueryOptions<unknown, Error, unknown, any>, "queryKey" | "queryFn">
+// biome-ignore lint/suspicious/noExplicitAny: as above, and each paged query has its own page parameter.
+type InfiniteLoadable = Parameters<QueryClient["ensureInfiniteQueryData"]>[0] & { initialPageParam: any }
 
 /**
  * Loads a page's data into the cache, or answers from it at once when the page was visited before
- * (the screen then refreshes it in the background). Signed-out callers go to sign-in; refused and
- * missing resources render the not-found screen.
+ * (the screen then refreshes it in the background). A paged query (`infiniteQueryOptions`) loads
+ * its first page. Signed-out callers go to sign-in; refused and missing resources render the
+ * not-found screen.
  */
-export async function load(context: RouterContext, location: ParsedLocation, ...queries: Loadable[]) {
+export async function load(
+  context: RouterContext,
+  location: ParsedLocation,
+  ...queries: (Loadable | InfiniteLoadable)[]
+) {
   try {
-    await Promise.all(queries.map((query) => context.queryClient.ensureQueryData(query)))
+    await Promise.all(
+      queries.map((query) =>
+        "initialPageParam" in query
+          ? context.queryClient.ensureInfiniteQueryData(query)
+          : context.queryClient.ensureQueryData(query)
+      )
+    )
   } catch (error) {
     if (isUnauthenticated(error)) {
       await reloadSession(context.queryClient)

@@ -1727,13 +1727,67 @@
         "type": "object",
         "properties": {
           "group": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/GroupLabel"
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "choir",
+                  "section",
+                  "board",
+                  "gig-group",
+                  "gig-committee",
+                  "social-committee",
+                  "concert-committee",
+                  "recruitment-committee",
+                  "tour-committee",
+                  "nomination-committee",
+                  "web-team",
+                  "parents-meeting",
+                  "archives",
+                  "memorisation-committee",
+                  "other"
+                ]
               },
-              {
+              "name": {
+                "type": "string",
                 "nullable": true
+              },
+              "organisationYear": {
+                "type": "integer",
+                "nullable": true
+              },
+              "choirName": {
+                "type": "string",
+                "nullable": true
+              },
+              "sectionVoice": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "S",
+                  "A",
+                  "T",
+                  "B",
+                  "S1",
+                  "S2",
+                  "A1",
+                  "A2",
+                  "T1",
+                  "T2",
+                  "B1",
+                  "B2",
+                  null
+                ]
               }
+            },
+            "required": [
+              "type",
+              "name",
+              "organisationYear",
+              "choirName",
+              "sectionVoice"
             ]
           },
           "voiceFamily": {
@@ -1779,15 +1833,69 @@
             "type": "boolean"
           },
           "publisher": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/GroupLabel"
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "choir",
+                  "section",
+                  "board",
+                  "gig-group",
+                  "gig-committee",
+                  "social-committee",
+                  "concert-committee",
+                  "recruitment-committee",
+                  "tour-committee",
+                  "nomination-committee",
+                  "web-team",
+                  "parents-meeting",
+                  "archives",
+                  "memorisation-committee",
+                  "other"
+                ]
               },
-              {
+              "name": {
+                "type": "string",
+                "nullable": true
+              },
+              "organisationYear": {
+                "type": "integer",
+                "nullable": true
+              },
+              "choirName": {
+                "type": "string",
+                "nullable": true
+              },
+              "sectionVoice": {
+                "type": "string",
                 "nullable": true,
-                "description": "The publishing Group; null for a personal Post."
+                "enum": [
+                  "S",
+                  "A",
+                  "T",
+                  "B",
+                  "S1",
+                  "S2",
+                  "A1",
+                  "A2",
+                  "T1",
+                  "T2",
+                  "B1",
+                  "B2",
+                  null
+                ]
               }
-            ]
+            },
+            "required": [
+              "type",
+              "name",
+              "organisationYear",
+              "choirName",
+              "sectionVoice"
+            ],
+            "description": "The publishing Group; null for a personal Post."
           },
           "audienceAll": {
             "type": "boolean"
@@ -1894,15 +2002,69 @@
                   "type": "boolean"
                 },
                 "publisher": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/GroupLabel"
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "choir",
+                        "section",
+                        "board",
+                        "gig-group",
+                        "gig-committee",
+                        "social-committee",
+                        "concert-committee",
+                        "recruitment-committee",
+                        "tour-committee",
+                        "nomination-committee",
+                        "web-team",
+                        "parents-meeting",
+                        "archives",
+                        "memorisation-committee",
+                        "other"
+                      ]
                     },
-                    {
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "organisationYear": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "choirName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "sectionVoice": {
+                      "type": "string",
                       "nullable": true,
-                      "description": "The publishing Group; null for a personal Post."
+                      "enum": [
+                        "S",
+                        "A",
+                        "T",
+                        "B",
+                        "S1",
+                        "S2",
+                        "A1",
+                        "A2",
+                        "T1",
+                        "T2",
+                        "B1",
+                        "B2",
+                        null
+                      ]
                     }
-                  ]
+                  },
+                  "required": [
+                    "type",
+                    "name",
+                    "organisationYear",
+                    "choirName",
+                    "sectionVoice"
+                  ],
+                  "description": "The publishing Group; null for a personal Post."
                 },
                 "audienceAll": {
                   "type": "boolean"

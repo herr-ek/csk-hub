@@ -1,10 +1,12 @@
+import type { GroupLabel } from "@/core/api-client/generated"
 import { useTranslations } from "@/core/i18n/translations"
+import { useGroupLabel } from "@/features/org-structure/group-label"
 import { PostTime } from "./PostTime"
 
 export function PostByline({
   authorName,
   showAuthor,
-  publisherName,
+  publisher,
   lastEditorName,
   lastEditorRecorded,
   publishedAt,
@@ -12,19 +14,20 @@ export function PostByline({
 }: {
   authorName: string | null
   showAuthor: boolean
-  publisherName: string | null
+  publisher: GroupLabel | null
   lastEditorName: string | null
   lastEditorRecorded: boolean
   publishedAt: Date
   editedAt: Date | null
 }) {
   const t = useTranslations("Posts")
+  const groupLabel = useGroupLabel()
   const author = authorName ?? t("formerMember")
   return (
     <>
-      {publisherName ? (
+      {publisher ? (
         <>
-          {publisherName}
+          {groupLabel(publisher)}
           {showAuthor ? (
             <>
               {" "}
