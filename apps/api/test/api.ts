@@ -17,11 +17,11 @@ export type TestMember = { id: string; email: string; name: string }
  * The real API over a disposable database, signed in through Better Auth like a browser. Requests
  * carry the Hub `Origin`, as the web app and native clients do.
  */
-export function createApiHarness(database: TestDatabase) {
+export function createApiHarness(database: TestDatabase, { origin = testOrigin }: { origin?: string } = {}) {
   const twoFactorCodes: string[] = []
   const auth = createAuth({
     database: database.db,
-    baseURL: testOrigin,
+    baseURL: origin,
     production: false,
     allowLocalCallbacks: true,
     secret,
@@ -31,7 +31,7 @@ export function createApiHarness(database: TestDatabase) {
       twoFactorCodes.push(otp)
     }
   })
-  const api = createApi(createApiDependencies({ auth, database: database.db }))
+  const api = createApi(createApiDependencies({ auth, database: database.db, secret }))
 
   async function createMember({ role = "user", name = "Singer" }: { role?: "user" | "admin"; name?: string } = {}) {
     const email = `${crypto.randomUUID()}@example.test`
@@ -44,11 +44,11 @@ export function createApiHarness(database: TestDatabase) {
     init: { method?: string; cookie?: string; body?: unknown; origin?: string | null; headers?: HeadersInit } = {}
   ) {
     const headers = new Headers(init.headers)
-    if (init.origin !== null) headers.set("origin", init.origin ?? testOrigin)
+    if (init.origin !== null) headers.set("origin", init.origin ?? origin)
     if (init.cookie) headers.set("cookie", init.cookie)
     if (init.body !== undefined && !headers.has("content-type")) headers.set("content-type", "application/json")
     const body = init.body === undefined || init.body instanceof URLSearchParams ? init.body : JSON.stringify(init.body)
-    return api.request(`${testOrigin}${path}`, {
+    return api.request(`${origin}${path}`, {
       method: init.method ?? (init.body === undefined ? "GET" : "POST"),
       headers,
       body
@@ -70,8 +70,8 @@ export function createApiHarness(database: TestDatabase) {
   /** The generated TypeScript client, sending the session cookie as a server-side caller would. */
   function client(cookie?: string) {
     return createClient({
-      baseUrl: testOrigin,
-      headers: { origin: testOrigin, ...(cookie ? { cookie } : {}) },
+      baseUrl: origin,
+      headers: { origin, ...(cookie ? { cookie } : {}) },
       fetch: Object.assign(async (input: RequestInfo | URL, init?: RequestInit) => api.request(input, init), {
         preconnect: fetch.preconnect
       })
@@ -92,6 +92,20 @@ export function cookieHeader(response: Response) {
     .getSetCookie()
     .map((value) => value.split(";")[0])
     .join("; ")
+}
+
+/** The names of the cookies this response tells the browser to delete, sorted. */
+export function clearedCookies(response: Response) {
+  return response.headers
+    .getSetCookie()
+    .filter((value) => /;\s*Max-Age=0(;|$)/i.test(value))
+    .map((value) => value.split("=")[0])
+    .sort()
+}
+
+/** Better Auth's cookies for a session, under the secure-context prefix used over HTTPS. */
+export function sessionCookieNames(prefix: "" | "__Secure-" = "") {
+  return ["session_data", "session_token", "dont_remember"].map((name) => `${prefix}better-auth.${name}`).sort()
 }
 
 export type ApiHarness = ReturnType<typeof createApiHarness>

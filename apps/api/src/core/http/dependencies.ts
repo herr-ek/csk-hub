@@ -14,10 +14,12 @@ import type { ApiDependencies, ConsentRequest } from "./request-context"
 export function createApiDependencies({
   auth,
   database,
+  secret,
   publicOrigin
 }: {
   auth: Auth
   database: Database
+  secret: string
   publicOrigin?: string
 }): ApiDependencies {
   return {
@@ -30,15 +32,17 @@ export function createApiDependencies({
       describeConsentRequest: (oauthQuery, headers) => describeConsentRequest(auth, oauthQuery, headers)
     },
     database,
+    secret,
     publicOrigin,
-    async resolveRequest(headers) {
+    async resolveRequest(headers, responseHeaders) {
       let impersonatedBy: string | null = null
       let sessionId: string | null = null
       let sessionUserId: string | null = null
       const authorization = await createAuthorization({
         database,
         readSession: async () => {
-          const session = await readFreshSession(auth, headers)
+          const { session, setCookies } = await readFreshSession(auth, headers)
+          for (const cookie of setCookies) responseHeaders.append("Set-Cookie", cookie)
           impersonatedBy = session?.session.impersonatedBy ?? null
           sessionId = session?.session.id ?? null
           sessionUserId = session?.user.id ?? null

@@ -41,10 +41,16 @@ export type AuthHandlers = Readonly<{
  */
 export type ApiDependencies = Readonly<{
   auth: AuthHandlers
-  /** Resolves fresh authority from request headers. Call it once per protected operation. */
-  resolveRequest: (headers: Headers) => Promise<ResolvedRequest>
+  /**
+   * Resolves fresh authority from request headers. Call it once per protected operation. Cookies
+   * the session read sets, such as deleting a revoked session's, are appended to `responseHeaders`
+   * for the response to carry.
+   */
+  resolveRequest: (headers: Headers, responseHeaders: Headers) => Promise<ResolvedRequest>
   /** The application database or a disposable test database. */
   database: Database
+  /** The server secret; Member ID derives its own encryption key from it. */
+  secret: string
   /**
    * The origin browsers use, e.g. `https://hub.example`. When set, unsafe requests must carry it
    * as `Origin`, so other Hub servers can reach the API by service name. When unset, the Origin
@@ -62,5 +68,6 @@ export type ApiEnv = {
     resolveRequest: () => Promise<ResolvedRequest>
     database: Database
     auth: AuthHandlers
+    secret: string
   }
 }

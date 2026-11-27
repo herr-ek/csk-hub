@@ -18,5 +18,6 @@ export const offlineDependencies: ApiDependencies = {
     describeConsentRequest: unavailable
   },
   resolveRequest: unavailable,
-  database: db
+  database: db,
+  secret: ""
 }

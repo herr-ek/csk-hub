@@ -1,5 +1,7 @@
-import { type ApiDependencies, apiError, createRouter, handleApiError } from "@/core/http"
+import { createMiddleware } from "hono/factory"
+import { type ApiDependencies, type ApiEnv, apiError, createRouter, handleApiError } from "@/core/http"
 import { accountRouter } from "@/features/account/http"
+import { memberIdRouter } from "@/features/member-id"
 import { oauthConsentRouter } from "@/features/oidc-clients/http"
 import { currentActorRouter } from "./current-actor"
 
@@ -37,10 +39,19 @@ export function createApi(dependencies: ApiDependencies) {
   )
   api.on(["GET", "POST"], "/api/auth/*", (c) => dependencies.auth.handler(c.req.raw))
 
-  api.use("/api/v1/*", async (c, next) => {
-    c.set("resolveRequest", () => dependencies.resolveRequest(c.req.raw.headers))
+  // As Hub's Next.js handlers did, responses carry the cookies a session read sets, so a revoked or
+  // expired session's cookies are deleted.
+  const bindRequest = createMiddleware<ApiEnv>(async (c, next) => {
+    const sessionCookies = new Headers()
+    c.set("resolveRequest", () => dependencies.resolveRequest(c.req.raw.headers, sessionCookies))
     c.set("database", dependencies.database)
     c.set("auth", dependencies.auth)
+    c.set("secret", dependencies.secret)
+    await next()
+    for (const cookie of sessionCookies.getSetCookie()) c.header("Set-Cookie", cookie, { append: true })
+  })
+
+  api.use("/api/v1/*", bindRequest, async (c, next) => {
     await next()
     // Every operation is personalised by the caller's session; nothing may be shared-cached.
     c.header("Cache-Control", "private, no-store")
@@ -54,6 +65,10 @@ export function createApi(dependencies: ApiDependencies) {
     }
     await next()
   })
+
+  // Frozen paths that predate /api/v1; the installed iPhone app uses them unchanged.
+  api.use("/api/member-id/*", bindRequest)
+  api.route("/api/member-id", memberIdRouter)
 
   const v1 = createRouter().route("/", currentActorRouter).route("/", accountRouter).route("/", oauthConsentRouter)
   api.route("/api/v1", v1)
