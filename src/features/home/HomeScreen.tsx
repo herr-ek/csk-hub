@@ -11,11 +11,7 @@ import { Skeleton } from "@/shared/ui/base/skeleton"
 
 const WIDE = "md:col-span-2"
 
-/**
- * The signed-in home page: a greeting, the User's next Event across the top, then
- * what's coming up beside the latest News, each card linking on to its full page. Every card loads
- * under its own boundary, so a slow read never holds up the rest.
- */
+/** Every card loads under its own boundary, so a slow read never holds up the rest. */
 export async function HomeScreen() {
   const info = await getTranslations("Public.info")
 

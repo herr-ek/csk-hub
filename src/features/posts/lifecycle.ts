@@ -123,7 +123,6 @@ export async function editPublishedPost(
   return saveContent({ ...input, draft: false, publish: false }, database)
 }
 
-/** Recall into a private Draft or a shared Recalled Group Post with its editor history. */
 export async function unpublishPost(
   postId: string,
   database: PostsDatabase = db
@@ -147,7 +146,7 @@ export async function unpublishPost(
   })
 }
 
-/** Discard the author's private Draft. The row remains hidden from application views. */
+/** The row remains, hidden from application views. */
 export async function discardDraft(
   input: { postId: string; authorId: string },
   database: PostsDatabase = db

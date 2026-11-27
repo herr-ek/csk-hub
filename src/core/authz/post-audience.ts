@@ -34,7 +34,7 @@ export function matchesPostTarget(
   })
 }
 
-/** Order-independent target equality for audience authorization and meaningful edit attribution. */
+/** Order-independent. */
 export function samePostTargets(left: readonly PostAudienceTarget[], right: readonly PostAudienceTarget[]): boolean {
   const key = (target: PostAudienceTarget) => JSON.stringify([target.groupId, target.voiceFamily])
   const keys = new Set(left.map(key))

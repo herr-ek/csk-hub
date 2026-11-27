@@ -6,10 +6,8 @@ import { GROUP_POLICIES, GroupType, hasExplicitGroupName, sectionName } from "@/
 import { contains, type Voice } from "@/features/voice/model"
 import { type OrgStructureDatabase, RuleViolation, runOrgStructureCommand } from "./operation"
 
-/** Every Choir has exactly this many Sections. */
 export const SECTIONS_PER_CHOIR = 4
 
-/** Renames a concrete Group while retaining its structural identity. */
 export function renameGroup(database: OrgStructureDatabase, groupId: string, name: string) {
   return runOrgStructureCommand(database, async (tx) => {
     const [current] = await tx.select().from(group).where(eq(group.id, groupId)).for("update")

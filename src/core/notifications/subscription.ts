@@ -74,7 +74,7 @@ export async function hasActiveSubscription(userId: string, endpoint: string, da
   return Boolean(subscription)
 }
 
-/** Returns at most 25 active push subscribers whose name or email matches the optional search text. */
+/** Returns at most 25. */
 export async function listUsersWithActiveSubscriptions(search: string = "") {
   const normalizedSearch = search.trim()
   const pattern = `%${normalizedSearch.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")}%`

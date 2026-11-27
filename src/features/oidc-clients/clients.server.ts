@@ -18,12 +18,11 @@ export type OidcClient = {
   name: string
   redirectUrls: string[]
   disabled: boolean
-  /** Whether users can sign in through this client, which is the `authorization_code` grant. */
+  /** The `authorization_code` grant. */
   signIn: boolean
-  /** Login scopes ticked for sign-in: `profile`, `email` and any `user:` entries. */
   scopes: string[]
   claimGroups: ClaimGroupId[]
-  /** Machine access scopes, the `api:` entries. */
+  /** The `api:` entries. */
   clientCredentialsScopes: string[]
 }
 

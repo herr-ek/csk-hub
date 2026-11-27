@@ -11,7 +11,7 @@ import { ScheduleFilters } from "./ScheduleFilters"
 
 type SearchParams = Record<string, string | string[] | undefined>
 
-/** The filters an address asks for; anything unknown is ignored. */
+/** Anything unknown is ignored. */
 function filtersFrom(searchParams: SearchParams): Filters {
   const one = (name: string) => {
     const value = searchParams[name]
@@ -24,7 +24,6 @@ function filtersFrom(searchParams: SearchParams): Filters {
   }
 }
 
-/** The Board's and Admins' rehearsal schedule: generate a Choir's Series, then adjust and publish it. */
 export async function RehearsalScheduleScreen({ searchParams }: { searchParams: SearchParams }) {
   await io()
   const filters = filtersFrom(searchParams)

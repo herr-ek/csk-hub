@@ -10,7 +10,6 @@
  * Provenance: Supabase dashboard → Database settings → SSL Configuration.
  * Subject:    CN=Supabase Root 2021 CA, O=Supabase Inc
  * Expires:    26 April 2031 — replace it before then.
- * Inspect:    bun -e 'console.log(require("./src/core/db/certs/supabase-root-2021").SUPABASE_ROOT_CA_2021)' | openssl x509 -noout -text
  */
 export const SUPABASE_ROOT_CA_2021 = `
 -----BEGIN CERTIFICATE-----

@@ -104,7 +104,7 @@ export const groupMembership = pgTable(
 )
 
 export const conversationReadState = pgTable(
-  // One cursor per user and conversation; authorization belongs to the conversation kind's membership model.
+  // Authorization belongs to the conversation kind's membership model.
   "conversation_read_state",
   {
     conversationId: uuid("conversation_id")

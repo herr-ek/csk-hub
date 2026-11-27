@@ -51,13 +51,11 @@ export type Person = {
   name: string
   choirs: { id: string; name: string; since: IsoDate }[]
   placements: SingerPlacement[]
-  /** Section placements still to begin. */
   planned: SingerPlacement[]
-  /** Every Voice division they declare or sing in a Section. */
+  /** Declared or sung in a Section. */
   voices: VoiceDivision[]
 }
 
-/** Every active User with the Choirs, Section placements and Voices they have on a date, and placements to come. */
 export async function listPeople(database: OrgStructureDatabase, date: IsoDate): Promise<Person[]> {
   const owningChoir = alias(group, "person_owning_choir")
   const [users, memberships, capabilities] = await Promise.all([
@@ -244,7 +242,7 @@ export async function listPositionSlots(
     })
 }
 
-/** The Positions whose holders belong to a Group of this type, in catalogue order. */
+/** In catalogue order. */
 export function slotsGranting(slots: PositionSlot[], type: GroupType) {
   return slots.filter(({ positionCode }) =>
     (POSITION_DEFINITIONS[positionCode].grants as readonly GroupType[]).includes(type)
@@ -384,7 +382,7 @@ async function listRosterMembers(database: OrgStructureDatabase, groupIds: strin
   }))
 }
 
-/** A gig group's line-up now and as planned, with its Gigledare, or null when it is not a gig group. */
+/** Null when it is not a gig group. */
 export async function getGigGroup(database: OrgStructureDatabase, groupId: string, today: IsoDate) {
   const [row] = await database
     .select()
@@ -432,7 +430,7 @@ export async function getGigGroup(database: OrgStructureDatabase, groupId: strin
 
 export type GigGroup = NonNullable<Awaited<ReturnType<typeof getGigGroup>>>
 
-/** Every gig group, archived ones included, with today's members by Voice. */
+/** Includes archived gig groups. */
 export async function listGigGroups(database: OrgStructureDatabase, today: IsoDate) {
   const groups = await database
     .select({ id: group.id, name: group.name, active: group.active })

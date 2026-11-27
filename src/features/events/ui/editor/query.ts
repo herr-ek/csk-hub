@@ -21,7 +21,7 @@ import {
   stockholmLocalDateTime
 } from "../../model"
 
-/** What the Event form shows, in the form's own terms: Stockholm wall-clock times and calendar dates. */
+/** In the form's own terms: Stockholm wall-clock times and calendar dates. */
 export type EventFormValues = {
   type: EventType
   title: string
@@ -98,7 +98,6 @@ function keep(column: AnyColumn, ids: string[] | undefined) {
   return ids && ids.length > 0 ? inArray(column, ids) : undefined
 }
 
-/** A new Event's form: a timed Draft of the first type, with nothing filled in. */
 export const EMPTY_EVENT_FORM: Omit<EventFormValues, "type" | "participationMode"> = {
   title: "",
   description: null,
@@ -123,7 +122,7 @@ export const EMPTY_EVENT_FORM: Omit<EventFormValues, "type" | "participationMode
 
 export type EventEditor = NonNullable<Awaited<ReturnType<typeof getEventEditor>>>
 
-/** Everything the admin page of one Event shows and offers, or null when there is no such Event. */
+/** Null when there is no such Event. */
 export async function getEventEditor(eventId: string) {
   return withEventPermission("event.read", eventId, undefined, async (db) => {
     const [row] = await db

@@ -20,11 +20,6 @@ import { user } from "./auth"
 import { group } from "./org-structure"
 import { voiceFamily } from "./voice"
 
-// The CSK calendar: Events, who they are for, and what they collect from their audience
-// (Responses or Registrations) and record afterwards (Attendance). The scheme is "Events scheme
-// (v2)" in `docs/schemas/Events - DB Scheme.md`, which tags every rule with where it is enforced;
-// the rules tagged [app] are not database constraints.
-//
 // Drizzle cannot express triggers, so `drizzle/20261008134757_events/migration.sql` carries these additions written
 // by hand, each marked "Hand-written in drizzle/20261008134757_events/migration.sql" here and "Added by hand" there:
 //   1. the `event_participation_mode_change_check` trigger and its function
@@ -44,14 +39,14 @@ export const eventType = pgEnum("event_type", [
   "Social",
   "Rephelg",
   "Körmöte",
-  "Booking", // Reserving a room.
-  "Meeting", // Board, committee and other general meetings; a Körmöte is its own type.
+  "Booking",
+  "Meeting",
   "Other"
 ])
 
 export const eventStatus = pgEnum("event_status", ["Draft", "Published", "Cancelled"])
 
-// What an Event collects from its audience in advance. The code branches on every value.
+// The code branches on every value.
 export const participationMode = pgEnum("participation_mode", [
   "None",
   "ResponseRequired",
@@ -69,7 +64,7 @@ export const registrationQuestionKind = pgEnum("registration_question_kind", [
   "Checkbox"
 ])
 
-/** A reusable venue. Archived, never deleted. */
+/** Archived, never deleted. */
 export const location = pgTable(
   "location",
   {
@@ -85,7 +80,7 @@ export const location = pgTable(
   ]
 )
 
-/** A named grouping of recurring occurrences; each occurrence is its own Event. Stores no template. */
+/** Stores no template: each occurrence is its own Event. */
 export const eventSeries = pgTable(
   "event_series",
   {
@@ -97,8 +92,8 @@ export const eventSeries = pgTable(
 )
 
 /**
- * Deleting an Event deletes everything recorded for it, Responses, Registrations and Attendance
- * included. The app warns and asks for confirmation first; the database does not refuse.
+ * Deleting an Event cascades to everything recorded for it, Responses, Registrations and Attendance
+ * included. Only the app asks for confirmation; the database does not refuse.
  */
 export const event = pgTable(
   "event",
@@ -107,27 +102,24 @@ export const event = pgTable(
     type: eventType("type").notNull(),
     status: eventStatus("status").default("Draft").notNull(),
     title: text("title").notNull(),
-    // The editor's own document, parsed through the Events document schema before it
-    // is written. Null when there is nothing to read.
+    // Parsed through the Events document schema before it is written.
     description: jsonb("description").$type<JSONContent>(),
     startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
     // For all-day events, 00:00 on the day after the last day, in Europe/Stockholm.
     endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
     allDay: boolean("all_day").default(false).notNull(),
     locationId: uuid("location_id").references(() => location.id, { onDelete: "restrict" }),
-    // A detail ("room 3") or a one-off place; shown instead of the Location when set.
+    // Shown instead of the Location when set.
     locationText: text("location_text"),
-    // Arrival time, at or before the start.
     callTime: timestamp("call_time", { withTimezone: true }),
-    // The deadline for Responses or Registrations, whichever the mode collects. Late ones are
-    // accepted and flagged, never blocked.
+    // Late Responses and Registrations are accepted and flagged, never blocked.
     respondBy: timestamp("respond_by", { withTimezone: true }),
     // No database default: the app picks one by type, and the organiser may override it.
     // Hand-written in drizzle/20261008134757_events/migration.sql (1): the `event_participation_mode_change_check`
     // trigger rejects a change that would strand Responses, Registrations or Registration
     // questions under a mode that does not collect them.
     participationMode: participationMode("participation_mode").notNull(),
-    // Who is responsible, and so who may edit it; not the audience.
+    // Decides who may edit; not the audience.
     organiserGroupId: uuid("organiser_group_id").references(() => group.id, { onDelete: "restrict" }),
     seriesId: uuid("series_id").references(() => eventSeries.id, { onDelete: "restrict" }),
     // Null after Erasure.
@@ -148,7 +140,6 @@ export const event = pgTable(
   ]
 )
 
-/** Practical information shown on the Event in `sortOrder`: "Dress code: Kavaj". */
 export const eventDetail = pgTable(
   "event_detail",
   {
@@ -166,19 +157,16 @@ export const eventDetail = pgTable(
   ]
 )
 
-// --- Extension tables: 1:1 with an Event of one type, like Choirs and Sections extend Groups ---
-//
-// Each carries a constant `type` and a composite foreign key to `event (id, type)`, so it cannot
-// be attached to an Event of another type, nor can the Event's type change while it exists. That
-// an Event of the type has its row is the app's job.
+// Each extension table carries a constant `type` and a composite foreign key to `event (id, type)`, so
+// it cannot be attached to an Event of another type, nor can the Event's type change while it exists.
+// That an Event of the type has its row is the app's job.
 
-/** A 1:1 extension of a Rehearsal. */
 export const rehearsal = pgTable(
   "rehearsal",
   {
     eventId: uuid("event_id").primaryKey(),
     type: eventType("type").default("Rehearsal").notNull(),
-    // Who leads it if not the usual conductor; needn't be a member. Null after Erasure.
+    // Need not be a member. Null after Erasure.
     leaderUserId: text("leader_user_id").references(() => user.id, { onDelete: "set null" })
   },
   (table) => [
@@ -187,16 +175,15 @@ export const rehearsal = pgTable(
   ]
 )
 
-/** A 1:1 extension of a Gig. */
 export const gig = pgTable(
   "gig",
   {
     eventId: uuid("event_id").primaryKey(),
     type: eventType("type").default("Gig").notNull(),
-    // The person CSK appointed for this gig, set explicitly. Null after Erasure.
+    // Null after Erasure.
     responsibleUserId: text("responsible_user_id").references(() => user.id, { onDelete: "set null" }),
-    // The booking contact or client: an external person, not a User. Personal data about a
-    // non-User, to be cleared when no longer needed.
+    // An external person, not a User. Personal data about a non-User, to be cleared when no longer
+    // needed.
     contactName: text("contact_name"),
     contactDetails: text("contact_details")
   },
@@ -206,13 +193,12 @@ export const gig = pgTable(
   ]
 )
 
-/** A 1:1 extension of a Social event. */
 export const socialEvent = pgTable(
   "social_event",
   {
     eventId: uuid("event_id").primaryKey(),
     type: eventType("type").default("Social").notNull(),
-    // Free text: prices vary between members, so there is no amount column.
+    // Prices vary between members, so there is no amount column.
     costInfo: text("cost_info")
   },
   (table) => [
@@ -221,12 +207,10 @@ export const socialEvent = pgTable(
   ]
 )
 
-// --- Audience ---
-
 /**
- * One rule for who an Event is for. Several rows are OR'ed; inside a row, the group and the
- * Voice family are AND'ed. An Event with no rows is for everyone in CSK. The audience itself is
- * computed from these and dated Memberships, never stored.
+ * Several rows are OR'ed; inside a row, the group and the Voice family are AND'ed. An Event with no
+ * rows is for everyone in CSK. The audience is computed from these and dated Memberships, never
+ * stored.
  */
 export const eventTarget = pgTable(
   "event_target",
@@ -246,9 +230,7 @@ export const eventTarget = pgTable(
   ]
 )
 
-// --- Responses: ResponseRequired and ResponseRequiredStrict ---
-
-/** The global, Admin-managed list of preset reasons for declining. Archived, never deleted. */
+/** Archived, never deleted. */
 export const absenceReason = pgTable(
   "absence_reason",
   {
@@ -263,8 +245,7 @@ export const absenceReason = pgTable(
 )
 
 /**
- * A singer's answer in advance. No row means no response yet. A surrogate key, so the row can
- * outlive its User.
+ * No row means no response yet. A surrogate key lets the row outlive its User.
  *
  * Hand-written in drizzle/20261008134757_events/migration.sql (2): the `event_response_check` trigger accepts a
  * Response only to a Published Event in a response mode (`event_response_mode_check`), and in
@@ -282,10 +263,9 @@ export const eventResponse = pgTable(
     userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     answer: rsvpAnswer("answer").notNull(),
     comment: text("comment"),
-    // A preset reason or a custom one, only with No.
     absenceReasonId: uuid("absence_reason_id").references(() => absenceReason.id, { onDelete: "restrict" }),
     reasonText: text("reason_text"),
-    // The latest change; late when after the Event's `respondBy`.
+    // Late when after the Event's `respondBy`.
     respondedAt: timestamp("responded_at", { withTimezone: true }).defaultNow().notNull()
   },
   (table) => [
@@ -300,11 +280,7 @@ export const eventResponse = pgTable(
   ]
 )
 
-// --- Registrations: Registration mode ---
-
 /**
- * What the organiser asks registrants, in `sortOrder`.
- *
  * Hand-written in drizzle/20261008134757_events/migration.sql (4): the `event_registration_question_check` trigger
  * accepts a question only on an Event in Registration mode
  * (`event_registration_question_mode_check`).
@@ -327,7 +303,6 @@ export const eventRegistrationQuestion = pgTable(
   ]
 )
 
-/** A choice of a SingleChoice or MultipleChoice question, in `sortOrder`. */
 export const eventRegistrationQuestionOption = pgTable(
   "event_registration_question_option",
   {
@@ -350,8 +325,8 @@ export const eventRegistrationQuestionOption = pgTable(
 )
 
 /**
- * A User signing up. No row means not signed up, never a No or an absence. Withdrawing keeps the
- * row and its answers. A surrogate key, so the row can outlive its User.
+ * No row means not signed up, never a No or an absence. Withdrawing keeps the row and its answers.
+ * A surrogate key lets the row outlive its User.
  *
  * Hand-written in drizzle/20261008134757_events/migration.sql (3): the `event_registration_check` trigger accepts a
  * Registration only on an Event in Registration mode, and registering (status Registered) only
@@ -369,9 +344,8 @@ export const eventRegistration = pgTable(
     userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     status: registrationStatus("status").default("Registered").notNull(),
     comment: text("comment"),
-    // The latest (re-)registration; late when after the Event's `respondBy`.
+    // Late when after the Event's `respondBy`.
     registeredAt: timestamp("registered_at", { withTimezone: true }).defaultNow().notNull(),
-    // Set exactly while Withdrawn.
     withdrawnAt: timestamp("withdrawn_at", { withTimezone: true })
   },
   (table) => [
@@ -386,9 +360,7 @@ export const eventRegistration = pgTable(
 )
 
 /**
- * One answered question of a Registration. Text and Checkbox answers carry their value here;
- * choice answers carry their options in `eventRegistrationAnswerChoice`. That an answer fits its
- * question's kind is the app's job.
+ * That an answer fits its question's kind is the app's job.
  *
  * Hand-written in drizzle/20261008134757_events/migration.sql (5): the `event_registration_answer_check` trigger
  * requires the question to belong to the Registration's Event
@@ -423,7 +395,6 @@ export const eventRegistrationAnswer = pgTable(
   ]
 )
 
-/** A chosen option of a SingleChoice or MultipleChoice answer. */
 export const eventRegistrationAnswerChoice = pgTable(
   "event_registration_answer_choice",
   {
@@ -451,8 +422,6 @@ export const eventRegistrationAnswerChoice = pgTable(
     index("event_registration_answer_choice_option_idx").on(table.questionId, table.optionId)
   ]
 )
-
-// --- Attendance: what actually happened ---
 
 /** No row means not recorded, never Absent. Independent of the Response or Registration. */
 export const eventAttendance = pgTable(

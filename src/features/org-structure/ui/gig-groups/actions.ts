@@ -8,7 +8,6 @@ import type { GroupCommandState } from "../command-state"
 import { fields, value, values } from "../fields"
 import { runGroupCommand } from "../run-command"
 
-/** Creates a CSK-wide fluid ensemble; type, scope, and year are fixed by this workflow. */
 export async function createGigGroupAction(_state: GroupCommandState, formData: FormData) {
   return runGroupCommand(
     "create-gig-group",
@@ -26,7 +25,7 @@ const refillSchema = z.object({
   join: z.array(z.object({ userId: fields.userId, voice: fields.voice }))
 })
 
-/** Applies one editing session of a line-up. Voices arrive as `VOICE:id`, since an id may hold anything. */
+/** Voices arrive as `VOICE:id`, since an id may hold anything. */
 export async function refillGigGroupAction(_state: GroupCommandState, formData: FormData) {
   const pair = (raw: string): [string, string] => {
     const separator = raw.indexOf(":")

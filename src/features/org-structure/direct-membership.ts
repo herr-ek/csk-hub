@@ -76,7 +76,6 @@ export async function listDirectMemberships(database: OrgStructureDatabase, grou
     .orderBy(user.name, directMembership.startDate)
 }
 
-/** Every direct Membership for one User, for Admin correction history. */
 export async function listDirectMembershipsOfUser(database: OrgStructureDatabase, userId: string) {
   const owningChoir = alias(group, "direct_membership_choir")
   const rows = await database

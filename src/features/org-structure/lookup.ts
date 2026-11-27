@@ -6,7 +6,7 @@ import { type OrgStructureTransaction, RuleViolation } from "./operation"
 
 export type GroupRow = typeof group.$inferSelect
 
-/** The group, locked against concurrent archiving for the rest of the command. */
+/** Locks the group against concurrent archiving for the rest of the command. */
 export async function requireGroup(tx: OrgStructureTransaction, groupId: string): Promise<GroupRow> {
   const [row] = await tx.select().from(group).where(eq(group.id, groupId)).for("share")
   if (!row) throw new RuleViolation("group-not-found")

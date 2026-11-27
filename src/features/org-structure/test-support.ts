@@ -8,9 +8,6 @@ import type { Voice, VoiceDivision } from "@/features/voice/model"
 import { createTestDatabase, type TestDatabase } from "../../../test/database"
 import { createChoir } from "./structure"
 
-/**
- * The structural Choir and Section fixture shared by domain tests.
- */
 const STRUCTURE: {
   choirs: { name: string; sections: { voice: Voice }[] }[]
 } = {
@@ -43,14 +40,13 @@ function fixture({ db, drop }: TestDatabase) {
     db,
     drop,
 
-    /** A new user; every test makes its own so tests never share Memberships. */
+    /** Every test makes its own, so tests never share Memberships. */
     async user(name = "Singer") {
       const id = crypto.randomUUID()
       await db.insert(user).values({ id, name, email: `${id}@example.com` })
       return id
     },
 
-    /** A new user who declares that they can sing these Voices. */
     async singer(...voices: VoiceDivision[]) {
       const userId = await this.user()
       await db.insert(voiceCapability).values(voices.map((voice) => ({ userId, voice })))
@@ -67,7 +63,6 @@ function fixture({ db, drop }: TestDatabase) {
       return row.id
     },
 
-    /** The id of an active group by name, within a Choir when given. */
     async groupId(name: string, choirName?: string) {
       const choirId = choirName ? await this.groupId(choirName) : undefined
       const owningChoir = alias(group, "fixture_owning_choir")
@@ -89,13 +84,12 @@ function fixture({ db, drop }: TestDatabase) {
 
 export type OrgStructureTestDatabase = ReturnType<typeof fixture>
 
-/** The data of a successful command, failing the test with the violation otherwise. */
 export function expectSuccess<T>(result: OrgStructureResult<T>): T {
   if (!result.success) throw new Error(`Expected success, got violation "${result.error}".`)
   return result.data
 }
 
-/** A unique group name, so tests can create groups without colliding. */
+/** Unique, so tests never collide. */
 export function uniqueName(prefix: string) {
   return `${prefix} ${crypto.randomUUID().slice(0, 8)}`
 }

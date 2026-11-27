@@ -6,13 +6,9 @@ import { createReferenceData } from "./reference-data"
 import type { Database } from "./target"
 
 /**
- * Empty the local database and build it again: drop every table, type, function and the
- * migration ledger, run all migrations, then create the reference data. Seeds are left to the
- * seed commands, so a reset never fabricates users on its own.
- *
- * Local-only by refusal, like seeding: there is no circumstance in which "erase production?"
- * should be answerable with yes. Returns the exit code rather than exiting, so the interactive
- * menu can stay open.
+ * Seeds stay with the seed commands, so a reset never fabricates users on its own. Local-only by
+ * refusal, like seeding: there is no circumstance in which "erase production?" should be answerable
+ * with yes. Returns the exit code rather than exiting, so the interactive menu can stay open.
  */
 export async function resetLocalDatabase(
   database: Database,
@@ -49,7 +45,7 @@ export async function resetLocalDatabase(
   return code
 }
 
-/** Ask before erasing, since local data may be worth keeping. Without a terminal, refuse. */
+/** Without a terminal, refuse. */
 async function confirmReset(database: Database, { skip }: { skip: boolean }): Promise<boolean> {
   if (skip) return true
 

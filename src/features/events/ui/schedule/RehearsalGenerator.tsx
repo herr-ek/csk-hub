@@ -34,14 +34,12 @@ const spring = { type: "spring", bounce: 0.2, duration: 0.45 } as const
 // No bounce on height: an overshoot past 0 springs back open a few pixels before the form is removed.
 const unfold = { type: "spring", bounce: 0, duration: 0.4 } as const
 
-// The preview's dates fall into place one after another.
 const dateList = { shown: { transition: { staggerChildren: 0.03 } } } as const
 const dateItem = {
   hidden: { opacity: 0, y: 8, scale: 0.96 },
   shown: { opacity: 1, y: 0, scale: 1, transition: spring }
 } as const
 
-/** A button that unfolds the Series form, folded again once a Series is created. */
 export function RehearsalGenerator(props: GeneratorProps) {
   const t = useTranslations("Events.schedule.generator")
   const ui = useTranslations("Ui")
@@ -89,7 +87,6 @@ export function RehearsalGenerator(props: GeneratorProps) {
   )
 }
 
-/** Picks a Choir, a weekday and a range, previews the dates, then creates the ticked ones as Drafts. */
 function SeriesForm({ choirs, locations, today, onCreated }: GeneratorProps & { onCreated: () => void }) {
   const t = useTranslations("Events.schedule.generator")
   const format = useFormatter()

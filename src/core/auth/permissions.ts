@@ -10,8 +10,6 @@ export const statements = defaultStatements
 
 const accessControl = createAccessControl(statements)
 
-// ROLES
-
 export const accessRoles = {
   [USER_ROLE]: accessControl.newRole({
     ...defaultRoles.user.statements

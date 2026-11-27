@@ -2,10 +2,10 @@ import { SUPABASE_ROOT_CA_2021 } from "./certs/supabase-root-2021"
 
 /**
  * How a connection string is dialled securely. Shared by the application client,
- * `drizzle.config.ts` and the ops CLI so that none of them can verify on weaker terms than
+ * drizzle-kit's config and the ops CLI so that none of them can verify on weaker terms than
  * the others. It says nothing about *which* database to connect to — callers bring the URL.
  *
- * Relative imports only, never `@/`: drizzle-kit bundles `drizzle.config.ts` without reading
+ * Relative imports only, never `@/`: drizzle-kit bundles its config without reading
  * tsconfig paths, and this module is on that import path.
  */
 

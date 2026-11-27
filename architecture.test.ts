@@ -53,7 +53,7 @@ describe("Architecture Rules", () => {
   })
 
   test("only the session helper and proxy call auth.api.getSession", () => {
-    // The shared helper gates Better Auth's expiry clock read behind io() (issue #84).
+    // The shared helper gates Better Auth's expiry clock read behind io().
     const allowedPaths = new Set(["src/core/auth/session.server.ts", "src/proxy.ts"])
     const violations = sourceFiles("src")
       .filter((file) => !allowedPaths.has(projectPath(file)))

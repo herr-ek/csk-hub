@@ -1,4 +1,4 @@
-/** Stable Group type codes; translated labels live in the locale catalogues. */
+/** Stored codes; translated labels live in the locale catalogues. */
 export enum GroupType {
   Choir = "choir",
   Section = "section",
@@ -17,7 +17,7 @@ export enum GroupType {
   Other = "other"
 }
 
-/** Stable Position codes; translated labels belong to the Position definitions. */
+/** Stored codes; translated labels belong to the Position definitions. */
 export enum PositionCode {
   Chair = "ordforande",
   ViceChair = "vice-ordforande",

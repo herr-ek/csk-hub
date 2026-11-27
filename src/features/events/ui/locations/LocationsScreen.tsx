@@ -9,7 +9,7 @@ import { Skeleton } from "@/shared/ui/base/skeleton"
 import { ArchiveLocationDialog, CreateLocationDialog, EditLocationDialog } from "./LocationDialogs"
 import { type LocationRow, listLocations } from "./query"
 
-/** The reusable venues Events are held at. Archived ones stay on their Events but are not offered for new ones. */
+/** Archived venues stay on their Events but are not offered for new ones. */
 export async function LocationsScreen() {
   const [locations, t] = await Promise.all([listLocations(), getTranslations("Events.locations")])
   const active = locations.filter((location) => location.active)

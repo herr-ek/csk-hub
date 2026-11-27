@@ -28,7 +28,6 @@ async function UpcomingEventsHeader() {
 
 type SearchParams = Record<string, string | string[] | undefined>
 
-/** The signed-in User's upcoming Events, by month and day in Europe/Stockholm, optionally of one type. */
 export async function UpcomingEventsScreen({ searchParams }: { searchParams: SearchParams }) {
   await io()
   const now = new Date()
@@ -136,7 +135,6 @@ async function UpcomingEventEntry({ event, now }: { event: UpcomingEvent; now: D
   )
 }
 
-/** The User's own answer, or that they have not answered and by when, highlighted once that has passed. */
 async function ResponseStatus({ response, now }: { response: NonNullable<UpcomingEvent["response"]>; now: Date }) {
   const [t, answers, format] = await Promise.all([
     getTranslations("Events.respond"),

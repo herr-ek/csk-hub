@@ -4,7 +4,6 @@ import { Skeleton } from "@/shared/ui/base/skeleton"
 import { loadChoirs } from "../queries"
 import { ChoirsBoard } from "./ChoirsBoard"
 
-/** Where singers are placed in a Choir and given a Voice, across all three Choirs. */
 export async function ChoirsScreen() {
   const [data, t] = await Promise.all([loadChoirs(), getTranslations("OrgAdmin.choirs")])
   return (

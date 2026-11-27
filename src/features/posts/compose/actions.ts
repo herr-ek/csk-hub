@@ -45,7 +45,7 @@ export type PostFormState =
       audienceRequired?: true
     }
 
-/** A change of state confirmed in a dialog — unpublishing, discarding — rather than a form. */
+/** Confirmed in a dialog rather than a form. */
 export type PostCommand = "unpublish" | "discard"
 
 export type PostCommandError =
@@ -57,7 +57,7 @@ export type PostCommandError =
 
 export type PostCommandState = { status: "idle" } | { status: "error"; error: PostCommandError }
 
-/** Which submit button sent the form. Anything but an explicit publish keeps a draft. */
+/** Anything but an explicit publish keeps a draft. */
 function publishRequested(formData: FormData): boolean {
   return formData.get("intent") === "publish"
 }
@@ -129,7 +129,6 @@ function revalidatePost(postId: string, publishedChanged: boolean) {
   revalidatePath(newsPostPath(postId))
 }
 
-/** Writes a new Post: published straight to the feed, or kept as the author's draft. */
 export async function createPost(_state: PostFormState, formData: FormData): Promise<PostFormState> {
   const publish = publishRequested(formData)
   const result = await submitPost(formData, publish, (content) => createPostCommand(content, publish))
@@ -156,7 +155,7 @@ export async function saveDraft(postId: string, _state: PostFormState, formData:
   return { status: "saved", revision: result.revision, values: result.values }
 }
 
-/** Changes a published Post, with current editing authority. Readers see the change at once. */
+/** Readers see the change at once. */
 export async function editPublishedPost(
   postId: string,
   _state: PostFormState,
@@ -216,7 +215,7 @@ export async function unpublishPost(
   )
 }
 
-/** Discards the author's private Draft and leaves the retained row hidden. */
+/** The row is retained but hidden. */
 export async function discardDraft(
   postId: string,
   _state: PostCommandState,

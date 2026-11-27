@@ -9,7 +9,7 @@ import { type AudienceMembership, type AudienceTarget, inAudience } from "./audi
 import { collectsResponses, type ParticipationMode, type RsvpAnswer, stockholmDate } from "./model"
 import { type EventsDatabase, type EventsTransaction, optionalText, RuleViolation, runEventCommand } from "./operation"
 
-/** A User's answer to an Event. The comment goes with any answer; a reason only with No. */
+/** A comment goes with any answer; a reason only with No. */
 export type ResponseInput = {
   answer: RsvpAnswer
   comment?: string | null
@@ -18,9 +18,7 @@ export type ResponseInput = {
 }
 
 /**
- * Gives the User's Response to an Event, or replaces the one they gave; a Response is never
- * removed. Only a Published Event in a response mode, only before it starts, and only from its
- * Audience. Answering after the respond-by deadline is accepted and reported as late.
+ * A Response is replaced but never removed. Late answers are accepted and reported as late.
  */
 export function respondToEvent(
   database: EventsDatabase,
@@ -104,7 +102,7 @@ async function requirePickableReason(tx: EventsTransaction, reasonId: string, us
   if (!kept) throw new RuleViolation("absence-reason-archived")
 }
 
-/** Creates an active Absence reason. Labels are unique among active reasons. */
+/** Labels are unique among active reasons. */
 export function createAbsenceReason(database: EventsDatabase, input: { label: string }) {
   return runEventCommand(database, async (tx) => {
     const [created] = await tx
@@ -116,7 +114,6 @@ export function createAbsenceReason(database: EventsDatabase, input: { label: st
   })
 }
 
-/** Renames an active Absence reason. Responses that use it show the new label. */
 export function renameAbsenceReason(database: EventsDatabase, reasonId: string, input: { label: string }) {
   return runEventCommand(database, async (tx) => {
     await requireActiveReason(tx, reasonId)
@@ -124,10 +121,7 @@ export function renameAbsenceReason(database: EventsDatabase, reasonId: string, 
   })
 }
 
-/**
- * Archives an Absence reason; they are never deleted. Responses that use it keep it, but it is no
- * longer offered.
- */
+/** Responses that use an archived reason keep it. */
 export function archiveAbsenceReason(database: EventsDatabase, reasonId: string) {
   return runEventCommand(database, async (tx) => {
     await requireActiveReason(tx, reasonId)
@@ -169,7 +163,6 @@ export function listResponses(database: EventsDatabase, eventId: string) {
     .orderBy(asc(user.name), asc(eventResponse.id))
 }
 
-/** The active Absence reasons a User may pick, plus the archived one they already have, by label. */
 export function listPickableAbsenceReasons(database: EventsDatabase, keptId: string | null) {
   return database
     .select({ id: absenceReason.id, label: absenceReason.label })
@@ -211,7 +204,6 @@ export async function listActiveAudience(
   return users.filter(({ id }) => byUser.has(id) && inAudience(byUser.get(id) ?? [], audienceEvent, now))
 }
 
-/** An Event's Targets with their groups' types, which the Audience rule needs. */
 async function audienceTargets(database: EventsDatabase, eventId: string): Promise<AudienceTarget[]> {
   const rows = await database
     .select({ groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })

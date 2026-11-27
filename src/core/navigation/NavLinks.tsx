@@ -14,7 +14,7 @@ export interface NavLinksProps {
   items: NavLinkItem[]
 }
 
-/** The primary nav links, with the current section marked. Renders unmarked links until the pathname is known. */
+/** Renders unmarked links until the pathname is known. */
 export function NavLinks(props: NavLinksProps) {
   return (
     <Suspense fallback={<NavLinkList {...props} pathname={null} />}>

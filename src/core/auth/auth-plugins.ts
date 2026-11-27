@@ -6,7 +6,7 @@ import type { Database } from "@/core/db"
 import { createOAuthProvider } from "./oauth/provider"
 import { adminPluginOptions } from "./permissions"
 
-/** Builds the shared auth pipeline in hook order for production and database-backed tests. */
+/** Hook order matters; production and database-backed tests share it. */
 export function createAuthPlugins(
   database: Database,
   allowLocalCallbacks: boolean,
@@ -34,7 +34,7 @@ export function createAuthPlugins(
     }),
     magicLink({
       disableSignUp: true,
-      expiresIn: 60 * 60 * 24 * 7, // 7 days
+      expiresIn: 60 * 60 * 24 * 7,
       async sendMagicLink({ email, url }) {
         const { sendMagicLinkEmail } = await import("@/core/email")
         await sendMagicLinkEmail({ email, url })

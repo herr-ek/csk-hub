@@ -5,7 +5,7 @@ import { Badge } from "@/shared/ui/base/badge"
 import type { UnreadCount } from "./unread-sources"
 
 type UnreadBadgeProps = {
-  /** The destination's unread count; without one the badge renders nothing. */
+  /** Without a count the badge renders nothing. */
   count: UnreadCount | undefined
   /** `secondary` for placing the badge on a primary-coloured control. */
   variant?: "default" | "secondary"
@@ -43,7 +43,6 @@ export function UnreadBadge(props: UnreadBadgeProps) {
 }
 
 type UnreadIndicatorProps = {
-  /** Every destination's unread count. */
   counts: UnreadCount[]
 }
 

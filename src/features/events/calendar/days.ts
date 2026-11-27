@@ -12,7 +12,6 @@ export function eventDays({ startsAt, endsAt }: { startsAt: Date; endsAt: Date }
 
 export type CalendarDay<T> = { day: IsoDate; events: T[] }
 
-/** One month of a calendar, `YYYY-MM`, and its days in order. */
 export type CalendarMonth<T> = { month: string; days: CalendarDay<T>[] }
 
 /**
@@ -39,7 +38,7 @@ export function groupByDay<T extends { startsAt: Date }>(events: readonly T[]): 
   return months
 }
 
-/** Whether an Event covers the Stockholm day `day`, so an ongoing multi-day Event counts too. */
+/** An ongoing multi-day Event counts too. */
 export function happensOn(event: { startsAt: Date; endsAt: Date }, day: IsoDate) {
   const { firstDay, lastDay } = eventDays(event)
   return firstDay <= day && day <= lastDay

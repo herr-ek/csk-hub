@@ -15,7 +15,6 @@ type AdminResource = {
   title: string
   description: string
   icon: typeof User
-  /** What needs attention, such as "2 vacant". */
   attention?: string
 }
 
@@ -41,7 +40,6 @@ function AdminResourceCard({ resource }: { resource: AdminResource }) {
 
 type AdminSection = { id: string; title: string; resources: AdminResource[] }
 
-/** The cards under their section headings, with each card drawn by `children`. */
 function AdminSections({
   sections,
   busy,

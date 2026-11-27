@@ -39,7 +39,6 @@ export function withReleasedClaims(
   return { ...current, [cskKey]: { releasedClaims: [...releasedClaims] } }
 }
 
-/** The client's stored metadata, or undefined when no client has this id. */
 export async function readClientMetadata(
   database: Database,
   clientId: string
@@ -52,7 +51,6 @@ export async function readClientMetadata(
   return isRecord(row.metadata) ? row.metadata : null
 }
 
-/** The settings UserInfo needs for a client, or undefined when no client has this id. */
 export async function readClaimSettings(
   database: Database,
   clientId: string
@@ -65,7 +63,6 @@ export async function readClaimSettings(
   return { disabled: row.disabled ?? false, releasedClaims: releasedClaimsFrom(row.metadata) }
 }
 
-/** The enabled claim groups for every client, keyed by client id, for the admin list. */
 export async function readReleasedClaimsByClient(database: Database): Promise<Map<string, ClaimGroupId[]>> {
   const rows = await database
     .select({ clientId: oauthClient.clientId, metadata: oauthClient.metadata })

@@ -33,9 +33,8 @@ type DatePickerProps = {
   invalid?: boolean
   /** Offers Clear, which reports `""`. */
   clearable?: boolean
-  /** The first day that can be picked. */
   min?: string
-  /** The last day the calendar lets you pick, `YYYY-MM-DD`. */
+  /** `YYYY-MM-DD`. */
   max?: string
   /** The month shown while there is no value; otherwise `min`'s month, or this month. */
   defaultMonth?: string

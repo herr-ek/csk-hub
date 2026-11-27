@@ -11,7 +11,7 @@ import { getDirectCounterpartId } from "../../model/direct-conversation"
 import { MessagingAccessError } from "../../model/messaging-error"
 import { verifiesReadToken } from "./read-token"
 
-/** Advances the signed-in User's read cursor; resolves whether it moved. */
+/** Resolves whether the cursor moved. */
 export async function markConversationRead(conversationId: string, sequence: number, token: string): Promise<boolean> {
   return db.transaction(async (tx) => {
     const { userId } = await requirePermission({ action: "app.access" }, tx)

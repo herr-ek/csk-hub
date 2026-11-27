@@ -8,7 +8,6 @@ import { loadGigGroups } from "../queries"
 import { CreateGigGroupDialog } from "./CreateGigGroupDialog"
 import { Balance } from "./LineUp"
 
-/** The gig groups and the balance of each; archived ones are kept below. */
 export async function GigGroupsScreen() {
   const [groups, t] = await Promise.all([loadGigGroups(), getTranslations("OrgAdmin.gigGroups")])
   const archived = groups.filter(({ active }) => !active)

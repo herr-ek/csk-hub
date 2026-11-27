@@ -127,7 +127,7 @@ async function EventFacts({ page }: { page: EventPage }) {
 
 type PageResponses = NonNullable<EventPage["responses"]>
 
-/** Answering the Event, first on the page, on one line; after the start, only the answer. */
+/** After the start, only the answer. */
 async function ResponseRow({ eventId, responses }: { eventId: string; responses: PageResponses }) {
   const { own, canRespond } = responses
   if (!canRespond && !own) return null
@@ -158,9 +158,8 @@ async function ResponseRow({ eventId, responses }: { eventId: string; responses:
 }
 
 /**
- * Who has answered what, last on the page, when the read lets the viewer see it: on a Rehearsal
- * only its managers do. Names only: comments and reasons are for the User and the organisers,
- * and the page never reads anyone else's.
+ * On a Rehearsal only its managers see this. Names only: comments and reasons are for the User and
+ * the organisers, and the page never reads anyone else's.
  */
 async function ResponseSummary({
   mode,
@@ -208,7 +207,6 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-/** Who the Event is for, in words: "KK", "Basses in KK", "Everyone in CSK". */
 async function describeAudience(targets: EventPage["targets"]) {
   const [t, format] = await Promise.all([getTranslations("Events.calendar"), getFormatter()])
   if (targets.length === 0) return t("everyoneInCsk")

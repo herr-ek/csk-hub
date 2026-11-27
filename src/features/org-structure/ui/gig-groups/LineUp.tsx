@@ -25,7 +25,7 @@ import { refillGigGroupAction } from "./actions"
 
 type Join = { person: Person; voice: VoiceDivision }
 
-/** A gig group's singers by Voice. Editing gathers every change of a refill and saves them together. */
+/** Editing gathers every change of a refill and saves them together. */
 export function LineUp({ gigGroup }: { gigGroup: GigGroup }) {
   const t = useTranslations("OrgAdmin.gigGroups")
   const [editing, setEditing] = useState(false)
@@ -212,7 +212,7 @@ function LineUpEditor({ gigGroup, onDone }: { gigGroup: GigGroup; onDone: () => 
   )
 }
 
-/** Picks joiners for one Voice; they are only saved with the rest of the line-up. */
+/** Joiners are only saved with the rest of the line-up. */
 function AddSingersDialog({
   voice,
   people,
@@ -286,7 +286,6 @@ function VoiceColumns({
   )
 }
 
-/** Singers in each Voice family, as S 4 · A 3 · T 2 · B 4. */
 export function Balance({ voices }: { voices: VoiceDivision[] }) {
   return (
     <ul className="flex flex-wrap gap-2">

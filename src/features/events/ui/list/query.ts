@@ -9,7 +9,7 @@ import { getEventManagementScope, managedEventGroupIds } from "../../access"
 import { byPresentValue, type EventStatus, type EventType } from "../../model"
 
 export type EventListFilters = {
-  /** Upcoming Events have not ended yet; past ones have. */
+  /** Upcoming includes ongoing Events. */
   when: "upcoming" | "past"
   status?: EventStatus
   type?: EventType
@@ -17,10 +17,7 @@ export type EventListFilters = {
 
 export type EventListRow = Awaited<ReturnType<typeof listManagedEvents>>[number]
 
-/**
- * Every manageable Event in any status, filtered before loading for the management list: upcoming ones soonest first, past ones
- * most recent first. Each carries its Organiser group and its Targets with their group names.
- */
+/** Filtered to manageable Events before loading. Upcoming soonest first, past most recent first. */
 export async function listManagedEvents(filters: EventListFilters, now: Date) {
   return db.transaction(async (db) => {
     const { access, facts } = await getEventManagementScope(db)

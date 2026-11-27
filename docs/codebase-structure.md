@@ -2,7 +2,7 @@
 
 This guide records the structural preferences for CSK Hub. Future changes should preserve these patterns unless a feature needs a deliberate exception. Explain exceptions in the PR; significant architectural decisions follow the ADR guidance in [CONTRIBUTING.md](../CONTRIBUTING.md#architectural-decision-records).
 
-For naming, function style, and TSDoc, see [code-style.md](code-style.md). Use the [contribution guide's reading index](../CONTRIBUTING.md#which-guide-to-read) to select other documentation relevant to the task.
+For naming, function style, and comments, see [code-style.md](code-style.md). Use the [contribution guide's reading index](../CONTRIBUTING.md#which-guide-to-read) to select other documentation relevant to the task.
 
 ## Contents
 

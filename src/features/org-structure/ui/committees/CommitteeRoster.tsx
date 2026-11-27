@@ -11,7 +11,7 @@ import { usePeople } from "../PeopleContext"
 import { useShortDate } from "../positions/SlotRow"
 import { AddMembersDialog, RemoveMemberDialog } from "./MemberDialogs"
 
-/** The independent members of a Group; Position holders are listed above it. */
+/** Position holders are listed separately. */
 export function Roster({
   members,
   name,
@@ -66,7 +66,7 @@ function MemberName({ member }: { member: RosterMember }) {
   )
 }
 
-/** Whether every Choir has someone in the committee; a gap is a reminder, never a rule. */
+/** A gap is a reminder, never a rule. */
 export function ChoirCoverage({ choirs, members }: { choirs: ChoirStructure[]; members: RosterMember[] }) {
   const t = useTranslations("OrgAdmin.committees")
   return (
@@ -97,7 +97,6 @@ export function ChoirCoverage({ choirs, members }: { choirs: ChoirStructure[]; m
   )
 }
 
-/** Rekryteringskommittén's Helpers by the Voice family they were chosen as, vacant Voices standing out. */
 export function RecruitmentRoster({
   committee,
   name,

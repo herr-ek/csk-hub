@@ -10,10 +10,10 @@ import {
   optionalText as text
 } from "./operation"
 
-/** A Location's fields. The address and map link are optional; blank is absent. */
+/** Blank is absent. */
 export type LocationInput = { name: string; address?: string | null; mapUrl?: string | null }
 
-/** Creates an active Location. Names are unique among active Locations. */
+/** Names are unique among active Locations. */
 export function createLocation(database: EventsDatabase, input: LocationInput) {
   return runEventCommand(database, async (tx) => {
     const [created] = await tx.insert(location).values(locationValues(input)).returning({ id: location.id })
@@ -22,7 +22,6 @@ export function createLocation(database: EventsDatabase, input: LocationInput) {
   })
 }
 
-/** Changes an active Location. Events that use it show the change. */
 export function updateLocation(database: EventsDatabase, locationId: string, input: LocationInput) {
   return runEventCommand(database, async (tx) => {
     await requireActiveLocation(tx, locationId)
@@ -30,10 +29,7 @@ export function updateLocation(database: EventsDatabase, locationId: string, inp
   })
 }
 
-/**
- * Archives a Location; Locations are never deleted. Events that use it keep it, but it is no
- * longer offered for new ones.
- */
+/** Events that use an archived Location keep it. */
 export function archiveLocation(database: EventsDatabase, locationId: string) {
   return runEventCommand(database, async (tx) => {
     await requireActiveLocation(tx, locationId)

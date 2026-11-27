@@ -14,7 +14,6 @@ import { usePeople } from "../PeopleContext"
 import { PersonPicker } from "../PersonPicker"
 import { addMembersAction, removeMemberAction } from "./actions"
 
-/** Adds one or more people to a committee, as a Voice family in Rekryteringskommittén. */
 export function AddMembersDialog({
   committee,
   name,

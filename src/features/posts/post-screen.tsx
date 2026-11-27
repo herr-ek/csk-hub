@@ -15,7 +15,6 @@ import { PostByline } from "./post-byline"
 import { getPublishedPost } from "./service"
 import { PostReadMarker } from "./unread"
 
-/** Changing a published Post, offered only to whoever may make the change. */
 async function PostControls({ postId, revision }: { postId: string; revision: number }) {
   const t = await getTranslations("Posts")
 

@@ -35,7 +35,6 @@ function wallClockParts(instant: Date) {
   }
 }
 
-/** How far Stockholm's wall clock is ahead of UTC at `instant`, in milliseconds. */
 function offsetAt(instant: number) {
   const { year, month, day, hour, minute, second } = wallClockParts(new Date(instant))
   return Date.UTC(year, month - 1, day, hour, minute, second) - Math.floor(instant / 1000) * 1000
@@ -93,19 +92,16 @@ export function stockholmInstant(value: IsoDate | LocalDateTime): Date | null {
 
 const pad = (value: number) => String(value).padStart(2, "0")
 
-/** The Stockholm calendar date of an instant. */
 export function stockholmDate(instant: Date): IsoDate {
   const { year, month, day } = wallClockParts(instant)
   return `${year}-${pad(month)}-${pad(day)}`
 }
 
-/** The Stockholm wall-clock time of an instant, as a `datetime-local` input takes it. */
 export function stockholmLocalDateTime(instant: Date): LocalDateTime {
   const { year, month, day, hour, minute } = wallClockParts(instant)
   return `${year}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(minute)}`
 }
 
-/** The calendar date `days` after `date`; negative goes back. */
 export function addDays(date: IsoDate, days: number): IsoDate {
   const [year, month, day] = date.split("-").map(Number) as [number, number, number]
   return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)

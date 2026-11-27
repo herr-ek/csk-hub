@@ -3,9 +3,6 @@ import { EVENT_TYPES, type EventType, PARTICIPATION_MODES, type ParticipationMod
 import { rows } from "./form-input"
 import type { EventFormValues } from "./query"
 
-// The Event form's unsaved copy, kept in the tab's session storage by `useUnsavedForm` so a
-// reload does not lose it. The copy is the form's own values, read off the form element.
-
 const TEXT_FIELDS = [
   "title",
   "startsAt",
@@ -59,7 +56,7 @@ export function snapshotEventForm(form: HTMLFormElement, base: EventFormValues):
   return snapshot
 }
 
-/** A stored copy as form values, or null for one this form could not have written. */
+/** Null for a copy this form could not have written. */
 export function parseStoredEvent(value: unknown): EventFormValues | null {
   if (typeof value !== "object" || value === null) return null
   const stored = value as Record<string, unknown>

@@ -10,7 +10,7 @@ import { withRehearsalSchedulePermission } from "../../access"
 import { addDays, type IsoDate, stockholmDate, stockholmInstant } from "../../model"
 
 export type ScheduleFilters = {
-  /** Upcoming Rehearsals have not ended yet; past ones have. */
+  /** Upcoming includes ongoing Events. */
   when: "upcoming" | "past"
   choirGroupId?: string
 }
@@ -38,10 +38,7 @@ function soleChoirTargets(database: Database) {
     .as("sole_choir_target")
 }
 
-/**
- * The tool's page: the Choirs to schedule for, the Locations to pick from, and the Series
- * Rehearsals of the filtered Choir, upcoming soonest first or past most recent first.
- */
+/** Upcoming soonest first, past most recent first. */
 export async function getRehearsalSchedule(filters: ScheduleFilters, now: Date, database: Database = db) {
   return withRehearsalSchedulePermission(async (tx, { access, eventContext }) => {
     const labels = await listLocalizedGroupLabels(tx)

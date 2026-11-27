@@ -3,7 +3,6 @@ import "server-only"
 import type { db } from "@/core/db"
 import type { EventResult, EventViolation } from "./model"
 
-/** The application database client, or a transaction on it. Every Events command accepts either. */
 export type EventsDatabase = typeof db | EventsTransaction
 
 export type EventsTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
@@ -81,7 +80,6 @@ export async function runEventCommand<T>(
   }
 }
 
-/** Optional free text, trimmed; blank is absent. */
 export function optionalText(value: string | null | undefined) {
   const trimmed = value?.trim()
   return trimmed ? trimmed : null

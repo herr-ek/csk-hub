@@ -20,18 +20,10 @@ import { currentOrganisationYear, GroupType } from "@/core/org-structure"
 import { assertLocalDatabase } from "./ops/guards"
 
 /**
- * Local example Events from the Events scheme, on top of the example groups (`bun run ops
- * seed-groups`): for each Choir a weekly rehearsal series, a sectional rehearsal, a Draft concert
- * and a Cancelled extra rehearsal; for all of CSK the Alumnikväll gig with Event details, the
- * Höstsittning, a Körmöte for everyone and a room Booking. They are dated from the coming week, so there is always something upcoming.
- * It also adds the scheme's Absence reasons and its example Responses: three of KK's singers answer
- * KK's first rehearsal, and the first of them, placed in the Alumnikväll gig group, answers Maybe to
- * the gig.
- *
- * It writes the tables directly, so scripts never depend on a feature, and keeps the Events rules
- * by hand: every Rehearsal, Gig and Social has its extension row, the Participation mode is the
- * type's default, the database turns Stockholm wall-clock times into instants, and every Response
- * comes from the Event's Audience.
+ * Writes the tables directly, so scripts never depend on a feature, and keeps the Events rules by
+ * hand: every Rehearsal, Gig and Social has its extension row, the Participation mode is the type's
+ * default, the database turns Stockholm wall-clock times into instants, and every Response comes
+ * from the Event's Audience. Needs the example groups.
  */
 
 type Database = typeof applicationDb | Parameters<Parameters<typeof applicationDb.transaction>[0]>[0]
@@ -42,7 +34,6 @@ const TIME_ZONE = "Europe/Stockholm"
 const ABSENCE_REASONS = ["Sick", "Exam", "Work", "Travelling"] as const
 const SERIES_WEEKS = 4
 
-/** What each Choir gets, as days after the first Monday; each rehearses on its own weekday. */
 const CHOIRS = [
   {
     name: "KK",
@@ -70,17 +61,15 @@ const CHOIRS = [
   }
 ] as const
 
-/** A Stockholm wall-clock time on the day `days` after `from`, as the database's instant. */
 function at(from: string, days: number, time: string): SQL<Date> {
   return sql<Date>`(${`${addDays(from, days)} ${time}`}::timestamp AT TIME ZONE ${TIME_ZONE})`
 }
 
-/** Today in Stockholm, `YYYY-MM-DD`. */
 function today() {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: TIME_ZONE }).format(new Date())
 }
 
-/** The next Monday after `date`, so every run lays its week out the same way. */
+// Every run lays its week out the same way.
 function nextMonday(date: string) {
   const weekday = new Date(`${date}T00:00:00Z`).getUTCDay()
   return addDays(date, weekday === 1 ? 7 : (8 - weekday) % 7)
@@ -92,9 +81,8 @@ function addDays(date: string, days: number) {
 }
 
 /**
- * Safe to run again: an example whose title already exists is left as it is, as is the series once
- * it exists. One transaction, so a refused run, such as one before the example groups exist,
- * leaves nothing behind.
+ * Safe to run again: an example whose title already exists is left as it is, as is the series. One
+ * transaction, so a refused run leaves nothing behind.
  */
 export function seedEvents(database: Database, from = today()) {
   return database.transaction(async (tx) => seed(tx, nextMonday(from)))
@@ -312,7 +300,6 @@ async function seed(database: Database, monday: string) {
   return { created }
 }
 
-/** The scheme's example Responses, from KK's first singers; each is given once. */
 async function seedResponses(database: Database, gigGroup: string, monday: string) {
   const reasons = new Map<string, string>()
   for (const label of ABSENCE_REASONS) reasons.set(label, await findOrCreateAbsenceReason(database, label))
@@ -352,7 +339,6 @@ async function seedResponses(database: Database, gigGroup: string, monday: strin
   await database.insert(eventResponse).values({ eventId: gig, userId: lucas.id, answer: "Maybe" }).onConflictDoNothing()
 }
 
-/** A Choir's active singers, earliest Users first, with the Voice each currently sings. */
 async function currentSingers(database: Database, choirId: string) {
   return database
     .select({ id: user.id, voice: directMembership.voice })
@@ -383,7 +369,6 @@ async function findOrCreateAbsenceReason(database: Database, label: string) {
   return created.id
 }
 
-/** "autumn 2026" from August, "spring 2027" before it. */
 function term(date: string) {
   const [year, month] = date.split("-").map(Number) as [number, number]
   return month >= 8 ? `autumn ${year}` : `spring ${year}`
@@ -453,7 +438,6 @@ async function activeUsers(database: Database) {
   return rows.map(({ id }) => id)
 }
 
-/** The earliest Event with the title. */
 async function eventTitled(database: Database, title: string) {
   const [row] = await database
     .select({ id: event.id })

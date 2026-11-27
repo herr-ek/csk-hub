@@ -6,7 +6,7 @@ import { post } from "@/core/db/schema/posts"
 import { assertLocalDatabase } from "./ops/guards"
 import { SEED_USERS, type SeedDatabase, seedId } from "./ops/seed-data"
 
-// Fictional Swedish announcements for the shared feed, not actual CSK event information.
+// Fictional announcements, not actual CSK event information.
 const ANNOUNCEMENTS = [
   [
     "Välkommen till en ny körtermin",
@@ -194,7 +194,7 @@ const ANNOUNCEMENTS = [
   ]
 ] as const
 
-/** Inserts 24 published Posts with varied, supported editor documents and historical timestamps. Reruns preserve edits. */
+/** Reruns preserve edits. */
 export async function seedPosts(database: SeedDatabase) {
   return database.transaction(async (tx) => {
     const candidates = await tx

@@ -13,10 +13,9 @@ import { happensOn } from "./days"
 import { EventKind } from "./EventKind"
 import { listCurrentUpcomingEvents, type UpcomingEvent } from "./query"
 
-/** How many Events "Coming up" lists after the next one. */
 const COMING_UP = 4
 
-/** The User's upcoming Events and today's date, read once per render however many cards ask. */
+/** Read once per render however many cards ask. */
 const upcomingForHome = cache(async () => {
   await io()
   const now = new Date()
@@ -24,7 +23,7 @@ const upcomingForHome = cache(async () => {
   return { events, today: stockholmDate(now) }
 })
 
-/** The User's very next Event, large, so a rehearsal tonight (or its cancellation) can't be missed. */
+/** Large, so a rehearsal tonight (or its cancellation) can't be missed. */
 export async function NextEventCard({ className }: { className?: string }) {
   const [{ events, today }, t, format] = await Promise.all([
     upcomingForHome(),
@@ -80,7 +79,6 @@ export async function NextEventCard({ className }: { className?: string }) {
   )
 }
 
-/** The few Events after the next one, each linking to its page, or a note when there are none. */
 export async function ComingUpCard({ className }: { className?: string }) {
   const [{ events, today }, t] = await Promise.all([upcomingForHome(), getTranslations("HomePage.events")])
   const later = events.slice(1, 1 + COMING_UP)

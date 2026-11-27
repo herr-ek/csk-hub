@@ -15,7 +15,7 @@ import { RichTextProse } from "../prose"
 // instead of the JSON shapes the mappings are actually handed.
 type RenderOptions = TiptapStaticRendererOptions<ReactNode, JSONMarkType, JSONNodeType>
 
-/** A `colspan` or `rowspan` as a positive whole number, however a row came to hold one. */
+/** A stored row may hold anything, so spans are coerced to positive whole numbers. */
 function cellSpan(value: unknown): number {
   const span = Number(value)
   return Number.isInteger(span) && span > 0 ? span : 1
@@ -23,10 +23,6 @@ function cellSpan(value: unknown): number {
 
 const CELL_ALIGNMENTS = new Set(["left", "center", "right"])
 
-/**
- * The spans and alignment a cell carries, each left off the element when it says
- * nothing — a cell spanning only itself, or aligned the way every cell is by default.
- */
 function cellAttributes(attrs: JSONNodeType["attrs"]): {
   colSpan?: number
   rowSpan?: number
@@ -62,7 +58,7 @@ function tableColumns(table: JSONNodeType): (number | undefined)[] {
   return columns
 }
 
-/** An h1–h6 for a stored level, however a row came to hold one outside that range. */
+/** A stored level may be outside h1–h6. */
 function headingTag(level: unknown): string {
   const parsed = Number(level)
   return `h${Number.isInteger(parsed) ? Math.min(Math.max(parsed, 1), 6) : 1}`
@@ -155,12 +151,11 @@ type ReadingOptions = {
   linksAsText?: boolean
 }
 
-/** The rendered body of a document, for callers that place it in their own surface. */
 export function renderRichText(document: RichTextDocument, { linksAsText }: ReadingOptions = {}): ReactNode {
   return linksAsText ? renderDocumentWithoutLinks({ content: document }) : renderDocument({ content: document })
 }
 
-/** A stored document, rendered on the server so no part of the editor reaches a reader. */
+/** Rendered on the server so no part of the editor reaches a reader. */
 export function RichTextContent({
   document,
   className,

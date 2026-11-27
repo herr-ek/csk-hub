@@ -7,7 +7,6 @@ import { group, section } from "@/core/db/schema/org-structure"
 import { getTranslations } from "@/core/i18n/server"
 import { formatGroupLabel } from "@/core/org-structure"
 
-/** Presentation labels for concrete Group identities in the viewer's locale. */
 export async function listLocalizedGroupLabels(database: Database = db) {
   const choir = alias(group, "label_owning_choir")
   const [rows, translate] = await Promise.all([

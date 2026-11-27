@@ -6,15 +6,9 @@ import { conversation, conversationReadState, message } from "@/core/db/schema/m
 import { queueMessageActivity } from "../activity"
 import { MessagingAccessError } from "../model/messaging-error"
 
-/** The Drizzle transaction type inferred from this application's database client. */
 export type MessageTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
-/**
- * The already-validated data required to append one Message.
- *
- * The caller establishes permission to send; this module makes the append durable, ordered,
- * retry-safe, and visible as read to its author.
- */
+/** The caller establishes permission to send. */
 type AppendMessageInput = {
   conversationId: string
   authorUserId: string

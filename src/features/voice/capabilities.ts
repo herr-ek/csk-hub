@@ -5,7 +5,6 @@ import type { db } from "@/core/db"
 import { voiceCapability } from "@/core/db/schema/voice"
 import { isVoiceDivision, type VoiceDivision } from "./model"
 
-/** The application database client, or a transaction on it. */
 export type VoiceDatabase = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 export type SetVoiceCapabilitiesResult = { success: true } | { success: false; error: "capability-not-a-division" }

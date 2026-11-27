@@ -5,12 +5,7 @@ import { event, eventAttendance, eventRegistration, eventResponse } from "@/core
 import { type EventStatus, statusChangesFrom } from "./model"
 import { type EventsDatabase, RuleViolation, runEventCommand } from "./operation"
 
-/**
- * Moves an Event along its lifecycle: Draft → Published to publish, Published → Cancelled to
- * cancel, and Cancelled → Published to reinstate. Anything else, such as a Published Event back
- * to Draft, is refused as `status-change-not-allowed`. Cancelling keeps the Event and everything
- * recorded for it.
- */
+/** Cancelling keeps the Event and everything recorded for it. */
 export function changeEventStatus(database: EventsDatabase, eventId: string, status: EventStatus) {
   return runEventCommand(database, async (tx) => {
     const [row] = await tx.select({ status: event.status }).from(event).where(eq(event.id, eventId)).for("update")
@@ -34,7 +29,6 @@ export function deleteEvent(database: EventsDatabase, eventId: string) {
 
 export type EventDeletionImpact = { responses: number; registrations: number; attendance: number }
 
-/** How many Responses, Registrations and Attendance rows deleting the Event removes, or null without the Event. */
 export async function getEventDeletionImpact(
   database: EventsDatabase,
   eventId: string

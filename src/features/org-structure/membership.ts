@@ -30,7 +30,6 @@ export function startMembership(database: OrgStructureDatabase, input: StartMemb
 
 type PlaceSingerInput = { userId: string; choirId: string; voice: VoiceDivision; startDate: IsoDate }
 
-/** Places a singer in the active Choir Section that contains their Voice. */
 export function placeSinger(database: OrgStructureDatabase, input: PlaceSingerInput) {
   return runOrgStructureCommand(database, async (tx) => {
     requireDate(input.startDate)
@@ -50,7 +49,7 @@ export function placeSinger(database: OrgStructureDatabase, input: PlaceSingerIn
 
 type PlaceSingerInSectionInput = { userId: string; sectionId: string; voice: VoiceDivision; startDate: IsoDate }
 
-/** Places a singer in a selected Section, refusing Voices the Section does not sing. */
+/** Refuses Voices the Section does not sing. */
 export function placeSingerInSection(database: OrgStructureDatabase, input: PlaceSingerInSectionInput) {
   return runOrgStructureCommand(database, async (tx) => {
     requireDate(input.startDate)

@@ -7,7 +7,6 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import type { ChoirStructure, DependentAppointment, Person } from "../../roster-reads"
 import { ChangeVoiceDialog, LeaveChoirDialog, PlaceSingerDialog } from "./SingerDialogs"
 
-/** Everything about where one person sings, and the ways to change it. */
 export function SingerSheet({
   person,
   onClose,

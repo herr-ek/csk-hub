@@ -25,21 +25,16 @@ import { toast } from "@/shared/ui/base/toast"
 import { type CommandState, IDLE } from "./command-state"
 
 export type CommandDialogProps<Error extends string> = {
-  /** The button that opens the dialog. */
   trigger: ReactElement
   title: string
   description?: ReactNode
   action: (state: CommandState<Error>, formData: FormData) => Promise<CommandState<Error>>
   submitLabel: string
-  /** Shown on the submit button while the command runs. */
   pendingLabel: string
   cancelLabel: string
-  /** The toast shown when the command succeeds. */
   successMessage: string
-  /** The message shown for each way the command can fail. */
   errorMessage: (error: Error) => string
   destructive?: boolean
-  /** Hidden identifiers and the form's fields. */
   children: ReactNode
 }
 

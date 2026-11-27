@@ -75,7 +75,6 @@ export function useUnsavedPost({ slot, version, initial }: { slot: string; versi
   const changeBody = useCallback((body: RichTextDocument) => change({ body: JSON.stringify(body) }), [change])
 
   const { discard: discardCopy } = unsaved
-  /** Throws the kept copy away, so the form goes back to the saved Post. */
   const discard = useCallback(() => {
     latest.current = null
     discardCopy()

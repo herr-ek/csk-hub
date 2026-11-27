@@ -10,7 +10,6 @@ import { EMPTY_EVENT_FORM, getEventFormOptions } from "./query"
 
 const FIRST_TYPE = EVENT_TYPES[0] as EventType
 
-/** The form for a new Event, which is saved as a Draft. */
 export async function NewEventScreen() {
   const [options, t] = await Promise.all([getEventFormOptions(), getTranslations("Events")])
 

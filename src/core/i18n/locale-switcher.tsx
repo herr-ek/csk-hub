@@ -19,7 +19,6 @@ export interface LocaleSwitcherProps {
   persistLocale?: (locale: Locale) => Promise<boolean>
 }
 
-/** Renders the locale control and refreshes the current route after an explicit selection. */
 export function LocaleSwitcher({ id, className, size = "sm", persistLocale }: LocaleSwitcherProps) {
   const router = useRouter()
   const locale = useLocale()

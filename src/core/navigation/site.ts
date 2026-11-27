@@ -62,7 +62,7 @@ export type MenuRouteId =
   | "adminAbsenceReasons"
   | "adminGigGroups"
 
-/** Where each nested route sits in the menu hierarchy; routes without an entry are top-level sections. */
+/** Routes without an entry are top-level sections. */
 export const ROUTE_PARENTS: Partial<Record<MenuRouteId, MenuRouteId>> = {
   eventsManage: "events",
   eventsNew: "eventsManage",
@@ -83,7 +83,6 @@ export const ROUTE_PARENTS: Partial<Record<MenuRouteId, MenuRouteId>> = {
   adminGigGroups: "admin"
 }
 
-/** The route and its ancestors, from the top-level section down to `id`. */
 export function routeTrail(id: MenuRouteId): MenuRouteId[] {
   const trail: MenuRouteId[] = [id]
   for (let parent = ROUTE_PARENTS[id]; parent; parent = ROUTE_PARENTS[parent]) trail.unshift(parent)

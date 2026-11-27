@@ -7,10 +7,8 @@ import { useEffect } from "react"
 const AWAY_MS = 30_000
 
 /**
- * Re-renders the server-rendered parts of the page, such as the navigation's unread badges,
- * when the User comes back to the app after a while. A stop-gap until realtime updates (#53):
- * without it, the badges only change after the User's own actions. Client state, such as an
- * unsent draft, survives the refresh.
+ * Refreshes server-rendered parts such as unread badges, which otherwise only change after the User's
+ * own actions. Client state, such as an unsent draft, survives.
  */
 export function RefreshOnReturn() {
   const router = useRouter()

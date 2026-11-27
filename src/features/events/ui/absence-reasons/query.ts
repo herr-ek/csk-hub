@@ -7,7 +7,7 @@ import { absenceReason, eventResponse } from "@/core/db/schema/events"
 
 export type AbsenceReasonRow = Awaited<ReturnType<typeof listAbsenceReasons>>[number]
 
-/** Every Absence reason, active ones first, with how many Responses give each. */
+/** Active ones first. */
 export async function listAbsenceReasons() {
   await requirePermission({ action: "event.administer" })
   return db

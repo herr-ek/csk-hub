@@ -44,7 +44,7 @@ function fixture({ db, drop }: TestDatabase) {
       return row.id
     },
 
-    /** A new group of another type; a Section needs its Choir. */
+    /** A Section needs its Choir. */
     async group(type: `${Exclude<GroupType, GroupType.Choir>}`, choirId: string | null = null) {
       const [row] = await db
         .insert(group)
@@ -101,7 +101,6 @@ function fixture({ db, drop }: TestDatabase) {
 
 export type EventsTestDatabase = ReturnType<typeof fixture>
 
-/** A timed Event's form with nothing optional filled in. */
 export function eventInput(overrides: Partial<EventInput> = {}): EventInput {
   return {
     type: "Meeting",
@@ -115,7 +114,6 @@ export function eventInput(overrides: Partial<EventInput> = {}): EventInput {
   }
 }
 
-/** The data of a successful command, failing the test with the violation otherwise. */
 export function expectSuccess<T>(result: EventResult<T>): T {
   if (!result.success) throw new Error(`Expected success, got violation "${result.error}".`)
   return result.data

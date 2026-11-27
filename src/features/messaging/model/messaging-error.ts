@@ -17,7 +17,7 @@ export type MessagingErrorKind =
   | "conversation-not-found"
   | "read-position-invalid"
 
-/** A user-safe error emitted when a messaging workflow cannot proceed. */
+/** Its message is safe to show to users. */
 export class MessagingAccessError extends Error {
   constructor(readonly kind: MessagingErrorKind) {
     super(kind)

@@ -18,7 +18,6 @@ const MARK_INSET_PX = 24
 
 const spring = { type: "spring", bounce: 0.2, visualDuration: 0.3 } as const
 
-/** The links' widths, as names and icons open and close. */
 const resize = "motion-safe:duration-300 motion-safe:ease-out"
 
 /**

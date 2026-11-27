@@ -8,7 +8,6 @@ function canVerify(actor: AuthorizationActor): boolean {
   return actor.isAdmin
 }
 
-/** Active members present their own ID; verification requires explicit Admin authority. */
 export const memberIdPolicies = {
   "memberId.issue": canIssue,
   "memberId.verify": canVerify

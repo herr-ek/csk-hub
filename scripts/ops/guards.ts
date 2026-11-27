@@ -3,11 +3,9 @@ import { isLocalDatabase } from "@/core/db/tls"
 import type { Database } from "./target"
 
 /**
- * Refuse to run a local-only action against anything but a local database.
- *
- * A refusal rather than a prompt: seeding fabricates users, and there is no circumstance
- * in which the right answer to "seed production?" is yes. The seed scripts call this on
- * their own POSTGRES_URL too, so running one by hand is held to the same rule.
+ * A refusal rather than a prompt: seeding fabricates users, so production is never acceptable. The
+ * seed scripts call this on their own POSTGRES_URL too, so running one by hand is held to the same
+ * rule.
  */
 export function assertLocalDatabase(action: string, url = process.env.POSTGRES_URL): void {
   if (url && isLocalDatabase(url)) return
@@ -16,12 +14,7 @@ export function assertLocalDatabase(action: string, url = process.env.POSTGRES_U
   process.exit(1)
 }
 
-/**
- * Require the word "prod" to be typed before a write reaches production.
- *
- * A speed bump against muscle memory, not an authorisation check — the value is in making
- * the developer read the host name before the write happens. Returns whether to proceed.
- */
+/** A speed bump against muscle memory, not an authorisation check. */
 export async function confirmProductionWrite(
   action: string,
   database: Database,

@@ -6,17 +6,13 @@ type VoiceDivision = Exclude<(typeof voice.enumValues)[number], VoiceFamily>
 type VoiceFamily = Extract<(typeof voice.enumValues)[number], "S" | "A" | "T" | "B">
 type IsoDate = string
 const eventDay = new Intl.DateTimeFormat("sv-SE", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" })
-/** Calendar-day precision of stored organisational Memberships. */
 function eventMembershipDate(instant: Date): string {
   return eventDay.format(instant)
 }
 
-// Who an Event is for, computed from its Targets and the User's dated Memberships as of the
-// Event's start date, never stored. This is the scheme's "Targets and audience" pseudo-code, kept
-// pure so every Target shape can be tested without a database. Positions and permission roles
-// play no part.
+// Computed from Targets and dated Memberships as of the Event's start date, never stored. Pure so
+// every Target shape can be tested without a database. Positions and permission roles play no part.
 
-/** One of a User's Memberships, as `listMembershipsOfUser` reads it. */
 export type AudienceMembership = {
   groupId: string
   groupType: GroupType
@@ -29,7 +25,6 @@ export type AudienceMembership = {
   endDate: IsoDate | null
 }
 
-/** One rule for who an Event is for: a group, a Voice family, or both. */
 export type AudienceTarget = {
   groupId: string | null
   /** The type of `groupId`'s group, which decides the Sections a Voice family is looked for in. */
@@ -79,7 +74,6 @@ function matches(target: AudienceTarget, active: readonly AudienceMembership[]) 
   return groupOk && voiceOk
 }
 
-/** Whether a Section Membership lies within the Sections a Target's group covers. */
 function inScope(sectionMembership: AudienceMembership, target: AudienceTarget) {
   if (target.groupId === null) return true
   if (target.groupType === "choir") return sectionMembership.choirId === target.groupId

@@ -25,7 +25,6 @@ export function periodsCoverPeriod(
   return target.endDate !== null && coveredUntil !== null && coveredUntil >= target.endDate
 }
 
-/** Current or next prepared year selected for an annual appointment form, with an in-year date range. */
 export function annualAppointmentDefaults(availableYears: readonly number[], today: IsoDate) {
   const year = currentOrganisationYear(today)
   const nextPreparedYear = availableYears
@@ -43,7 +42,7 @@ export function annualAppointmentDefaults(availableYears: readonly number[], tod
   }
 }
 
-/** The organisational year containing an already validated calendar date (July–June). */
+/** Organisational years run July to June. */
 export function currentOrganisationYear(today: IsoDate) {
   return Number(today.slice(0, 4)) - (today.slice(5) < "07-01" ? 1 : 0)
 }
@@ -53,7 +52,6 @@ export function isAllowedOrganisationYear(year: number, today: IsoDate) {
   return Number.isInteger(year) && year >= 1000 && year <= Math.min(9998, currentOrganisationYear(today) + 1)
 }
 
-/** Today's calendar date in the organisation's time zone. */
 export function cskToday(): IsoDate {
   return new Intl.DateTimeFormat("sv-SE", { timeZone }).format(new Date()) as IsoDate
 }

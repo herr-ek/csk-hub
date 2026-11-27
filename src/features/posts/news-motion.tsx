@@ -13,7 +13,6 @@ const swap = {
   transition: { duration: 0.15 }
 } as const
 
-/** Submits the News search; the magnifier turns into a spinner while the results load. */
 export function NewsSearchButton() {
   const { pending } = useFormStatus()
   const t = useTranslations("Posts")

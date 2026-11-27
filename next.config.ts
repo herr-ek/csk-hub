@@ -39,7 +39,6 @@ const headers = async () => [
 ]
 
 const nextConfig: NextConfig = {
-  /* config options here */
   reactCompiler: true,
   logging: {
     browserToTerminal: true

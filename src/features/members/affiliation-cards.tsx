@@ -44,7 +44,6 @@ export function MemberGroupsCard({ groups }: { groups: Group[] }) {
   )
 }
 
-/** Keeps Choir tenure, Section Voice and the singer's assignment distinct. */
 export async function ChoirCard({ choir }: { choir: ProfileAffiliations["choirs"][number] }) {
   const [t, format] = await Promise.all([getTranslations("MemberProfiles"), getFormatter()])
   return (

@@ -15,7 +15,6 @@ import { CorrectMembershipDialog, RecordMembershipDialog } from "./MembershipDia
 import type { GroupHistory } from "./query"
 import { CorrectTenureDialog, RecordTenureDialog } from "./TenureDialogs"
 
-/** A Group's Positions and members over time, each record open to correction. */
 export function HistoryTabs({ history }: { history: GroupHistory }) {
   const t = useTranslations("OrgAdmin.history")
   const hasPositions = history.positionCodes.length > 0 || history.granted.length > 0
@@ -176,7 +175,6 @@ function Members({ history }: { history: GroupHistory }) {
   )
 }
 
-/** One person's period, with when it was and the way to correct it. */
 function HistoryRecord({
   userId,
   name,

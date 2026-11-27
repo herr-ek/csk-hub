@@ -1,12 +1,11 @@
 /**
- * The OIDC scopes and claim groups a Hub client can be granted. Plain data only: client
- * components import this module for the form, so it must not pull in the database.
+ * Plain data only: client components import this module for the form, so it must not pull in the
+ * database.
  */
 
-/** The sign-in switch. Granting it also grants the `authorization_code` grant. */
+/** Granting it also grants the `authorization_code` grant. */
 export const signInScope = "openid"
 
-/** Standard OIDC scopes an Admin can tick under the sign-in section. */
 export const standardLoginScopes = ["profile", "email"] as const
 
 /**
@@ -34,7 +33,7 @@ export type ClaimGroupId = ClaimGroup["id"]
 
 export const claimGroupIds = claimGroups.map((group) => group.id) as [ClaimGroupId, ...ClaimGroupId[]]
 
-/** Every scope the provider may issue, in the order discovery advertises them. */
+// In the order discovery advertises them.
 export function providerScopes(catalogue: OAuthCatalogue): string[] {
   return [
     signInScope,

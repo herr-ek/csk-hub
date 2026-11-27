@@ -13,7 +13,7 @@ export const activityToastTextSchema: z.ZodType<ActivityToastText> = z.lazy(() =
   ])
 )
 
-/** Resolves translation descriptors and their parameters without interpreting literal user content as keys. */
+/** Literal user content is never interpreted as a translation key. */
 export function resolveActivityToastText(
   text: ActivityToastText,
   translate: (key: TranslationKey, values?: Record<string, string>) => string

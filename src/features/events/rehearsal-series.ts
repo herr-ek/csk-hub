@@ -7,7 +7,6 @@ import { createEvent } from "./events"
 import { type IsoDate, isIsoDate, MAX_SERIES_DATES, stockholmDate, stockholmInstant } from "./model"
 import { type EventsDatabase, RuleViolation, runEventCommand } from "./operation"
 
-/** One generator run: a Choir's weekly Rehearsals on the chosen dates, at one Stockholm time. */
 export type RehearsalSeriesInput = {
   name: string
   choirGroupId: string

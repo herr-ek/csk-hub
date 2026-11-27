@@ -13,17 +13,14 @@ import { slotIndexAt } from "./quick-access"
 import { useCollapseOnScroll } from "./use-collapse-on-scroll"
 import { usePendingIndex } from "./use-pending-index"
 
-/** The main navigation slots, in order. The bar is the same for every User, so it leaves out what only Admins see. */
+/** The bar is the same for every User, so it leaves out what only Admins see. */
 const SHORTCUTS = visibleDestinations(MENUS.quickAccess, { showAdmin: false }).map((id) => DESTINATIONS[id])
 
 /** Expanded, the bar spans the screen less a small gap at each side, capped so it does not sprawl on small tablets. */
 const EXPANDED_WIDTH = "min(100vw - 1.5rem, 32rem)"
-/** Slots are 3.5rem (56px) tall, room for an icon over its page name, and share the expanded width equally. */
 const SLOT_REM = 3.5
-/** Collapsed, the bar is a single small button: 2rem (32px) wide and 1.5rem (24px) tall inside its insets. */
 const COLLAPSED_WIDTH_REM = 2
 const COLLAPSED_HEIGHT_REM = 1.5
-/** The bar's padding around its contents. */
 const BAR_INSET_X = "calc(1rem + 2px)"
 const BAR_INSET_Y = "calc(0.5rem + 2px)"
 /** Explicit corner radii (half the height) let the bar's shape, and its focus ring, morph smoothly as it collapses. */
@@ -216,7 +213,6 @@ function slotClass(highlighted: boolean) {
   )
 }
 
-/** The page name under a slot's icon, cut short with an ellipsis when it does not fit. */
 function SlotLabel({ children }: { children: string }) {
   return <span className="max-w-full truncate px-1 font-medium text-[0.625rem] leading-tight">{children}</span>
 }
@@ -256,7 +252,7 @@ function useDragToSelect(rowRef: RefObject<HTMLElement | null>, slotCount: numbe
     }, CLICK_SWALLOW_MS)
   }
 
-  /** Measured live, so a finger maps onto the slots as drawn even while the row is still scaling in. */
+  // Measured live, so a finger maps onto the slots as drawn even while the row is still scaling in.
   const indexAt = (clientX: number) => {
     const row = rowRef.current?.getBoundingClientRect()
     return row ? slotIndexAt(clientX - row.left, row.width, slotCount) : null

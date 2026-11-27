@@ -13,7 +13,6 @@ function singerValues(formData: FormData) {
   return { userId: value(formData, "userId"), choirId: value(formData, "choirId") }
 }
 
-/** Places a singer in the Section of a Choir that sings their Voice. */
 export async function placeSingerAction(_state: GroupCommandState, formData: FormData) {
   return runGroupCommand(
     "place-singer",
@@ -26,7 +25,6 @@ export async function placeSingerAction(_state: GroupCommandState, formData: For
 /** Set only by a form that has told the Admin which Positions the change ends. */
 const endAppointments = z.literal("true").optional()
 
-/** Changes a singer's Voice, and their Section when another one sings it. */
 export async function changeVoiceAction(_state: GroupCommandState, formData: FormData) {
   return runGroupCommand(
     "change-voice",
@@ -42,7 +40,6 @@ export async function changeVoiceAction(_state: GroupCommandState, formData: For
   )
 }
 
-/** Leaves a Choir and its Section after a last day. */
 export async function leaveChoirAction(_state: GroupCommandState, formData: FormData) {
   return runGroupCommand(
     "leave-choir",

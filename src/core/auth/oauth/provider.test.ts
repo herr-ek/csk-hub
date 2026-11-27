@@ -555,7 +555,7 @@ describe.skipIf(!database)("Hub OIDC provider", () => {
     ).not.toBe(200)
 
     // The plugin accepts any provider scope here; keeping user: scopes off the machine side is the
-    // server action's schema check (see client-command.test.ts).
+    // server action's schema check.
     await expect(
       provider.api.adminCreateOAuthClient({
         headers: member.headers,

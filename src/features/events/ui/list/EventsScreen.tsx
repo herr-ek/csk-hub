@@ -18,7 +18,7 @@ import { type EventListFilters, type EventListRow, listManagedEvents } from "./q
 
 type SearchParams = Record<string, string | string[] | undefined>
 
-/** The filters an address asks for; anything unknown is ignored. */
+/** Anything unknown is ignored. */
 function filtersFrom(searchParams: SearchParams): EventListFilters {
   const one = (name: string) => {
     const value = searchParams[name]
@@ -29,7 +29,6 @@ function filtersFrom(searchParams: SearchParams): EventListFilters {
   return { when: one("when") === "past" ? "past" : "upcoming", status, type }
 }
 
-/** Events the viewer may manage, across lifecycle states. */
 export async function EventsScreen({ searchParams }: { searchParams: SearchParams }) {
   await io()
   const filters = filtersFrom(searchParams)

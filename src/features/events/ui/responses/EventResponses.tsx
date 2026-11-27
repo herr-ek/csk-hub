@@ -4,10 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/sha
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/base/table"
 import { getEventResponses } from "./query"
 
-/**
- * An Event's Responses for Admins: the counts, every Response with its reason and comment, and who
- * has not answered. Read-only, so a Cancelled Event keeps showing what was answered.
- */
+/** Read-only, so a Cancelled Event keeps showing what was answered. */
 export async function EventResponses({ eventId }: { eventId: string }) {
   const view = await getEventResponses(eventId)
   if (!view) return null

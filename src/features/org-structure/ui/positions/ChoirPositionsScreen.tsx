@@ -10,7 +10,6 @@ import { PeopleProvider } from "../PeopleContext"
 import { loadChoirPositions } from "../queries"
 import { SlotRow } from "./SlotRow"
 
-/** Every Choir's Positions side by side, with Föräldramötet below; annual ones show next year too. */
 export async function ChoirPositionsScreen() {
   const [data, t, labels] = await Promise.all([
     loadChoirPositions(),

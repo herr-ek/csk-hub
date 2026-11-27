@@ -12,7 +12,6 @@ import { SlotRow } from "../positions/SlotRow"
 import { loadGigGroup } from "../queries"
 import { LineUp } from "./LineUp"
 
-/** One gig group: its Gigledare and its line-up by Voice. */
 export async function GigGroupScreen({ groupId }: { groupId: string }) {
   const [data, t] = await Promise.all([loadGigGroup(groupId), getTranslations("Groups")])
   if (!data) notFound()
