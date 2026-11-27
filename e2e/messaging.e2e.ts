@@ -1,0 +1,180 @@
+import { type Browser, expect, type Locator, type Page, test } from "@playwright/test"
+import { chooseLocale, fixtures, primaryNavigation, signIn } from "./support"
+
+const { writer, reader, alto } = fixtures
+
+// Sign-in is rate limited in the stack, so the journeys share each member's one signed-in page.
+test.describe.configure({ mode: "serial" })
+
+let writing: Page
+let reading: Page
+let direct: string
+
+async function signedInPage(browser: Browser, user: { email: string }) {
+  const page = await (await browser.newContext()).newPage()
+  await signIn(page, user)
+  return page
+}
+
+test.beforeAll(async ({ browser }) => {
+  writing = await signedInPage(browser, writer)
+  reading = await signedInPage(browser, reader)
+})
+
+test.afterAll(async () => {
+  await writing.context().close()
+  await reading.context().close()
+})
+
+const realtime = Boolean(process.env.REDIS_URL || process.env.E2E_STACK)
+
+/** A Message in the open timeline, leaving out the toast that may repeat its text. */
+const timelineMessage = (page: Page, text: string) =>
+  page.getByRole("region", { name: "Messages" }).getByText(text, { exact: true })
+
+const messagesLink = (page: Page) => primaryNavigation(page).getByRole("link", { name: /^Messages/ })
+
+/** Marks the document, so a later check can tell that the page never reloaded. */
+const mark = (page: Page) => page.evaluate(() => Object.assign(window, { journeyMarker: "same document" }))
+const marker = (page: Page) => page.evaluate(() => (window as unknown as { journeyMarker?: string }).journeyMarker)
+
+async function send(page: Page, text: string) {
+  await page.getByLabel("Message", { exact: true }).fill(text)
+  await page.getByRole("button", { name: "Send message" }).click()
+}
+
+async function select(dialog: Locator, user: { name: string; username: string }) {
+  await dialog.getByLabel("Search members").fill(user.username)
+  await dialog.page().getByRole("option", { name: new RegExp(user.username) }).click()
+}
+
+test("a member starts a Direct Conversation from a profile, and the unread badge clears once it is read", async () => {
+  const opening = `Can you sing T2 on Sunday? ${Date.now()}`
+  await reading.goto("/")
+  await mark(reading)
+
+  await writing.goto(`/members/${reader.id}`)
+  await writing.getByRole("button", { name: "Message" }).click()
+  const dialog = writing.getByRole("dialog")
+  await dialog.getByLabel("First message").fill(opening)
+  await dialog.getByRole("button", { name: "Send message" }).click()
+  await expect(writing).toHaveURL(/\/messages\/[0-9a-f-]+$/)
+  direct = new URL(writing.url()).pathname
+  await expect(timelineMessage(writing, opening)).toBeVisible()
+
+  // Without Redis nothing is pushed to the open page; opening it again reads the new state.
+  if (!realtime) await reading.reload()
+  await expect(messagesLink(reading)).toContainText("1 unread", { timeout: 20_000 })
+  if (!realtime) await mark(reading)
+  await messagesLink(reading).click()
+  const row = reading.getByRole("listitem").filter({ hasText: opening })
+  await expect(row.getByText("1 unread")).toBeVisible()
+
+  await row.getByRole("link").click()
+  await expect(timelineMessage(reading, opening)).toBeVisible()
+  await expect(messagesLink(reading)).not.toContainText("unread")
+  await reading.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Messages" }).click()
+  await expect(row).toBeVisible()
+  await expect(row.getByText(/unread/)).toHaveCount(0)
+  expect(await marker(reading)).toBe("same document")
+})
+
+test("two members exchange Messages live", async () => {
+  test.skip(!realtime, "Real-time delivery needs Redis (REDIS_URL).")
+  const connected = reading.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/realtime/events" && response.status() === 200
+  )
+  await reading.goto(direct)
+  await connected
+  await writing.goto(direct)
+  await mark(reading)
+  await mark(writing)
+
+  const question = `Which entrance? ${Date.now()}`
+  await send(writing, question)
+  await expect(timelineMessage(reading, question)).toBeVisible({ timeout: 20_000 })
+  const answer = `The north one ${Date.now()}`
+  await send(reading, answer)
+  await expect(timelineMessage(writing, answer)).toBeVisible({ timeout: 20_000 })
+
+  expect(await marker(reading)).toBe("same document")
+  expect(await marker(writing)).toBe("same document")
+})
+
+test("a failed send keeps the text, and sending it again stores one Message under the same key", async () => {
+  await writing.goto(direct)
+  const text = `Bring the folder ${Date.now()}`
+  const keys: string[] = []
+  const messagesPath = (url: URL) => url.pathname === `/api/v1${direct.replace("/messages", "/conversations")}/messages`
+  await writing.route(messagesPath, async (route) => {
+    keys.push((route.request().postDataJSON() as { idempotencyKey: string }).idempotencyKey)
+    // The first attempt reaches the API, but its answer is lost on the way back.
+    if (keys.length === 1) {
+      await route.fetch()
+      await route.abort()
+    } else await route.continue()
+  })
+
+  await send(writing, text)
+  await expect(writing.getByRole("alert")).toHaveText("Unable to send your message. Please try again.")
+  await expect(writing.getByLabel("Message", { exact: true })).toHaveValue(text)
+  await writing.getByRole("button", { name: "Send message" }).click()
+
+  await expect(writing.getByLabel("Message", { exact: true })).toHaveValue("")
+  await expect(writing.getByRole("alert")).toHaveCount(0)
+  await expect(timelineMessage(writing, text)).toHaveCount(1)
+  expect(keys).toHaveLength(2)
+  expect(keys[1]).toBe(keys[0])
+  await writing.unroute(messagesPath)
+  await writing.reload()
+  await expect(timelineMessage(writing, text)).toHaveCount(1)
+})
+
+test("a member who leaves a Group Conversation keeps the history up to leaving, read-only", async () => {
+  const name = `Basses ${Date.now()}`
+  await writing.goto("/messages")
+  await writing.getByRole("button", { name: "Start a conversation" }).click()
+  const dialog = writing.getByRole("dialog")
+  await select(dialog, reader)
+  await select(dialog, alto)
+  await dialog.getByLabel("Group name").fill(name)
+  await dialog.getByRole("button", { name: "Create group conversation" }).click()
+  await expect(writing.getByRole("heading", { level: 1, name })).toBeVisible()
+  const group = new URL(writing.url()).pathname
+  await send(writing, "Before leaving")
+  await expect(timelineMessage(writing, "Before leaving")).toBeVisible()
+
+  await reading.goto(group)
+  await expect(timelineMessage(reading, "Before leaving")).toBeVisible()
+  await reading.getByRole("button", { name: "Members and settings" }).click()
+  await reading.getByRole("dialog").getByRole("button", { name: "Leave conversation" }).click()
+  await reading.getByRole("alertdialog").getByRole("button", { name: "Leave conversation" }).click()
+  await expect(
+    reading.getByText("You left this conversation. You can read messages sent before you left.")
+  ).toBeVisible()
+  await expect(reading.getByLabel("Message", { exact: true })).toHaveCount(0)
+
+  await send(writing, "After leaving")
+  await expect(timelineMessage(writing, "After leaving")).toBeVisible()
+  await reading.reload()
+  await expect(timelineMessage(reading, "Before leaving")).toBeVisible()
+  await expect(timelineMessage(reading, "After leaving")).toHaveCount(0)
+  await reading.goto("/messages")
+  const row = reading.getByRole("listitem").filter({ hasText: name })
+  await expect(row.getByText("This conversation is read-only.")).toBeVisible()
+  await expect(row).toContainText("Before leaving")
+})
+
+test("a member outside a Conversation gets Page not found, in their own language", async ({ page }) => {
+  await signIn(page, alto)
+  await chooseLocale(page, "de")
+
+  await page.goto("/messages")
+  await expect(page.getByRole("heading", { level: 1, name: "Nachrichten" })).toBeVisible()
+  await expect(page.getByText(/Can you sing T2/)).toHaveCount(0)
+  await chooseLocale(page, "en")
+  await page.goto(direct)
+  await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible()
+  await page.goto("/messages/not-a-conversation")
+  await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible()
+})
