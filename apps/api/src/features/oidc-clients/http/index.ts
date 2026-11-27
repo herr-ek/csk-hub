@@ -1,0 +1,1 @@
+export { oauthConsentRouter } from "./routes"

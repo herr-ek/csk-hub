@@ -17,7 +17,10 @@ function authorizationFor(actor: RequestAuthorization["actor"]): RequestAuthoriz
 }
 
 function resolvingTo(actor: RequestAuthorization["actor"], impersonatedBy: string | null = null) {
-  return async () => ({ authorization: authorizationFor(actor), impersonatedBy, sessionId: actor ? "session-1" : null })
+  return async () => ({ authorization: authorizationFor(actor), impersonatedBy,
+    sessionId: actor ? "session-1" : null,
+    sessionUserId: actor?.userId ?? null
+  })
 }
 
 function apiWith(overrides: Partial<ApiDependencies>) {
