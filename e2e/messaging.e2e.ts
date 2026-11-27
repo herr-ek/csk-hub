@@ -45,7 +45,10 @@ async function send(page: Page, text: string) {
 
 async function select(dialog: Locator, user: { name: string; username: string }) {
   await dialog.getByLabel("Search members").fill(user.username)
-  await dialog.page().getByRole("option", { name: new RegExp(user.username) }).click()
+  await dialog
+    .page()
+    .getByRole("option", { name: new RegExp(user.username) })
+    .click()
 }
 
 test("a member starts a Direct Conversation from a profile, and the unread badge clears once it is read", async () => {
