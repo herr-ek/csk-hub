@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test"
 import { E2E_OIDC_REDIRECT_URI } from "./fixtures"
 import { fixtures, signIn } from "./support"
 
-const { alto, oidcClient } = fixtures
+const { alto, tenor, oidcClient } = fixtures
 
 function authorizePath(scope = "openid profile") {
   const verifier = "v".repeat(64)
@@ -36,7 +36,8 @@ test("a member allows a Hub OIDC client and the client receives a code", async (
 })
 
 test("a consent request whose signed parameters were changed is refused", async ({ page }) => {
-  await signIn(page, alto)
+  // Someone who has not consented yet: the provider skips the screen for a returning member.
+  await signIn(page, tenor)
   await page.goto(authorizePath())
   await expect(page).toHaveURL(/\/oauth\/consent\?/)
 
