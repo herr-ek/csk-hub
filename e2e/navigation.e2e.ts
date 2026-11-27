@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
-import { fixtures, primaryNavigation, signIn, skeletons } from "./support"
+import { fixtures, primaryNavigation, signIn, skeletons, sql } from "./support"
 
 /**
  * The four instant-navigation journeys. They run against the placeholder start page, whose data
@@ -86,6 +86,41 @@ test("a link preloaded on intent opens without a loading state", async ({ page }
   await expect(skeletons(page)).toHaveCount(0)
 })
 
-// The real-time ticket (#187) brings the activity stream; it turns this journey on against a
-// feature page whose data a real-time event changes.
-test.fixme("a real-time event updates an open page without a reload", async () => {})
+/**
+ * An Admin broadcast as the API's worker delivers it, queued straight into the outbox: no request
+ * wakes delivery, so the worker finds it on its own. The posts and messaging tickets extend this
+ * journey with a cached feature page (News, Conversations) that the event refreshes.
+ */
+test("a real-time event updates an open page without a reload", async ({ page }) => {
+  test.skip(!process.env.REDIS_URL && !process.env.E2E_STACK, "Real-time delivery needs Redis (REDIS_URL).")
+  const connected = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/realtime/events" && response.status() === 200
+  )
+  await signIn(page, alto)
+  await expect(greeting(page)).toBeVisible()
+  await connected
+  await page.evaluate(() => Object.assign(window, { journeyMarker: "same document" }))
+
+  const message = `Rehearsal moved ${Date.now()}`
+  const {
+    rows: [queued]
+  } = await sql(
+    `insert into activity_delivery (user_id, change, body, href, push_after)
+     values ($1, $2, $3, '/', now() + interval '8 seconds') returning id`,
+    [
+      alto.id,
+      { kind: "notification.created", toast: { title: { key: "notification" }, description: message } },
+      message
+    ]
+  )
+
+  await expect(page.getByText(message)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText("Notification", { exact: true })).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { journeyMarker?: string }).journeyMarker)).toBe(
+    "same document"
+  )
+  // The visible toast acknowledged the notification, so no Web Push fallback follows.
+  await expect
+    .poll(async () => (await sql(`select acknowledged_at from activity_delivery where id = $1`, [queued.id])).rows[0])
+    .toEqual({ acknowledged_at: expect.any(Date) })
+})
