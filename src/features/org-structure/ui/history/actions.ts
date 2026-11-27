@@ -26,7 +26,6 @@ function membershipValues(formData: FormData) {
   }
 }
 
-/** Adds participation that was never recorded. */
 export async function recordMembershipAction(_state: GroupCommandState, formData: FormData) {
   return runGroupCommand(
     "record-membership",
@@ -37,7 +36,6 @@ export async function recordMembershipAction(_state: GroupCommandState, formData
   )
 }
 
-/** Corrects the dates, Voice or Section of recorded participation. */
 export async function correctMembershipAction(_state: GroupCommandState, formData: FormData) {
   return runGroupCommand(
     "correct-membership",
@@ -68,7 +66,7 @@ function tenureValues(formData: FormData) {
   }
 }
 
-/** Adds a tenure that was never recorded, where nobody else is recorded. */
+/** Only where nobody else is recorded. */
 export async function recordTenureAction(_state: GroupCommandState, formData: FormData) {
   return runGroupCommand(
     "record-tenure",
@@ -84,7 +82,7 @@ export async function recordTenureAction(_state: GroupCommandState, formData: Fo
   )
 }
 
-/** Corrects the person, Position, place or dates of a recorded tenure. An annual one needs its year and last day. */
+/** An annual tenure needs its year and last day. */
 export async function correctTenureAction(_state: GroupCommandState, formData: FormData) {
   return runGroupCommand(
     "correct-tenure",

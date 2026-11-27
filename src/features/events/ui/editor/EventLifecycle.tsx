@@ -8,14 +8,12 @@ import { type EventStatus, statusChangesFrom } from "../../model"
 import { EventCommandDialog } from "../EventCommandDialog"
 import { changeEventStatusAction, deleteEventAction } from "./actions"
 
-/** What moving from one status to another is called. */
 const STATUS_CHANGE: Record<EventStatus, Partial<Record<EventStatus, "publish" | "cancel" | "reinstate">>> = {
   Draft: { Published: "publish" },
   Published: { Cancelled: "cancel" },
   Cancelled: { Published: "reinstate" }
 }
 
-/** The lifecycle commands an Event in its status offers, and deleting it, which every status offers. */
 export function EventLifecycle({
   eventId,
   title,

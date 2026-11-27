@@ -10,7 +10,6 @@ import { EventLifecycle } from "./EventLifecycle"
 import { FormSkeleton } from "./NewEventScreen"
 import { getEventEditor } from "./query"
 
-/** One Event's admin page: its lifecycle, its Responses for Admins, and the whole Event to edit. */
 export async function EventScreen({ eventId }: { eventId: string }) {
   const [editor, t] = await Promise.all([getEventEditor(eventId), getTranslations("Events")])
   if (!editor) notFound()

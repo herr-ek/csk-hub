@@ -81,7 +81,6 @@ const flags = {
   de: GermanyFlag
 } satisfies Record<Locale, () => React.ReactNode>
 
-/** A decorative flag for a locale, cropped to one shared size so the options line up. */
 export function LocaleFlag({ locale, className }: { locale: Locale; className?: string }) {
   const Flag = flags[locale]
   return (

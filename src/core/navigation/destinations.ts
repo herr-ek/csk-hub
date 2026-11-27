@@ -13,10 +13,8 @@ import { ROUTES } from "./site"
 
 type Destination = {
   href: string
-  /** The key of its name in the `Navigation` messages. */
   label: "events" | "news" | "messages" | "members" | "admin" | "login" | "profile" | "routes.home"
   icon: LucideIcon
-  /** Who sees it: every signed-in User, only those with admin access, or only signed-out visitors. */
   shownTo: "user" | "admin" | "signedOut"
 }
 
@@ -34,17 +32,13 @@ export const DESTINATIONS = {
 
 export type DestinationId = keyof typeof DESTINATIONS
 
-/** What each menu offers, in order. Use `visibleDestinations` to leave out what the viewer may not see. */
+/** Use `visibleDestinations` to leave out what the viewer may not see. */
 export const MENUS = {
-  /** The links in the header from `md` up, and the login link on every screen. */
   topBar: ["events", "news", "messages", "members", "admin", "login"],
-  /** The sheet behind the menu button on small screens. */
   sheet: ["news", "events", "messages", "members", "admin"],
-  /** The bar at the bottom of small screens. */
   quickAccess: ["events", "news", "home", "messages", "account"]
 } as const satisfies Record<string, readonly DestinationId[]>
 
-/** The menu's destinations for a viewer, or for a signed-out visitor when `viewer` is null. */
 export function visibleDestinations<Id extends DestinationId>(
   menu: readonly Id[],
   viewer: { showAdmin: boolean } | null

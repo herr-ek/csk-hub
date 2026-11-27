@@ -42,10 +42,8 @@ import {
 import type { EventsDatabase } from "../operation"
 import { listActiveAudience, listPickableAbsenceReasons, listResponses } from "../responses"
 
-/** A Target as the calendar shows it: the group's name for the words, its type for the rules. */
 export type CalendarTarget = AudienceTarget & { groupName: string | null }
 
-/** One Event in a User's list of upcoming Events. */
 export type UpcomingEvent = {
   id: string
   title: string
@@ -149,7 +147,7 @@ export async function listUpcomingEventsForUser(
   return { events }
 }
 
-/** Who is looking at an Event page. Admins may open any Event that is not a Draft. */
+/** Admins may open any Event that is not a Draft. */
 export type EventPageViewer = { userId: string; isAdmin: boolean }
 
 export type EventPage = NonNullable<Awaited<ReturnType<typeof getEventPage>>>
@@ -263,10 +261,9 @@ export async function getEventPage(
 }
 
 /**
- * An Event's Responses as its Audience sees them: names per answer and how many have not answered,
- * never comments or reasons, which only the viewer's own Response carries. The summary is null
- * for a viewer who may not see it. The viewer may answer while the Event is Published and has not
- * started, if they are in its Audience; an organiser outside it may only look.
+ * Never carries others' comments or reasons. The summary is null for a viewer who may not see it.
+ * The viewer may answer while the Event is Published and has not started, if they are in its
+ * Audience; an organiser outside it may only look.
  */
 async function responsesForAudience(
   database: EventsDatabase,
@@ -311,7 +308,6 @@ async function responsesForAudience(
   }
 }
 
-/** The Targets of each Event, with their groups' names and types, by group name. */
 async function targetsOf(database: EventsDatabase, eventIds: string[]) {
   const byEvent = new Map<string, CalendarTarget[]>()
   if (eventIds.length === 0) return byEvent
@@ -342,7 +338,7 @@ async function targetsOf(database: EventsDatabase, eventIds: string[]) {
   return byEvent
 }
 
-/** Group names and types through org-structure, which alone reads its tables. */
+/** Through org-structure, which alone reads its tables. */
 async function groupsById(database: EventsDatabase, groupIds: string[]) {
   const labels = await listLocalizedGroupLabels(database)
   return new Map(

@@ -47,9 +47,8 @@ const swap = {
 } as const
 
 /**
- * Answering an Event on one line: the question with Yes and No (and Maybe in ResponseRequired),
- * or, once answered, the answer with a way to change it. Yes and Maybe are saved at once; No asks
- * for a reason first. The comment and reason are private to the User and the organisers.
+ * Yes and Maybe are saved at once; No asks for a reason first. The comment and reason are private to
+ * the User and the organisers.
  */
 export function ResponseBar({
   eventId,
@@ -62,7 +61,7 @@ export function ResponseBar({
   mode: ParticipationMode
   reasons: Reasons
   own: OwnResponse | null
-  /** The respond-by deadline, already in words. */
+  /** Already in words. */
   deadline: string | null
 }) {
   const t = useTranslations("Events.respond")
@@ -190,7 +189,6 @@ export function ResponseBar({
   )
 }
 
-/** The answer with what goes with it: the reason for a No, and the comment. */
 function ResponseDialog({
   eventId,
   mode,
@@ -226,7 +224,7 @@ function ResponseDialog({
   )
 }
 
-/** A preset reason or "Other" with the User's own words; required in ResponseRequiredStrict. */
+/** Required in ResponseRequiredStrict. */
 function ReasonFields({ mode, reasons, own }: { mode: ParticipationMode; reasons: Reasons; own: OwnResponse | null }) {
   const t = useTranslations("Events.respond")
   const strict = mode === "ResponseRequiredStrict"

@@ -1,4 +1,4 @@
-/** Creates the stable request identity that a composer retains until a send succeeds. */
+/** A composer retains this until a send succeeds. */
 export function createMessageIdempotencyKey() {
   return crypto.randomUUID()
 }

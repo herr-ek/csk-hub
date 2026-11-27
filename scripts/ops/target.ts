@@ -11,7 +11,7 @@ export type Target = "local" | "prod"
 export type Database = {
   target: Target
   url: string
-  /** Host, port and database name, with any credentials removed. Safe to print. */
+  /** Credentials removed, so safe to print. */
   host: string
 }
 
@@ -24,12 +24,10 @@ const YELLOW = "\x1b[33m"
 const BOLD = "\x1b[1m"
 const RESET = "\x1b[0m"
 
-/** The environment variable a target reads from, for use in error and help messages. */
 export function variableFor(target: Target): string {
   return VARIABLE[target]
 }
 
-/** The configured database for a target, or `undefined` when it is not set up. */
 export function databaseFor(target: Target): Database | undefined {
   const url = process.env[VARIABLE[target]]
   if (!url) return undefined
@@ -50,10 +48,6 @@ export function deploymentDatabase(
   return { target: "prod", url, host: describeHost(url) }
 }
 
-/**
- * The configured database for a target. Misconfiguration is a message to read, not a
- * stack trace to decipher.
- */
 export function databaseOrExit(target: Target): Database {
   const database = databaseFor(target)
   if (database) return database
@@ -67,20 +61,14 @@ export function databaseOrExit(target: Target): Database {
   process.exit(1)
 }
 
-/**
- * Warn, on stderr, that a command is about to touch production.
- *
- * The failure this defends against is muscle memory rather than malice, so the banner
- * names the host instead of merely saying "production" — the point is that a developer
- * recognises a machine they did not mean to talk to.
- */
+// The banner names the host, not just "production", so a developer recognises a machine they did not
+// mean to talk to.
 export function announce(database: Database): void {
   if (database.target !== "prod") return
 
   console.error(`${YELLOW}${BOLD}⚠  PRODUCTION DATABASE${RESET}${YELLOW} — ${database.host}${RESET}`)
 }
 
-/** The environment for a child process that should connect to `database`. */
 export function childEnvironment(database: Database): NodeJS.ProcessEnv {
   return { ...process.env, POSTGRES_URL: database.url }
 }

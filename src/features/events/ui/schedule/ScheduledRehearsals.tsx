@@ -29,7 +29,6 @@ type Row = {
 }
 type Location = { id: string; name: string; active: boolean }
 
-/** The filtered Series Rehearsals, each with its Location to change and its lifecycle commands. */
 export function ScheduledRehearsals({
   rehearsals,
   locations,

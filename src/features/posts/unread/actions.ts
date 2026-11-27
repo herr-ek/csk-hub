@@ -8,9 +8,6 @@ import { scheduleActivityDispatch } from "@/features/messaging/activity"
 import { getErrorCode, getErrorName, getErrorStatus } from "@/shared/errors"
 import { markPostRead } from "./service"
 
-/**
- * Marks the Post read for the signed-in User, then refreshes the unread badges.
- */
 export async function markPostReadAction(postId: string) {
   try {
     const actor = await requirePermission({ action: "app.access" })

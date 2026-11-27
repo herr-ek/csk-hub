@@ -10,7 +10,6 @@ type EventCommandDialogProps = Omit<
   "pendingLabel" | "cancelLabel" | "errorMessage"
 >
 
-/** A dialog holding one admin Events command, in the Events admin's copy. */
 export function EventCommandDialog(props: EventCommandDialogProps) {
   const t = useTranslations("Events")
   const common = useTranslations("Common")

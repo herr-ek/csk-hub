@@ -10,15 +10,7 @@ import {
   userPreferencesUpdateSchema
 } from "./schema"
 
-/**
- * Loads and validates the preferences stored for a user.
- *
- * @param userId - The Better Auth user whose preferences should be loaded.
- * Missing fields and rows receive application defaults. Malformed documents safely resolve to all defaults.
- *
- * @returns A complete, validated preferences object.
- * @throws A database error when the preferences query fails.
- */
+/** Missing fields and rows receive defaults; malformed documents resolve to all defaults. */
 export async function getUserPreferences(userId: string): Promise<UserPreferences> {
   const [record] = await db
     .select({ preferences: userPreferences.preferences })
@@ -30,13 +22,8 @@ export async function getUserPreferences(userId: string): Promise<UserPreference
 }
 
 /**
- * Validates and atomically merges fields into a user's preferences JSON.
- * Existing fields omitted from the update are preserved, and a preferences row is created when needed.
- * A malformed stored document is replaced by the validated update instead of being merged into another invalid value.
- *
- * @param userId - The Better Auth user whose preferences should be updated.
- * @param input - A partial preferences object validated by `userPreferencesUpdateSchema`.
- * @throws A Zod error when `input` is invalid, or a database error when the upsert fails.
+ * Atomically merges fields, preserving the omitted ones. A malformed stored document is replaced by
+ * the validated update instead of being merged into another invalid value.
  */
 export async function updateUserPreferences(
   userId: string,

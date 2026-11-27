@@ -86,7 +86,6 @@ function NavigationPlaceholder() {
 }
 
 export interface AppNavigationProps {
-  /** The unread counts the app layout composes from its features, shown beside their links. */
   unreadSources: UnreadSources
 }
 

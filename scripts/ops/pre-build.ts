@@ -3,17 +3,11 @@ import { statusOf } from "./migration-status"
 import { deploymentDatabase } from "./target"
 
 /**
- * Stops a production Vercel build whose code is ahead of the production database's
- * migrations, so a deploy can never reach users before the schema it needs.
+ * The `prebuild` hook, so a deploy never reaches users before the schema it needs. Preview and local
+ * builds are not checked.
  *
- *   bun run scripts/ops/pre-build.ts
- *
- * It is the `prebuild` hook in `package.json`, so `bun run build` runs it before
- * `next build` and stops if it fails. It holds no state: once the migrations are applied,
- * redeploying the same commit passes. Preview and local builds are not checked.
- *
- * It fails closed. A production build that cannot read the ledger stops too, because "we
- * could not tell" is not evidence that the database is ready.
+ * It fails closed: a production build that cannot read the ledger stops too, because "we could not
+ * tell" is not evidence that the database is ready.
  */
 export async function checkProductionMigrations(
   environment: Record<string, string | undefined> = process.env,

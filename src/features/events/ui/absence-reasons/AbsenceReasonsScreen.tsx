@@ -12,7 +12,7 @@ import {
 } from "./AbsenceReasonDialogs"
 import { type AbsenceReasonRow, listAbsenceReasons } from "./query"
 
-/** The preset reasons for declining an Event. Archived ones stay on their Responses but are not offered. */
+/** Archived reasons stay on their Responses but are not offered. */
 export async function AbsenceReasonsScreen() {
   const [reasons, t] = await Promise.all([listAbsenceReasons(), getTranslations("Events.absenceReasons")])
   const active = reasons.filter((reason) => reason.active)

@@ -36,7 +36,7 @@ export async function notifyUsers(message: string, userIds?: string[]): Promise<
   return { success: false, error: result.error }
 }
 
-/** Lists up to 25 eligible recipients and whether receiving requires an active push subscription. */
+/** Returns at most 25. */
 export async function searchNotificationRecipients(search: string) {
   if (!env.REDIS_URL) return { users: await listUsersWithActiveSubscriptions(search), requiresPush: true }
   const normalized = search.trim()

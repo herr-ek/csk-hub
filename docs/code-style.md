@@ -1,20 +1,31 @@
 # Code Style
 
-Use this guide when writing or reviewing code, naming files or migrations, or documenting public APIs. For module placement and dependency boundaries, see [codebase-structure.md](codebase-structure.md).
+Use this guide when writing or reviewing code, naming files or migrations, or writing comments. For module placement and dependency boundaries, see [codebase-structure.md](codebase-structure.md).
 
-## Public API Documentation
+## Comments
 
-Document functions exported from a module with TSDoc when callers need guidance
-beyond what a clear name and type signature provide. Describe how to use the
-function, its important inputs and outputs, and any invariants, side effects,
-error modes, or authorization expectations a caller must respect. This keeps
-the module interface discoverable at the call site instead of requiring callers
-to inspect its implementation.
+Write a comment only when the code cannot convey the reason:
 
-During implementation and review, add missing TSDoc to exported functions whose
-correct use is not already obvious from their signature. Keep comments focused
-on the caller-facing contract; do not restate types or document private helpers
-solely for completeness.
+- A non-obvious invariant, such as one that the types cannot express.
+- A race or lock, such as why a row lock must be taken before a check.
+- An external constraint, such as a field owned by a third-party library.
+- A deliberate deviation from the usual pattern.
+- A database rule Drizzle can't see: a trigger, a function, or an index or
+  constraint its builder can't express. Say what the rule enforces and name the
+  migration file that holds the hand-written SQL. This is the one place a comment
+  names a file path, because a reader of the schema has no other way to find the
+  rule, and regenerating migrations would silently drop it.
+
+Do not:
+
+- Narrate what the code does.
+- Restate types or parameter names in TSDoc.
+- Reference ADRs, PRs, issues, plan docs or file paths (except a migration file,
+  as above). A comment that needs a decision should state the decision in one
+  sentence.
+
+Delete a comment when the code it describes changes and the comment no longer
+holds.
 
 ## Naming And Function Style
 

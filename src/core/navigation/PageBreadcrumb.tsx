@@ -18,7 +18,7 @@ export interface PageBreadcrumbProps {
   current?: ReactNode
 }
 
-/** Shows where a nested page sits in the menu hierarchy. Render it first in the screen's main column. */
+/** Render it first in the screen's main column. */
 export function PageBreadcrumb({ route, current }: PageBreadcrumbProps) {
   const t = useTranslations("Navigation")
   const trail = routeTrail(route)

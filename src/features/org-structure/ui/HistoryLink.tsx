@@ -5,7 +5,6 @@ import { buttonVariants } from "@/shared/ui/base/button"
 import { cn } from "@/shared/utils"
 import { groupHistoryPath } from "./command-state"
 
-/** Opens a Group's past participation, where mistakes are corrected. */
 export function HistoryLink({
   groupId,
   name

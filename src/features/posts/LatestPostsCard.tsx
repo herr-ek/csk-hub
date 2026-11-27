@@ -8,7 +8,6 @@ import { listLatestPosts } from "./service"
 
 const LATEST = 3
 
-/** The newest few Posts for an overview page, each by title and byline. */
 export async function LatestPostsCard({ className }: { className?: string }) {
   const [posts, t] = await Promise.all([listLatestPosts(LATEST), getTranslations("HomePage.news")])
 

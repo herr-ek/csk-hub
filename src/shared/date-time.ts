@@ -1,5 +1,4 @@
-// Pure helpers behind the date and time fields. Values are the forms' own strings: a date
-// `YYYY-MM-DD`, a time `HH:mm` and a wall-clock date and time `YYYY-MM-DDTHH:mm`.
+// Values are the forms' own strings: `YYYY-MM-DD`, `HH:mm` and `YYYY-MM-DDTHH:mm`.
 
 const MINUTE = 60_000
 const DAY_MINUTES = 24 * 60
@@ -55,19 +54,19 @@ export function completeTime(text: string): string | null {
   return hour < 24 && minute < 60 ? `${pad(hour)}:${pad(minute)}` : null
 }
 
-/** `time` moved by `minutes`, wrapping around midnight. */
+/** Wraps around midnight. */
 export function stepTime(time: string, minutes: number): string {
   const [hour, minute] = time.split(":").map(Number) as [number, number]
   const total = (((hour * 60 + minute + minutes) % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES
   return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`
 }
 
-/** A date-time value as its date and time, either of which may be empty. */
+/** Either part may be empty. */
 export function splitDateTime(value: string) {
   return { date: value.slice(0, 10), time: value.slice(11, 16) }
 }
 
-/** The date-time value of a date and a time, or `""` until both are there. */
+/** `""` until both parts are there. */
 export function joinDateTime({ date, time }: { date: string; time: string }) {
   return date && time ? `${date}T${time}` : ""
 }

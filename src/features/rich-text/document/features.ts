@@ -15,7 +15,6 @@ import { safeLinkHref } from "./safe-link-href"
 /** A heading level a consumer may allow. Tiptap has no heading outside h1–h6. */
 export type HeadingLevel = Level
 
-/** What every document is made of, whatever else a consumer allows. */
 export const baseFeatures: Extensions = [Document, Paragraph, Text]
 
 /**

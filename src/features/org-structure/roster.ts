@@ -1,4 +1,3 @@
-/** Universal rules for reading a roster or a Position at a date. */
 import { type IsoDate, organisationYearPeriod, shiftDate } from "@/core/org-structure"
 import { familyOf, type VoiceDivision, type VoiceFamily } from "@/features/voice/model"
 
@@ -10,7 +9,7 @@ export function tenureStatus({ startDate, endDate }: Tenure, today: IsoDate): Te
   return startDate > today ? "planned" : "current"
 }
 
-/** How an Organisational year is written: 26/27. */
+/** Such as 26/27. */
 export function yearLabel(year: number) {
   return `${String(year).slice(-2)}/${String(year + 1).slice(-2)}`
 }
@@ -21,7 +20,6 @@ export function selectedYear(requested: string | undefined, years: number[], cur
   return requested !== undefined && years.includes(year) ? year : current
 }
 
-/** Whether an Organisational year is over, running or still to come. */
 export function yearPhase(year: number, today: IsoDate): TenureStatus {
   return tenureStatus(organisationYearPeriod(year), today)
 }

@@ -7,7 +7,7 @@ import { SelectField } from "@/shared/forms/fields"
 import { buttonVariants } from "@/shared/ui/base/button"
 import type { ScheduleFilters as Filters } from "./query"
 
-/** The list's filters live in the address, so a filtered schedule can be linked and reloaded. */
+/** Filters live in the address, so a filtered schedule can be linked and reloaded. */
 function scheduleSearch(filters: Filters) {
   const params = new URLSearchParams()
   if (filters.when === "past") params.set("when", "past")

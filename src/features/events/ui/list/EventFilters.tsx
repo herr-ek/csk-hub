@@ -8,7 +8,7 @@ import { buttonVariants } from "@/shared/ui/base/button"
 import { EVENT_STATUSES, EVENT_TYPES } from "../../model"
 import type { EventListFilters } from "./query"
 
-/** The list's filters live in the address, so a filtered list can be linked and reloaded. */
+/** Filters live in the address, so a filtered list can be linked and reloaded. */
 export function eventListSearch(filters: EventListFilters) {
   const params = new URLSearchParams()
   if (filters.when === "past") params.set("when", "past")

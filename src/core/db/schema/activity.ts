@@ -2,7 +2,7 @@ import { index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-o
 import type { ActivityChange } from "@/core/realtime/events"
 import { user } from "./auth"
 
-/** Durable per-User outbox and notification state. Redis only carries these record IDs. */
+/** Durable outbox: Redis only carries these record IDs. */
 export const activityDelivery = pgTable(
   "activity_delivery",
   {

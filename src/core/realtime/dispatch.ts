@@ -168,7 +168,7 @@ export async function nextActivityDelay(): Promise<number | null> {
   return row?.delay === null || row?.delay === undefined ? null : Math.max(0, Number(row.delay))
 }
 
-/** Removes deliveries older than seven days and reports expired unfinished work. */
+/** Also reports expired unfinished work. */
 export async function pruneActivity() {
   const result = await db.execute<{ removed: number; unfinished: number }>(sql`with expired as (
     delete from ${activityDelivery} where ${activityDelivery.createdAt} < now() - interval '7 days'

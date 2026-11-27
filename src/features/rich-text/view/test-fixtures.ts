@@ -1,6 +1,5 @@
 import type { RichTextDocument } from "../document"
 
-/** Small builders for the documents the view tests render. */
 export const text = (value: string, ...marks: { type: string; attrs?: object }[]): RichTextDocument =>
   marks.length > 0 ? { type: "text", text: value, marks } : { type: "text", text: value }
 export const paragraph = (...content: RichTextDocument[]): RichTextDocument => ({ type: "paragraph", content })
@@ -34,14 +33,12 @@ export const table = (header: string[], ...rows: string[][]): RichTextDocument =
 })
 export const doc = (...content: RichTextDocument[]): RichTextDocument => ({ type: "doc", content })
 
-/** A cell carrying the attributes the editor writes once cells are merged, resized or aligned. */
 export const spannedCell = (
   type: "tableHeader" | "tableCell",
   value: string,
   attrs: { colspan?: number; rowspan?: number; colwidth?: number[]; align?: string }
 ): RichTextDocument => ({ type, attrs, content: [paragraph(text(value))] })
 
-/** A table built row by row, for the cases `table` above is too tidy to express. */
 export const tableOf = (...rows: RichTextDocument[][]): RichTextDocument => ({
   type: "table",
   content: rows.map((cells) => ({ type: "tableRow", content: cells }))

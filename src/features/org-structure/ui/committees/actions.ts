@@ -28,7 +28,7 @@ const addSchema = z
     return z.NEVER
   })
 
-/** Adds everyone picked to a committee or Other Group, setting up the committee's year when needed. */
+/** Sets up the committee's year when needed. */
 export async function addMembersAction(_state: GroupCommandState, formData: FormData) {
   return runGroupCommand(
     "add-members",
@@ -64,7 +64,6 @@ export async function removeMemberAction(_state: GroupCommandState, formData: Fo
   )
 }
 
-/** Creates a CSK-wide Group outside the fixed committees; its type and scope are fixed by this workflow. */
 export async function createOtherGroupAction(_state: GroupCommandState, formData: FormData) {
   return runGroupCommand(
     "create-other-group",

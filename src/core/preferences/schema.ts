@@ -7,7 +7,6 @@ const preferenceValuesSchema = z.object({
 
 export type UserPreferences = z.infer<typeof preferenceValuesSchema>
 
-/** Complete application defaults for users with missing or older stored preferences. */
 export const userPreferencesDefaults = {
   locale: null
 } satisfies UserPreferences
@@ -26,7 +25,7 @@ export const userPreferencesSchema = preferenceValuesSchema
   )
   .catch(userPreferencesDefaults)
 
-/** Validates partial writes without applying read-time defaults or accepting unknown preference names. */
+/** No read-time defaults on writes. */
 export const userPreferencesUpdateSchema = preferenceValuesSchema.partial().strict()
 
 export type UserPreferencesUpdate = z.infer<typeof userPreferencesUpdateSchema>

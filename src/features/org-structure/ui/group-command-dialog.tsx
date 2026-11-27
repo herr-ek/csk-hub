@@ -9,7 +9,6 @@ type GroupCommandDialogProps = Omit<
   "pendingLabel" | "cancelLabel" | "successMessage" | "errorMessage"
 >
 
-/** A dialog holding one admin groups command, in the groups admin's copy. */
 export function GroupCommandDialog(props: GroupCommandDialogProps) {
   const t = useTranslations("Groups")
   const common = useTranslations("Common")
@@ -26,7 +25,6 @@ export function GroupCommandDialog(props: GroupCommandDialogProps) {
   )
 }
 
-/** A translated message for every way an admin groups command can fail. */
 export function useCommandErrorMessage() {
   const t = useTranslations("Groups.errors")
   return (error: GroupCommandError) => t(error)

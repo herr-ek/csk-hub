@@ -9,14 +9,12 @@ export type PositionCodeKey = keyof typeof PositionCode
 const groupKeys = new Map(Object.entries(GroupType).map(([key, value]) => [value, key as GroupTypeKey]))
 const positionKeys = new Map(Object.entries(PositionCode).map(([key, value]) => [value, key as PositionCodeKey]))
 
-/** English translation key for a stable stored Group type. */
 export function groupTypeKey(type: GroupType): GroupTypeKey {
   const key = groupKeys.get(type)
   if (!key) throw new Error(`Unknown Group type: ${type}`)
   return key
 }
 
-/** English translation key for a stable stored Position code. */
 export function positionCodeKey(code: PositionCode): PositionCodeKey {
   const key = positionKeys.get(code)
   if (!key) throw new Error(`Unknown Position code: ${code}`)
@@ -36,7 +34,6 @@ export type GroupLabelTranslator = (
   values?: Record<string, string | number>
 ) => string
 
-/** Formats the complete display label with ICU templates in the viewer's locale. */
 export function formatGroupLabel(group: GroupLabelInput, translate: GroupLabelTranslator): string {
   if (group.type === GroupType.Section) return sectionName(group.choirName, group.sectionVoice)
   if (hasExplicitGroupName(group.type)) return group.name ?? ""

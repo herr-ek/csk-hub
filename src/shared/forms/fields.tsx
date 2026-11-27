@@ -10,13 +10,11 @@ import { TimeInput } from "@/shared/ui/base/time-input"
 import { useUiLabels } from "@/shared/ui/UiLabelsProvider"
 import { useValidationFormatter, type ValidationIssue } from "./validation-messages"
 
-/** The label, help text and errors around a control; the control's own props go to the control. */
+/** The control's own props go to the control. */
 type FieldChrome = {
   label: ReactNode
   description?: ReactNode
-  /** Marks the field and its control invalid, for styling and assistive technology. */
   invalid?: boolean
-  /** An error message, or a validator's error list, shown below the control. */
   error?: ReactNode
   errors?: Array<ValidationIssue | undefined>
 }

@@ -26,7 +26,6 @@ type PostFormProps = {
   /** A draft can be saved or published; a published Post can only be saved as it is. */
   stage: "draft" | "published" | "recalled"
   canPublish?: boolean
-  /** What the Post says now, when it already exists. */
   initial?: UnsavedPost & { revision?: number; identityFixed?: boolean }
   header?: ReactNode
   discardAction?: (state: PostCommandState, formData: FormData) => Promise<PostCommandState>

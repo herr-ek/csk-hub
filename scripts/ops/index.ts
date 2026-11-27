@@ -45,7 +45,6 @@ const COMMANDS = [
 ] as const
 type Command = (typeof COMMANDS)[number]
 
-// Bun arguments per seed.
 const SEED_SCRIPTS: Record<string, string[]> = {
   "seed-admin": ["run", "scripts/seed-admin.ts"],
   "seed-users": ["run", "scripts/seed-users.ts"],
@@ -76,7 +75,6 @@ function isCommand(value: string): value is Command {
   return (COMMANDS as readonly string[]).includes(value)
 }
 
-/** Runs one command and returns its exit code, so the menu can stay open afterwards. */
 async function run(choice: Command): Promise<number> {
   if (choice === "status") {
     await showStatus()
@@ -134,7 +132,6 @@ async function run(choice: Command): Promise<number> {
   return openStudio(database)
 }
 
-/** Prompt for the email in a terminal; without one there is nobody to ask. */
 async function askForEmail(): Promise<string | undefined> {
   if (!process.stdin.isTTY) return undefined
 
@@ -188,10 +185,6 @@ function localOnlyOption(value: Command, label: string) {
     : { value, label: `${DIM}${label}${RESET}`, hint: "local only — disabled" }
 }
 
-/**
- * Local and prod side by side: one screen answers "is my local behind, is prod behind, do
- * they agree?", which is the question worth opening this tool for.
- */
 async function showStatus(): Promise<void> {
   const progress = spinner()
   progress.start("Reading migration ledgers")

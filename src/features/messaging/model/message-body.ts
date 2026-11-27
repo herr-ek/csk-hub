@@ -1,4 +1,3 @@
-/** Shared Message body constraints used by the server and form adapters. */
 export const MAX_MESSAGE_BODY_LENGTH = 4_000
 
 export type MessageBodyValidation =

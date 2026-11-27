@@ -13,7 +13,6 @@ type EventAccess = Awaited<ReturnType<typeof forCurrentRequest>>
 type GroupFacts = Awaited<ReturnType<typeof getGroupAuthorizationFacts>>
 type EventAction = "event.read" | "event.update" | "event.changeStatus" | "event.delete"
 
-/** Resolve fresh identity and trusted organisational facts for one protected read operation. */
 export async function getEventManagementScope(database: Parameters<typeof lockGroupAuthorizationFacts>[0]) {
   const access = await forCurrentRequest(database)
   const actor = access.requirePermission({ action: "app.access" })
@@ -44,7 +43,6 @@ export function boardGroupIds(facts: GroupFacts) {
 
 type TargetInput = { groupId: string | null; voiceFamily: string | null }
 
-/** Targets as authorization facts, with each group's type taken from the trusted Group catalogue. */
 export function targetFacts(facts: GroupFacts, targets: readonly TargetInput[]) {
   return targets.map(({ groupId, voiceFamily }) => ({
     groupId,

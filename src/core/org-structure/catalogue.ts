@@ -7,7 +7,6 @@ type GroupPolicy = {
   cardinality: "singleton" | "multiple" | "existing-choirs" | "four-sections"
 }
 
-/** Fixed organisation policy keyed by stable Group type codes. */
 export const GROUP_POLICIES = {
   [GroupType.Choir]: { scope: "csk", lifetime: "continuing", directMembership: "yes", cardinality: "existing-choirs" },
   [GroupType.Section]: {
@@ -66,7 +65,7 @@ export const GROUP_POLICIES = {
   [GroupType.Other]: { scope: "csk", lifetime: "fluid", directMembership: "yes", cardinality: "multiple" }
 } as const satisfies Record<GroupType, GroupPolicy>
 
-/** The CSK-wide Groups managed as rosters, in the order Admins see them. The Board is a set of Positions instead. */
+/** In the order Admins see them. The Board is a set of Positions instead. */
 export const COMMITTEE_TYPES = [
   GroupType.SocialCommittee,
   GroupType.GigCommittee,
@@ -88,7 +87,7 @@ type PositionDefinition = {
   endPolicy: "annual" | "fluid"
 }
 
-/** Stable appointment identities, independent of display labels. */
+/** Stable identities, independent of display labels. */
 export const POSITION_DEFINITIONS = {
   [PositionCode.Chair]: {
     context: GroupType.Board,

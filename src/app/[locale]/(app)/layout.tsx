@@ -5,7 +5,6 @@ import { ActivitySubscription } from "@/core/realtime/ActivitySubscription"
 import { countUnreadConversations } from "@/features/messaging/unread"
 import { countUnreadPosts, PostUnreadExpiry } from "@/features/posts/unread"
 
-/** The features whose unread counts the navigation shows beside their destinations. */
 const unreadSources: UnreadSources = { news: countUnreadPosts, messages: countUnreadConversations }
 
 export default function AuthenticatedAppLayout({

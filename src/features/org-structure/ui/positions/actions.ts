@@ -19,7 +19,6 @@ const fillSchema = z.object({
   lastDay: fields.date.optional()
 })
 
-/** Appoints, replaces or plans the holder of one Position. */
 export async function fillPositionAction(_state: GroupCommandState, formData: FormData) {
   return runGroupCommand(
     "fill-position",
@@ -39,7 +38,7 @@ export async function fillPositionAction(_state: GroupCommandState, formData: Fo
 
 const vacateSchema = z.object({ appointmentId: fields.id, lastDay: fields.date.optional() })
 
-/** Ends a holder's tenure on its last day. Without one, removes a holder who has not begun before today. */
+/** Without a last day, removes a holder who has not begun before today. */
 export async function vacatePositionAction(_state: GroupCommandState, formData: FormData) {
   return runGroupCommand(
     "vacate-position",

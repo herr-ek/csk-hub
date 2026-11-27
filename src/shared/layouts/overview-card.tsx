@@ -41,7 +41,6 @@ export function OverviewCard({
   )
 }
 
-/** A list of rows inside an `OverviewCard`, each a link of its own. */
 export function OverviewList({ children }: { children: ReactNode }) {
   return <ul className="-mx-2 flex flex-col">{children}</ul>
 }
@@ -49,7 +48,6 @@ export function OverviewList({ children }: { children: ReactNode }) {
 export const overviewRowClassName =
   "flex gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none"
 
-/** An `OverviewCard` while its data loads. */
 export function OverviewCardSkeleton({ rows = 3, className }: { rows?: number; className?: string }) {
   return (
     <Card size="sm" className={cn(className)}>

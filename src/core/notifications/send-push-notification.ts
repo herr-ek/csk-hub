@@ -156,7 +156,6 @@ async function recordSuccess(stored: StoredSubscription) {
     .where(eq(pushSubscription.id, stored.id))
 }
 
-/** Delivers a notification to every active push subscription belonging to one User. */
 export async function sendToUser(userId: string, notification: PushNotification) {
   return sendToUsers([userId], notification)
 }
@@ -175,7 +174,6 @@ export async function sendToUsers(
   return sendToSubscriptions(await listDeliverySubscriptions(userIds), notification)
 }
 
-/** Delivers a notification to every eligible active User's push subscriptions. */
 export async function sendToAll(notification: PushNotification) {
   return sendToSubscriptions(await listDeliverySubscriptions(), notification)
 }

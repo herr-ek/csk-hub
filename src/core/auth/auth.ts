@@ -31,7 +31,7 @@ export const authOptions = {
   session: {
     cookieCache: {
       enabled: true,
-      maxAge: 300 // 5 minutes
+      maxAge: 300
     }
   },
   plugins: [

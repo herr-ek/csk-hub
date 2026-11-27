@@ -24,7 +24,6 @@ export function CreateOtherGroupDialog({ trigger }: { trigger: ReactElement }) {
   )
 }
 
-/** Renames or archives a Group that has a name of its own. */
 export function GroupNameActions({ groupId, name }: { groupId: string; name: string }) {
   const t = useTranslations("Groups")
   return (

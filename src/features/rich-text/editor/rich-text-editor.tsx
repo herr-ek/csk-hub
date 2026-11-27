@@ -11,10 +11,8 @@ import { RichTextToolbar } from "./rich-text-toolbar"
 
 type EditorProps = {
   schema: DocumentSchema
-  /** The form field that carries the document. */
   name: string
   defaultValue?: RichTextDocument
-  /** Id of the element holding the field's visible label. */
   labelledBy: string
   placeholder: string
   /** Called with the document after every change, for a consumer that keeps a copy of its own. */

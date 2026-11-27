@@ -6,7 +6,7 @@ import { buttonVariants } from "@/shared/ui/base/button"
 import { cn } from "@/shared/utils"
 import { yearLabel, yearPhase } from "../roster"
 
-/** Steps between Organisational years; each year is its own address. */
+/** Each year is its own address. */
 export function YearStepper({
   year,
   years,
@@ -40,7 +40,6 @@ export function YearStepper({
   )
 }
 
-/** Says what it means to look at a year other than the current one. */
 export function YearBanner({ year, today, setUp }: { year: number; today: IsoDate; setUp: boolean }) {
   const t = useTranslations("OrgAdmin.year")
   const format = useFormatter()

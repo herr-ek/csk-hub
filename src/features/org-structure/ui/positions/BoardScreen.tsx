@@ -14,7 +14,6 @@ import { loadBoard } from "../queries"
 import { YearBanner, YearStepper } from "../YearStepper"
 import { SlotRow } from "./SlotRow"
 
-/** The Board: its offices and who holds them, one Organisational year at a time. */
 export async function BoardScreen({ requestedYear }: { requestedYear?: string }) {
   const [{ slots, helpers, people, today, year, years, setUp }, t, types] = await Promise.all([
     loadBoard(requestedYear),

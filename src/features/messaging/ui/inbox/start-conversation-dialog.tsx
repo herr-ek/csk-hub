@@ -25,7 +25,6 @@ import { MemberSelection, type SelectedMember } from "../member-selection"
 import { startConversationAction } from "./actions"
 
 const initialState: MessageCommandState = { status: "idle" }
-/** Opens the shared composer, optionally with a member selected from their profile. */
 export function StartConversationDialog({
   initialMember,
   children

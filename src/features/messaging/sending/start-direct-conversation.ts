@@ -11,7 +11,6 @@ import { requireActiveDirectRecipient } from "./direct-recipient"
 
 type StartDirectConversationInput = { recipientId: string; text: unknown; idempotencyKey: string }
 
-/** Creates a direct conversation when needed, then appends its first message. */
 export async function startDirectConversation(input: StartDirectConversationInput) {
   const body = validateMessageBody(input.text)
 

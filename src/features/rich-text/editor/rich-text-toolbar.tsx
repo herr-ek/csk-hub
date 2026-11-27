@@ -77,7 +77,7 @@ function ToolbarAction({ label, onAction, children }: { label: string; onAction:
   )
 }
 
-/** A run of related controls; the separator in front of the first group stays hidden. */
+/** The separator in front of the first group stays hidden. */
 function ToolbarGroup({ children }: { children: ReactNode }) {
   return (
     <>
@@ -87,7 +87,6 @@ function ToolbarGroup({ children }: { children: ReactNode }) {
   )
 }
 
-/** The link popover, which also edits a link that is already there. */
 function LinkControl({ editor, active, href }: { editor: Editor; active: boolean; href: string }) {
   const t = useTranslations("RichText.editor")
   const inputId = useId()
@@ -163,7 +162,6 @@ function LinkControl({ editor, active, href }: { editor: Editor; active: boolean
   )
 }
 
-/** Table controls, shown only while the caret is inside a table. */
 function TableControls({ editor }: { editor: Editor }) {
   const t = useTranslations("RichText.editor")
 
@@ -188,11 +186,7 @@ function TableControls({ editor }: { editor: Editor }) {
   )
 }
 
-/**
- * A control for every operation the schema allows, for a writer who does not type
- * Markdown. A feature the schema leaves out has no control, so a smaller document gets
- * a smaller toolbar without anyone configuring one.
- */
+/** A feature the schema leaves out has no control. */
 export function RichTextToolbar({
   editor,
   schema,
@@ -200,7 +194,6 @@ export function RichTextToolbar({
 }: {
   editor: Editor
   schema: DocumentSchema
-  /** Id of the editor element the toolbar acts on. */
   controls: string
 }) {
   const t = useTranslations("RichText.editor")

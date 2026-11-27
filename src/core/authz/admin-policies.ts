@@ -4,7 +4,7 @@ function canAdminister(actor: AuthorizationActor): boolean {
   return actor.isAdmin
 }
 
-/** Explicit administrative grants; account-specific safeguards still apply in their workflows. */
+/** Account-specific safeguards still apply in their workflows. */
 export const adminPolicies = {
   "oidcClient.manage": canAdminister,
   "admin.access": canAdminister,

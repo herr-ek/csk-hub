@@ -6,9 +6,8 @@ import { assertLocalDatabase } from "./ops/guards"
 import { SEED_PASSWORD, SEED_USERS, type SeedDatabase } from "./ops/seed-data"
 
 /**
- * Creates 100 named, verified local accounts, with three Admins to author the example Posts.
- * Stable identities make reruns additive; existing accounts and credentials are never reset.
- * Uses Better Auth's password format directly, without sending invites or loading app modules.
+ * Reruns are additive; existing accounts and credentials are never reset. Uses Better Auth's password
+ * format directly, without sending invites or loading app modules.
  */
 export async function seedUsers(database: SeedDatabase) {
   return database.transaction(async (tx) => {

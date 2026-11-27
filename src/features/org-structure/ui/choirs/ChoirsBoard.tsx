@@ -173,7 +173,6 @@ function ChoirColumn({ choir, people, matches, onSelect }: ListProps & { choir: 
   )
 }
 
-/** All of CSK as one choir: each singer takes the one place `cskPlacement` gives them. */
 function CskView({ people, matches, onSelect }: ListProps) {
   const t = useTranslations("OrgAdmin.choirs")
   const singers = people.flatMap((person) => {

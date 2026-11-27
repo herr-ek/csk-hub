@@ -35,7 +35,6 @@ function UserAvatar({ user }: { user: AccountUser }) {
   )
 }
 
-/** Combines account navigation and sign-out. */
 export function AccountMenu({ user }: { user: AccountUser }) {
   const t = useTranslations("Navigation")
   const [isPending, setIsPending] = useState(false)

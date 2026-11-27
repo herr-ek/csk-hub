@@ -11,20 +11,17 @@ import {
 } from "../../model"
 import { DETAIL_LABEL_MAX_LENGTH, LONG_TEXT_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH, TITLE_MAX_LENGTH } from "../limits"
 
-// How the Event form travels: one field per value, and the Target and Event detail rows as
-// `target.<row>.<field>` and `detail.<row>.<field>`, in the order the form shows them. Rules the
-// module enforces, such as a blank title or an end before the start, are left to the module, so
-// its violation can name the field.
+// The Target and Event detail rows travel as `target.<row>.<field>` and `detail.<row>.<field>`, in
+// form order. Rules the module enforces, such as a blank title or an end before the start, are left
+// to the module, so its violation can name the field.
 
 const VOICE_FAMILIES = ["S", "A", "T", "B"] as const
 
-/** A field's value, with an empty string read as absent. */
 function value(formData: FormData, name: string) {
   const raw = formData.get(name)
   return typeof raw === "string" && raw.trim() !== "" ? raw : undefined
 }
 
-/** The rows named `<prefix>.<row>.<field>`, in the order their first field appears in the form. */
 export function rows(formData: FormData, prefix: string) {
   const found = new Map<string, Record<string, string>>()
   for (const [name, raw] of formData.entries()) {
@@ -36,7 +33,6 @@ export function rows(formData: FormData, prefix: string) {
   return [...found.values()]
 }
 
-/** The submitted Event form, shaped for `eventFormSchema`. */
 export function readEventForm(formData: FormData) {
   const allDay = formData.get("allDay") === "true"
   return {
@@ -77,7 +73,7 @@ const date = z.string().refine(isIsoDate)
 const optionalText = (max: number) => z.string().max(max).optional()
 const optionalId = z.string().min(1).max(SHORT_TEXT_MAX_LENGTH).optional()
 
-/** The editor's document as JSON; the module decides what of it to keep. */
+/** The module decides what of the document to keep. */
 const description = z
   .string()
   .optional()
@@ -91,7 +87,6 @@ const description = z
     }
   })
 
-/** The Event form as the module's `EventInput`. */
 export const eventFormSchema = z
   .object({
     type: z.enum(EVENT_TYPES as [EventType, ...EventType[]]),

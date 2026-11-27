@@ -8,13 +8,9 @@ import { assertLocalDatabase } from "./ops/guards"
 import { SEED_USERS, type SeedDatabase } from "./ops/seed-data"
 
 /**
- * Local example data on top of the reference data (`bun run ops reference-data`): the remaining
- * groups of the scheme's "Example placement", balanced singer placements, and demo Membership
- * and Position history. Scripts write directly, keeping the rules without importing features.
- *
- * It writes the tables directly, so scripts never depend on a feature. The rows it writes keep the
- * org-structure rules: a singer joins the Choir and one of its Sections, with a Voice the Section's
- * Voice contains.
+ * Writes the tables directly, so scripts never depend on a feature. The rows keep the org-structure
+ * rules: a singer joins the Choir and one of its Sections, with a Voice the Section's Voice
+ * contains.
  */
 
 type Database = SeedDatabase
@@ -31,7 +27,7 @@ const SEED_START_DATE = "2025-08-25"
 
 /**
  * Safe to run again: existing groups and placed users are left as they are. One transaction, so a
- * refused run, such as one before the reference data exists, leaves nothing behind.
+ * refused run leaves nothing behind.
  */
 export function seedGroups(database: Database) {
   return database.transaction(async (tx) => seed(tx))

@@ -10,7 +10,7 @@ changing the code they cover; loading every guide before every edit is unnecessa
 
 | Task | Guide |
 | --- | --- |
-| Writing or reviewing code, naming files or migrations, documenting APIs | [Code style](docs/code-style.md) |
+| Writing or reviewing code, naming files or migrations, writing comments | [Code style](docs/code-style.md) |
 | Adding or reorganizing modules, changing dependencies, composing screens, choosing tests | [Codebase structure](docs/codebase-structure.md) |
 | Adding user-facing copy, changing translations or locale behavior | [Internationalization](src/core/i18n/README.md) |
 | Changing database connections or TLS policy | [Database infrastructure](src/core/db/README.md) |

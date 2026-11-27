@@ -15,7 +15,6 @@ import {
 } from "./effective-reads"
 import { lockUser, type OrgStructureDatabase, type OrgStructureTransaction } from "./operation"
 
-/** The current members of a group, with the Voice each sings when the group is a Section. */
 export function listCurrentGroupMembers(database: OrgStructureDatabase, groupId: string) {
   const date = cskToday()
   return listEffectiveMembersAt(database, groupId, date).then((members) =>
@@ -31,7 +30,6 @@ export function listCurrentGroupMembers(database: OrgStructureDatabase, groupId:
   )
 }
 
-/** The groups a user currently belongs to. */
 export async function listCurrentGroupsOfUser(database: OrgStructureDatabase, userId: string, date = cskToday()) {
   return (await listEffectiveParticipationOfUserAt(database, userId, date)).groups.map(
     ({ groupId, name, type, choirId, active, startDate, voice, sectionVoice, choirName }) => ({
@@ -48,7 +46,7 @@ export async function listCurrentGroupsOfUser(database: OrgStructureDatabase, us
   )
 }
 
-/** Current Position holdings with their Group identity; callers choose archive visibility. */
+/** Callers choose archive visibility. */
 export async function listCurrentPositionsOfUser(database: OrgStructureDatabase, userId: string, date = cskToday()) {
   return (await listEffectiveParticipationOfUserAt(database, userId, date)).positions
     .flatMap((item) =>
@@ -57,7 +55,7 @@ export async function listCurrentPositionsOfUser(database: OrgStructureDatabase,
     .sort((a, b) => a.name.localeCompare(b.name, "sv") || a.groupId.localeCompare(b.groupId))
 }
 
-/** Batched Choir/Section summaries for a directory page, excluding archived Groups. */
+/** Excludes archived Groups. */
 export async function listCurrentChoirAffiliationsOfUsers(
   database: OrgStructureDatabase,
   userIds: string[],
@@ -146,7 +144,6 @@ async function datedMemberships(
   )
 }
 
-/** Who currently holds a Position in a group, or null when it is vacant. */
 export async function getCurrentPositionHolder(
   database: OrgStructureDatabase,
   groupId: string,

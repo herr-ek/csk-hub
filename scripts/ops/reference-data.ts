@@ -8,9 +8,7 @@ import { announce, type Database } from "./target"
 
 type Voice = (typeof voice.enumValues)[number]
 
-/**
- * Fixed Groups every environment shares. Position rules live in the domain catalogue.
- */
+/** Position rules live in the domain catalogue. */
 export const REFERENCE_DATA: {
   choirs: { name: string; sections: { voice: Voice }[] }[]
   continuingGroups: { type: GroupType }[]
@@ -46,10 +44,9 @@ export const REFERENCE_DATA: {
 }
 
 /**
- * Create whatever of the reference data is missing. Allowed against prod, behind the usual
- * confirmation, since every environment needs the same structure. Safe to run again.
- *
- * Returns the exit code rather than exiting, so the interactive menu can stay open.
+ * Allowed against prod, behind the usual confirmation, since every environment needs the same
+ * structure. Safe to run again. Returns the exit code rather than exiting, so the interactive menu
+ * can stay open.
  */
 export async function createReferenceData(
   database: Database,
@@ -76,9 +73,8 @@ export async function createReferenceData(
 }
 
 /**
- * Insert missing fixed Groups in one transaction and return explicit names or stable type identifiers.
- * Defaults to the live organisational year and the following year; demos pass their snapshot year.
- * Existing active Choirs/Sections and annual identities are retained.
+ * One transaction. Defaults to the live organisational year and the following one; demos pass their
+ * snapshot year. Existing active Choirs, Sections and annual identities are retained.
  */
 export async function insertReferenceData(
   client: ClientBase,

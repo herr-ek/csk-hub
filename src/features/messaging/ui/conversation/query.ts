@@ -18,7 +18,6 @@ import { createReadToken } from "./read-token"
 
 const MESSAGE_PAGE_SIZE = 50
 
-/** Returns a direct conversation timeline window in chronological display order. */
 async function getDirectConversationPage(conversationId: string, beforeSequence?: number) {
   const { userId } = await requirePermission({ action: "app.access" })
   const [pair] = await db

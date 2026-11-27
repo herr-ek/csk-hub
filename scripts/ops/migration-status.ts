@@ -5,9 +5,7 @@ import { secureConnection } from "@/core/db/tls"
 import { type Database, databaseFor, type Target } from "./target"
 
 /**
- * Compares the migration files on disk against the ledger a database has actually
- * applied. This is a *ledger* comparison, not a schema diff: it answers "is this database
- * behind the code?" and deliberately does not detect a column altered by hand in the
+ * A ledger comparison, not a schema diff: it does not detect a column altered by hand in the
  * Supabase dashboard.
  */
 
@@ -18,7 +16,7 @@ export type TargetStatus =
 
 const MIGRATIONS_FOLDER = fileURLToPath(new URL("../../drizzle", import.meta.url))
 
-/** Read the ordered local migrations using the same parser and SQL hashes as Drizzle. */
+/** Uses the same parser and SQL hashes as Drizzle. */
 export function readMigrations() {
   return readMigrationFiles({ migrationsFolder: MIGRATIONS_FOLDER })
 }
@@ -31,11 +29,9 @@ export async function statusFor(target: Target): Promise<TargetStatus> {
 }
 
 /**
- * The ledger status of an already-resolved database; never `not-configured`.
- *
- * Connecting and the ledger query are each bounded by `timeout` milliseconds, so a database
- * that stops answering, or a lock held on the ledger, reports `unreachable` rather than
- * hanging. Ending the client while the timed-out query is still active destroys the socket.
+ * Connecting and the ledger query are each bounded by `timeout` milliseconds, so a database that
+ * stops answering, or a lock held on the ledger, reports `unreachable` rather than hanging. Ending
+ * the client while the timed-out query is still active destroys the socket.
  */
 export async function statusOf(
   database: Database,
@@ -68,8 +64,7 @@ export async function statusOf(
       pending: entries.filter((entry) => !appliedSet.has(entry)).map((entry) => entry.name)
     }
   } catch (error) {
-    // An absent ledger means the database exists but has never been migrated, which is a
-    // normal state for a fresh checkout rather than a failure to report.
+    // A fresh checkout that was never migrated is normal, not a failure.
     if (isMissingLedger(error)) {
       return { kind: "ok", host, applied: [], pending: entries.map((entry) => entry.name) }
     }

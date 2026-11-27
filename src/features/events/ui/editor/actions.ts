@@ -10,7 +10,6 @@ import { type EventCommandState, eventManagementPath } from "../command-state"
 import { runEventsCommand } from "../run-command"
 import { eventFormSchema, readEventForm } from "./form-input"
 
-/** Creates a Draft from the form and opens its management page. */
 export async function createEventAction(_state: EventCommandState, formData: FormData): Promise<EventCommandState> {
   const { state, data } = await runEventsCommand(
     "create",
@@ -27,7 +26,6 @@ export async function createEventAction(_state: EventCommandState, formData: For
   redirect(eventManagementPath(data.id))
 }
 
-/** Saves the whole form onto the Event. */
 export async function updateEventAction(
   eventId: string,
   _state: EventCommandState,
@@ -57,7 +55,6 @@ const statusChangeSchema = z.object({
   status: z.enum(EVENT_STATUSES as [EventStatus, ...EventStatus[]])
 })
 
-/** Publishes, cancels or reinstates the Event, by the status the form names. */
 export async function changeEventStatusAction(
   _state: EventCommandState,
   formData: FormData
@@ -73,7 +70,6 @@ export async function changeEventStatusAction(
   return state
 }
 
-/** Deletes the Event with everything recorded for it, and returns to the list. */
 export async function deleteEventAction(_state: EventCommandState, formData: FormData): Promise<EventCommandState> {
   const schema = z.object({ eventId: z.uuid() })
   const { state } = await runEventsCommand(

@@ -17,16 +17,15 @@ import { GroupType, type PositionCode } from "@/core/org-structure/identifiers"
 import { user } from "./auth"
 import { voice, voiceDivision, voiceFamily } from "./voice"
 
-// Groups, their Memberships, and Positions held in them: the organisation's structure. Every
-// write to these tables goes through `src/features/org-structure`, which enforces the rules the
-// database cannot express. See GLOSSARY.md#groups for the language.
+// Every write to these tables goes through the org-structure feature, which enforces the rules the
+// database cannot express.
 //
-// Drizzle cannot express every database invariant. The Voice domains are described in
-// `./voice.ts`; `drizzle/20261116194645_redesign-organisation-appointments/migration.sql` also maintains
+// Drizzle cannot express every database invariant. Besides the Voice domains in the voice schema,
+// `drizzle/20261116194645_redesign-organisation-appointments/migration.sql` maintains
 // NULLS NOT DISTINCT name uniqueness, range exclusions and organisation policy triggers.
 // `drizzle/20261125211225_recruitment-voices-and-continuing-memorisation/migration.sql` replaces the
-// direct Membership function and `drizzle/20261125215928_remove-choir-teams/migration.sql` the Group policies. Drizzle neither generates nor diffs these additions; preserve them in
-// later migrations.
+// direct Membership function and `drizzle/20261125215928_remove-choir-teams/migration.sql` the Group
+// policies. Drizzle neither generates nor diffs these additions; preserve them in later migrations.
 
 export const groupType = pgEnum("group_type", GroupType)
 
@@ -34,7 +33,7 @@ export const group = pgTable(
   "group",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    // Section and other derived Group names are null; see the organisation redesign migration.
+    // Section and other derived Group names are null.
     name: text("name"),
     type: groupType("type").notNull(),
     // Null means CSK-wide. A Choir group itself is always CSK-wide, and a Section always belongs to one.
@@ -89,14 +88,13 @@ export const group = pgTable(
   ]
 )
 
-/** A 1:1 extension of a Choir group. */
 export const choir = pgTable("choir", {
   groupId: uuid("group_id")
     .primaryKey()
     .references((): AnyPgColumn => group.id, { onDelete: "restrict" })
 })
 
-/** A Section's Voice determines its derived name with its Choir: KKB sings B, MKB1 sings B1. */
+/** The Voice determines the Section's derived name with its Choir: KKB sings B, MKB1 sings B1. */
 export const section = pgTable("section", {
   groupId: uuid("group_id")
     .primaryKey()
@@ -104,7 +102,7 @@ export const section = pgTable("section", {
   voice: voice("voice").notNull()
 })
 
-/** Independent direct participation. Appointment grants never copy rows here. */
+/** Appointment grants never copy rows here. */
 export const directMembership = pgTable(
   "direct_membership",
   {
@@ -129,7 +127,7 @@ export const directMembership = pgTable(
   ]
 )
 
-/** One responsibility, in one context, with one tenure across every granted Group. */
+/** One tenure across every Group the appointment grants. */
 export const positionAppointment = pgTable(
   "position_appointment",
   {
@@ -163,7 +161,7 @@ export const positionAppointment = pgTable(
 // Hand-written in drizzle/20261116194645_redesign-organisation-appointments/migration.sql: btree_gist range exclusions
 // on appointment occupancy, Board exclusivity and direct Membership overlap; fixed-policy
 // triggers on group, position_appointment and direct_membership. Drizzle
-// does not diff these. Preserve them in later migrations; see docs/schemas/Groups - DB Scheme.md.
+// does not diff these. Preserve them in later migrations.
 
 export const orgStructureRelations = defineRelations(
   { choir, group, directMembership, positionAppointment, section, user },

@@ -69,7 +69,6 @@ export function isActiveRoute(pathname: string, href: string) {
   return path === href || path.startsWith(`${href}/`)
 }
 
-/** Where a Post is written further: its author's draft, or a published Post to change. */
 export function newsPostEditPath(postId: string) {
   return `${newsPostPath(postId)}/edit`
 }
@@ -78,7 +77,6 @@ export function memberProfilePath(userId: string) {
   return `${ROUTES.members}/${encodeURIComponent(userId)}`
 }
 
-/** Builds a Conversation URL from its opaque ID, encoded as a single path segment. */
 export function conversationPath(conversationId: string) {
   return `${ROUTES.messages}/${encodeURIComponent(conversationId)}`
 }

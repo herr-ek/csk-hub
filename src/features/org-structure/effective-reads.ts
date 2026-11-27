@@ -191,7 +191,6 @@ export async function listEffectiveParticipationOfUserAt(
   }
 }
 
-/** Batched current Choir/Section summary using direct placement and appointment grants. */
 export async function listEffectiveChoirAffiliationsOfUsersAt(
   database: OrgStructureDatabase,
   userIds: string[],
@@ -257,7 +256,6 @@ export async function listEffectiveChoirAffiliationsOfUsersAt(
   return [...new Map(rows.map((row) => [`${row.userId}:${row.groupId}`, row])).values()]
 }
 
-/** Public current read, using the same dated interpretation as historical lookups. */
 export function listEffectiveParticipationOfUserCurrent(database: OrgStructureDatabase, userId: string) {
   return listEffectiveParticipationOfUserAt(database, userId, cskToday())
 }

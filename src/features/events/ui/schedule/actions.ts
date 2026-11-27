@@ -21,7 +21,7 @@ const previewSchema = z.object({
   lastDay: z.string()
 })
 
-/** The dates a run would create, each flagged when the Choir already rehearses that day. */
+/** Flags dates the Choir already rehearses on. */
 export async function previewRehearsalSeriesAction(
   values: z.input<typeof previewSchema>
 ): Promise<{ state: EventCommandState; dates?: PreviewDate[] }> {
@@ -50,7 +50,6 @@ const seriesSchema = z.object({
   locationId: z.uuid().nullable()
 })
 
-/** Creates the Series of Draft Rehearsals on the ticked dates. */
 export async function createRehearsalSeriesAction(values: z.input<typeof seriesSchema>): Promise<EventCommandState> {
   const { state } = await runEventsCommand(
     "create-rehearsal-series",
@@ -64,7 +63,7 @@ export async function createRehearsalSeriesAction(values: z.input<typeof seriesS
 
 const locationSchema = z.object({ eventId: z.uuid(), locationId: z.uuid().nullable() })
 
-/** Changes one Rehearsal's Location, as an update keeping everything else the Event has. */
+/** An update keeping everything else the Event has. */
 export async function setRehearsalLocationAction(values: z.input<typeof locationSchema>): Promise<EventCommandState> {
   const { state } = await runEventsCommand(
     "set-rehearsal-location",
@@ -76,7 +75,7 @@ export async function setRehearsalLocationAction(values: z.input<typeof location
   return state
 }
 
-/** Deletes one Rehearsal and stays on the schedule, unlike the Event page's delete. */
+/** Stays on the schedule, unlike the Event page's delete. */
 export async function deleteRehearsalAction(_state: EventCommandState, formData: FormData): Promise<EventCommandState> {
   const { state } = await runEventsCommand(
     "delete-rehearsal",

@@ -4,11 +4,10 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import { type FocusEvent, type KeyboardEvent, type ReactNode, useState } from "react"
 import { cn } from "@/shared/utils"
 
-// Adapted from motion.dev's Clerk user button: the button and the open panel share a layoutId so Motion morphs one into
-// the other.
+// Adapted from motion.dev's Clerk user button: the button and the open panel share a layoutId so
+// Motion morphs one into the other.
 export const spring = { type: "spring", bounce: 0.15, visualDuration: 0.25 } as const
 
-/** Content that blurs in once the panel has opened, and out as it closes. */
 export const reveal = {
   initial: { opacity: 0, filter: "blur(8px)" },
   animate: { opacity: 1, filter: "blur(0px)", transition: { delay: 0.15 } },
@@ -26,7 +25,6 @@ export interface MorphMenuProps {
   /** The accessible names of the closed button and of the open panel. */
   buttonLabel: string
   panelLabel: string
-  /** What the closed button shows. */
   button: ReactNode
   buttonClassName?: string
   /** Where the panel opens from, and its width. */

@@ -474,7 +474,6 @@ export function correctFluidAppointment(
   })
 }
 
-/** Dated appointment participation in groups where the fixed definitions grant membership. */
 export async function listAppointmentMembersAt(database: OrgStructureDatabase, groupId: string, date: IsoDate) {
   requireDate(date)
   const derivedMembership = appointmentMemberships(database)
@@ -606,18 +605,16 @@ export async function listEffectiveMembersForGroupsAt(
   )
 }
 
-/** Dated effective roster for one Group, backed by the shared batched read. */
 export async function listEffectiveMembersAt(database: OrgStructureDatabase, groupId: string, date: IsoDate) {
   return (await listEffectiveMembersForGroupsAt(database, [groupId], date)).get(groupId) ?? []
 }
 
-/** Today's effective roster in CSK's calendar time zone. */
 export function listEffectiveMembersCurrent(database: OrgStructureDatabase, groupId: string) {
   const date = cskToday()
   return listEffectiveMembersAt(database, groupId, date)
 }
 
-/** Every appointment for a person, including future and historical responsibility contexts. */
+/** Includes future and historical appointments. */
 export async function listAppointmentsOfUser(database: OrgStructureDatabase, userId: string) {
   const context = alias(group, "appointment_context")
   const owningChoir = alias(group, "user_appointment_choir")
@@ -643,7 +640,6 @@ export async function listAppointmentsOfUser(database: OrgStructureDatabase, use
   }))
 }
 
-/** Batched appointment history attached to each Group as context or a granted Membership. */
 export async function listAppointmentsForGroups(
   database: OrgStructureDatabase,
   groupIds: string[]
@@ -715,7 +711,6 @@ export async function listAppointmentsForGroups(
   )
 }
 
-/** Lists every appointment attached to a Group as its context or a granted Membership. */
 export async function listAppointmentsForGroup(database: OrgStructureDatabase, groupId: string) {
   return (await listAppointmentsForGroups(database, [groupId])).get(groupId) ?? []
 }

@@ -9,11 +9,7 @@ import { listActiveAudience, listResponses } from "../../responses"
 
 export type EventResponsesView = NonNullable<Awaited<ReturnType<typeof getEventResponses>>>
 
-/**
- * Every Response to an Event with its comment, reason and late flag, and the active Audience
- * members who have not answered, for Admins only. Null for anyone else, and for an Event that
- * collects no Responses and has none.
- */
+/** For Admins only: null for anyone else, and for an Event that collects no Responses and has none. */
 export async function getEventResponses(eventId: string, now: Date = new Date()) {
   // shortcut: Admin-only for now; delegated Event managers get this view with their own policy.
   if (!(await can({ action: "event.administer" }))) return null

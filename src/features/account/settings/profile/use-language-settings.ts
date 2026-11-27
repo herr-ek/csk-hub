@@ -5,7 +5,6 @@ import type { Locale } from "@/core/i18n/locales"
 import { useTranslations } from "@/core/i18n/translations"
 import { updateLocalePreference } from "./actions"
 
-/** Saves the member's locale preference before the shared locale switcher applies it. */
 export function useLanguageSettings() {
   const t = useTranslations("AccountSettings")
   const [error, setError] = useState<string>()

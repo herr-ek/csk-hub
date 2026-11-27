@@ -13,7 +13,6 @@ import { PeopleProvider } from "../PeopleContext"
 import { HistoryTabs } from "./HistoryTabs"
 import { type GroupHistory, getGroupHistory } from "./query"
 
-/** The page that manages a Group: its place in the menu, and the address that shows it. */
 function managedOn({ id, type, organisationYear }: GroupHistory["group"]) {
   switch (type) {
     case GroupType.Choir:
@@ -33,7 +32,6 @@ function managedOn({ id, type, organisationYear }: GroupHistory["group"]) {
   }
 }
 
-/** A Group's past, current and planned participation, for correcting what is recorded. */
 export async function GroupHistoryScreen({ groupId }: { groupId: string }) {
   const today = cskToday()
   const [history, t, groups, routes] = await Promise.all([

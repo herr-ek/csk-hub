@@ -3,7 +3,6 @@ import "server-only"
 import type { ActivityDeliveryPolicy } from "@/core/realtime/delivery-access"
 import { canReceiveConversationActivity, hasOpenedMessage } from "./events"
 
-/** Conversation access and read-state rules used by the app's shared activity delivery. */
 export const conversationActivityPolicy: ActivityDeliveryPolicy = {
   async canDeliver(delivery) {
     const conversationId = delivery.change.conversationId

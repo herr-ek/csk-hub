@@ -32,7 +32,6 @@ import type { EventFormOptions, EventFormValues } from "./query"
 import { eventFormVersion, parseStoredEvent, snapshotEventForm } from "./unsaved-event"
 
 const VOICE_FAMILIES = ["S", "A", "T", "B"]
-/** How long a new timed Event lasts until its end is changed. */
 const DEFAULT_LENGTH_MINUTES = 120
 
 type EventFormProps = {
@@ -46,11 +45,7 @@ type EventFormProps = {
   unsavedSlot: string
 }
 
-/**
- * The whole Event, saved as one change. Every violation the module reports is shown next to the
- * field it concerns. What has been typed but not saved is kept in the tab's session, as on the
- * Post form, so a reload does not lose it.
- */
+/** Unsaved input is kept in the tab's session, so a reload does not lose it. */
 export function EventForm({ action, initial, options, submitLabel, cancelHref, unsavedSlot }: EventFormProps) {
   const t = useTranslations("Events.form")
   const common = useTranslations("Common")

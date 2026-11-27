@@ -23,7 +23,6 @@ export function holdsElectedPosts(type: GroupType) {
   return ELECTED_POST_GROUP_TYPES.includes(type)
 }
 
-/** A calendar date, `YYYY-MM-DD`, as Memberships and Position holdings are dated. */
 export type IsoDate = string
 
 export {

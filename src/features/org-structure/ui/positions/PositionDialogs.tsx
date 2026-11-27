@@ -21,7 +21,6 @@ import { usePeople } from "../PeopleContext"
 import { PersonPicker } from "../PersonPicker"
 import { fillPositionAction, vacatePositionAction } from "./actions"
 
-/** Names a Position together with the Choir, Section and year it is held in. */
 export function usePositionName() {
   const t = useTranslations("OrgAdmin.positions")
   const labels = useTranslations("Groups.positionLabels")
@@ -42,7 +41,6 @@ function candidates(slot: PositionSlot, people: Person[]) {
   return people
 }
 
-/** Asks who takes a Position, replacing whoever holds it or is planned to. */
 export function FillPositionDialog({
   slot,
   trigger,
@@ -126,7 +124,6 @@ function CandidateField({
   )
 }
 
-/** Leaves a Position vacant, or clears a plan that has not begun. */
 export function VacatePositionDialog({ slot, holder }: { slot: PositionSlot; holder: SlotHolder }) {
   const t = useTranslations("OrgAdmin.positions")
   const positionName = usePositionName()

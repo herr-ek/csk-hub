@@ -2,9 +2,7 @@ import { defineRelations } from "drizzle-orm"
 import { customType, pgEnum, pgTable, primaryKey, text } from "drizzle-orm/pg-core"
 import { user } from "./auth"
 
-// The Voice types, and what each user can sing. The org structure uses `voice` for Sections and
-// Section Memberships; every write to `voice_capability` goes through `src/features/voice`. See
-// GLOSSARY.md#groups for the language.
+// Every write to `voice_capability` goes through the voice feature.
 //
 // `drizzle/20261004114247_groups/migration.sql` carries one addition for this file written by hand, marked
 // "Hand-written in drizzle/20261004114247_groups/migration.sql" here and "Added by hand" there; drizzle-kit neither
@@ -31,8 +29,8 @@ export const voiceFamily = customType<{ data: "S" | "A" | "T" | "B" }>({
 })
 
 /**
- * What a user can sing, independent of any Section Membership. Divisions only, by the column's
- * domain: being able to sing a whole family is recorded as being able to sing its divisions.
+ * Independent of any Section Membership. Divisions only, by the column's domain: being able to sing
+ * a whole family is recorded as being able to sing its divisions.
  */
 export const voiceCapability = pgTable(
   "voice_capability",

@@ -1,7 +1,7 @@
 import { useTranslations } from "@/core/i18n/translations"
 import type { EventCommandError } from "./command-state"
 
-/** The part of the Event form a failure is shown next to; `form` is below the form as a whole. */
+/** `form` means below the form as a whole. */
 export type EventFormField =
   | "form"
   | "title"
@@ -16,10 +16,7 @@ export type EventFormField =
   | "targets"
   | "details"
 
-/**
- * Where each failure belongs on the Event form. A new violation fails the typecheck here until it
- * has a place, as it does in the message catalogues.
- */
+/** A new violation fails the typecheck here until it has a place. */
 export const ERROR_FIELD: Record<EventCommandError, EventFormField> = {
   "event-not-found": "form",
   "title-required": "title",
@@ -69,7 +66,6 @@ export const ERROR_FIELD: Record<EventCommandError, EventFormField> = {
   unexpected: "form"
 }
 
-/** A translated message for every way an admin Events command can fail. */
 export function useEventErrorMessage() {
   const t = useTranslations("Events.errors")
   return (error: EventCommandError) => t(error)

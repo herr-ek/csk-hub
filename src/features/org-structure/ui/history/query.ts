@@ -13,7 +13,7 @@ import { listLocalizedGroupLabels } from "../group-labels"
 
 export type GroupHistory = NonNullable<Awaited<ReturnType<typeof getGroupHistory>>>
 
-/** Everything the history page shows and can correct, or null when the Group does not exist. */
+/** Null when the Group does not exist. */
 export async function getGroupHistory(groupId: string, today: IsoDate = cskToday()) {
   await requirePermission({ action: "org.manage" })
   const [row] = await db.select().from(group).where(eq(group.id, groupId))

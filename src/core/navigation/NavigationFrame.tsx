@@ -5,9 +5,7 @@ import { cn } from "@/shared/utils"
 import { ROUTES } from "./site"
 
 type NavigationFrameProps = Omit<ComponentProps<"header">, "children"> & {
-  /** The links in the middle, from `md` up. */
   links?: ReactNode
-  /** What sits at the far end, such as the menu button on small screens. */
   end?: ReactNode
   /** The avatar: at the start on small screens, at the end from `md` up. It draws its own ring (`avatar-ring`). */
   account?: ReactNode
@@ -18,7 +16,7 @@ type NavigationFrameProps = Omit<ComponentProps<"header">, "children"> & {
  * blurs away beneath it, with the title at the start. It is `--header-height` tall from `md` up.
  *
  * Collapsing: `CollapsingHeader` sets `data-collapsed` on it, and the title here, `TopNavigation` and the
- * `compact-nav` variant in `globals.css` read it.
+ * `compact-nav` CSS variant read it.
  */
 export function NavigationFrame({ links, end, account, ...props }: NavigationFrameProps) {
   return (

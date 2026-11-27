@@ -32,13 +32,12 @@ export type EventSchedule =
   | { allDay: false; startsAt: Date; endsAt: Date }
   | { allDay: true; firstDay: IsoDate; lastDay: IsoDate }
 
-/** One rule for who the Event is for: a group, a Voice family, or both. */
 export type EventTargetInput = { groupId: string | null; voiceFamily: VoiceFamily | null }
 
-/** One labelled value shown on the Event, such as "Dress code: Kavaj". */
+/** Such as "Dress code: Kavaj". */
 export type EventDetailInput = { label: string; value: string }
 
-/** Everything an Event form saves at once. Optional text that is blank is stored as absent. */
+/** Blank optional text is stored as absent. */
 export type EventInput = {
   type: EventType
   title: string
@@ -46,7 +45,7 @@ export type EventInput = {
   description?: unknown
   schedule: EventSchedule
   callTime?: Date | null
-  /** Only meaningful when the mode collects something; the database refuses one with mode None. */
+  /** The database refuses one with mode None. */
   respondBy?: Date | null
   /** Omitted for the type's default. */
   participationMode?: ParticipationMode
@@ -54,13 +53,12 @@ export type EventInput = {
   /** A detail such as "room 3", or a one-off place. */
   locationText?: string | null
   organiserGroupId?: string | null
-  /** The fields of the type's extension. Only the ones for `type` are kept; the rest are ignored. */
+  /** Only the fields for `type` are kept; the rest are ignored. */
   rehearsal?: { leaderUserId?: string | null }
   gig?: { responsibleUserId?: string | null; contactName?: string | null; contactDetails?: string | null }
   social?: { costInfo?: string | null }
-  /** Who the Event is for. None means everyone in CSK. */
+  /** None means everyone in CSK. */
   targets?: EventTargetInput[]
-  /** Shown in this order. */
   details?: EventDetailInput[]
 }
 
@@ -136,7 +134,7 @@ export function setEventLocation(database: EventsDatabase, eventId: string, loca
 
 type CurrentReferences = { locationId: string | null; organiserGroupId: string | null }
 
-/** The Event row's columns from the input, after checking what the database cannot. */
+/** Checks what the database cannot. */
 async function eventValues(tx: EventsTransaction, input: EventInput, current: CurrentReferences | undefined) {
   const { startsAt, endsAt } = scheduleInstants(input.schedule)
   if (!isValidInstant(input.callTime) || !isValidInstant(input.respondBy)) throw new RuleViolation("invalid-date")
@@ -185,7 +183,6 @@ function hasWords(value: unknown): boolean {
   return Array.isArray(node.content) && node.content.some(hasWords)
 }
 
-/** Absent, or a real instant rather than an invalid `Date`. */
 function isValidInstant(instant: Date | null | undefined) {
   return instant == null || !Number.isNaN(instant.getTime())
 }
@@ -201,7 +198,6 @@ function scheduleInstants(schedule: EventSchedule) {
   return { startsAt, endsAt: stockholmInstant(addDays(schedule.lastDay, 1)) as Date }
 }
 
-/** The extension row, Targets and Event details of a new or cleared Event. */
 async function writeParts(tx: EventsTransaction, eventId: string, input: EventInput, keptGroups: Set<string>) {
   await writeExtension(tx, eventId, input)
 

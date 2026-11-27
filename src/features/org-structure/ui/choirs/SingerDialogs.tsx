@@ -11,7 +11,6 @@ import { GroupCommandDialog } from "../group-command-dialog"
 import { Notice } from "../positions/PositionDialogs"
 import { changeVoiceAction, leaveChoirAction, placeSingerAction } from "./actions"
 
-/** The Voices a Choir's Sections sing, each with the Section it places a singer in. */
 function voiceOptions(choir: ChoirStructure) {
   return VOICE_DIVISIONS.flatMap((voice) => {
     const section = choir.sections.find((own) => contains(own.voice, voice))
@@ -44,7 +43,6 @@ function VoiceField({
   )
 }
 
-/** Places someone in a Choir they do not belong to yet, or gives a Choir member a Section. */
 export function PlaceSingerDialog({
   person,
   choirs,
@@ -72,7 +70,6 @@ export function PlaceSingerDialog({
   )
 }
 
-/** A Choir and one of its Voices, starting on one the person can sing. */
 function PlacementFields({ person, choirs }: { person: Person; choirs: ChoirStructure[] }) {
   const t = useTranslations("OrgAdmin.choirs")
   const firstVoice = (candidate: ChoirStructure | undefined) => {
@@ -156,7 +153,6 @@ export function ChangeVoiceDialog({
   )
 }
 
-/** The new Voice, and the Section and Positions it would leave. */
 function NewVoiceFields({
   placement,
   choir,

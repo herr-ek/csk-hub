@@ -3,7 +3,6 @@ import { Node as ProseMirrorNode, type Schema } from "@tiptap/pm/model"
 import { baseFeatures, type HeadingLevel } from "./features"
 import { safeLinkHref } from "./safe-link-href"
 
-/** A document in the shape the editor writes and a consumer stores. */
 export type RichTextDocument = JSONContent
 
 /**
@@ -20,7 +19,7 @@ export type DocumentSchema = {
   markTypes: ReadonlySet<string>
   /** A stored document from an untrusted value, or null when there is no document in it. */
   normalize: (value: unknown) => RichTextDocument | null
-  /** The same, from the JSON string a form submits. */
+  /** From the JSON string a form submits. */
   parse: (json: string) => RichTextDocument | null
 }
 
@@ -47,12 +46,11 @@ function nearestLevel(levels: readonly HeadingLevel[], requested: unknown): Head
   return levels.reduce((best, level) => (Math.abs(level - wanted) < Math.abs(best - wanted) ? level : best))
 }
 
-/** A cell alignment Tiptap could have written, or null — the default it writes itself. */
+/** Null is the default Tiptap writes itself. */
 function cellAlignment(requested: unknown): string | null {
   return requested === "left" || requested === "center" || requested === "right" ? requested : null
 }
 
-/** An ordered-list start the editor can render as an HTML list start. */
 function orderedListStart(requested: unknown): number {
   return Number.isSafeInteger(requested) && (requested as number) > 0 ? (requested as number) : 1
 }
@@ -69,7 +67,6 @@ function createNormalizer(schema: Schema, headingLevels: readonly HeadingLevel[]
     tableCell: (attrs) => ("align" in attrs ? { ...attrs, align: cellAlignment(attrs.align) } : attrs)
   }
 
-  /** Keep the attributes the node or mark actually declares, then apply its own rule. */
   function pruneAttrs(type: string, declared: object | null | undefined, attrs: unknown): UnknownRecord | undefined {
     if (!declared) return undefined
 

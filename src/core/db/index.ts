@@ -9,5 +9,4 @@ export const db = drizzle({
   relations: { ...defineRelations(authSchema), ...authSchema.authRelations }
 })
 
-/** The application database client or an existing transaction. */
 export type Database = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]

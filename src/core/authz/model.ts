@@ -4,7 +4,7 @@ import type { group, positionAppointment } from "@/core/db/schema/org-structure"
 import type { post, postTarget } from "@/core/db/schema/posts"
 import type { AudienceMembership, AudienceTarget } from "./event-audience"
 
-/** Minimal resource facts, loaded on the server by the feature performing the operation. */
+/** Loaded on the server by the feature performing the operation. */
 export type PostAttributes = Readonly<
   Pick<
     typeof post.$inferSelect,
@@ -130,7 +130,6 @@ export type AuthorizationPolicy<Action extends PermissionAction> = (
   context: PermissionContext[Action]
 ) => boolean
 
-/** An action cannot be added without supplying a policy. */
 export type AuthorizationPolicies = {
   readonly [Action in PermissionAction]: AuthorizationPolicy<Action>
 }
