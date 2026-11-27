@@ -39,7 +39,9 @@ export function useEventAction<T>(
     async (_state: EventCommandState, formData: FormData): Promise<EventCommandState> => {
       const { state, data } = await eventCommand(send(formData))
       if (state.status === "success") {
-        await queryClient.invalidateQueries({ queryKey: eventsQueryKey })
+        // Not awaited: the form reports its success before the refreshed reads re-render the
+        // page, which may replace the very dialog that ran the command.
+        void queryClient.invalidateQueries({ queryKey: eventsQueryKey })
         await then?.(data)
       }
       return state

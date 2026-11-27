@@ -159,6 +159,8 @@ try {
     reader: await seed("Reader Rolf", "reader"),
     author: await seed("Author Astrid", "author"),
     listener: await seed("Listener Lars", "listener"),
+    organiser: await seed("Organiser Olga", "organiser"),
+    singer: await seed("Singer Sixten", "singer"),
     oidcClient: { clientId: oidcClient.client_id, name: "Journey app" }
   }
   await database.$client.end()
