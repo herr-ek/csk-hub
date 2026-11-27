@@ -1,0 +1,19 @@
+# Web API client
+
+The web app reaches authoritative behaviour only through Hub's HTTP API, using the client
+generated into `generated/` (`bun run api:generate`; never edit it). Better Auth's endpoints are
+outside the contract: use `authClient` from `core/auth/auth-client.ts` for them.
+
+- `browser.ts`: `browserApiClient`. Same-origin requests with the session cookie; the browser
+  supplies `Origin` on writes, which the API requires. A command answering 401 reloads the
+  session.
+- `result.ts`: `read()` unwraps a read for a query, throwing `ApiRequestError` (status and stable
+  error code); `isUnauthenticated` and `isUnavailable` classify failures for the router;
+  `errorKind` is the one mapping from an API error code to the kebab-case kind features translate;
+  `QueryData<typeof someQuery>` names the data a query resolves to.
+- `command.ts`: `runCommand()` reports a write as the `CommandState` command forms show.
+- `form.ts`: `formValue`, `formValues` and `formFlag` read a submitted form into a request body.
+- `capabilities.ts`: the signed-in User's name, photo, saved locale and capabilities, as UI hints
+  only, and the freshly resolved current actor.
+
+How pages load queries and handle writes is in the [web shell guide](../../app/README.md).

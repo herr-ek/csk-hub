@@ -51,6 +51,18 @@ test("an Admin sees the administration link", async ({ page }) => {
   await expect(primaryNavigation(page).getByRole("link", { name: "Admin" })).toBeVisible()
 })
 
+test("on a phone, the menu and the quick-access bar navigate", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, alto)
+
+  await page.getByRole("button", { name: "Open menu" }).click()
+  await primaryNavigation(page).getByRole("link", { name: "Members" }).click()
+  await expect(page).toHaveURL(/\/members$/)
+
+  await page.getByRole("link", { name: "Events" }).last().click()
+  await expect(page).toHaveURL(/\/events$/)
+})
+
 test("an unknown path shows Page not found inside the app", async ({ page }) => {
   await signIn(page, alto)
 

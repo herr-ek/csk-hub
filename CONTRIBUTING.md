@@ -12,6 +12,8 @@ changing the code they cover; loading every guide before every edit is unnecessa
 | --- | --- |
 | Writing or reviewing code, naming files or migrations, writing comments | [Code style](docs/code-style.md) |
 | Adding or reorganizing modules, changing dependencies, composing screens, choosing tests | [Codebase structure](docs/codebase-structure.md) |
+| Adding a web page, route, screen query or write; changing the session or navigation | [Web shell](apps/web/src/app/README.md) |
+| Adding or running browser journeys (Playwright) | [Browser journeys](e2e/README.md) |
 | Adding user-facing copy, changing translations or locale behavior | [Internationalization](apps/web/src/core/i18n/README.md) |
 | Changing database connections or TLS policy | [Database infrastructure](apps/api/src/core/db/README.md) |
 | Running or changing migrations, Studio, or seeding | [Database operations](apps/api/src/cli/README.md) |

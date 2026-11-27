@@ -20,10 +20,12 @@ export default defineConfig({
   outputDir: "e2e/.results",
   use: {
     baseURL: E2E_ORIGIN,
-    // The local stack serves Caddy's own certificate.
+    ...devices["Desktop Chrome"],
+    // The local stack serves Caddy's own certificate. Chrome also refuses to register a service
+    // worker over an untrusted certificate unless told to ignore it.
     ignoreHTTPSErrors: stack,
-    trace: "retain-on-failure",
-    ...devices["Desktop Chrome"]
+    launchOptions: stack ? { args: ["--ignore-certificate-errors"] } : {},
+    trace: "retain-on-failure"
   },
   webServer: stack
     ? undefined
