@@ -1,11 +1,12 @@
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { and, asc, count, eq, isNull, notExists, or, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
+import type { Db } from "@/core/db/client"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, section } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
-import { assertLocalDatabase } from "./ops/guards"
-import { SEED_USERS, type SeedDatabase } from "./ops/seed-data"
+import { SEED_USERS, type SeedDatabase } from "./data"
+import { runSeed } from "./run"
 
 /**
  * Writes the tables directly, so scripts never depend on a feature. The rows keep the org-structure
@@ -121,7 +122,7 @@ async function sectionSlots(database: Database) {
     new Set(sections.map(({ choirId }) => choirId)).size !== 3 ||
     sections.some(({ choirId }) => sections.filter((section) => section.choirId === choirId).length !== 4)
   ) {
-    throw new Error("The three Choirs and their twelve Sections are required; run `bun run ops reference-data` first.")
+    throw new Error("The three Choirs and their twelve Sections are required; run `bun run ops org bootstrap` first.")
   }
   const sizes = await database
     .select({ groupId: directMembership.groupId, members: count() })
@@ -136,15 +137,11 @@ async function sectionSlots(database: Database) {
   }))
 }
 
-if (import.meta.main) {
-  assertLocalDatabase("Seeding groups")
-  const { db } = await import("@/core/db")
-
-  try {
-    const { created, placed } = await seedGroups(db)
-    console.log(created.length > 0 ? `Created groups: ${created.join(", ")}` : "Example groups already exist.")
-    console.log(`Placed ${placed} user(s) in a Section; kept existing placements.`)
-  } finally {
-    await db.$client.end()
-  }
+/** Seeds and says what was added. */
+export async function runSeedGroups(database: Db) {
+  const { created, placed } = await seedGroups(database)
+  console.log(created.length > 0 ? `Created groups: ${created.join(", ")}` : "Example groups already exist.")
+  console.log(`Placed ${placed} user(s) in a Section; kept existing placements.`)
 }
+
+if (import.meta.main) await runSeed("seed-groups", runSeedGroups)

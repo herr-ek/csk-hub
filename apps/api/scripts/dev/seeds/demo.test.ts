@@ -3,15 +3,14 @@ import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { postDocument } from "@csk-hub/shared/features/posts/post-document"
 import { verifyPassword } from "better-auth/crypto"
 import { eq } from "drizzle-orm"
-import { Client } from "pg"
+import { fakeRemoteUrl, runCli } from "@/cli/test-support"
 import { account, user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import { post } from "@/core/db/schema/posts"
 import { voiceCapability } from "@/core/db/schema/voice"
-import { createTestDatabase } from "../test/database"
-import { insertReferenceData } from "./ops/reference-data"
-import { SEED_PASSWORD, SEED_USERS } from "./ops/seed-data"
-import { seedDemo } from "./seed-demo"
+import { createTestDatabase } from "../../../test/database"
+import { SEED_PASSWORD, SEED_USERS } from "./data"
+import { seedDemo } from "./demo"
 
 const database = await createTestDatabase()
 
@@ -20,14 +19,8 @@ describe.skipIf(!database)("complete local demo seed", () => {
   const { db, drop, url } = database
   afterAll(drop)
   beforeAll(async () => {
-    const client = new Client({ connectionString: url })
-    try {
-      await client.connect()
-      await insertReferenceData(client)
-    } finally {
-      await client.end()
-    }
     const result = await seedDemo(db)
+    expect(result.org.created).toBe(true)
     expect(result.users.created).toBe(100)
     expect(result.groups.placed).toBe(100)
     expect(result.posts.created).toBe(24)
@@ -95,6 +88,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
       credentials: await db.select().from(account)
     }
     expect(await seedDemo(db)).toEqual({
+      org: { created: false },
       users: { created: 0 },
       groups: { created: [], placed: 0 },
       posts: { created: 0 },
@@ -109,31 +103,24 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(await db.select().from(post)).toHaveLength(24)
   })
 
-  test("ops runs the complete demo and every new seed entrypoint refuses a production target", async () => {
-    const repeated = await runScript(["scripts/ops/index.ts", "seed-demo"], url)
+  test("ops runs the complete demo, with today's annual groups for this year and the next", async () => {
+    const repeated = await runCli(["seed-demo"], { POSTGRES_URL: url })
+    expect(repeated.output).toContain("Created 0 users")
     expect(repeated.code).toBe(0)
-    expect(repeated.stdout).toContain("Created 0 users")
-    const production = await runScript(["scripts/ops/index.ts", "seed-demo", "--prod"], url)
-    expect(production.code).toBe(1)
-    expect(production.stdout + production.stderr).toContain("local-only")
-    for (const script of ["seed-demo", "seed-users", "seed-groups", "seed-posts"]) {
-      const refused = await runScript([`scripts/${script}.ts`], "postgresql://seed:seed@example.invalid/csk")
-      expect(refused.code).toBe(1)
-      expect(refused.stderr).toContain("local-only")
-    }
-  })
+    const years = (await db.select().from(group)).flatMap(({ organisationYear }) => organisationYear ?? [])
+    expect(years).toHaveLength(18)
+    expect(new Set(years).size).toBe(2)
+  }, 30_000)
 })
 
-async function runScript(args: string[], url: string) {
-  const child = Bun.spawn([process.execPath, "run", ...args], {
-    env: { ...process.env, POSTGRES_URL: url },
-    stdout: "pipe",
-    stderr: "pipe"
-  })
-  const [code, stdout, stderr] = await Promise.all([
-    child.exited,
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text()
-  ])
-  return { code, stdout, stderr }
-}
+describe("seed scripts run by hand", () => {
+  test.each(["demo", "users", "groups", "posts", "events"])(
+    "seeds/%s.ts refuses a non-local database",
+    async (seed) => {
+      const refused = await runCli([], { POSTGRES_URL: fakeRemoteUrl }, { entry: [`scripts/dev/seeds/${seed}.ts`] })
+      expect(refused.code).toBe(1)
+      expect(refused.output).toContain("local-only")
+      expect(refused.output).not.toContain("hunter2")
+    }
+  )
+})

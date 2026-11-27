@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
 import { hashPassword } from "better-auth/crypto"
 import { inArray } from "drizzle-orm"
+import type { Db } from "@/core/db/client"
 import { account, user } from "@/core/db/schema/auth"
-import { assertLocalDatabase } from "./ops/guards"
-import { SEED_PASSWORD, SEED_USERS, type SeedDatabase } from "./ops/seed-data"
+import { SEED_PASSWORD, SEED_USERS, type SeedDatabase } from "./data"
+import { runSeed } from "./run"
 
 /**
  * Reruns are additive; existing accounts and credentials are never reset. Uses Better Auth's password
@@ -46,14 +47,11 @@ export async function seedUsers(database: SeedDatabase) {
   })
 }
 
-if (import.meta.main) {
-  assertLocalDatabase("Seeding users")
-  const { db } = await import("@/core/db")
-  try {
-    const { created } = await seedUsers(db)
-    console.log(`Created ${created} of 100 example users. Login: singer-001@example.com … singer-100@example.com.`)
-    console.log(`The first three are Admins. Password: ${SEED_PASSWORD}`)
-  } finally {
-    await db.$client.end()
-  }
+/** Seeds and says what was added. */
+export async function runSeedUsers(database: Db) {
+  const { created } = await seedUsers(database)
+  console.log(`Created ${created} of 100 example users. Login: singer-001@example.com … singer-100@example.com.`)
+  console.log(`The first three are Admins. Password: ${SEED_PASSWORD}`)
 }
+
+if (import.meta.main) await runSeed("seed-users", runSeedUsers)
