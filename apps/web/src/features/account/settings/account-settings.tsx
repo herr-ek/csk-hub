@@ -1,23 +1,18 @@
-import { getFreshRequestSession } from "@/core/auth/session.server"
-import { requirePermission } from "@/core/authz"
+import { useSuspenseQuery } from "@tanstack/react-query"
 import { AccountSettingsTabs } from "./account-settings-tabs"
 import { PushNotificationSettings } from "./notifications"
 import { LanguageSettings, ProfileSettings } from "./profile"
+import { accountSessionQuery } from "./queries"
 import { PasskeySettings, PasswordSettings, SessionsSettings, TwoFactorSettings } from "./security"
 
-export async function AccountSettings() {
-  await requirePermission({ action: "app.access" })
-  const session = await getFreshRequestSession()
-
-  if (!session) {
-    return null
-  }
+export function AccountSettings() {
+  const { data } = useSuspenseQuery(accountSessionQuery)
 
   return (
     <AccountSettingsTabs
       profile={
         <div className="flex flex-col gap-6">
-          <ProfileSettings member={session.user} />
+          <ProfileSettings member={data.user} />
           <LanguageSettings />
         </div>
       }
@@ -25,8 +20,8 @@ export async function AccountSettings() {
         <>
           <PasswordSettings />
           <PasskeySettings />
-          <TwoFactorSettings enabled={Boolean(session.user.twoFactorEnabled)} />
-          <SessionsSettings currentSessionToken={session.session.token} />
+          <TwoFactorSettings enabled={Boolean(data.user.twoFactorEnabled)} />
+          <SessionsSettings currentSessionToken={data.session.token} />
         </>
       }
       notifications={<PushNotificationSettings />}
