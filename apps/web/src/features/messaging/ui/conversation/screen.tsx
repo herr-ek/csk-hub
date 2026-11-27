@@ -1,9 +1,10 @@
-import Link from "next/link"
-import { notFound } from "next/navigation"
+import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
+import { conversationPath, memberProfilePath } from "@csk-hub/shared/core/navigation/navigation-utils"
+import { useSuspenseQuery } from "@tanstack/react-query"
 import { Fragment } from "react"
-import { getFormatter, getTimeZone, getTranslations } from "@/core/i18n/server"
-import { conversationPath, memberProfilePath } from "@/core/navigation/navigation-utils"
+import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
+import { Link } from "@/core/navigation/router"
 import { Message, MessageContent, MessageGroup } from "@/shared/ui/base/message"
 import {
   MessageScroller,
@@ -15,11 +16,10 @@ import {
 } from "@/shared/ui/base/message-scroller"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
-import { MessagingAccessError } from "../../model/messaging-error"
+import { conversationQuery } from "../../queries"
 import { formatMessageSentAt } from "../message-timestamp"
 import { GroupControls } from "./group-controls"
 import { MessageComposer } from "./message-composer"
-import { getConversationPage } from "./query"
 import { ReadMarker } from "./read-marker"
 import { getMessageLayout } from "./timeline-layout"
 import { createMessageCalendarDayKey, formatMessageDay, formatMessageTime } from "./timestamp"
@@ -36,19 +36,16 @@ const screenClass =
 /** Fills the screen's spare height on small screens, but never shrinks below a few lines of messages. */
 const paneClass = "min-h-40 flex-1 md:h-[min(60vh,40rem)] md:flex-none"
 
-export async function ConversationScreen({
+export function ConversationScreen({
   conversationId,
   beforeSequence
 }: {
   conversationId: string
   beforeSequence?: number
 }) {
-  const [conversation, t, format, timeZone] = await Promise.all([
-    getConversationOrNotFound(conversationId, beforeSequence),
-    getTranslations("Messages"),
-    getFormatter(),
-    getTimeZone()
-  ])
+  const { data: conversation } = useSuspenseQuery(conversationQuery(conversationId, beforeSequence))
+  const t = useTranslations("Messages")
+  const format = useFormatter()
   const layout = getMessageLayout(conversation.messages, createMessageCalendarDayKey(timeZone))
   return (
     <main className={screenClass}>
@@ -67,7 +64,7 @@ export async function ConversationScreen({
           {conversation.kind === "group" && conversation.canSend ? (
             <GroupControls
               conversationId={conversationId}
-              name={conversation.otherMemberName}
+              name={conversation.otherMemberName ?? ""}
               members={conversation.members}
             />
           ) : null}
@@ -153,19 +150,6 @@ export async function ConversationScreen({
       </MessageScrollerProvider>
     </main>
   )
-}
-
-async function getConversationOrNotFound(conversationId: string, beforeSequence?: number) {
-  try {
-    return await getConversationPage(conversationId, beforeSequence)
-  } catch (error) {
-    if (
-      error instanceof MessagingAccessError &&
-      (error.kind === "conversation-not-found" || error.kind === "conversation-view-forbidden")
-    )
-      notFound()
-    throw error
-  }
 }
 
 export function ConversationScreenSkeleton() {

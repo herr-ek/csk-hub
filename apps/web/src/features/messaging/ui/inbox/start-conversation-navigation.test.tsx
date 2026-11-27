@@ -1,23 +1,30 @@
-import { beforeEach, expect, mock, test } from "bun:test"
+import { afterEach, beforeEach, expect, mock, test } from "bun:test"
 import { registerDom } from "@test/dom"
 import { Activity, act, type ReactNode } from "react"
 import { createRoot } from "react-dom/client"
-import type { MessageCommandState } from "../composer/message-command-state"
 
 registerDom()
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const push = mock((_path: string) => {})
 const router = { push }
-mock.module("next/navigation", () => ({ useRouter: () => router }))
+const navigation = await import("@/core/navigation/router")
+mock.module("@/core/navigation/router", () => ({ ...navigation, useAppRouter: () => router }))
 mock.module("@/core/i18n/translations", () => ({ useTranslations: () => (key: string) => key }))
-const startConversation = mock(
-  async (_state: MessageCommandState, _formData: FormData): Promise<MessageCommandState> => ({
-    status: "success",
-    conversationId: "group-1"
+// The real command runs; only the network below the generated client is replaced.
+const startConversation = mock(async (_body: unknown) => Response.json({ conversationId: "group-1" }))
+const { browserApiClient } = await import("@/core/api-client/browser")
+const original = browserApiClient.getConfig()
+beforeEach(() => {
+  browserApiClient.setConfig({
+    baseUrl: "http://hub.test",
+    fetch: Object.assign(
+      async (input: RequestInfo | URL, init?: RequestInit) => startConversation(await new Request(input, init).json()),
+      { preconnect: fetch.preconnect }
+    )
   })
-)
-mock.module("./actions", () => ({ startConversationAction: startConversation }))
+})
+afterEach(() => browserApiClient.setConfig(original))
 
 // Keep the real form and action state; replace only dialog presentation and member search.
 function Container({ children }: { children?: ReactNode }) {
@@ -65,9 +72,7 @@ test("starting from a profile preselects that member in the shared first-message
       textarea.dispatchEvent(new Event("input", { bubbles: true }))
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
     })
-    const submitted = startConversation.mock.calls[0][1]
-    expect(submitted.getAll("memberIds")).toEqual(["member-1"])
-    expect(submitted.get("text")).toBe("Hello Ada")
+    expect(startConversation.mock.calls[0][0]).toMatchObject({ memberIds: ["member-1"], text: "Hello Ada" })
     expect(push).toHaveBeenCalledTimes(1)
   } finally {
     await act(async () => root.unmount())
@@ -83,7 +88,7 @@ test("returning to the inbox after creation does not reopen the conversation", a
     await act(async () => {
       root.render(
         <Activity mode={mode}>
-          <StartConversationDialog />
+          <StartConversationDialog initialMember={{ id: "member-1", name: "Ada" }} />
         </Activity>
       )
     })
@@ -99,7 +104,7 @@ test("returning to the inbox after creation does not reopen the conversation", a
     expect(push).toHaveBeenCalledTimes(1)
     expect(push).toHaveBeenLastCalledWith("/messages/group-1")
 
-    // Next.js hides the inbox on navigation and restores it on browser Back.
+    // React restores effects when an Activity boundary shows the inbox again.
     await renderInbox("hidden")
     await renderInbox("visible")
     expect(push).toHaveBeenCalledTimes(1)
