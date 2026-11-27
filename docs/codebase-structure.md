@@ -241,7 +241,8 @@ for fresh active identity, then applies its own Conversation access rules. See
 HTTP routes resolve authority with `c.var.resolveRequest()`, which validates the request's session
 with `readFreshSession` from `core/auth/request-session.ts` on every operation. Validation must
 bypass the cookie cache and disable refresh, so it cannot attempt a separate-connection write
-during a protected operation. Authz reloads the User's active status and
+during a protected operation. The response carries the cookies that read sets, which delete a
+revoked or expired session's cookies. Authz reloads the User's active status and
 roles; features load resource facts and coordinate locks themselves. Native Better Auth endpoints
 retain their own authentication and User/Session permissions. Do not cache an authorization result.
 Direct `auth.api.getSession()` calls stay confined to that module.

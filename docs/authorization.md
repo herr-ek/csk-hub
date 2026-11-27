@@ -102,7 +102,9 @@ the separate rules for selecting audiences, including Board and Choir exceptions
 ## Freshness, locks and limitations
 
 `readFreshSession()` bypasses Better Auth's five-minute cookie cache and disables session
-refresh; the API resolves it afresh for each protected operation. Authz reloads the authenticated
+refresh, so it never extends a session or sets its cookies; the API resolves it afresh for each
+protected operation, and a response carries Better Auth's deletion of a revoked or expired
+session's cookies. Authz reloads the authenticated
 User's roles and `banned` status.
 
 `requirePermission(request, tx)` shares transaction visibility but acquires no authorization
