@@ -2,21 +2,20 @@ import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/docume
 import { and, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm"
 import { alias, type SelectedFields } from "drizzle-orm/pg-core"
 import { z } from "zod"
-import {
-  type AuthorizationDatabase,
-  AuthorizationDeniedError,
-  type RequestAuthorization,
-  withCurrentRequest
-} from "@/core/authz"
+import { type AuthorizationDatabase, AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz"
 import type { PostAttributes, PostAudienceTarget, PostRelationships } from "@/core/authz/model"
 import { matchesPostTarget } from "@/core/authz/post-audience"
 import { canAddressPostGroup, canRepresentPostGroup } from "@/core/authz/post-policies"
-import { db } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
-import { group } from "@/core/db/schema/org-structure"
 import { post, postTarget } from "@/core/db/schema/posts"
-import { getPostAuthorizationFacts, listLocalizedGroupLabels } from "@/features/org-structure"
-import { editableUnpublishedVisibility, getPostReadScope, POST_READ, publishedPostVisibility } from "./access"
+import { type GroupLabelParts, getPostAuthorizationFacts, listGroupLabelParts } from "@/features/org-structure"
+import {
+  editableUnpublishedVisibility,
+  getPostReadScope,
+  POST_READ,
+  type PostAccess,
+  publishedPostVisibility
+} from "./access"
 
 export type PostsDatabase = AuthorizationDatabase
 export type NewsFeedEntry = {
@@ -26,8 +25,8 @@ export type NewsFeedEntry = {
   showAuthor: boolean
   audienceAll: boolean
   /** Only audience targets matched by the current reader; management alone adds no chip. */
-  targets: { groupName: string | null; voiceFamily: PostAudienceTarget["voiceFamily"] }[]
-  publisherName: string | null
+  targets: { group: GroupLabelParts | null; voiceFamily: PostAudienceTarget["voiceFamily"] }[]
+  publisher: GroupLabelParts | null
   lastEditorName: string | null
   lastEditorRecorded: boolean
   publishedAt: Date
@@ -37,6 +36,7 @@ export type NewsFeedEntry = {
 export type PublishedPost = NewsFeedEntry & {
   /** Revision of this detail view, supplied only to readers who can edit or recall it. */
   manageRevision: number | null
+  permissions: { update: boolean; unpublish: boolean }
 }
 export type DraftSummary = { id: string; title: string; savedAt: Date; recalled: boolean }
 export type EditablePost = {
@@ -52,6 +52,8 @@ export type EditablePost = {
   identityFixed: boolean
   recalled: boolean
   canRepublish: boolean
+  /** Only private Drafts can be discarded; a Recalled Group Post stays with its Group. */
+  canDiscard: boolean
 }
 const postIdSchema = z.uuid()
 export function isPostId(value: string): boolean {
@@ -62,7 +64,6 @@ const publishedPostColumns = {
   title: post.title,
   body: post.body,
   authorName: user.name,
-  publisherName: group.name,
   lastEditorName: editor.name,
   lastEditorRecorded: post.lastEditorRecorded,
   publishedAt: post.publishedAt,
@@ -75,7 +76,7 @@ const publishedPostColumns = {
 }
 
 type PublishedRow = PostAttributes &
-  Omit<NewsFeedEntry, "showAuthor" | "targets" | "publishedAt" | "body"> & { publishedAt: Date | null }
+  Omit<NewsFeedEntry, "showAuthor" | "targets" | "publisher" | "publishedAt" | "body"> & { publishedAt: Date | null }
 
 /** Call in the same read-only transaction as the Post rows and relationship facts, so the targets agree with both. */
 async function publishedReadModels<Row extends PublishedRow>(
@@ -86,14 +87,8 @@ async function publishedReadModels<Row extends PublishedRow>(
 ) {
   if (rows.length === 0) return []
   const targets = await database
-    .select({
-      postId: postTarget.postId,
-      groupId: postTarget.groupId,
-      groupName: group.name,
-      voiceFamily: postTarget.voiceFamily
-    })
+    .select({ postId: postTarget.postId, groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
     .from(postTarget)
-    .leftJoin(group, eq(postTarget.groupId, group.id))
     .where(
       inArray(
         postTarget.postId,
@@ -101,11 +96,8 @@ async function publishedReadModels<Row extends PublishedRow>(
       )
     )
     .orderBy(postTarget.id)
-  const labels =
-    rows.some((row) => row.publisherGroupId !== null && row.publisherName === null) ||
-    targets.some((target) => target.groupId !== null && target.groupName === null)
-      ? await listLocalizedGroupLabels(database)
-      : undefined
+  const groupIds = [...rows.map((row) => row.publisherGroupId), ...targets.map((target) => target.groupId)]
+  const labels = await listGroupLabelParts(database, [...new Set(groupIds.filter((id) => id !== null))])
   return rows.flatMap((row) => {
     if (!row.publishedAt) return []
     const audience = targets.filter((target) => target.postId === row.id)
@@ -126,16 +118,13 @@ async function publishedReadModels<Row extends PublishedRow>(
         ...visible,
         publishedAt: row.publishedAt,
         showAuthor,
-        publisherName: row.publisherGroupId ? (row.publisherName ?? labels?.get(row.publisherGroupId) ?? null) : null,
+        publisher: row.publisherGroupId ? (labels.get(row.publisherGroupId) ?? null) : null,
         authorName: showAuthor ? row.authorName : null,
         lastEditorName: showEditor ? row.lastEditorName : null,
         lastEditorRecorded: showEditor && row.lastEditorRecorded,
         targets: audience
           .filter((target) => access.actor !== null && matchesPostTarget(access.actor, target, relationships))
-          .map(({ groupId, groupName, voiceFamily }) => ({
-            groupName: groupId ? (groupName ?? labels?.get(groupId) ?? null) : null,
-            voiceFamily
-          }))
+          .map(({ groupId, voiceFamily }) => ({ group: groupId ? (labels.get(groupId) ?? null) : null, voiceFamily }))
       }
     ]
   })
@@ -151,61 +140,72 @@ function selectPublishedCandidates<Columns extends SelectedFields>(
     .from(post)
     .leftJoin(user, eq(post.authorId, user.id))
     .leftJoin(editor, eq(post.lastEditorId, editor.id))
-    .leftJoin(group, eq(post.publisherGroupId, group.id))
     .where(filter)
 }
 
 export const NEWS_FEED_PAGE_SIZE = 20
 
-/**
- * The first `pages` pages of the Posts this reader can see, newest first, and no drafts.
- * "Load more" asks for one page more, so the feed reads from the top each time. Visibility is
- * filtered in SQL, before the limit, so Posts the reader cannot see take up no room on a page.
- */
-export function listNewsFeed(pages: number, database: PostsDatabase = db, withAccess = withCurrentRequest) {
-  return readNewsFeed(pages, undefined, database, withAccess)
+/** Where a feed page starts: just after this Post in feed order. */
+export type NewsFeedCursor = { publishedAt: string; id: string }
+
+const cursorSchema = z.object({ publishedAt: z.iso.datetime({ precision: 6 }), id: z.uuid() })
+
+/** Null when the value is not a cursor this module issued. */
+export function decodeNewsFeedCursor(value: string): NewsFeedCursor | null {
+  try {
+    const [publishedAt, id] = JSON.parse(Buffer.from(value, "base64url").toString("utf8"))
+    const parsed = cursorSchema.safeParse({ publishedAt, id })
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
+}
+
+function encodeNewsFeedCursor({ publishedAt, id }: NewsFeedCursor) {
+  return Buffer.from(JSON.stringify([publishedAt, id])).toString("base64url")
 }
 
 /**
- * The published Posts whose title or body match `query`, paged and ordered like the feed.
- * The query is the reader's own words in web-search syntax, so it is bound, never spliced in.
+ * One page of the Posts this reader can see, newest first, and no drafts; with `query`, only
+ * those whose title or body match it. Visibility is filtered in SQL, before the limit, so Posts
+ * the reader cannot see take up no room on a page.
  */
-export function searchNewsFeed(
-  query: string,
-  pages: number,
-  database: PostsDatabase = db,
-  withAccess = withCurrentRequest
-) {
-  const terms = sql`websearch_to_tsquery('swedish', ${query})`
-  // One vector for title and body, so a query's words may fall in either, and need no migration.
-  // shortcut: this skips the `body_search` GIN index; fold the title into the generated column if the feed grows large.
-  const matches = sql`(to_tsvector('swedish', ${post.title}) || ${post.bodySearch}) @@ ${terms}`
-  return readNewsFeed(pages, matches, database, withAccess)
-}
-
-async function readNewsFeed(
-  pages: number,
-  matches: SQL | undefined,
+export async function listNewsFeed(
+  { query, after, limit = NEWS_FEED_PAGE_SIZE }: { query?: string; after?: NewsFeedCursor | null; limit?: number },
   database: PostsDatabase,
-  withAccess: typeof withCurrentRequest
-): Promise<{ entries: NewsFeedEntry[]; pages: number; hasMore: boolean }> {
-  // The count arrives from the URL, so anything may.
-  const shown = Number.isSafeInteger(pages) && pages > 0 ? pages : 1
-  const limit = shown * NEWS_FEED_PAGE_SIZE
+  withAccess: PostAccess
+): Promise<{ entries: NewsFeedEntry[]; nextCursor: string | null }> {
+  const filters: SQL[] = []
+  if (query) {
+    // The query is the reader's own words in web-search syntax, so it is bound, never spliced in.
+    const terms = sql`websearch_to_tsquery('swedish', ${query})`
+    // One vector for title and body, so a query's words may fall in either, and need no migration.
+    // shortcut: this skips the `body_search` GIN index; fold the title into the generated column if the feed grows large.
+    filters.push(sql`(to_tsvector('swedish', ${post.title}) || ${post.bodySearch}) @@ ${terms}`)
+  }
+  // Microseconds, not a JavaScript Date, so Posts published within one millisecond keep their order.
+  if (after)
+    filters.push(sql`(${post.publishedAt}, ${post.id}) < (${after.publishedAt}::timestamptz, ${after.id}::uuid)`)
+  const cursor = sql<string>`to_char(${post.publishedAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
   return withAccess(
     async (access, tx) => {
       const { actor, relationships } = await getPostReadScope(tx, access)
       const rows = await selectPublishedCandidates(
         tx,
-        publishedPostColumns,
-        and(publishedPostVisibility(tx, actor, relationships), matches)
+        { ...publishedPostColumns, cursor },
+        and(publishedPostVisibility(tx, actor, relationships), ...filters)
       )
         // The id breaks ties, so a Post never shows twice or goes missing across pages.
         .orderBy(desc(post.publishedAt), desc(post.id))
-        // One row past the budget tells whether there is more, without counting the table.
+        // One row past the page tells whether there is more, without counting the table.
         .limit(limit + 1)
-      const entries = await publishedReadModels(rows.slice(0, limit), tx, access, relationships)
-      return { entries, pages: shown, hasMore: rows.length > limit }
+      const page = rows.slice(0, limit)
+      const last = page.at(-1)
+      const entries = await publishedReadModels(page, tx, access, relationships)
+      return {
+        entries: entries.map(({ cursor: _cursor, ...entry }) => entry),
+        nextCursor: rows.length > limit && last ? encodeNewsFeedCursor({ publishedAt: last.cursor, id: last.id }) : null
+      }
     },
     database,
     POST_READ
@@ -215,15 +215,15 @@ async function readNewsFeed(
 /** The newest visible Posts for the home overview, without their bodies. */
 export async function listLatestPosts(
   count: number,
-  database: PostsDatabase = db,
-  withAccess = withCurrentRequest
+  database: PostsDatabase,
+  withAccess: PostAccess
 ): Promise<Omit<NewsFeedEntry, "body" | "targets">[]> {
   return withAccess(
     async (access, tx) => {
       const { actor, relationships } = await getPostReadScope(tx, access)
       const { body: _body, ...columns } = publishedPostColumns
       const rows = await selectPublishedCandidates(tx, columns, publishedPostVisibility(tx, actor, relationships))
-        .orderBy(desc(post.publishedAt))
+        .orderBy(desc(post.publishedAt), desc(post.id))
         .limit(count)
       const visible = await publishedReadModels(rows, tx, access, relationships)
       return visible.map(({ targets: _targets, ...row }) => row)
@@ -236,8 +236,8 @@ export async function listLatestPosts(
 /** Missing and forbidden resources are indistinguishable. */
 export async function getPublishedPost(
   postId: string,
-  database: PostsDatabase = db,
-  withAccess = withCurrentRequest
+  database: PostsDatabase,
+  withAccess: PostAccess
 ): Promise<PublishedPost | null> {
   if (!isPostId(postId)) return null
   try {
@@ -253,8 +253,16 @@ export async function getPublishedPost(
         const [visible] = await publishedReadModels([row], tx, access, relationships)
         if (!visible) return null
         const { revision, ...detail } = visible
-        const canManage = access.can({ action: "post.unpublish", context: { post: row, relationships } })
-        return { ...detail, manageRevision: canManage ? revision : null }
+        const context = { post: row, relationships }
+        const permissions = {
+          update: access.can({ action: "post.update", context }),
+          unpublish: access.can({ action: "post.unpublish", context })
+        }
+        return {
+          ...detail,
+          manageRevision: permissions.update || permissions.unpublish ? revision : null,
+          permissions
+        }
       },
       database,
       POST_READ
@@ -266,10 +274,7 @@ export async function getPublishedPost(
 }
 
 /** Private Drafts plus Recalled Group Posts currently managed by the actor. */
-export async function listOwnDrafts(
-  database: PostsDatabase = db,
-  withAccess = withCurrentRequest
-): Promise<DraftSummary[]> {
+export async function listOwnDrafts(database: PostsDatabase, withAccess: PostAccess): Promise<DraftSummary[]> {
   return withAccess(
     async (access, tx) => {
       const { actor, relationships } = await getPostReadScope(tx, access)
@@ -297,8 +302,8 @@ export async function listOwnDrafts(
 /** Load complete trusted facts and establish editing authority from one committed state; saves recheck under lock. */
 export async function getEditablePost(
   postId: string,
-  database: PostsDatabase = db,
-  withAccess = withCurrentRequest
+  database: PostsDatabase,
+  withAccess: PostAccess
 ): Promise<EditablePost | null> {
   if (!isPostId(postId)) return null
   try {
@@ -316,6 +321,7 @@ export async function getEditablePost(
           .from(postTarget)
           .where(eq(postTarget.postId, postId))
         const recalled = row.firstPublishedAt !== null && row.publisherGroupId !== null && row.publishedAt === null
+        const context = { post: row, relationships }
         return {
           id: row.id,
           title: row.title,
@@ -328,7 +334,8 @@ export async function getEditablePost(
           revision: row.revision,
           identityFixed: row.firstPublishedAt !== null || row.publishedAt !== null,
           recalled,
-          canRepublish: recalled && access.can({ action: "post.publish", context: { post: row, relationships } })
+          canRepublish: recalled && access.can({ action: "post.publish", context }),
+          canDiscard: row.publishedAt === null && !recalled && access.can({ action: "post.discard", context })
         }
       },
       database,
@@ -340,24 +347,31 @@ export async function getEditablePost(
   }
 }
 
-/** Presentation options only: every write independently reloads and validates the selected facts. */
+/**
+ * Presentation options only: every write independently reloads and validates the selected facts.
+ * Groups come unsorted, since a client sorts them by the name it gives them in its locale.
+ */
 export async function getPostComposeOptions({
-  database = db,
-  withAccess = withCurrentRequest,
+  database,
+  withAccess,
   fixedPublisherId
 }: {
-  database?: PostsDatabase
-  withAccess?: typeof withCurrentRequest
+  database: PostsDatabase
+  withAccess: PostAccess
   fixedPublisherId?: string | null
-} = {}) {
+}) {
   return withAccess(
     async (access, tx) => {
       const actor = access.requirePermission({ action: "app.access" })
       const relationships = await getPostAuthorizationFacts(tx, actor.userId)
-      const labels = await listLocalizedGroupLabels(tx)
-      const groups = relationships.groups
-        .map(({ id, active }) => ({ id, active, name: labels.get(id) ?? "" }))
-        .sort((a, b) => a.name.localeCompare(b.name))
+      const labels = await listGroupLabelParts(
+        tx,
+        relationships.groups.map(({ id }) => id)
+      )
+      const groups = relationships.groups.flatMap(({ id, active }) => {
+        const label = labels.get(id)
+        return label ? [{ id, active, label }] : []
+      })
       const publishers = relationships.groups.filter((g) => canRepresentPostGroup(actor, g, relationships))
       const fixedPublisher = actor.isAdmin
         ? relationships.groups.find((g) => g.id === fixedPublisherId && !g.active)
@@ -368,7 +382,7 @@ export async function getPostComposeOptions({
           .filter((target) => canAddressPostGroup(actor, target, publisher, relationships))
           .map((g) => g.id)
       }
-      return { groups, publishers: groups.filter((g) => publishers.some((p) => p.id === g.id)), audiencesByPublisher }
+      return { groups, publisherIds: publishers.map((p) => p.id), audiencesByPublisher }
     },
     database,
     POST_READ

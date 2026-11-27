@@ -15,6 +15,7 @@ import type { AffectedReads } from "@/core/realtime/ActivityConnection"
 import { ActivitySubscription } from "@/core/realtime/ActivitySubscription"
 import { ThemeSwitch } from "@/core/theme/ThemeSwitch"
 import { conversationsQueryKey, useConversationUnreadCount } from "@/features/messaging/queries"
+import { newsFeedQueryKey, postsQueryKey, postUnreadQueryKey, usePostUnreadCount } from "@/features/posts/queries"
 import { CenteredPage } from "@/shared/layouts/centered-page"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
@@ -30,23 +31,22 @@ function SavedLocale() {
   return null
 }
 
-/**
- * The unread counts beside the navigation links. The posts ticket fills in `news` from its
- * cached unread read.
- */
+/** The unread counts beside the navigation links, from the features' cached unread reads. */
 function useUnreadSources(): UnreadSources {
-  return { messages: useConversationUnreadCount() }
+  return { messages: useConversationUnreadCount(), news: usePostUnreadCount() }
 }
 
 /**
- * The cached reads each real-time change affects. The posts ticket adds its own: `posts.changed`
- * the News feed and `unread.changed` the News unread count. `notification.created` only shows
- * its toast.
+ * The cached reads each real-time change affects. `unread.changed` is either feature's unread
+ * state: the Conversations, and the News count and the feed's unread marks.
+ * `notification.created` only shows its toast.
  */
-const affectedReads: AffectedReads = ({ kind }) =>
-  kind === "message.created" || kind === "conversation.changed" || kind === "unread.changed"
-    ? [conversationsQueryKey]
-    : []
+const affectedReads: AffectedReads = ({ kind }) => {
+  if (kind === "message.created" || kind === "conversation.changed") return [conversationsQueryKey]
+  if (kind === "unread.changed") return [conversationsQueryKey, postUnreadQueryKey, newsFeedQueryKey]
+  if (kind === "posts.changed") return [postsQueryKey]
+  return []
+}
 
 /** The signed-in shell: navigation with unread badges, live updates, then the page. */
 export function AppLayout() {

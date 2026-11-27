@@ -40,6 +40,10 @@ export type E2EFixtures = {
   writer: E2EUser
   /** The member who reads and answers `writer`. */
   reader: E2EUser
+  /** A member who writes Posts in the News journeys, as themself and as a Group they lead. */
+  author: E2EUser
+  /** A member of the Posts journeys' audience, so only those journeys change their News badge. */
+  listener: E2EUser
   /** A Hub OIDC client for the authorization-code flow, registered by `admin`. */
   oidcClient: { clientId: string; name: string }
 }

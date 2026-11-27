@@ -498,6 +498,237 @@ export type ConversationReadResult = {
     changed: boolean;
 };
 
+export type NewsFeed = NewsFeedPage & {
+    permissions: {
+        create: boolean;
+    };
+};
+
+/**
+ * An audience target that matches the reader; null group is all CSK.
+ */
+export type PostReaderTarget = {
+    group: {
+        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+        name: string | null;
+        organisationYear: number | null;
+        choirName: string | null;
+        sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    } | null;
+    voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+};
+
+/**
+ * The editor's document (ProseMirror JSON), restricted to what a Post body may contain.
+ */
+export type RichTextDocument = {
+    [key: string]: unknown;
+};
+
+export type NewsFeedEntry = {
+    id: string;
+    title: string;
+    /**
+     * Null when the reader may not see who wrote a Group Post, or after Erasure.
+     */
+    authorName: string | null;
+    showAuthor: boolean;
+    /**
+     * The publishing Group; null for a personal Post.
+     */
+    publisher: {
+        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+        name: string | null;
+        organisationYear: number | null;
+        choirName: string | null;
+        sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    } | null;
+    audienceAll: boolean;
+    lastEditorName: string | null;
+    /**
+     * Whether the byline names the last editor.
+     */
+    lastEditorRecorded: boolean;
+    publishedAt: string;
+    /**
+     * When the content or audience last changed after publishing.
+     */
+    editedAt: string | null;
+    /**
+     * Only the targets the reader matches.
+     */
+    targets: Array<PostReaderTarget>;
+    body: RichTextDocument;
+};
+
+export type NewsFeedPage = {
+    items: Array<NewsFeedEntry & {
+        unread: boolean;
+    }>;
+    /**
+     * Pass as `cursor` for the next page; null at the end.
+     */
+    nextCursor: string | null;
+};
+
+/**
+ * Newest first, without bodies or audience targets.
+ */
+export type LatestPosts = {
+    items: Array<{
+        id: string;
+        title: string;
+        /**
+         * Null when the reader may not see who wrote a Group Post, or after Erasure.
+         */
+        authorName: string | null;
+        showAuthor: boolean;
+        /**
+         * The publishing Group; null for a personal Post.
+         */
+        publisher: {
+            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+            name: string | null;
+            organisationYear: number | null;
+            choirName: string | null;
+            sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        } | null;
+        audienceAll: boolean;
+        lastEditorName: string | null;
+        /**
+         * Whether the byline names the last editor.
+         */
+        lastEditorRecorded: boolean;
+        publishedAt: string;
+        /**
+         * When the content or audience last changed after publishing.
+         */
+        editedAt: string | null;
+    }>;
+};
+
+export type OwnDrafts = {
+    items: Array<{
+        id: string;
+        title: string;
+        savedAt: string;
+        /**
+         * A Recalled Group Post shared with the Group's representatives.
+         */
+        recalled: boolean;
+    }>;
+};
+
+export type PostUnread = {
+    /**
+     * Published Posts from the last 30 days the User has not opened.
+     */
+    count: number;
+    /**
+     * When the count next changes without a write: a publication or a 30-day expiry.
+     */
+    nextChangeAt: string | null;
+};
+
+/**
+ * Presentation only; every write validates its address again.
+ */
+export type PostComposeOptions = {
+    /**
+     * Every Group the options mention, unsorted: clients sort by their own label.
+     */
+    groups: Array<{
+        id: string;
+        active: boolean;
+        label: GroupLabel;
+    }>;
+    /**
+     * Groups the caller may publish as.
+     */
+    publisherIds: Array<string>;
+    /**
+     * For each publisher id (`""` for personal), the Groups the caller may address.
+     */
+    audiencesByPublisher: {
+        [key: string]: Array<string>;
+    };
+};
+
+export type PostView = NewsFeedEntry & {
+    permissions: PostPermissions;
+    /**
+     * Pass to edit or recall commands; null when the reader may do neither.
+     */
+    revision: number | null;
+};
+
+/**
+ * UI hints; every command checks again.
+ */
+export type PostPermissions = {
+    edit: boolean;
+    /**
+     * May publish this unpublished Post, or republish a recalled one.
+     */
+    publish: boolean;
+    /**
+     * May unpublish this published Post.
+     */
+    recall: boolean;
+    /**
+     * May discard this private Draft for good.
+     */
+    discard: boolean;
+};
+
+export type EditablePost = {
+    post: {
+        id: string;
+        title: string;
+        body: RichTextDocument;
+        state: 'draft' | 'published';
+        savedAt: string;
+        publisherGroupId: string | null;
+        audienceAll: boolean;
+        targets: Array<PostAudienceTarget>;
+        revision: number;
+        /**
+         * Once published, a Post's publisher never changes.
+         */
+        identityFixed: boolean;
+        recalled: boolean;
+        permissions: PostPermissions;
+    };
+    options: PostComposeOptions;
+};
+
+/**
+ * Group and Voice family must both match; null matches any. Targets combine with OR.
+ */
+export type PostAudienceTarget = {
+    groupId: string | null;
+    voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+};
+
+export type SavedPost = {
+    id: string;
+    revision: number;
+};
+
+export type PostConflict = {
+    code: 'POST_CHANGED';
+};
+
+export type RecalledPost = {
+    id: string;
+    revision: number;
+    unpublishedTo: 'own' | 'author' | 'group';
+};
+
+export type PostReadResult = {
+    changed: boolean;
+};
+
 export type GetMemberIdSessionData = {
     body?: never;
     path?: never;
@@ -1447,3 +1678,523 @@ export type LeaveGroupConversationResponses = {
 };
 
 export type LeaveGroupConversationResponse = LeaveGroupConversationResponses[keyof LeaveGroupConversationResponses];
+
+export type ListNewsFeedData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The `nextCursor` of the previous page.
+         */
+        cursor?: string;
+        limit?: number;
+        query?: string;
+    };
+    url: '/api/v1/posts';
+};
+
+export type ListNewsFeedErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type ListNewsFeedError = ListNewsFeedErrors[keyof ListNewsFeedErrors];
+
+export type ListNewsFeedResponses = {
+    /**
+     * The page.
+     */
+    200: NewsFeed;
+};
+
+export type ListNewsFeedResponse = ListNewsFeedResponses[keyof ListNewsFeedResponses];
+
+export type CreatePostData = {
+    body: {
+        title: string;
+        body: RichTextDocument;
+        publisherGroupId: string | null;
+        audienceAll: boolean;
+        /**
+         * Each target names a Group, a Voice family or both.
+         */
+        targets: Array<{
+            groupId: string | null;
+            voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+        }>;
+        publish: boolean;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/posts';
+};
+
+export type CreatePostErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * `POST_CHANGED`: the Post changed since the caller loaded `revision`; nothing was saved.
+     */
+    409: PostConflict;
+    /**
+     * `INTERNAL`: the write failed and nothing was saved.
+     */
+    500: ApiError;
+};
+
+export type CreatePostError = CreatePostErrors[keyof CreatePostErrors];
+
+export type CreatePostResponses = {
+    /**
+     * The new Post.
+     */
+    201: SavedPost;
+};
+
+export type CreatePostResponse = CreatePostResponses[keyof CreatePostResponses];
+
+export type ListLatestPostsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        limit?: number;
+    };
+    url: '/api/v1/posts/latest';
+};
+
+export type ListLatestPostsErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type ListLatestPostsError = ListLatestPostsErrors[keyof ListLatestPostsErrors];
+
+export type ListLatestPostsResponses = {
+    /**
+     * The newest Posts.
+     */
+    200: LatestPosts;
+};
+
+export type ListLatestPostsResponse = ListLatestPostsResponses[keyof ListLatestPostsResponses];
+
+export type ListOwnDraftsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/posts/drafts';
+};
+
+export type ListOwnDraftsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type ListOwnDraftsError = ListOwnDraftsErrors[keyof ListOwnDraftsErrors];
+
+export type ListOwnDraftsResponses = {
+    /**
+     * The unpublished Posts.
+     */
+    200: OwnDrafts;
+};
+
+export type ListOwnDraftsResponse = ListOwnDraftsResponses[keyof ListOwnDraftsResponses];
+
+export type GetPostUnreadData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/posts/unread';
+};
+
+export type GetPostUnreadErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type GetPostUnreadError = GetPostUnreadErrors[keyof GetPostUnreadErrors];
+
+export type GetPostUnreadResponses = {
+    /**
+     * Unread state.
+     */
+    200: PostUnread;
+};
+
+export type GetPostUnreadResponse = GetPostUnreadResponses[keyof GetPostUnreadResponses];
+
+export type GetPostComposeOptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/posts/compose-options';
+};
+
+export type GetPostComposeOptionsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type GetPostComposeOptionsError = GetPostComposeOptionsErrors[keyof GetPostComposeOptionsErrors];
+
+export type GetPostComposeOptionsResponses = {
+    /**
+     * The options.
+     */
+    200: PostComposeOptions;
+};
+
+export type GetPostComposeOptionsResponse = GetPostComposeOptionsResponses[keyof GetPostComposeOptionsResponses];
+
+export type GetPostData = {
+    body?: never;
+    path: {
+        postId: string;
+    };
+    query?: never;
+    url: '/api/v1/posts/{postId}';
+};
+
+export type GetPostErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetPostError = GetPostErrors[keyof GetPostErrors];
+
+export type GetPostResponses = {
+    /**
+     * The Post.
+     */
+    200: PostView;
+};
+
+export type GetPostResponse = GetPostResponses[keyof GetPostResponses];
+
+export type GetEditablePostData = {
+    body?: never;
+    path: {
+        postId: string;
+    };
+    query?: never;
+    url: '/api/v1/posts/{postId}/edit';
+};
+
+export type GetEditablePostErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetEditablePostError = GetEditablePostErrors[keyof GetEditablePostErrors];
+
+export type GetEditablePostResponses = {
+    /**
+     * The Post.
+     */
+    200: EditablePost;
+};
+
+export type GetEditablePostResponse = GetEditablePostResponses[keyof GetEditablePostResponses];
+
+export type SaveDraftData = {
+    body: {
+        title: string;
+        body: RichTextDocument;
+        publisherGroupId: string | null;
+        audienceAll: boolean;
+        /**
+         * Each target names a Group, a Voice family or both.
+         */
+        targets: Array<{
+            groupId: string | null;
+            voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+        }>;
+        publish: boolean;
+        /**
+         * The revision the caller loaded.
+         */
+        revision: number;
+    };
+    path: {
+        postId: string;
+    };
+    query?: never;
+    url: '/api/v1/posts/{postId}/draft';
+};
+
+export type SaveDraftErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * `POST_CHANGED`: the Post changed since the caller loaded `revision`; nothing was saved.
+     */
+    409: PostConflict;
+    /**
+     * `INTERNAL`: the write failed and nothing was saved.
+     */
+    500: ApiError;
+};
+
+export type SaveDraftError = SaveDraftErrors[keyof SaveDraftErrors];
+
+export type SaveDraftResponses = {
+    /**
+     * The saved Post.
+     */
+    200: SavedPost;
+};
+
+export type SaveDraftResponse = SaveDraftResponses[keyof SaveDraftResponses];
+
+export type EditPublishedPostData = {
+    body: {
+        title: string;
+        body: RichTextDocument;
+        publisherGroupId: string | null;
+        audienceAll: boolean;
+        /**
+         * Each target names a Group, a Voice family or both.
+         */
+        targets: Array<{
+            groupId: string | null;
+            voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+        }>;
+        /**
+         * The revision the caller loaded.
+         */
+        revision: number;
+    };
+    path: {
+        postId: string;
+    };
+    query?: never;
+    url: '/api/v1/posts/{postId}/published';
+};
+
+export type EditPublishedPostErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * `POST_CHANGED`: the Post changed since the caller loaded `revision`; nothing was saved.
+     */
+    409: PostConflict;
+    /**
+     * `INTERNAL`: the write failed and nothing was saved.
+     */
+    500: ApiError;
+};
+
+export type EditPublishedPostError = EditPublishedPostErrors[keyof EditPublishedPostErrors];
+
+export type EditPublishedPostResponses = {
+    /**
+     * The saved Post.
+     */
+    200: SavedPost;
+};
+
+export type EditPublishedPostResponse = EditPublishedPostResponses[keyof EditPublishedPostResponses];
+
+export type RecallPostData = {
+    body: {
+        /**
+         * The revision the caller loaded.
+         */
+        revision: number;
+    };
+    path: {
+        postId: string;
+    };
+    query?: never;
+    url: '/api/v1/posts/{postId}/recall';
+};
+
+export type RecallPostErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * `POST_CHANGED`: the Post changed since the caller loaded `revision`; nothing was saved.
+     */
+    409: PostConflict;
+    /**
+     * `INTERNAL`: the write failed and nothing was saved.
+     */
+    500: ApiError;
+};
+
+export type RecallPostError = RecallPostErrors[keyof RecallPostErrors];
+
+export type RecallPostResponses = {
+    /**
+     * Whose unpublished Posts received it.
+     */
+    200: RecalledPost;
+};
+
+export type RecallPostResponse = RecallPostResponses[keyof RecallPostResponses];
+
+export type DiscardDraftData = {
+    body: {
+        /**
+         * The revision the caller loaded.
+         */
+        revision: number;
+    };
+    path: {
+        postId: string;
+    };
+    query?: never;
+    url: '/api/v1/posts/{postId}/discard';
+};
+
+export type DiscardDraftErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * `POST_CHANGED`: the Post changed since the caller loaded `revision`; nothing was saved.
+     */
+    409: PostConflict;
+    /**
+     * `INTERNAL`: the write failed and nothing was saved.
+     */
+    500: ApiError;
+};
+
+export type DiscardDraftError = DiscardDraftErrors[keyof DiscardDraftErrors];
+
+export type DiscardDraftResponses = {
+    /**
+     * Discarded.
+     */
+    204: void;
+};
+
+export type DiscardDraftResponse = DiscardDraftResponses[keyof DiscardDraftResponses];
+
+export type MarkPostReadData = {
+    body?: never;
+    path: {
+        postId: string;
+    };
+    query?: never;
+    url: '/api/v1/posts/{postId}/read';
+};
+
+export type MarkPostReadErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type MarkPostReadError = MarkPostReadErrors[keyof MarkPostReadErrors];
+
+export type MarkPostReadResponses = {
+    /**
+     * Whether this was the first time, so a client can skip refreshing unchanged badges.
+     */
+    200: PostReadResult;
+};
+
+export type MarkPostReadResponse = MarkPostReadResponses[keyof MarkPostReadResponses];

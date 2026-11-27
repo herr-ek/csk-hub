@@ -31,6 +31,7 @@ export {
   listEffectiveParticipationOfUserCurrent
 } from "./effective-reads"
 export { listOrganisationGroups, prepareOrganisationYear, updateOrganisationGroup } from "./group-management"
+export { GroupLabelSchema, NullableGroupLabelSchema } from "./http/group-label"
 export { changeVoice, endMembership, placeSinger, placeSingerInSection, startMembership } from "./membership"
 export type { OrgStructureDatabase, OrgStructureTransaction } from "./operation"
 export {

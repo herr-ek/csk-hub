@@ -98,8 +98,8 @@ test("a link preloaded on intent opens without a loading state", async ({ page }
 
 /**
  * An Admin broadcast as the API's worker delivers it, queued straight into the outbox: no request
- * wakes delivery, so the worker finds it on its own. `messaging.e2e.ts` covers real-time events
- * refreshing a feature page; the posts ticket adds News.
+ * wakes delivery, so the worker finds it on its own. `messaging.e2e.ts` and `posts.e2e.ts` cover
+ * real-time events refreshing feature pages: a Conversation, the News feed and its unread badge.
  */
 test("a real-time event updates an open page without a reload", async ({ page }) => {
   test.skip(!process.env.REDIS_URL && !process.env.E2E_STACK, "Real-time delivery needs Redis (REDIS_URL).")

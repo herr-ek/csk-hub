@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { eq } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { createAuthorization } from "@/core/authz/authorization"
 import { user } from "@/core/db/schema/auth"
 import { post } from "@/core/db/schema/posts"
@@ -28,8 +28,8 @@ describe.skipIf(!database)("a Post's lifecycle", () => {
     return createAuthorization({ database: db, readSession: async () => ({ user: { id }, session: {} }) })
       .withCurrentRequest
   }
-  function listNewsFeed(pages: number, database = db) {
-    return reads.listNewsFeed(pages, database, authorizeAs(viewerId))
+  function listNewsFeed(page: Parameters<typeof reads.listNewsFeed>[0] = {}, database = db) {
+    return reads.listNewsFeed(page, database, authorizeAs(viewerId))
   }
   function listLatestPosts(count: number, database = db) {
     return reads.listLatestPosts(count, database, authorizeAs(viewerId))
@@ -53,7 +53,7 @@ describe.skipIf(!database)("a Post's lifecycle", () => {
 
   async function feedIds() {
     // Every page, so a test sees the whole feed whatever else the shared database holds.
-    return (await listNewsFeed(1_000)).entries.map((entry) => entry.id)
+    return (await listNewsFeed({ limit: 1_000 })).entries.map((entry) => entry.id)
   }
 
   async function row(postId: string) {
@@ -123,7 +123,7 @@ describe.skipIf(!database)("a Post's lifecycle", () => {
     })
   })
 
-  test("the feed loads a page of Posts at a time, each page adding to the last", async () => {
+  test("the feed loads a page of Posts at a time, each page continuing where the last ended", async () => {
     const author = await newAdmin()
     const ids: string[] = []
     for (let index = 0; index <= reads.NEWS_FEED_PAGE_SIZE; index++) {
@@ -136,15 +136,43 @@ describe.skipIf(!database)("a Post's lifecycle", () => {
       ids.unshift(id)
     }
 
-    const first = await listNewsFeed(1)
+    const first = await listNewsFeed()
     expect(first.entries.map((entry) => entry.id)).toEqual(ids.slice(0, reads.NEWS_FEED_PAGE_SIZE))
-    expect(first).toMatchObject({ pages: 1, hasMore: true })
+    expect(first.nextCursor).toEqual(expect.any(String))
 
-    const second = await listNewsFeed(2)
-    expect(second.entries.slice(0, ids.length).map((entry) => entry.id)).toEqual(ids)
-    expect(second.pages).toBe(2)
+    const second = await listNewsFeed({ after: reads.decodeNewsFeedCursor(first.nextCursor ?? "") })
+    expect(second.entries[0]?.id).toBe(ids[reads.NEWS_FEED_PAGE_SIZE])
+    expect(second.entries.map((entry) => entry.id)).not.toContain(ids[0])
+  })
 
-    for (const invalid of [0, -1, Number.NaN, 1.5]) expect((await listNewsFeed(invalid)).pages).toBe(1)
+  test("Posts published within the same millisecond each appear once across pages", async () => {
+    const author = await newAdmin()
+    // A word no other test writes, so the search holds only these Posts.
+    const word = `ord${crypto.randomUUID().replaceAll("-", "")}`
+    const ids: string[] = []
+    for (let index = 0; index < 3; index++) {
+      const { id } = await createPost({ authorId: author, content: content(`${word} ${index}`), publish: true }, db)
+      ids.push(id)
+    }
+    // Microseconds apart, which a JavaScript Date cannot tell apart.
+    for (const [index, id] of ids.entries())
+      await db
+        .update(post)
+        .set({ publishedAt: sql`'2990-01-01T00:00:00.000Z'::timestamptz + make_interval(secs => ${index} * 0.000001)` })
+        .where(eq(post.id, id))
+    const seen: string[] = []
+    let after: ReturnType<typeof reads.decodeNewsFeedCursor> = null
+    for (let page = 0; page < 3; page++) {
+      const result = await listNewsFeed({ query: word, after, limit: 1 })
+      seen.push(...result.entries.map((entry) => entry.id))
+      after = reads.decodeNewsFeedCursor(result.nextCursor ?? "")
+    }
+    expect(seen).toEqual(ids.toReversed())
+  })
+
+  test("a cursor this module did not issue is refused", () => {
+    for (const value of ["", "not-a-cursor", Buffer.from('["yesterday","x"]').toString("base64url")])
+      expect(reads.decodeNewsFeedCursor(value)).toBeNull()
   })
 
   test("search finds published Posts by a word in the title or body, newest first", async () => {
@@ -161,7 +189,7 @@ describe.skipIf(!database)("a Post's lifecycle", () => {
       .update(post)
       .set({ publishedAt: new Date("2999-02-01T10:00:00Z") })
       .where(eq(post.id, inBody.id))
-    const search = (query: string) => reads.searchNewsFeed(query, 1, db, authorizeAs(viewerId))
+    const search = (query: string) => listNewsFeed({ query })
 
     expect((await search(word)).entries.map((entry) => entry.id)).toEqual([inBody.id, inTitle.id])
     // Words may fall in the title and the body alike.

@@ -1,5 +1,3 @@
-import "server-only"
-
 import { type RichTextDocument, safeLinkHref } from "@csk-hub/shared/features/rich-text/document"
 import {
   type JSONMarkType,
@@ -155,7 +153,7 @@ export function renderRichText(document: RichTextDocument, { linksAsText }: Read
   return linksAsText ? renderDocumentWithoutLinks({ content: document }) : renderDocument({ content: document })
 }
 
-/** Rendered on the server so no part of the editor reaches a reader. */
+/** Drawn by Tiptap's static renderer, so no part of the editor reaches a reader. */
 export function RichTextContent({
   document,
   className,

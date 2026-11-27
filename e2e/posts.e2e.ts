@@ -1,0 +1,195 @@
+import { type Browser, expect, type Page, test } from "@playwright/test"
+import { fixtures, primaryNavigation, signIn, sql } from "./support"
+
+const { author, listener, admin, tenor } = fixtures
+
+// Sign-in is rate limited in the stack, so the journeys share each member's one signed-in page.
+test.describe.configure({ mode: "serial" })
+
+const realtime = Boolean(process.env.REDIS_URL || process.env.E2E_STACK)
+
+// Groups of this run's own, so a stack that ran the journeys before holds no Group of the same name.
+const run = Date.now().toString(36)
+const choirName = `Journey Choir ${run}`
+const gigName = `Journey Gig ${run}`
+
+let writing: Page
+let listening: Page
+let coEditing: Page
+let outside: Page
+/** The personal Post the first journey publishes. */
+let personalPost: string
+
+async function signedInPage(browser: Browser, user: { email: string }) {
+  const page = await (await browser.newContext()).newPage()
+  await signIn(page, user)
+  return page
+}
+
+test.beforeAll(async ({ browser }) => {
+  // The audience is a Choir of the author and the listener; the author also leads a gig group,
+  // whose Posts they publish as that Group.
+  const choir = await sql(`insert into "group" (name, type) values ($1, 'choir') returning id`, [choirName])
+  const choirId = choir.rows[0].id
+  await sql(`insert into choir (group_id) values ($1)`, [choirId])
+  const gig = await sql(`insert into "group" (name, type) values ($1, 'gig-group') returning id`, [gigName])
+  const gigId = gig.rows[0].id
+  await sql(
+    `insert into direct_membership (user_id, group_id, start_date, voice)
+     values ($1, $3, '2020-01-01', null), ($2, $3, '2020-01-01', null), ($1, $4, '2020-01-01', 'B2')`,
+    [author.id, listener.id, choirId, gigId]
+  )
+  await sql(
+    `insert into position_appointment (user_id, position_code, context_group_id, start_date)
+     values ($1, 'gigledare', $2, '2020-01-01')`,
+    [author.id, gigId]
+  )
+  writing = await signedInPage(browser, author)
+  listening = await signedInPage(browser, listener)
+  coEditing = await signedInPage(browser, admin)
+  outside = await signedInPage(browser, tenor)
+})
+
+test.afterAll(async () => {
+  for (const page of [writing, listening, coEditing, outside]) await page.context().close()
+})
+
+const newsLink = (page: Page) => primaryNavigation(page).getByRole("link", { name: /^News/ })
+
+/** Marks the document, so a later check can tell that the page never reloaded. */
+const mark = (page: Page) => page.evaluate(() => Object.assign(window, { journeyMarker: "same document" }))
+const marker = (page: Page) => page.evaluate(() => (window as unknown as { journeyMarker?: string }).journeyMarker)
+
+/** Opens the publisher and audience dialog, chooses them, and applies them. */
+async function address(page: Page, { publisher, audience }: { publisher?: string; audience: string }) {
+  await page.getByRole("button", { name: /Publish as/ }).click()
+  const dialog = page.getByRole("dialog", { name: "Publisher and audience" })
+  if (publisher) {
+    await dialog.getByRole("combobox", { name: "Publish as" }).click()
+    await page.getByRole("option", { name: publisher }).click()
+  }
+  await dialog.getByText("Selected groups / voice families").click()
+  await dialog.getByRole("button", { name: "Add target" }).click()
+  await dialog.getByRole("combobox", { name: "Group for target 1" }).click()
+  await page.getByRole("option", { name: audience }).click()
+  await dialog.getByRole("button", { name: "Done" }).click()
+  await expect(dialog).toBeHidden()
+}
+
+async function write(page: Page, title: string, text: string) {
+  await page.getByLabel("Title").fill(title)
+  await page.getByRole("textbox", { name: "Post" }).click()
+  await page.keyboard.type(text)
+}
+
+test("a member publishes to a Choir; its singers see the Post unread, live, and others never see it", async () => {
+  const title = `Rehearsal moves to the crypt ${run}`
+  await listening.goto("/")
+  await mark(listening)
+
+  await writing.goto("/news")
+  await writing.getByRole("link", { name: "Write a post" }).click()
+  await expect(writing.getByRole("heading", { level: 1, name: "Write a post" })).toBeVisible()
+  await write(writing, title, "Bring warm clothes.")
+  // A Post without an audience cannot be published, and the Member keeps what they wrote.
+  await writing.getByRole("button", { name: "Publish", exact: true }).click()
+  await expect(
+    writing.getByText("Choose who can read this post: All CSK, or at least one group or voice family.")
+  ).toBeVisible()
+  await expect(writing.getByLabel("Title")).toHaveValue(title)
+
+  await address(writing, { audience: choirName })
+  await writing.getByRole("button", { name: "Publish", exact: true }).click()
+  await expect(writing).toHaveURL(/\/news\/[0-9a-f-]+$/)
+  personalPost = new URL(writing.url()).pathname
+  await expect(writing.getByRole("heading", { level: 1, name: title })).toBeVisible()
+  await expect(writing.getByRole("group", { name: "Audience" })).toContainText(choirName)
+
+  // Without Redis nothing is pushed to the open page; opening it again reads the new state.
+  if (!realtime) await listening.reload()
+  await expect(newsLink(listening)).toContainText("1 unread", { timeout: 20_000 })
+  if (realtime) expect(await marker(listening)).toBe("same document")
+  await newsLink(listening).click()
+  const card = listening.getByRole("listitem").filter({ hasText: title })
+  await expect(card.getByText("Unread", { exact: true })).toBeVisible()
+  await expect(card).toContainText(`${author.name} ·`)
+  await card.getByRole("link").click()
+  await expect(listening.getByRole("heading", { level: 1, name: title })).toBeVisible()
+  await expect(listening.getByText("Bring warm clothes.")).toBeVisible()
+  await expect(newsLink(listening)).not.toContainText("unread")
+  await expect(listening.getByRole("button", { name: "Unpublish" })).toHaveCount(0)
+  await listening.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "News" }).click()
+  await expect(card.getByText("Unread", { exact: true })).toHaveCount(0)
+
+  // A member outside the audience finds nothing, not even by the Post's own address.
+  await outside.goto("/news")
+  await expect(outside.getByRole("heading", { level: 1, name: "News" })).toBeVisible()
+  await expect(outside.getByText(title)).toHaveCount(0)
+  await outside.goto(personalPost)
+  await expect(outside.getByRole("heading", { name: "Page not found" })).toBeVisible()
+})
+
+test("searching the feed finds a Post by a word in its text", async () => {
+  await listening.goto("/news")
+  await listening.getByLabel("Search posts").fill("warm clothes")
+  await listening.getByRole("button", { name: "Search", exact: true }).click()
+  await expect(listening).toHaveURL(/\?query=warm\+clothes/)
+  await expect(listening.getByRole("listitem").filter({ hasText: `Rehearsal moves to the crypt ${run}` })).toBeVisible()
+
+  await listening.getByLabel("Search posts").fill(`nothing${run}matches`)
+  await listening.getByRole("button", { name: "Search", exact: true }).click()
+  await expect(listening.getByText("No matching posts")).toBeVisible()
+  await listening.getByRole("link", { name: "Clear search" }).click()
+  await expect(listening).toHaveURL(/\/news$/)
+})
+
+test("saving over someone else's newer change keeps the Member's text and says what happened", async () => {
+  await writing.goto(`${personalPost}/edit`)
+  await expect(writing.getByRole("heading", { level: 1, name: "Edit post" })).toBeVisible()
+  // Another tab saves first.
+  await sql(`update post set revision = revision + 1 where id = $1`, [personalPost.split("/").at(-1)])
+  await writing.getByLabel("Title").fill(`A stale edit ${run}`)
+  await writing.getByRole("button", { name: "Save changes" }).click()
+  await expect(writing.getByText(/^Someone changed this post\./)).toBeVisible()
+  await expect(writing.getByRole("link", { name: "Open latest version" })).toBeVisible()
+  await expect(writing.getByLabel("Title")).toHaveValue(`A stale edit ${run}`)
+})
+
+test("a Group's recalled Post is shared with its co-editors, who can revise and republish it", async () => {
+  const title = `Gig at the harbour ${run}`
+  await listening.goto("/news")
+  await mark(listening)
+  await writing.goto("/news/new")
+  await address(writing, { publisher: gigName, audience: choirName })
+  await write(writing, title, "Meet at the north pier.")
+  await writing.getByRole("button", { name: "Publish", exact: true }).click()
+  await expect(writing.getByRole("heading", { level: 1, name: title })).toBeVisible()
+
+  // The open feed shows the new Post without a reload. Readers see the Group, not who wrote it.
+  if (!realtime) await listening.reload()
+  const card = listening.getByRole("listitem").filter({ hasText: title })
+  await expect(card).toBeVisible({ timeout: 20_000 })
+  if (realtime) expect(await marker(listening)).toBe("same document")
+  await expect(card).toContainText(gigName)
+  await expect(card).not.toContainText(author.name)
+
+  await writing.getByRole("button", { name: "Unpublish" }).click()
+  await writing.getByRole("alertdialog").getByRole("button", { name: "Unpublish" }).click()
+  await expect(writing).toHaveURL(/\/news$/)
+  await expect(writing.getByText("Post unpublished")).toBeVisible()
+  await expect(writing.getByRole("link", { name: new RegExp(`${title}\\s*Recalled`) })).toBeVisible()
+  await listening.reload()
+  await expect(listening.getByText(title)).toHaveCount(0)
+
+  await coEditing.goto("/news")
+  const shared = coEditing.getByRole("link", { name: new RegExp(`${title}\\s*Recalled`) })
+  await shared.click()
+  await expect(coEditing.getByRole("heading", { level: 1, name: "Edit recalled group post" })).toBeVisible()
+  await coEditing.getByLabel("Title").fill(`${title} (new time)`)
+  await coEditing.getByRole("button", { name: "Publish", exact: true }).click()
+  await expect(coEditing.getByRole("heading", { level: 1, name: `${title} (new time)` })).toBeVisible()
+  await expect(coEditing.getByText(`Last edited by ${admin.name}`)).toBeVisible()
+
+  await listening.goto("/news")
+  await expect(listening.getByRole("listitem").filter({ hasText: `${title} (new time)` })).toBeVisible()
+})

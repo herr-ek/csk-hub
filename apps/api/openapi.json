@@ -1696,6 +1696,740 @@
         "required": [
           "changed"
         ]
+      },
+      "NewsFeed": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/NewsFeedPage"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "permissions": {
+                "type": "object",
+                "properties": {
+                  "create": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "create"
+                ]
+              }
+            },
+            "required": [
+              "permissions"
+            ]
+          }
+        ]
+      },
+      "PostReaderTarget": {
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "choir",
+                  "section",
+                  "board",
+                  "gig-group",
+                  "gig-committee",
+                  "social-committee",
+                  "concert-committee",
+                  "recruitment-committee",
+                  "tour-committee",
+                  "nomination-committee",
+                  "web-team",
+                  "parents-meeting",
+                  "archives",
+                  "memorisation-committee",
+                  "other"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              },
+              "organisationYear": {
+                "type": "integer",
+                "nullable": true
+              },
+              "choirName": {
+                "type": "string",
+                "nullable": true
+              },
+              "sectionVoice": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "S",
+                  "A",
+                  "T",
+                  "B",
+                  "S1",
+                  "S2",
+                  "A1",
+                  "A2",
+                  "T1",
+                  "T2",
+                  "B1",
+                  "B2",
+                  null
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "name",
+              "organisationYear",
+              "choirName",
+              "sectionVoice"
+            ]
+          },
+          "voiceFamily": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "S",
+              "A",
+              "T",
+              "B",
+              null
+            ]
+          }
+        },
+        "required": [
+          "group",
+          "voiceFamily"
+        ],
+        "description": "An audience target that matches the reader; null group is all CSK."
+      },
+      "RichTextDocument": {
+        "type": "object",
+        "additionalProperties": {
+          "nullable": true
+        },
+        "description": "The editor's document (ProseMirror JSON), restricted to what a Post body may contain."
+      },
+      "NewsFeedEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "authorName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null when the reader may not see who wrote a Group Post, or after Erasure."
+          },
+          "showAuthor": {
+            "type": "boolean"
+          },
+          "publisher": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "choir",
+                  "section",
+                  "board",
+                  "gig-group",
+                  "gig-committee",
+                  "social-committee",
+                  "concert-committee",
+                  "recruitment-committee",
+                  "tour-committee",
+                  "nomination-committee",
+                  "web-team",
+                  "parents-meeting",
+                  "archives",
+                  "memorisation-committee",
+                  "other"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              },
+              "organisationYear": {
+                "type": "integer",
+                "nullable": true
+              },
+              "choirName": {
+                "type": "string",
+                "nullable": true
+              },
+              "sectionVoice": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "S",
+                  "A",
+                  "T",
+                  "B",
+                  "S1",
+                  "S2",
+                  "A1",
+                  "A2",
+                  "T1",
+                  "T2",
+                  "B1",
+                  "B2",
+                  null
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "name",
+              "organisationYear",
+              "choirName",
+              "sectionVoice"
+            ],
+            "description": "The publishing Group; null for a personal Post."
+          },
+          "audienceAll": {
+            "type": "boolean"
+          },
+          "lastEditorName": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastEditorRecorded": {
+            "type": "boolean",
+            "description": "Whether the byline names the last editor."
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "editedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "When the content or audience last changed after publishing."
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PostReaderTarget"
+            },
+            "description": "Only the targets the reader matches."
+          },
+          "body": {
+            "$ref": "#/components/schemas/RichTextDocument"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "authorName",
+          "showAuthor",
+          "publisher",
+          "audienceAll",
+          "lastEditorName",
+          "lastEditorRecorded",
+          "publishedAt",
+          "editedAt",
+          "targets",
+          "body"
+        ]
+      },
+      "NewsFeedPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/NewsFeedEntry"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "unread": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "unread"
+                  ]
+                }
+              ]
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as `cursor` for the next page; null at the end."
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "LatestPosts": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "authorName": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Null when the reader may not see who wrote a Group Post, or after Erasure."
+                },
+                "showAuthor": {
+                  "type": "boolean"
+                },
+                "publisher": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "choir",
+                        "section",
+                        "board",
+                        "gig-group",
+                        "gig-committee",
+                        "social-committee",
+                        "concert-committee",
+                        "recruitment-committee",
+                        "tour-committee",
+                        "nomination-committee",
+                        "web-team",
+                        "parents-meeting",
+                        "archives",
+                        "memorisation-committee",
+                        "other"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "organisationYear": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "choirName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "sectionVoice": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "S",
+                        "A",
+                        "T",
+                        "B",
+                        "S1",
+                        "S2",
+                        "A1",
+                        "A2",
+                        "T1",
+                        "T2",
+                        "B1",
+                        "B2",
+                        null
+                      ]
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "name",
+                    "organisationYear",
+                    "choirName",
+                    "sectionVoice"
+                  ],
+                  "description": "The publishing Group; null for a personal Post."
+                },
+                "audienceAll": {
+                  "type": "boolean"
+                },
+                "lastEditorName": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "lastEditorRecorded": {
+                  "type": "boolean",
+                  "description": "Whether the byline names the last editor."
+                },
+                "publishedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "editedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time",
+                  "description": "When the content or audience last changed after publishing."
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "authorName",
+                "showAuthor",
+                "publisher",
+                "audienceAll",
+                "lastEditorName",
+                "lastEditorRecorded",
+                "publishedAt",
+                "editedAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "description": "Newest first, without bodies or audience targets."
+      },
+      "OwnDrafts": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "savedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "recalled": {
+                  "type": "boolean",
+                  "description": "A Recalled Group Post shared with the Group's representatives."
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "savedAt",
+                "recalled"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "PostUnread": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Published Posts from the last 30 days the User has not opened."
+          },
+          "nextChangeAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "When the count next changes without a write: a publication or a 30-day expiry."
+          }
+        },
+        "required": [
+          "count",
+          "nextChangeAt"
+        ]
+      },
+      "PostComposeOptions": {
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "label": {
+                  "$ref": "#/components/schemas/GroupLabel"
+                }
+              },
+              "required": [
+                "id",
+                "active",
+                "label"
+              ]
+            },
+            "description": "Every Group the options mention, unsorted: clients sort by their own label."
+          },
+          "publisherIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Groups the caller may publish as."
+          },
+          "audiencesByPublisher": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "For each publisher id (`\"\"` for personal), the Groups the caller may address."
+          }
+        },
+        "required": [
+          "groups",
+          "publisherIds",
+          "audiencesByPublisher"
+        ],
+        "description": "Presentation only; every write validates its address again."
+      },
+      "PostView": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/NewsFeedEntry"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "permissions": {
+                "$ref": "#/components/schemas/PostPermissions"
+              },
+              "revision": {
+                "type": "integer",
+                "nullable": true,
+                "description": "Pass to edit or recall commands; null when the reader may do neither."
+              }
+            },
+            "required": [
+              "permissions",
+              "revision"
+            ]
+          }
+        ]
+      },
+      "PostPermissions": {
+        "type": "object",
+        "properties": {
+          "edit": {
+            "type": "boolean"
+          },
+          "publish": {
+            "type": "boolean",
+            "description": "May publish this unpublished Post, or republish a recalled one."
+          },
+          "recall": {
+            "type": "boolean",
+            "description": "May unpublish this published Post."
+          },
+          "discard": {
+            "type": "boolean",
+            "description": "May discard this private Draft for good."
+          }
+        },
+        "required": [
+          "edit",
+          "publish",
+          "recall",
+          "discard"
+        ],
+        "description": "UI hints; every command checks again."
+      },
+      "EditablePost": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "$ref": "#/components/schemas/RichTextDocument"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "published"
+                ]
+              },
+              "savedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "publisherGroupId": {
+                "type": "string",
+                "nullable": true
+              },
+              "audienceAll": {
+                "type": "boolean"
+              },
+              "targets": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PostAudienceTarget"
+                }
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "identityFixed": {
+                "type": "boolean",
+                "description": "Once published, a Post's publisher never changes."
+              },
+              "recalled": {
+                "type": "boolean"
+              },
+              "permissions": {
+                "$ref": "#/components/schemas/PostPermissions"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "body",
+              "state",
+              "savedAt",
+              "publisherGroupId",
+              "audienceAll",
+              "targets",
+              "revision",
+              "identityFixed",
+              "recalled",
+              "permissions"
+            ]
+          },
+          "options": {
+            "$ref": "#/components/schemas/PostComposeOptions"
+          }
+        },
+        "required": [
+          "post",
+          "options"
+        ]
+      },
+      "PostAudienceTarget": {
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "nullable": true
+          },
+          "voiceFamily": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "S",
+              "A",
+              "T",
+              "B",
+              null
+            ]
+          }
+        },
+        "required": [
+          "groupId",
+          "voiceFamily"
+        ],
+        "description": "Group and Voice family must both match; null matches any. Targets combine with OR."
+      },
+      "SavedPost": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "revision"
+        ]
+      },
+      "PostConflict": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "POST_CHANGED"
+            ]
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "RecalledPost": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "unpublishedTo": {
+            "type": "string",
+            "enum": [
+              "own",
+              "author",
+              "group"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "unpublishedTo"
+        ]
+      },
+      "PostReadResult": {
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "changed"
+        ]
       }
     },
     "parameters": {}
@@ -3365,6 +4099,1065 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts": {
+      "get": {
+        "operationId": "listNewsFeed",
+        "summary": "A page of the News feed, newest first, with the caller's unread marks.",
+        "description": "With `query`, only Posts whose title or body match it, in web-search syntax.",
+        "tags": [
+          "posts"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The `nextCursor` of the previous page."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "query",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsFeed"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createPost",
+        "summary": "Writes a new Post, published at once or kept as the caller's Draft.",
+        "description": "A publish must name an audience: `audienceAll`, or at least one target.",
+        "tags": [
+          "posts"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "body": {
+                    "$ref": "#/components/schemas/RichTextDocument"
+                  },
+                  "publisherGroupId": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "uuid"
+                  },
+                  "audienceAll": {
+                    "type": "boolean"
+                  },
+                  "targets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "groupId": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "uuid"
+                        },
+                        "voiceFamily": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "S",
+                            "A",
+                            "T",
+                            "B",
+                            null
+                          ]
+                        }
+                      },
+                      "required": [
+                        "groupId",
+                        "voiceFamily"
+                      ]
+                    },
+                    "maxItems": 100,
+                    "description": "Each target names a Group, a Voice family or both."
+                  },
+                  "publish": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "title",
+                  "body",
+                  "publisherGroupId",
+                  "audienceAll",
+                  "targets",
+                  "publish"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new Post.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPost"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`POST_CHANGED`: the Post changed since the caller loaded `revision`; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostConflict"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL`: the write failed and nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts/latest": {
+      "get": {
+        "operationId": "listLatestPosts",
+        "summary": "The newest published Posts without their bodies, for overviews.",
+        "tags": [
+          "posts"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 3
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The newest Posts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LatestPosts"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts/drafts": {
+      "get": {
+        "operationId": "listOwnDrafts",
+        "summary": "The caller's private Drafts and the Recalled Group Posts they manage, most recently saved first.",
+        "tags": [
+          "posts"
+        ],
+        "responses": {
+          "200": {
+            "description": "The unpublished Posts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnDrafts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts/unread": {
+      "get": {
+        "operationId": "getPostUnread",
+        "summary": "The caller's unread Post count and when it next changes by itself.",
+        "tags": [
+          "posts"
+        ],
+        "responses": {
+          "200": {
+            "description": "Unread state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostUnread"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts/compose-options": {
+      "get": {
+        "operationId": "getPostComposeOptions",
+        "summary": "The publishers and audiences the caller may choose for a new Post.",
+        "tags": [
+          "posts"
+        ],
+        "responses": {
+          "200": {
+            "description": "The options.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostComposeOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts/{postId}": {
+      "get": {
+        "operationId": "getPost",
+        "summary": "A published Post with the caller's permissions on it.",
+        "description": "Drafts, Recalled Posts, discarded Posts and Posts outside the caller's audience are 404.",
+        "tags": [
+          "posts"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "postId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Post.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts/{postId}/edit": {
+      "get": {
+        "operationId": "getEditablePost",
+        "summary": "A Post as the caller may edit it, with the publishers and audiences they may choose.",
+        "description": "The caller's own Draft, a Recalled Group Post they manage, or a published Post they may change. Anything else is 404, including another author's Draft to an Admin.",
+        "tags": [
+          "posts"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "postId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Post.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditablePost"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts/{postId}/draft": {
+      "put": {
+        "operationId": "saveDraft",
+        "summary": "Saves an unpublished Post the caller may edit, and publishes it when `publish` is true.",
+        "tags": [
+          "posts"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "postId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "body": {
+                    "$ref": "#/components/schemas/RichTextDocument"
+                  },
+                  "publisherGroupId": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "uuid"
+                  },
+                  "audienceAll": {
+                    "type": "boolean"
+                  },
+                  "targets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "groupId": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "uuid"
+                        },
+                        "voiceFamily": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "S",
+                            "A",
+                            "T",
+                            "B",
+                            null
+                          ]
+                        }
+                      },
+                      "required": [
+                        "groupId",
+                        "voiceFamily"
+                      ]
+                    },
+                    "maxItems": 100,
+                    "description": "Each target names a Group, a Voice family or both."
+                  },
+                  "publish": {
+                    "type": "boolean"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "The revision the caller loaded."
+                  }
+                },
+                "required": [
+                  "title",
+                  "body",
+                  "publisherGroupId",
+                  "audienceAll",
+                  "targets",
+                  "publish",
+                  "revision"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved Post.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPost"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`POST_CHANGED`: the Post changed since the caller loaded `revision`; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostConflict"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL`: the write failed and nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts/{postId}/published": {
+      "put": {
+        "operationId": "editPublishedPost",
+        "summary": "Changes a published Post in place; readers see the change at once.",
+        "tags": [
+          "posts"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "postId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "body": {
+                    "$ref": "#/components/schemas/RichTextDocument"
+                  },
+                  "publisherGroupId": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "uuid"
+                  },
+                  "audienceAll": {
+                    "type": "boolean"
+                  },
+                  "targets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "groupId": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "uuid"
+                        },
+                        "voiceFamily": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "S",
+                            "A",
+                            "T",
+                            "B",
+                            null
+                          ]
+                        }
+                      },
+                      "required": [
+                        "groupId",
+                        "voiceFamily"
+                      ]
+                    },
+                    "maxItems": 100,
+                    "description": "Each target names a Group, a Voice family or both."
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "The revision the caller loaded."
+                  }
+                },
+                "required": [
+                  "title",
+                  "body",
+                  "publisherGroupId",
+                  "audienceAll",
+                  "targets",
+                  "revision"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved Post.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedPost"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`POST_CHANGED`: the Post changed since the caller loaded `revision`; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostConflict"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL`: the write failed and nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts/{postId}/recall": {
+      "post": {
+        "operationId": "recallPost",
+        "summary": "Unpublishes a Post: a personal Post goes back to its author's Drafts, a Group Post to its Group.",
+        "tags": [
+          "posts"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "postId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "The revision the caller loaded."
+                  }
+                },
+                "required": [
+                  "revision"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Whose unpublished Posts received it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecalledPost"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`POST_CHANGED`: the Post changed since the caller loaded `revision`; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostConflict"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL`: the write failed and nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts/{postId}/discard": {
+      "post": {
+        "operationId": "discardDraft",
+        "summary": "Throws the caller's private Draft away for good. It is hidden, never deleted.",
+        "tags": [
+          "posts"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "postId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "The revision the caller loaded."
+                  }
+                },
+                "required": [
+                  "revision"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Discarded."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`POST_CHANGED`: the Post changed since the caller loaded `revision`; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostConflict"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL`: the write failed and nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts/{postId}/read": {
+      "post": {
+        "operationId": "markPostRead",
+        "summary": "Records that the caller opened a published Post. Idempotent.",
+        "tags": [
+          "posts"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "postId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Whether this was the first time, so a client can skip refreshing unchanged badges.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostReadResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
