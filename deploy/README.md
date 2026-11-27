@@ -83,7 +83,8 @@ Needs Docker and Bun (`bun install` first).
 
 ```bash
 deploy/local-stack.sh up         # build both images and start the stack
-deploy/local-stack.sh validate   # routing, headers, OIDC discovery and sign-in through the proxy
+deploy/local-stack.sh validate   # routing, headers, OIDC discovery, sign-in and real-time delivery
+                                 # (restarts the API, stops Redis briefly; about two minutes)
 deploy/local-stack.sh logs       # follow the services' logs
 deploy/local-stack.sh down       # stop it, keeping its data
 deploy/local-stack.sh reset      # stop it and delete its database, Redis and certificate data
@@ -176,8 +177,9 @@ Variables**.
 Leave `ENVIRONMENT` unset so the API uses `VERCEL_ENV`. Don't set `POSTGRES_URL_PROD`.
 
 **Leaving `REDIS_URL` unset disables both realtime and push notifications**, which share the
-outbox that Redis serves. The API does not deliver the outbox yet, on Vercel or in the stack;
-delivery arrives with the realtime part of the migration.
+outbox that Redis serves. In the stack the API process delivers the outbox with a worker of its
+own; on Vercel each write keeps a delivery run of up to 30 seconds alive with `waitUntil()`, so
+work left over waits for the next write (ADR 0015, `apps/api/src/core/realtime/README.md`).
 
 Nothing checks migrations during a build. Before releasing a commit that needs a new schema, run
 `bun run ops migrate --prod` from a maintainer's machine, with `POSTGRES_URL_PROD` set to the

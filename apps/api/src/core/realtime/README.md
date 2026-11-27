@@ -1,28 +1,39 @@
 # Real-time delivery
 
-> Mid-migration: the routes and Next.js `after()` scheduling described here do not run.
-> `after-response.ts` stands in for `after()`, and the routes wait in `apps/web/legacy-next/`.
-
-CSK Hub uses standard SSE and Redis Streams. Better Auth authenticates the app-owned
+CSK Hub uses standard SSE and Redis Streams. Better Auth authenticates the API-owned
 endpoint; browsers never connect to Redis or receive broker credentials. Postgres
 stores Messages, read cursors and a transactional per-User delivery outbox. Recipient
 Redis streams carry only outbox IDs, with approximately 1,000 entries and 24-hour expiry.
 Redis is not the source of truth: pending deliveries and scheduled deadlines live in
-Postgres. Delivery runs through Next.js `after()` without a separate worker.
+Postgres. In Docker, a supervised worker in each API process delivers the outbox
+independently of incoming requests; on Vercel, each write keeps a bounded delivery run alive.
 
 ## Ownership
 
-`core/realtime` owns the shared delivery system: event contracts, transactional enqueue,
-Redis transport, authenticated SSE, acknowledgement handling, push fallback, retries,
-retention, `after()` scheduling and the app-wide browser connection. It imports no features.
+`core/realtime` owns the shared delivery system: transactional enqueue, Redis transport,
+authenticated SSE, acknowledgement handling, push fallback, retries, retention and the delivery
+worker. It imports no features. The event contracts (`events.ts`, `toast-text.ts`) live in
+`packages/shared/src/core/realtime`, so the web app reads the same schemas. The web app's
+connection lives in `apps/web/src/core/realtime`.
 
-`createActivityDelivery(policy)` binds the server workflow to required feature checks for
-current delivery access and authoritative read state. `src/app/api/realtime/delivery.ts`
-composes the HTTP handlers with `conversationActivityPolicy` from the public `features/messaging/activity` entrypoint.
-Messaging owns Conversation membership, read-cursor rules and its policy-bound dispatch
-function. Other features call that dispatch entrypoint after commit; notification broadcast
-owns recipient search, delivery-mode selection and queued-versus-sent results. The policy is passed
-explicitly, with no global registration or permissive default for protected deliveries.
+`createRealtimeRouter(policy, shutdown)` (`http.ts`) binds the HTTP endpoints to required feature
+checks for current delivery access and authoritative read state. The API (`src/api/app.ts`)
+mounts it at `/api/realtime` with `conversationActivityPolicy` from the public
+`features/messaging/activity` entrypoint, behind the Hub Origin rule: unsafe requests must carry
+Hub's Origin, and a stream request that sends an Origin must send Hub's.
+`GET /api/realtime/events` is the event stream (frames documented as `ActivityStreamFrame` in
+the OpenAPI contract, typed by `activityStreamFrameSchema`) and `POST /api/realtime/ack` the
+acknowledgement. Both read the session afresh through the API's request resolution, then recheck
+the stored session; impersonated sessions get neither. Their failures carry no body, as before
+the migration: the stream answers 204 (no real-time delivery or no own session), the
+acknowledgement 401, 403 or 404.
+
+Messaging owns Conversation membership, read-cursor rules and its delivery policy. Features
+schedule delivery only through the API's `scheduleDelivery` dependency (`c.var.scheduleDelivery()`
+in a route, or passed into a service such as notification broadcast's `notifyUsers`), called after
+the write commits. Notification broadcast owns recipient search, delivery-mode selection and
+queued-versus-sent results. The policy is passed explicitly, with no global registration or
+permissive default for protected deliveries.
 
 The integration suite stays in `features/activity` because it verifies the composed
 Messaging/Post workflows. Transport and scheduling tests live beside their core modules.
@@ -34,45 +45,57 @@ Messaging/Post workflows. Transport and scheduling tests live beside their core 
 3. Configure `REDIS_URL=redis://localhost:6379` and
    `REDIS_KEY_PREFIX=csk-hub-development` in `.env`. Leave `REDIS_URL` unset to disable
    realtime. Use a different database and prefix in production, preview and development.
-4. Run `bun run dev`. No additional process is required.
+4. Run `bun run dev`. The API process (`src/api/server.ts`) starts its delivery worker, in
+   development as in the Compose stack.
 
-## Scheduling and best-effort recovery
+## The delivery worker
 
-A feature saves its data and delivery records in one Postgres transaction. After commit,
-`scheduleActivityDispatch()` uses Next.js `after()` to attempt delivery after the response.
-Message writes do not wait for delivery. Concurrent callbacks on an instance share one
-30-second processing loop per policy. A new relevant commit wakes the loop if it is waiting
-for a later deadline. Each request registers its own `after()` callback to await that shared
-work; expiry finishes the currently claimed wave. Draft-only Post changes, unchanged read
-cursors and exact Message retries do not schedule delivery. Platform Function duration still
-bounds the entire request, including `after()` work; allow sufficient time for the write,
-the eight-second grace period, and push attempts.
+Why the worker runs inside each API process:
+[ADR 0015](../../../../../docs/adr/0015-real-time-delivery-runs-in-a-worker-inside-each-api-process.md).
+
+A feature saves its data and delivery records in one Postgres transaction. After commit, it calls
+`scheduleDelivery()`, which wakes the process's worker (`startActivityWorker` in `worker.ts`).
+Writes do not wait for delivery. Draft-only Post changes, unchanged read cursors and exact
+Message retries do not wake it.
+
+The worker starts with the API process and drains pending work at once, so work left by a
+crashed or stopped runner resumes on startup without any request. It then waits for the next
+publication, push, retry or lease-expiry deadline (measured on the database clock), a wake from a
+local commit, or its idle poll (five seconds), which finds work committed by other processes.
 
 Each wave atomically claims up to five rows with `UPDATE ... RETURNING` and a
 `FOR UPDATE SKIP LOCKED` subquery, then processes them concurrently. Conversation changes
-take priority over public fan-out. Up to 50 rows are processed per batch; the response loop
-can run further batches within its window. Ninety-second leases coordinate instances. It waits for the next publication, push, retry or lease-expiry deadline
-within its window. Transient database failures retry with backoff; publication and push
-failures retain their own retry deadlines. Redis publication failures do not prevent due
-Web Push. No Redis wakeup stream, independent worker, durable queue or cron is required.
+take priority over public fan-out. Up to 50 rows are processed per batch. Ninety-second leases
+coordinate any number of runners: a runner never claims a leased row, and an abandoned lease
+becomes claimable when it expires. Transient database failures retry with backoff (one to eight
+seconds). Publication and push failures keep their own retry deadlines, doubling from two
+seconds to at most a minute per attempt. Publication retries until the record is delivered or
+expires; Web Push gives up after twelve claims of the record (`MAX_DELIVERY_ATTEMPTS`, about
+seven minutes) and logs `realtime.push.abandoned`. Redis publication failures do not prevent due
+Web Push.
 
-This is best-effort delivery, not a delivery-rate guarantee. If a Function crashes after
-commit, times out, or exhausts its window, pending work stays in Postgres. A subsequent
-activity-producing request can recover eligible work. While the app is idle, nothing retries
-it: live feedback or push may be delayed or missed. Browser reconnect/focus recovery still
-refreshes authoritative state, but does not itself drain the outbox. Stored Messages and
-read cursors are unaffected by notification delivery failures.
+On `SIGTERM` the API ends open event streams (browsers reconnect, to another runner if there is
+one), stops claiming, finishes the current wave, releases its leases, finishes in-flight requests
+and exits. Work that remains stays in Postgres for the next runner.
 
-Retention runs opportunistically at the start of a callback, at most hourly per warm
-instance. Records older than seven days expire, including unfinished deliveries; cleanup
-can be later when the app is idle. `realtime.delivery.expired` reports unfinished records
-removed. Monitor `realtime.dispatch.batch`, `realtime.dispatch.retry`,
-`realtime.dispatch.interrupted`, publication/push retry logs, `realtime.retention.failed`,
-and the age of pending outbox records. Logs do not include message text or credentials.
+Retention runs at most hourly per runner: records older than seven days expire, including
+unfinished deliveries. `realtime.delivery.expired` reports unfinished records removed. Every
+minute the worker logs `realtime.worker.pending` with the pending count and the age of the oldest
+pending record, or `realtime.worker.backlog` at warning level once that age passes two minutes.
+Delivery failures log `realtime.publish.retry`, `realtime.push.retry` and
+`realtime.delivery.retry`; batches `realtime.dispatch.batch`; database failures
+`realtime.dispatch.retry`; and lifecycle `realtime.worker.started|stopped`. Logs do not include
+message text or credentials.
 
-Independent recovery and dedicated-server process supervision are deferred to
-[issue #134](https://github.com/herr-ek/csk-hub/issues/134). A future runner can reuse
-the outbox, leases, dispatch and deadline logic.
+## On Vercel
+
+Vercel-only: there is no long-running process, so `src/api/vercel.ts` passes
+`createRequestDelivery(policy, waitUntil)` (`request-delivery.ts`) as `scheduleDelivery`. Each
+write starts, or wakes, one delivery run per instance, bounded to 30 seconds, and hands it to
+`waitUntil()` so the instance keeps running after the response. Concurrent writes share the run;
+a write after the window expired waits for the current wave, then starts a fresh window. The
+claims, leases, retries and attempt bound are the worker's. This is best effort: nothing
+delivers while the deployment is idle, so pending work and retries wait for the next write.
 
 ## Deployment
 
@@ -83,20 +106,20 @@ Redis connection. Size connection capacity for concurrent tabs and devices, plus
 publisher connections. Browser delivery uses independent cursors, not a consumer group
 that would divide events between a User's tabs.
 
-Build with `bun run build` to retain the migration check. Configure the application's
-validated environment (`POSTGRES_URL`, `REDIS_URL`, `REDIS_KEY_PREFIX` and VAPID keys).
-The current request-bound dispatcher needs no separate process. Its processing window is
-also bounded by the host's request lifetime. Production Docker/Portainer integration and
-a supervised background dispatcher remain deferred until the hosting PR is merged.
+Configure the application's validated environment (`POSTGRES_URL`, `REDIS_URL`,
+`REDIS_KEY_PREFIX` and VAPID keys). The standalone API (`deploy/compose.yml`, service `api`)
+serves the endpoints and runs the worker; no other process is needed, and more API runners
+share the outbox through leases. The proxy must stream `/api/realtime/*` without buffering or
+compression, with an idle timeout above the 15-second heartbeat (`deploy/Caddyfile`); Bun's own
+idle timeout is set to 60 seconds for the same reason.
 
-The SSE route has a 300-second Function budget and rotates its connection after four
-minutes. Heartbeats occur at most every 15 seconds and native EventSource reconnects
-with `Last-Event-ID`. The `ready` event carries a `reset` flag: initial connections and
-invalid, future or trimmed cursors request an authoritative refresh. A retained cursor
-resumes through replay without refreshing an unchanged page. Focus and network recovery
-still refresh the current authorized state.
-Redis failures do not roll back a committed Message: publication retries within the
-callback window, and due offline push can still proceed independently. Slow readers are
+The stream rotates its connection after four minutes. Heartbeats occur at most every 15 seconds
+and native EventSource reconnects with `Last-Event-ID`. The `ready` event carries a `reset` flag:
+initial connections and invalid, future or trimmed cursors request an authoritative refresh. A
+retained cursor resumes through replay, which is how a client catches up after being hidden,
+offline or disconnected; nothing refetches on focus.
+Redis failures do not roll back a committed Message: publication retries with backoff,
+and due offline push can still proceed independently. Slow readers are
 disconnected when the stream buffer exceeds its bounded capacity.
 
 If Redis is unavailable when establishing a stream, the endpoint returns a short valid
@@ -106,9 +129,10 @@ There is currently no disconnected-status banner or fallback browser polling. Op
 screens can remain stale during an outage; ordinary database reads and writes continue.
 
 Each stream checks the underlying session and account, bypassing the Better Auth cookie
-cache, at connection, heartbeat and before exposing a received batch. Message-related
-events also recheck current Conversation access. Impersonation cannot subscribe or
-acknowledge on another User's behalf. Redis payloads contain no Message text.
+cache, at connection, heartbeat and before exposing a received batch; when the check fails it
+sends `unauthorized` and ends, and the web app reloads its session. Message-related events also
+recheck current Conversation access. Impersonation cannot subscribe or acknowledge on another
+User's behalf. Redis payloads contain no Message text.
 
 ## Toast payload
 
@@ -123,6 +147,15 @@ Outbox `title`/`body` and push scheduling retain their existing contract; toast 
 replace push content. SSE forwards the toast supplied by the producer. Events without a toast
 can still refresh the view.
 
+## The web app's connection
+
+`apps/web/src/core/realtime`: `ActivitySubscription` opens one EventSource per own,
+non-impersonated session from the signed-in layout; `listenToActivity` reads its frames against
+the shared schemas and drops replayed duplicates. Each change invalidates the TanStack Query reads
+the app's `affectedReads` names for its kind (`apps/web/src/app/layouts.tsx`), so pages on screen
+refetch and cached ones refresh when next shown. A `reset` refreshes every cached read except the
+session. `unauthorized` reloads the session and rechecks the current page (`reauthenticate()`).
+
 ## Notification behavior
 
 - In the visible current Conversation, activity refreshes the timeline. The existing
@@ -131,9 +164,9 @@ can still refresh the view.
 - Elsewhere in a visible app, a linked toast acknowledges delivery without marking the
   Conversation read. Browser Web Locks and local storage deduplicate across tabs where
   available. Hidden tabs defer feedback and never acknowledge merely receiving an event.
-  Deferred toasts expire at the server-supplied push deadline; returning later still refreshes
-  authoritative state without presenting the stale alert.
-- After an eight-second grace period, the response callback sends Web Push if no visible
+  Deferred toasts expire at the server-supplied push deadline; returning later does not present
+  the stale alert.
+- After an eight-second grace period, the worker sends Web Push if no visible
   handling acknowledgement or authoritative read cursor makes it unnecessary. Handling on any
   device suppresses fallback across that User's devices. Web Push still requires an
   active subscription; in-app feedback does not. This grace-and-fallback behavior applies
@@ -146,12 +179,11 @@ can still refresh the view.
   toasts expire eight seconds after creation.
 - Acknowledgement-versus-push races, or a crash after provider acceptance but before
   recording success, can cause a duplicate. The stable notification tag helps browsers
-  replace duplicates. Retries are best-effort within the callback window; provider acceptance
-  cannot establish that the operating system displayed a notification.
+  replace duplicates. Provider acceptance cannot establish that the operating system displayed
+  a notification.
 - Outbox claims expire after 90 seconds, failed work backs off up to 60 seconds, and
   delivery records expire after seven days. Monitor `realtime.*` logs and pending work
-  during outages. Pending work requires a later activity request to resume after its
-  callback ends; database backups remain separate operational work.
+  during outages; database backups remain separate operational work.
 
 Unread state propagates across tabs/devices, including sending a Message. Post publication,
 editing and unpublication refresh the feed and badges without exposing Draft content.
@@ -161,15 +193,20 @@ new activity offers a link to the current Conversation.
 
 ## Verification
 
-`bun tst` includes a process-isolated integration suite against a newly created local
-throwaway Postgres database and a unique Redis key prefix. Start both local services to
-run those tests; they skip when either is unavailable. Tests cover atomic enqueue,
-send retries, live SSE/replay, acknowledgement privacy, unread semantics, concurrent
-dispatch, broker failure, Group departure, revoked sessions, Post changes, response callbacks,
-the eight-second push grace, acknowledgement during that grace, and recovery on a later
-dispatch after an earlier processing window expires. Scheduler tests run without local
-services and cover deferred execution, coalescing, wake/query races, retry backoff,
-disabled realtime and budget expiry. Integration tests also cover batch claim leases,
-concurrent delivery bounds, chat priority, direct bulk broadcast push and reset-versus-replay
-handshakes. The service-worker tests run the actual script against rejected or unavailable
-window navigation and verify that a target still opens.
+`bun run tst` includes a process-isolated integration suite (`features/activity`) against a newly
+created local throwaway Postgres database and a unique Redis key prefix, with Web Push replaced by
+a controlled mock. Start both local services to run those tests; they skip when either is
+unavailable. Streams and acknowledgements go through the API with Better Auth sessions. Tests
+cover atomic enqueue, send retries, live SSE/replay, documented frames, acknowledgement privacy,
+impersonation and foreign origins, unread semantics, broker failure, Group departure and
+previews, revoked sessions, Post changes, chat priority, concurrent delivery bounds, the push
+attempt bound, direct bulk broadcast push and reset-versus-replay handshakes. Worker tests cover
+recovery on startup, abandoned leases, polling for work committed elsewhere, two concurrent
+runners delivering each record once, the eight-second push grace, acknowledgement during that
+grace, push retry with backoff, stopping without leaving leases, and pending-work metrics.
+`deliver-pending.test.ts` runs without local services and covers the worker's wake and stop,
+wake/query races, retry backoff, waiting for deadlines, the per-request (Vercel) run and disabled
+realtime. `deploy/local-stack.sh validate` checks unbuffered streaming, restart and abandoned
+leases, two runners, acknowledgement suppression, push retry and replay after a Redis outage
+through the proxy. The e2e journeys cover a delivered notification on an open page and a
+deactivation signing the member out.

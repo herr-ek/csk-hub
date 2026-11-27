@@ -28,6 +28,8 @@ export type E2EFixtures = {
   changer: E2EUser
   /** A member whose journeys reset their password. Do not sign in as them elsewhere. */
   forgetful: E2EUser
+  /** A member whose journey deactivates them. Do not sign in as them elsewhere. */
+  leaving: E2EUser
   /** An invited member who has not set a password yet. Activation journeys use them once. */
   invitee: E2EUser
   /** A Hub OIDC client for the authorization-code flow, registered by `admin`. */

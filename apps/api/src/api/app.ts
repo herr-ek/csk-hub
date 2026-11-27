@@ -1,7 +1,9 @@
 import { createMiddleware } from "hono/factory"
 import { type ApiDependencies, type ApiEnv, apiError, createRouter, handleApiError } from "@/core/http"
+import { createRealtimeRouter } from "@/core/realtime/http"
 import { accountRouter } from "@/features/account/http"
 import { memberIdRouter } from "@/features/member-id"
+import { conversationActivityPolicy } from "@/features/messaging/activity"
 import { oauthConsentRouter } from "@/features/oidc-clients/http"
 import { currentActorRouter } from "./current-actor"
 
@@ -47,6 +49,7 @@ export function createApi(dependencies: ApiDependencies) {
     c.set("database", dependencies.database)
     c.set("auth", dependencies.auth)
     c.set("secret", dependencies.secret)
+    c.set("scheduleDelivery", dependencies.scheduleDelivery)
     await next()
     for (const cookie of sessionCookies.getSetCookie()) c.header("Set-Cookie", cookie, { append: true })
   })
@@ -69,6 +72,16 @@ export function createApi(dependencies: ApiDependencies) {
   // Frozen paths that predate /api/v1; the installed iPhone app uses them unchanged.
   api.use("/api/member-id/*", bindRequest)
   api.route("/api/member-id", memberIdRouter)
+
+  // Paths fixed by the browser's EventSource; Messaging decides who may receive what.
+  api.use("/api/realtime/*", bindRequest, async (c, next) => {
+    // The same Origin rule, and a cross-origin page may not open the User's event stream either.
+    const origin = c.req.header("origin")
+    const required = !SAFE_METHODS.has(c.req.method) || origin !== undefined
+    if (required && !isHubOrigin(origin, c.req.url, dependencies.publicOrigin)) return c.body(null, 403)
+    await next()
+  })
+  api.route("/api/realtime", createRealtimeRouter(conversationActivityPolicy, dependencies.shutdown))
 
   const v1 = createRouter().route("/", currentActorRouter).route("/", accountRouter).route("/", oauthConsentRouter)
   api.route("/api/v1", v1)

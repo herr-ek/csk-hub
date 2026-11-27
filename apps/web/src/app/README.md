@@ -42,8 +42,9 @@ or 404 from a page's loader renders "Page not found", so a refused resource look
 Queries default to `staleTime: 0`, a 30-minute `gcTime` and no refetch on focus. A revisited page
 renders its cached data at once and refreshes it in the background; the loading state shows only
 when nothing is cached. Links (`Link` from `core/navigation/router`) load the destination's code
-and data on hover, focus or touch. Real-time events (#187) update or invalidate the queries they
-affect.
+and data on hover, focus or touch. Real-time events invalidate the queries they affect: add a
+feature's query keys to `affectedReads` in `layouts.tsx` for the event kinds that change them
+(see `apps/api/src/core/realtime/README.md`).
 
 The four instant-navigation journeys in `e2e/navigation.e2e.ts` guard this.
 
