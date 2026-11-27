@@ -6,17 +6,19 @@
   "scripts": {
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "ops": "bun --env-file=../../.env scripts/ops/index.ts",
+    "ops": "bun --env-file=../../.env scripts/dev/ops.ts",
     "db:generate": "bun --env-file=../../.env drizzle-kit generate",
     "auth:generate": "auth generate --config src/core/auth/index.ts --output src/core/db/schema/auth.ts -y",
     "dev": "PORT=${PORT:-3101} bun --env-file=../../.env --watch src/api/server.ts",
-    "contract": "bun --no-env-file scripts/api/export-contract.ts"
+    "contract": "bun --no-env-file scripts/api/export-contract.ts",
+    "build": "bun build src/api/server.ts --target=bun --external=pg-native --outfile=dist/api.js && bun build src/cli/index.ts --target=bun --external=pg-native --outfile=dist/cli.js"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.25",
     "@better-auth/i18n": "1.7.25",
     "@better-auth/oauth-provider": "1.7.25",
     "@better-auth/passkey": "1.7.25",
+    "@clack/prompts": "^1.8.1",
     "@csk-hub/shared": "workspace:*",
     "@hono/zod-openapi": "^1.6.3",
     "@tiptap/core": "3.31.3",
@@ -31,7 +33,6 @@
     "zod": "^4.6.4"
   },
   "devDependencies": {
-    "@clack/prompts": "^1.8.1",
     "@types/bun": "^1.4.2",
     "@types/node": "^26.5.1",
     "@types/nodemailer": "^8.0.1",

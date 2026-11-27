@@ -643,12 +643,12 @@ derived from the current catalogue for every year; no grant rows are stored.
 
 The cutover drops legacy participation tables without converting their data. For an intentionally
 disposable local database, `bun run ops reset` clears the entire database, runs migrations and
-creates reference data; `bun run ops seed-demo` then adds local examples. Reset is local-only.
+creates the default org structure; `bun run ops seed-demo` then adds local examples. Reset is local-only.
 A database with data to retain needs a separately reviewed cutover that backs up the data,
 accounts for Group references (including Event organisers and Targets), prepares an empty Group
 table and explicitly remaps retained references after reference seeding. There is no automatic
 production cleanup or reconciliation workflow in this change. See the
-[Ops cutover guide](../../apps/api/scripts/ops/README.md#organisation-model-cutover).
+[Ops cutover guide](../../apps/api/src/cli/README.md#organisation-model-cutover).
 
 Databases that applied an earlier version of the migration need a deliberate reset/reseed or a
 separately planned upgrade; changing the SQL does not rerun an applied migration. Do not edit the

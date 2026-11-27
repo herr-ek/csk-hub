@@ -1,6 +1,11 @@
 import { z } from "zod"
 import { lazy } from "./lazy"
 
+/** Compose and a copied `.env.example` set unconfigured optional variables to an empty string. */
+function emptyAsUnset<T extends z.ZodType>(schema: T) {
+  return z.preprocess((value) => (value === "" ? undefined : value), schema)
+}
+
 const envSchema = z
   .object({
     ENVIRONMENT: z.enum(["development", "test", "preview", "production"]).default("development"),
@@ -19,22 +24,22 @@ const envSchema = z
       .regex(/^[a-zA-Z0-9:_-]{1,80}$/)
       .default("csk-hub"),
 
-    BETTER_AUTH_URL: z.url().default("http://localhost:3000"),
+    BETTER_AUTH_URL: z.url().default("http://localhost:3100"),
     BETTER_AUTH_SECRET: z.string(),
 
     EMAIL_MODE: z.enum(["log", "smtp"]).default("log"),
     SMTP_HOST: z.string().default("smtp.gmail.com"),
     SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
-    SMTP_USER: z.email().optional(),
-    SMTP_PASSWORD: z.string().min(1).optional(),
-    SMTP_FROM: z.email().optional(),
+    SMTP_USER: emptyAsUnset(z.email().optional()),
+    SMTP_PASSWORD: emptyAsUnset(z.string().min(1).optional()),
+    SMTP_FROM: emptyAsUnset(z.email().optional()),
 
     LOG_DATABASE: z.enum(["true", "false"]).default("false"),
 
     // TODO: Validate these more precisely
     VAPID_PUBLIC_KEY: z.string(),
     VAPID_PRIVATE_KEY: z.string(),
-    CONTACT_EMAIL: z.email().default("webmaster@choir.chs.chalmers.se")
+    CONTACT_EMAIL: emptyAsUnset(z.email().default("webmaster@choir.chs.chalmers.se"))
   })
   .superRefine((data, context) => {
     if (data.EMAIL_MODE === "smtp") {

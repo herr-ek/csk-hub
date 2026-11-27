@@ -1,0 +1,191 @@
+# Deployment
+
+How CSK Hub is packaged and hosted: two release images (API and web), a Compose stack that runs
+them, the scripts that publish and deploy them, and the Vercel setup. The decision behind this
+layout is
+[ADR 0013](../docs/adr/0013-packaging-lives-in-deploy-and-operations-ship-in-the-image.md).
+Switching between Docker and Vercel needs only environment variables.
+
+| File | Purpose |
+| --- | --- |
+| `Dockerfile` | The release images (targets `api` and `web`). The build context is the repository root. |
+| `compose.yml` | The stack: `postgres`, `redis`, `migrate`, `api` and `web`. |
+| `compose.local.yml` | Local stack only: keeps the ports on loopback and publishes the database. |
+| `compose.dev.yml` | PostgreSQL and Redis only, for `bun run dev`. |
+| `Caddyfile` | The web server's routes and headers. |
+| `local-stack.sh` | Start, validate, stop and reset the stack from this checkout. |
+| `validate-stack.ts` | The checks `local-stack.sh validate` runs through the stack's origin. |
+| `stack.env.example` | The stack's configuration; copy to `stack.env` or enter it in Portainer. |
+| `publish-image.sh`, `deploy-image.sh` | Build, check, publish and deploy a pair of images. |
+| `compose.test.ts` | Checks the stack's start order, networking and routes (`bun run tst`). |
+
+## Local development
+
+```bash
+docker compose -f deploy/compose.dev.yml up -d   # PostgreSQL on 5433, Redis on 6379
+bun run ops migrate
+bun run dev                                      # web on 3100, API on 3101
+```
+
+The web dev server proxies `/api` and `/.well-known` to the API, so `BETTER_AUTH_URL` is
+`http://localhost:3100`. Parallel worktrees share the two services; give each its own database
+name in `POSTGRES_URL` and its own `REDIS_KEY_PREFIX`.
+
+## The release images
+
+The API and the web app build independently:
+
+- `api` (`--target api`): Bun with the bundled API (`api.js`), the database CLI (`cli.js`) and
+  the migration SQL (`drizzle/`). Reset, seeds and drizzle-kit are not in it.
+- `web` (`--target web`): Caddy with the SPA's static build and the `Caddyfile`. It holds no
+  secrets.
+
+Vite inlines `VITE_VAPID_PUBLIC_KEY` into the browser bundle, so the web build requires it as a
+build argument: use the stack's `VAPID_PUBLIC_KEY`. A new key pair means a new web image.
+
+## The stack
+
+Everything runs on the stack's private network. Only `web` publishes a port (`APP_PORT`);
+services reach each other by name (`postgres`, `redis`, `api:3000`).
+
+| Service | Runs | Connects as |
+| --- | --- | --- |
+| `postgres`, `redis` | PostgreSQL 17, Redis 7 | |
+| `migrate` | `bun cli.js migrate --yes`, then exits | `csk_hub`, the schema owner |
+| `api` | `bun api.js`: `/api/v1`, Better Auth (`/api/auth`) and OIDC discovery | `csk_hub_app`, data only |
+| `web` | Caddy: the SPA with the API behind it, on one origin | |
+
+On every start:
+
+1. `postgres` and `redis` become healthy.
+2. `migrate` applies pending migrations with drizzle-orm's migrator as the schema owner. It then
+   creates or updates the role `csk_hub_app` (password `POSTGRES_APP_PASSWORD`) and grants it row
+   access to the application tables: it can't create, alter or drop anything, or read the
+   migration ledger. No default data is written.
+3. `api` starts only if `migrate` exited successfully. After a failed migration it stays stopped,
+   and `docker compose logs migrate` says why.
+4. `web` starts once `api` is healthy.
+
+`web` routes by path: `/api`, `/api/*` and `/.well-known/*` go to `api`, which answers unknown
+API paths with `404 {"code":"NOT_FOUND"}`. Any other path ending in a file extension is a static
+file or a 404; every other path gets the SPA's `index.html`, so bookmarks and deep links load.
+Hashed `/assets/*` are cached as immutable. `/service-worker.js` is never cached and has its own
+content security policy. Every response carries `X-Content-Type-Options`, `X-Frame-Options` and
+`Referrer-Policy`. Nothing is compressed or buffered. `/api/realtime/*` has a 60-second upstream
+read timeout, above the event stream's 15-second keep-alive.
+
+The API accepts unsafe requests only from the public origin (`BETTER_AUTH_URL`). It reaches the
+database with `sslmode=disable`: the connection never leaves the private network.
+
+### Run it locally
+
+Needs Docker and Bun (`bun install` first).
+
+```bash
+deploy/local-stack.sh up         # build both images and start the stack
+deploy/local-stack.sh validate   # routing, headers, OIDC discovery and sign-in through the proxy
+deploy/local-stack.sh logs       # follow the services' logs
+deploy/local-stack.sh down       # stop it, keeping its data
+deploy/local-stack.sh reset      # stop it and delete its database, Redis and certificate data
+```
+
+The Compose project, the database and the local image tags are named after the worktree (its
+directory name and a checksum of its path), so parallel worktrees don't share containers, volumes
+or data. The first `up` writes `deploy/local.env` (ignored by git) with fresh secrets, VAPID keys
+and the first free ports from 8443 (HTTPS) and 5434 (database); it prints the origin. If another
+program later takes a port, edit `APP_PORT` and `BETTER_AUTH_URL` together, or `DB_PORT`. To
+start over with new secrets, `reset`, then delete `deploy/local.env`.
+
+Caddy serves localhost with a certificate from its own authority, which browsers warn about until
+it is trusted. This exports it:
+
+```bash
+deploy/local-stack.sh compose cp web:/data/caddy/pki/authorities/local/root.crt .
+```
+
+Email is printed to the API's logs (`EMAIL_MODE=log`). To sign in, create an Admin and open the
+link in the printed invitation:
+
+```bash
+deploy/local-stack.sh compose exec api bun cli.js org bootstrap
+deploy/local-stack.sh compose exec api bun cli.js admin bootstrap --email you@example.org --name "You"
+```
+
+## Maintenance commands
+
+The API image ships the [database CLI](../apps/api/src/cli/README.md). Run it in the api
+container's console in Portainer or with `docker compose exec api`. It uses that container's
+database and email configuration. That database is not on the container, so each command asks you
+to type `prod`; without a terminal, pass `--yes`.
+
+```bash
+bun cli.js org bootstrap                                              # once, in a new environment
+bun cli.js admin bootstrap --email person@example.org --name "Person"
+bun cli.js admin recover --email person@example.org
+bun cli.js grant-admin person@example.org
+```
+
+The api container connects with the data-only role, which can't migrate or read the migration
+ledger: migrations run in the `migrate` job, and `docker compose run --rm migrate bun cli.js
+status --yes` reads their status. `reset`, seeds and Studio are not in the image.
+
+## Releasing
+
+```bash
+deploy/publish-image.sh --ref origin/master            # build, check and push; prints digests
+deploy/publish-image.sh --ref origin/master --deploy   # ...and deploy that exact pair
+deploy/publish-image.sh --ref HEAD --no-push           # build and check only, into local Docker
+```
+
+Publishing checks out exactly that commit in a temporary worktree, runs lint, typecheck and the
+tests, builds both targets for `PLATFORM` (default `linux/amd64`) and pushes
+`IMAGE-api:sha-<commit>` and `IMAGE-web:sha-<commit>` (default `IMAGE` is
+`ghcr.io/herr-ek/csk-hub`). It needs `VITE_VAPID_PUBLIC_KEY` and an existing registry login.
+`--deploy` calls `deploy-image.sh`, which posts the stack's Portainer webhook
+(`PORTAINER_WEBHOOK_URL`, a credential kept out of the repository) with both image references.
+Neither script has been run against a registry or Portainer.
+
+## Vercel
+
+One Vercel project, with the repository root as its Root Directory, builds the SPA and one
+Function for `/api/*` and `/.well-known/*`. These parts are Vercel-only; the Docker stack uses
+none of them:
+
+- `vercel.json` (JSON allows no comments): install and build commands, rewrites, the history
+  fallback and the same headers as the `Caddyfile`. `buildCommand` runs `vercel-build`, which
+  bundles the API, before it builds the web app.
+- `api/index.mjs`: the Function, importing that bundle.
+- `apps/api/src/api/vercel.ts`: assembles the API for the Function. A preview accepts writes from
+  the host it was reached on, and Better Auth allows its deployment and branch hostnames.
+
+Select the **Vite** preset and **Node.js 24.x**, turn off dashboard overrides for the install and
+build commands and the output directory, and enable **Automatically expose System Environment
+Variables**.
+
+| Variable | Value |
+| --- | --- |
+| `BETTER_AUTH_URL` | Production's canonical HTTPS origin. Previews use `VERCEL_URL` and `VERCEL_BRANCH_URL` instead. |
+| `BETTER_AUTH_SECRET` | The environment's Better Auth secret. |
+| `POSTGRES_URL` | The environment's pooled database connection. TLS is verified against Supabase's CA. |
+| `REDIS_URL`, `REDIS_KEY_PREFIX` | A Redis 7+ connection (`rediss://` when remote), with different prefixes for Production and Preview. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | A matching key pair for push. |
+| `VITE_VAPID_PUBLIC_KEY` | The same value as `VAPID_PUBLIC_KEY`; embedded at build time. |
+| `EMAIL_MODE`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | `smtp` and the provider's STARTTLS settings to send real email. |
+| `CONTACT_EMAIL` | Optional. |
+
+Leave `ENVIRONMENT` unset so the API uses `VERCEL_ENV`. Don't set `POSTGRES_URL_PROD`.
+
+**Leaving `REDIS_URL` unset disables both realtime and push notifications**, which share the
+outbox that Redis serves. The API does not deliver the outbox yet, on Vercel or in the stack;
+delivery arrives with the realtime part of the migration.
+
+Nothing checks migrations during a build. Before releasing a commit that needs a new schema, run
+`bun run ops migrate --prod` from a maintainer's machine, with `POSTGRES_URL_PROD` set to the
+direct connection.
+
+## Backups
+
+The `postgres_data` volume persists data across restarts and redeploys. **It is not a backup**:
+it lives on the same host, and deleting the stack's volumes, host failure or a bad migration
+loses it. Backup and restore are not implemented here. Who backs up what, and how recovery
+works, must be agreed with GUD before real data is stored.

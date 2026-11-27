@@ -10,3 +10,5 @@ export function createDb(url: string) {
     relations: { ...defineRelations(authSchema), ...authSchema.authRelations }
   })
 }
+
+export type Db = ReturnType<typeof createDb>

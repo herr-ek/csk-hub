@@ -22,6 +22,9 @@ const api = createApi(
 const server = Bun.serve({
   hostname: "0.0.0.0",
   port: Number(process.env.PORT ?? 3101),
+  // Seconds without traffic before Bun closes a connection: above the event stream's 15-second
+  // keep-alive, so idle streams stay open.
+  idleTimeout: 60,
   fetch: api.fetch
 })
 logger.info("api.started", { port: server.port })

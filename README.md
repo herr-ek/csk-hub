@@ -38,7 +38,9 @@ Implemented User workflows include:
 The Hub is moving from Next.js to a Hono API and a Vite app. The repository is a Bun workspace
 (`apps/api`, `apps/web`, `packages/shared`; see
 [codebase structure](docs/codebase-structure.md#workspace-packages)). The API runs on its own
-(`bun run --cwd apps/api dev`, port 3101); there is no web app to start yet.
+(`bun run --cwd apps/api dev`, port 3101); the Vite web app (port 3100) is only a placeholder
+so far. `bun run dev` starts both. [`deploy/`](deploy/README.md) holds the Compose stack, the
+release images and the Vercel notes.
 
 ## Local development
 
@@ -62,7 +64,7 @@ Prerequisites: [Bun](https://bun.sh/), Docker, and OpenSSL.
    ```
 
    Put the generated value in `BETTER_AUTH_SECRET`. `POSTGRES_URL` already
-   points at the PostgreSQL container defined in `docker-compose.yml`, and
+   points at the PostgreSQL container defined in `deploy/compose.dev.yml`, and
    `EMAIL_MODE=log` writes auth emails to the server log during local
    development. Leave `POSTGRES_URL_PROD` blank unless you administer
    production.
@@ -70,7 +72,7 @@ Prerequisites: [Bun](https://bun.sh/), Docker, and OpenSSL.
 3. Start PostgreSQL:
 
    ```bash
-   docker compose up -d
+   docker compose -f deploy/compose.dev.yml up -d
    ```
 
 4. Apply the existing database migrations:
@@ -92,23 +94,7 @@ Prerequisites: [Bun](https://bun.sh/), Docker, and OpenSSL.
    committed copies are stale; run `bun run api:generate` and commit the result after changing an
    API route.
 
-### Local admin account
-
-`bun run ops seed-admin` creates `admin@example.com` with a generated password that is
-printed once to the terminal. `bun run ops seed-admin --prod` does the same in production,
-after asking you to type `prod`.
-
-`bun run ops seed-users` adds 100 named, verified example Users with the password `password`:
-`singer-001@example.com` through `singer-100@example.com`. The first three are Admins.
-
-The example Users are a local-development convenience only; do not use these
-credentials in a deployed environment. Every seed except `seed-admin` refuses to
-run against production. Change the admin password after signing in.
-
-`bun run ops reference-data` creates the Choirs MK, DK and KK with their Sections,
-Styret and the Positions; run it once after migrating (it also runs against production
-with `--prod`). `bun run ops reset` starts the local database over: it erases it, migrates
-it from scratch and creates the reference data.
+### Local accounts and demo data
 
 For a populated development environment after migrating, run:
 
@@ -116,12 +102,18 @@ For a populated development environment after migrating, run:
 bun run ops seed-demo
 ```
 
-This creates the reference data, 100 singers split evenly across the three Choirs and their
-Sections, active and archived groups, dated Memberships and Position handovers, Voice
-capabilities, 24 published example Posts and example Events from the coming week on. It is
-safe to repeat and preserves existing credentials and edited Posts. Existing Users are
-retained, so a populated database can have more than 100 Users. The individual `seed-users`, `seed-groups`, `seed-posts` and `seed-events`
-commands are also available; see [local demo data](apps/api/scripts/ops/README.md#local-demo-data).
+This creates the default org structure if the database has none, 100 singers split evenly across
+the three Choirs and their Sections, example groups, dated Memberships, Voice capabilities, 24
+published example Posts and example Events from the coming week on. It is safe to repeat and
+preserves existing credentials and edited Posts. Sign in as `singer-001@example.com` through
+`singer-100@example.com` with the password `password`; the first three are Admins. These are
+local-development accounts only, and every seed refuses any database that is not local. The
+individual seed commands are also available; see
+[local demo data](apps/api/src/cli/README.md#local-demo-data).
+
+`bun run ops org bootstrap` creates only the Choirs MK, DK and KK with their Sections and the
+fixed Groups, in a new environment. `bun run ops reset` starts the local database over: it
+erases it, migrates it from scratch and creates that structure.
 
 ## Routes
 
@@ -164,11 +156,12 @@ bun run ops migrate
 
 ## Database operations
 
-Use `bun run ops` for all database operations: migration status, migrations,
-Drizzle Studio and local seeding. It targets the local database unless you pass
-`--prod`. See [`apps/api/scripts/ops/README.md`](apps/api/scripts/ops/README.md) for commands and
-production safeguards, and [`apps/api/src/core/db/README.md`](apps/api/src/core/db/README.md) for
-how the application connects.
+Use `bun run ops` for all database operations: migration status, migrations, Drizzle Studio,
+Admin accounts and local seeding. It uses `POSTGRES_URL`, or `POSTGRES_URL_PROD` with `--prod`,
+and any database that is not on your machine asks you to confirm. See
+[`apps/api/src/cli/README.md`](apps/api/src/cli/README.md) for commands and safeguards, and
+[`apps/api/src/core/db/README.md`](apps/api/src/core/db/README.md) for how the application
+connects.
 
 ## Email configuration
 
