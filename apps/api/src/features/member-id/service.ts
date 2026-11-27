@@ -38,7 +38,10 @@ async function getProfile(database: Database, userId: string) {
     name: member.name,
     image: member.image,
     accountStatus: "active" as const,
-    choirs: affiliations.filter((group) => group.type === GroupType.Choir).map(({ groupId, name }) => ({ id: groupId, name }))
+    // Every Choir is named; only derived Groups such as Sections have no name.
+    choirs: affiliations.flatMap(({ groupId, name, type }) =>
+      type === GroupType.Choir && name !== null ? [{ id: groupId, name }] : []
+    )
   }
 }
 
