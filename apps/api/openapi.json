@@ -641,6 +641,639 @@
         "required": [
           "query"
         ]
+      },
+      "MemberDirectory": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "The trimmed search that was applied."
+          },
+          "page": {
+            "type": "integer",
+            "description": "The page served, clamped to the last page."
+          },
+          "totalPages": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DirectoryMember"
+            }
+          }
+        },
+        "required": [
+          "query",
+          "page",
+          "totalPages",
+          "total",
+          "items"
+        ]
+      },
+      "DirectoryMember": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "image": {
+            "type": "string",
+            "nullable": true
+          },
+          "choirs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "section": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "The member's current Section in this Choir."
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "section"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "username",
+          "image",
+          "choirs"
+        ]
+      },
+      "MemberProfileView": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/MemberProfile"
+          },
+          "permissions": {
+            "type": "object",
+            "properties": {
+              "canEdit": {
+                "type": "boolean"
+              },
+              "canReadEmail": {
+                "type": "boolean"
+              },
+              "canMessage": {
+                "type": "boolean",
+                "description": "Whether the caller may message this member."
+              }
+            },
+            "required": [
+              "canEdit",
+              "canReadEmail",
+              "canMessage"
+            ],
+            "description": "UI hints for the current User; every operation re-checks authority."
+          },
+          "messageConversationId": {
+            "type": "string",
+            "nullable": true,
+            "description": "The existing Direct Conversation with this member, if any."
+          }
+        },
+        "required": [
+          "profile",
+          "permissions",
+          "messageConversationId"
+        ]
+      },
+      "MemberProfile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "image": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "description": "Present only when the caller may read it."
+          },
+          "isOwn": {
+            "type": "boolean"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "S1",
+                "S2",
+                "A1",
+                "A2",
+                "T1",
+                "T2",
+                "B1",
+                "B2"
+              ]
+            },
+            "description": "Self-reported voices the member can sing."
+          },
+          "choirs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "groupId": {
+                  "type": "string"
+                },
+                "label": {
+                  "$ref": "#/components/schemas/GroupLabel"
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "startDate": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "voice": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2",
+                    null
+                  ],
+                  "description": "The singer's assigned Voice in this Section."
+                },
+                "positions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "positionCode": {
+                        "type": "string",
+                        "nullable": true,
+                        "enum": [
+                          "ordforande",
+                          "vice-ordforande",
+                          "kassor",
+                          "sekreterare",
+                          "pr-mastare",
+                          "forsta-konsertmastare",
+                          "csk-gigmastare",
+                          "sexmastare",
+                          "sexmastarinna",
+                          "ekonomiskt-ansvarig",
+                          "dirigent",
+                          "notfiskal",
+                          "choir-konsertmastare",
+                          "choir-gigmastare",
+                          "stamforalder",
+                          "gigledare",
+                          null
+                        ]
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "positionCode",
+                      "name"
+                    ]
+                  }
+                },
+                "section": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "groupId": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "$ref": "#/components/schemas/GroupLabel"
+                    },
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "startDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "voice": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "S1",
+                        "S2",
+                        "A1",
+                        "A2",
+                        "T1",
+                        "T2",
+                        "B1",
+                        "B2",
+                        null
+                      ],
+                      "description": "The singer's assigned Voice in this Section."
+                    },
+                    "positions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "positionCode": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [
+                              "ordforande",
+                              "vice-ordforande",
+                              "kassor",
+                              "sekreterare",
+                              "pr-mastare",
+                              "forsta-konsertmastare",
+                              "csk-gigmastare",
+                              "sexmastare",
+                              "sexmastarinna",
+                              "ekonomiskt-ansvarig",
+                              "dirigent",
+                              "notfiskal",
+                              "choir-konsertmastare",
+                              "choir-gigmastare",
+                              "stamforalder",
+                              "gigledare",
+                              null
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "positionCode",
+                          "name"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "groupId",
+                    "label",
+                    "active",
+                    "startDate",
+                    "voice",
+                    "positions"
+                  ]
+                }
+              },
+              "required": [
+                "groupId",
+                "label",
+                "active",
+                "startDate",
+                "voice",
+                "positions",
+                "section"
+              ]
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberGroup"
+            },
+            "description": "Current Groups outside any Choir."
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "The appointment's ID."
+                },
+                "positionCode": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "ordforande",
+                    "vice-ordforande",
+                    "kassor",
+                    "sekreterare",
+                    "pr-mastare",
+                    "forsta-konsertmastare",
+                    "csk-gigmastare",
+                    "sexmastare",
+                    "sexmastarinna",
+                    "ekonomiskt-ansvarig",
+                    "dirigent",
+                    "notfiskal",
+                    "choir-konsertmastare",
+                    "choir-gigmastare",
+                    "stamforalder",
+                    "gigledare",
+                    null
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "context": {
+                  "type": "object",
+                  "properties": {
+                    "groupId": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "$ref": "#/components/schemas/GroupLabel"
+                    }
+                  },
+                  "required": [
+                    "groupId",
+                    "label"
+                  ]
+                },
+                "groups": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "groupId": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "$ref": "#/components/schemas/GroupLabel"
+                      }
+                    },
+                    "required": [
+                      "groupId",
+                      "label"
+                    ]
+                  },
+                  "description": "The member's current Groups the appointment spans."
+                }
+              },
+              "required": [
+                "id",
+                "positionCode",
+                "name",
+                "context",
+                "groups"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "username",
+          "image",
+          "email",
+          "isOwn",
+          "capabilities",
+          "choirs",
+          "groups",
+          "positions"
+        ]
+      },
+      "GroupLabel": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "choir",
+              "section",
+              "board",
+              "gig-group",
+              "gig-committee",
+              "social-committee",
+              "concert-committee",
+              "recruitment-committee",
+              "tour-committee",
+              "nomination-committee",
+              "web-team",
+              "parents-meeting",
+              "archives",
+              "memorisation-committee",
+              "other"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "organisationYear": {
+            "type": "integer",
+            "nullable": true
+          },
+          "choirName": {
+            "type": "string",
+            "nullable": true
+          },
+          "sectionVoice": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "S",
+              "A",
+              "T",
+              "B",
+              "S1",
+              "S2",
+              "A1",
+              "A2",
+              "T1",
+              "T2",
+              "B1",
+              "B2",
+              null
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "name",
+          "organisationYear",
+          "choirName",
+          "sectionVoice"
+        ],
+        "description": "What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice."
+      },
+      "MemberGroup": {
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string"
+          },
+          "label": {
+            "$ref": "#/components/schemas/GroupLabel"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "voice": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "S1",
+              "S2",
+              "A1",
+              "A2",
+              "T1",
+              "T2",
+              "B1",
+              "B2",
+              null
+            ],
+            "description": "The singer's assigned Voice in this Section."
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "positionCode": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "ordforande",
+                    "vice-ordforande",
+                    "kassor",
+                    "sekreterare",
+                    "pr-mastare",
+                    "forsta-konsertmastare",
+                    "csk-gigmastare",
+                    "sexmastare",
+                    "sexmastarinna",
+                    "ekonomiskt-ansvarig",
+                    "dirigent",
+                    "notfiskal",
+                    "choir-konsertmastare",
+                    "choir-gigmastare",
+                    "stamforalder",
+                    "gigledare",
+                    null
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "positionCode",
+                "name"
+              ]
+            }
+          }
+        },
+        "required": [
+          "groupId",
+          "label",
+          "active",
+          "startDate",
+          "voice",
+          "positions"
+        ]
+      },
+      "ProfileEditor": {
+        "type": "object",
+        "properties": {
+          "voices": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "S1",
+                "S2",
+                "A1",
+                "A2",
+                "T1",
+                "T2",
+                "B1",
+                "B2"
+              ]
+            }
+          }
+        },
+        "required": [
+          "voices"
+        ]
+      },
+      "ProfileUpdate": {
+        "type": "object",
+        "properties": {
+          "voices": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "S1",
+                "S2",
+                "A1",
+                "A2",
+                "T1",
+                "T2",
+                "B1",
+                "B2"
+              ]
+            },
+            "maxItems": 8
+          }
+        },
+        "required": [
+          "voices"
+        ]
       }
     },
     "parameters": {}
@@ -1168,6 +1801,258 @@
           },
           "401": {
             "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members": {
+      "get": {
+        "operationId": "listMembers",
+        "summary": "Other active members, searched by name or username.",
+        "description": "Numbered pages of 24, ordered by name, because the directory shows page numbers and a member count.",
+        "tags": [
+          "members"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "query",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer"
+            },
+            "required": false,
+            "name": "page",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One directory page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberDirectory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/{memberId}": {
+      "get": {
+        "operationId": "getMemberProfile",
+        "summary": "An active member's profile with the caller's permissions on it.",
+        "tags": [
+          "members"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "memberId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberProfileView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/{memberId}/profile": {
+      "get": {
+        "operationId": "getProfileEditor",
+        "summary": "The editable profile details of a member whose profile the caller may edit: only their own.",
+        "tags": [
+          "members"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "memberId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The editable details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileEditor"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateProfile",
+        "summary": "Replaces the voices a member can sing. Only the member themself may.",
+        "tags": [
+          "members"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "memberId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileEditor"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
             "content": {
               "application/json": {
                 "schema": {
