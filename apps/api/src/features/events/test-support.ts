@@ -25,10 +25,10 @@ export async function createEventsTestDatabase() {
   return fixture(database)
 }
 
-function fixture({ db, drop }: TestDatabase) {
+function fixture(database: TestDatabase) {
+  const { db } = database
   return {
-    db,
-    drop,
+    ...database,
 
     async user(name = "Singer") {
       const id = crypto.randomUUID()

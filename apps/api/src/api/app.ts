@@ -2,6 +2,7 @@ import { createMiddleware } from "hono/factory"
 import { type ApiDependencies, type ApiEnv, apiError, createRouter, handleApiError } from "@/core/http"
 import { createRealtimeRouter } from "@/core/realtime/http"
 import { accountRouter } from "@/features/account/http"
+import { eventsRouter } from "@/features/events/http"
 import { memberIdRouter } from "@/features/member-id"
 import { membersRouter } from "@/features/members/http"
 import { conversationActivityPolicy } from "@/features/messaging/activity"
@@ -93,6 +94,7 @@ export function createApi(dependencies: ApiDependencies) {
     .route("/", membersRouter)
     .route("/", messagingRouter)
     .route("/", postsRouter)
+    .route("/", eventsRouter)
   api.route("/api/v1", v1)
 
   api.notFound((c) => apiError(c, 404, "NOT_FOUND"))

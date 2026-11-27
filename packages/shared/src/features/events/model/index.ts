@@ -7,7 +7,7 @@ import type {
 
 export { MAX_SERIES_DATES, WEEKDAYS, type Weekday, weekdayOf, weeklyDates } from "./rehearsal-dates"
 export { type RehearsalKind, rehearsalKind } from "./rehearsal-kind"
-export type { EventResult, EventViolation } from "./result"
+export { EVENT_VIOLATIONS, type EventResult, type EventViolation } from "./result"
 export {
   addDays,
   type IsoDate,

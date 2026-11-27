@@ -28,7 +28,9 @@ describe.skipIf(!database)("Event delegation at protected reads and writes", () 
 
   test("anonymous reads fail without route guards", async () => {
     viewer = null
-    await expect(listManagedEvents({ when: "upcoming" }, new Date(), access)).rejects.toBeInstanceOf(AuthorizationDeniedError)
+    await expect(listManagedEvents({ when: "upcoming" }, new Date(), access)).rejects.toBeInstanceOf(
+      AuthorizationDeniedError
+    )
     await expect(getEventFormOptions(access)).rejects.toBeInstanceOf(AuthorizationDeniedError)
     expect(await getEventEditor(crypto.randomUUID(), access)).toBeNull()
   })
@@ -78,24 +80,30 @@ describe.skipIf(!database)("Event delegation at protected reads and writes", () 
       await createEvent(t.db, { ...eventInput({ organiserGroupId: organiser }), createdBy: holder })
     )
     viewer = holder
-    await withEventPermission("event.update", stored.id, undefined, async () => {
-      for (const operation of [
-        (tx: Parameters<Parameters<typeof t.db.transaction>[0]>[0]) =>
-          endAppointment(tx, { appointmentId: positionId, endDate: "2026-11-16" }),
-        (tx: Parameters<Parameters<typeof t.db.transaction>[0]>[0]) =>
-          endMembership(tx, { userId: holder, groupId: organiser, endDate: "2026-11-16" }),
-        (tx: Parameters<Parameters<typeof t.db.transaction>[0]>[0]) => archiveGroup(tx, organiser),
-        (tx: Parameters<Parameters<typeof t.db.transaction>[0]>[0]) =>
-          tx.update(event).set({ organiserGroupId: null }).where(eq(event.id, stored.id))
-      ]) {
-        await expect(
-          t.db.transaction(async (tx) => {
-            await tx.execute(sql`SET LOCAL lock_timeout = '100ms'`)
-            return operation(tx)
-          })
-        ).rejects.toMatchObject({ cause: { code: "55P03" } })
-      }
-    }, access)
+    await withEventPermission(
+      "event.update",
+      stored.id,
+      undefined,
+      async () => {
+        for (const operation of [
+          (tx: Parameters<Parameters<typeof t.db.transaction>[0]>[0]) =>
+            endAppointment(tx, { appointmentId: positionId, endDate: "2026-11-16" }),
+          (tx: Parameters<Parameters<typeof t.db.transaction>[0]>[0]) =>
+            endMembership(tx, { userId: holder, groupId: organiser, endDate: "2026-11-16" }),
+          (tx: Parameters<Parameters<typeof t.db.transaction>[0]>[0]) => archiveGroup(tx, organiser),
+          (tx: Parameters<Parameters<typeof t.db.transaction>[0]>[0]) =>
+            tx.update(event).set({ organiserGroupId: null }).where(eq(event.id, stored.id))
+        ]) {
+          await expect(
+            t.db.transaction(async (tx) => {
+              await tx.execute(sql`SET LOCAL lock_timeout = '100ms'`)
+              return operation(tx)
+            })
+          ).rejects.toMatchObject({ cause: { code: "55P03" } })
+        }
+      },
+      access
+    )
     expect(await endAppointment(t.db, { appointmentId: positionId, endDate: "2026-11-16" })).toMatchObject({
       success: true
     })

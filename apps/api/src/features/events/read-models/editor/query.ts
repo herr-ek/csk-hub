@@ -96,8 +96,8 @@ export async function getEventEditor(eventId: string, { database, authorize }: E
       const impact = await getEventDeletionImpact(db, eventId)
       const stored = row.event
       const userIds = [row.leaderUserId, row.responsibleUserId].filter((id): id is string => Boolean(id))
-      const groupIds = [stored.organiserGroupId, ...targets.map(({ groupId }) => groupId)].filter(
-        (id): id is string => Boolean(id)
+      const groupIds = [stored.organiserGroupId, ...targets.map(({ groupId }) => groupId)].filter((id): id is string =>
+        Boolean(id)
       )
       const options = await getEventFormOptions(
         { database: db, authorize },

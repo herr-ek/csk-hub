@@ -2430,6 +2430,1917 @@
         "required": [
           "changed"
         ]
+      },
+      "UpcomingEvents": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpcomingEvent"
+            }
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/EventManagementCapabilities"
+          }
+        },
+        "required": [
+          "items",
+          "permissions"
+        ],
+        "description": "Soonest first; an Event stays upcoming until it has ended."
+      },
+      "UpcomingEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Rehearsal",
+              "Gig",
+              "Concert",
+              "Social",
+              "Rephelg",
+              "Körmöte",
+              "Booking",
+              "Meeting",
+              "Other"
+            ]
+          },
+          "rehearsalKind": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "ChoirRehearsal",
+              "ExtraRehearsal",
+              "SectionalRehearsal",
+              "Rehearsal",
+              null
+            ],
+            "description": "Set exactly on a Rehearsal."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Published",
+              "Cancelled"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "allDay": {
+            "type": "boolean"
+          },
+          "location": {
+            "type": "string",
+            "nullable": true,
+            "description": "The Event's own location text when set, otherwise its Location's name."
+          },
+          "response": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "answer": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "Yes",
+                  "No",
+                  "Maybe",
+                  null
+                ]
+              },
+              "respondBy": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "answer",
+              "respondBy"
+            ],
+            "description": "Set exactly on a Published Event that collects Responses; `answer` is the caller's."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "type",
+          "rehearsalKind",
+          "status",
+          "startsAt",
+          "endsAt",
+          "allDay",
+          "location",
+          "response"
+        ]
+      },
+      "EventManagementCapabilities": {
+        "type": "object",
+        "properties": {
+          "create": {
+            "type": "boolean",
+            "description": "May create an Event: an Admin, or an organiser of some Group."
+          },
+          "administer": {
+            "type": "boolean",
+            "description": "May administer every Event, the Locations and the Absence reasons."
+          },
+          "scheduleRehearsals": {
+            "type": "boolean",
+            "description": "May use the Rehearsal schedule."
+          }
+        },
+        "required": [
+          "create",
+          "administer",
+          "scheduleRehearsals"
+        ],
+        "description": "UI hints; every operation checks again."
+      },
+      "ManagedEvents": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManagedEvent"
+            }
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/EventManagementCapabilities"
+          }
+        },
+        "required": [
+          "items",
+          "permissions"
+        ]
+      },
+      "ManagedEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Rehearsal",
+              "Gig",
+              "Concert",
+              "Social",
+              "Rephelg",
+              "Körmöte",
+              "Booking",
+              "Meeting",
+              "Other"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Draft",
+              "Published",
+              "Cancelled"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "allDay": {
+            "type": "boolean"
+          },
+          "organiserGroup": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "choir",
+                  "section",
+                  "board",
+                  "gig-group",
+                  "gig-committee",
+                  "social-committee",
+                  "concert-committee",
+                  "recruitment-committee",
+                  "tour-committee",
+                  "nomination-committee",
+                  "web-team",
+                  "parents-meeting",
+                  "archives",
+                  "memorisation-committee",
+                  "other"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              },
+              "organisationYear": {
+                "type": "integer",
+                "nullable": true
+              },
+              "choirName": {
+                "type": "string",
+                "nullable": true
+              },
+              "sectionVoice": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "S",
+                  "A",
+                  "T",
+                  "B",
+                  "S1",
+                  "S2",
+                  "A1",
+                  "A2",
+                  "T1",
+                  "T2",
+                  "B1",
+                  "B2",
+                  null
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "name",
+              "organisationYear",
+              "choirName",
+              "sectionVoice"
+            ]
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "group": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "choir",
+                        "section",
+                        "board",
+                        "gig-group",
+                        "gig-committee",
+                        "social-committee",
+                        "concert-committee",
+                        "recruitment-committee",
+                        "tour-committee",
+                        "nomination-committee",
+                        "web-team",
+                        "parents-meeting",
+                        "archives",
+                        "memorisation-committee",
+                        "other"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "organisationYear": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "choirName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "sectionVoice": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "S",
+                        "A",
+                        "T",
+                        "B",
+                        "S1",
+                        "S2",
+                        "A1",
+                        "A2",
+                        "T1",
+                        "T2",
+                        "B1",
+                        "B2",
+                        null
+                      ]
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "name",
+                    "organisationYear",
+                    "choirName",
+                    "sectionVoice"
+                  ]
+                },
+                "voiceFamily": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "S",
+                    "A",
+                    "T",
+                    "B",
+                    null
+                  ]
+                }
+              },
+              "required": [
+                "group",
+                "voiceFamily"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "type",
+          "status",
+          "startsAt",
+          "endsAt",
+          "allDay",
+          "organiserGroup",
+          "targets"
+        ]
+      },
+      "EventFormOptions": {
+        "type": "object",
+        "properties": {
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "active": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "active"
+              ]
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "label": {
+                  "$ref": "#/components/schemas/GroupLabel"
+                }
+              },
+              "required": [
+                "id",
+                "active",
+                "label"
+              ]
+            },
+            "description": "Every Group the form may name, unsorted: clients sort by their own label."
+          },
+          "organiserGroupIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The Groups offered as the Organiser group."
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "description": "Emails only for Admins."
+          }
+        },
+        "required": [
+          "locations",
+          "groups",
+          "organiserGroupIds",
+          "users"
+        ],
+        "description": "Presentation only; every write validates its choices again."
+      },
+      "Locations": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "address": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "mapUrl": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "eventCount": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "address",
+                "mapUrl",
+                "active",
+                "eventCount"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "description": "Active ones first."
+      },
+      "CreatedLocation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "EventViolation": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "EVENT_NOT_FOUND",
+              "TITLE_REQUIRED",
+              "DESCRIPTION_INVALID",
+              "INVALID_DATE",
+              "ENDS_BEFORE_START",
+              "CALL_TIME_AFTER_START",
+              "RESPOND_BY_AFTER_START",
+              "RESPOND_BY_WITHOUT_PARTICIPATION",
+              "PARTICIPATION_MODE_LOCKED",
+              "STATUS_CHANGE_NOT_ALLOWED",
+              "LOCATION_NOT_FOUND",
+              "LOCATION_ARCHIVED",
+              "LOCATION_NAME_REQUIRED",
+              "LOCATION_NAME_TAKEN",
+              "INVALID_MAP_URL",
+              "ORGANISER_GROUP_NOT_FOUND",
+              "ORGANISER_GROUP_ARCHIVED",
+              "TARGET_GROUP_NOT_FOUND",
+              "TARGET_GROUP_ARCHIVED",
+              "TARGET_EMPTY",
+              "TARGET_DUPLICATE",
+              "DETAIL_INCOMPLETE",
+              "USER_NOT_FOUND",
+              "NOT_IN_AUDIENCE",
+              "RESPONSES_CLOSED",
+              "EVENT_STARTED",
+              "MAYBE_NOT_ALLOWED",
+              "ABSENCE_REASON_REQUIRED",
+              "ABSENCE_REASON_CONFLICT",
+              "REASON_ONLY_WITH_NO",
+              "ABSENCE_REASON_NOT_FOUND",
+              "ABSENCE_REASON_ARCHIVED",
+              "ABSENCE_REASON_LABEL_REQUIRED",
+              "ABSENCE_REASON_LABEL_TAKEN",
+              "LAST_DAY_BEFORE_FIRST",
+              "DATE_IN_PAST",
+              "NO_DATES",
+              "TOO_MANY_DATES",
+              "SERIES_NAME_REQUIRED",
+              "NOT_A_CHOIR"
+            ]
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "LocationInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "mapUrl": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "AbsenceReasons": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "responseCount": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "active",
+                "responseCount"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "description": "Active ones first."
+      },
+      "CreatedAbsenceReason": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "AbsenceReasonInput": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "RehearsalSchedule": {
+        "type": "object",
+        "properties": {
+          "choirs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "$ref": "#/components/schemas/GroupLabel"
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ]
+            },
+            "description": "The active Choirs, unsorted."
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "active": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "active"
+              ]
+            }
+          },
+          "rehearsals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "Draft",
+                    "Published",
+                    "Cancelled"
+                  ]
+                },
+                "startsAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endsAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "locationId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "locationText": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "seriesName": {
+                  "type": "string"
+                },
+                "choirGroupId": {
+                  "type": "string"
+                },
+                "choir": {
+                  "$ref": "#/components/schemas/GroupLabel"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "status",
+                "startsAt",
+                "endsAt",
+                "locationId",
+                "locationText",
+                "seriesName",
+                "choirGroupId",
+                "choir"
+              ]
+            }
+          },
+          "today": {
+            "type": "string",
+            "description": "Today in Europe/Stockholm, the earliest day a Series may start."
+          }
+        },
+        "required": [
+          "choirs",
+          "locations",
+          "rehearsals",
+          "today"
+        ]
+      },
+      "RehearsalSeriesPreview": {
+        "type": "object",
+        "properties": {
+          "dates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string"
+                },
+                "taken": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "date",
+                "taken"
+              ]
+            }
+          }
+        },
+        "required": [
+          "dates"
+        ]
+      },
+      "RehearsalSeriesPreviewInput": {
+        "type": "object",
+        "properties": {
+          "choirGroupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "weekday": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7,
+            "description": "ISO weekday: 1 is Monday."
+          },
+          "firstDay": {
+            "type": "string"
+          },
+          "lastDay": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "choirGroupId",
+          "weekday",
+          "firstDay",
+          "lastDay"
+        ]
+      },
+      "CreatedRehearsalSeries": {
+        "type": "object",
+        "properties": {
+          "seriesId": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seriesId",
+          "count"
+        ]
+      },
+      "RehearsalSeriesInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "choirGroupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "dates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 26
+          },
+          "startTime": {
+            "type": "string",
+            "description": "Stockholm wall-clock `HH:mm`, the same on every date."
+          },
+          "endTime": {
+            "type": "string"
+          },
+          "locationId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "name",
+          "choirGroupId",
+          "title",
+          "dates",
+          "startTime",
+          "endTime",
+          "locationId"
+        ]
+      },
+      "PublishedRehearsals": {
+        "type": "object",
+        "properties": {
+          "published": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "published"
+        ]
+      },
+      "PublishRehearsalDraftsInput": {
+        "type": "object",
+        "properties": {
+          "eventIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1,
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "eventIds"
+        ]
+      },
+      "CreatedEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "EventForm": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "Rehearsal",
+              "Gig",
+              "Concert",
+              "Social",
+              "Rephelg",
+              "Körmöte",
+              "Booking",
+              "Meeting",
+              "Other"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": {
+              "nullable": true
+            },
+            "description": "An Event description: the editor's document (ProseMirror JSON) with emphasis, lists and links; null when empty."
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "allDay": {
+                    "type": "boolean",
+                    "enum": [
+                      false
+                    ]
+                  },
+                  "startsAt": {
+                    "type": "string"
+                  },
+                  "endsAt": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "allDay"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "allDay": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "firstDay": {
+                    "type": "string"
+                  },
+                  "lastDay": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "allDay"
+                ]
+              }
+            ]
+          },
+          "callTime": {
+            "type": "string"
+          },
+          "respondBy": {
+            "type": "string"
+          },
+          "participationMode": {
+            "type": "string",
+            "enum": [
+              "None",
+              "ResponseRequired",
+              "ResponseRequiredStrict",
+              "Registration"
+            ]
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "locationText": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "organiserGroupId": {
+            "type": "string"
+          },
+          "rehearsal": {
+            "type": "object",
+            "properties": {
+              "leaderUserId": {
+                "type": "string"
+              }
+            }
+          },
+          "gig": {
+            "type": "object",
+            "properties": {
+              "responsibleUserId": {
+                "type": "string"
+              },
+              "contactName": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "contactDetails": {
+                "type": "string",
+                "maxLength": 1000
+              }
+            }
+          },
+          "social": {
+            "type": "object",
+            "properties": {
+              "costInfo": {
+                "type": "string",
+                "maxLength": 1000
+              }
+            }
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "groupId": {
+                  "type": "string"
+                },
+                "voiceFamily": {
+                  "type": "string",
+                  "enum": [
+                    "S",
+                    "A",
+                    "T",
+                    "B"
+                  ]
+                }
+              }
+            },
+            "maxItems": 50
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "value": {
+                  "type": "string",
+                  "maxLength": 1000
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "maxItems": 50
+          }
+        },
+        "required": [
+          "title",
+          "schedule",
+          "rehearsal",
+          "gig",
+          "social",
+          "targets",
+          "details"
+        ],
+        "description": "The Event form. Times are Stockholm wall-clock `YYYY-MM-DDTHH:mm`, days `YYYY-MM-DD`; a missing field is blank."
+      },
+      "EventPage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Rehearsal",
+              "Gig",
+              "Concert",
+              "Social",
+              "Rephelg",
+              "Körmöte",
+              "Booking",
+              "Meeting",
+              "Other"
+            ]
+          },
+          "rehearsalKind": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "ChoirRehearsal",
+              "ExtraRehearsal",
+              "SectionalRehearsal",
+              "Rehearsal",
+              null
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Published",
+              "Cancelled"
+            ]
+          },
+          "description": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": {
+              "nullable": true
+            },
+            "description": "An Event description: the editor's document (ProseMirror JSON) with emphasis, lists and links; null when empty."
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "allDay": {
+            "type": "boolean"
+          },
+          "callTime": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "locationText": {
+            "type": "string",
+            "nullable": true
+          },
+          "location": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "address": {
+                "type": "string",
+                "nullable": true
+              },
+              "mapUrl": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "name",
+              "address",
+              "mapUrl"
+            ]
+          },
+          "organiserGroup": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "choir",
+                  "section",
+                  "board",
+                  "gig-group",
+                  "gig-committee",
+                  "social-committee",
+                  "concert-committee",
+                  "recruitment-committee",
+                  "tour-committee",
+                  "nomination-committee",
+                  "web-team",
+                  "parents-meeting",
+                  "archives",
+                  "memorisation-committee",
+                  "other"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              },
+              "organisationYear": {
+                "type": "integer",
+                "nullable": true
+              },
+              "choirName": {
+                "type": "string",
+                "nullable": true
+              },
+              "sectionVoice": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "S",
+                  "A",
+                  "T",
+                  "B",
+                  "S1",
+                  "S2",
+                  "A1",
+                  "A2",
+                  "T1",
+                  "T2",
+                  "B1",
+                  "B2",
+                  null
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "name",
+              "organisationYear",
+              "choirName",
+              "sectionVoice"
+            ]
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            }
+          },
+          "leaderName": {
+            "type": "string",
+            "nullable": true
+          },
+          "responsibleName": {
+            "type": "string",
+            "nullable": true
+          },
+          "costInfo": {
+            "type": "string",
+            "nullable": true
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "group": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "choir",
+                        "section",
+                        "board",
+                        "gig-group",
+                        "gig-committee",
+                        "social-committee",
+                        "concert-committee",
+                        "recruitment-committee",
+                        "tour-committee",
+                        "nomination-committee",
+                        "web-team",
+                        "parents-meeting",
+                        "archives",
+                        "memorisation-committee",
+                        "other"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "organisationYear": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "choirName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "sectionVoice": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "S",
+                        "A",
+                        "T",
+                        "B",
+                        "S1",
+                        "S2",
+                        "A1",
+                        "A2",
+                        "T1",
+                        "T2",
+                        "B1",
+                        "B2",
+                        null
+                      ]
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "name",
+                    "organisationYear",
+                    "choirName",
+                    "sectionVoice"
+                  ]
+                },
+                "voiceFamily": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "S",
+                    "A",
+                    "T",
+                    "B",
+                    null
+                  ]
+                }
+              },
+              "required": [
+                "group",
+                "voiceFamily"
+              ]
+            },
+            "description": "Unsorted; empty means everyone in CSK."
+          },
+          "permissions": {
+            "type": "object",
+            "properties": {
+              "manage": {
+                "type": "boolean",
+                "description": "May open the Event's management page."
+              },
+              "respond": {
+                "type": "boolean",
+                "description": "In the Audience of a Published Event that has not started."
+              }
+            },
+            "required": [
+              "manage",
+              "respond"
+            ],
+            "description": "UI hints; every operation checks again."
+          },
+          "responses": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "None",
+                  "ResponseRequired",
+                  "ResponseRequiredStrict",
+                  "Registration"
+                ]
+              },
+              "respondBy": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              },
+              "own": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "answer": {
+                    "type": "string",
+                    "enum": [
+                      "Yes",
+                      "No",
+                      "Maybe"
+                    ]
+                  },
+                  "comment": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "absenceReasonId": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "reasonText": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "respondedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "late": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "answer",
+                  "comment",
+                  "absenceReasonId",
+                  "reasonText",
+                  "respondedAt",
+                  "late"
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label"
+                  ]
+                },
+                "description": "The Absence reasons the caller may pick: the active ones and the one they already gave."
+              },
+              "summary": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "byAnswer": {
+                    "type": "object",
+                    "properties": {
+                      "Yes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "No": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "Maybe": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "Yes",
+                      "No",
+                      "Maybe"
+                    ]
+                  },
+                  "notAnswered": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "byAnswer",
+                  "notAnswered"
+                ],
+                "description": "Names per answer; null on a Rehearsal for those who do not manage it."
+              }
+            },
+            "required": [
+              "mode",
+              "respondBy",
+              "own",
+              "reasons",
+              "summary"
+            ],
+            "description": "Null when the Event collects no Responses. Never carries others' comments or reasons."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "type",
+          "rehearsalKind",
+          "status",
+          "description",
+          "startsAt",
+          "endsAt",
+          "allDay",
+          "callTime",
+          "locationText",
+          "location",
+          "organiserGroup",
+          "details",
+          "leaderName",
+          "responsibleName",
+          "costInfo",
+          "targets",
+          "permissions",
+          "responses"
+        ],
+        "description": "An Event as its Audience reads it. A Gig's external contact is never part of it."
+      },
+      "EventEditor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Draft",
+              "Published",
+              "Cancelled"
+            ]
+          },
+          "values": {
+            "$ref": "#/components/schemas/EventFormValues"
+          },
+          "options": {
+            "$ref": "#/components/schemas/EventFormOptions"
+          },
+          "impact": {
+            "type": "object",
+            "properties": {
+              "responses": {
+                "type": "integer"
+              },
+              "registrations": {
+                "type": "integer"
+              },
+              "attendance": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "responses",
+              "registrations",
+              "attendance"
+            ],
+            "description": "What deleting the Event removes with it."
+          },
+          "responses": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "counts": {
+                "type": "object",
+                "properties": {
+                  "Yes": {
+                    "type": "integer"
+                  },
+                  "No": {
+                    "type": "integer"
+                  },
+                  "Maybe": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "Yes",
+                  "No",
+                  "Maybe"
+                ]
+              },
+              "responses": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Null after Erasure."
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "answer": {
+                      "type": "string",
+                      "enum": [
+                        "Yes",
+                        "No",
+                        "Maybe"
+                      ]
+                    },
+                    "comment": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "absenceReasonId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "reasonLabel": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "reasonText": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "respondedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "late": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "userId",
+                    "name",
+                    "answer",
+                    "comment",
+                    "absenceReasonId",
+                    "reasonLabel",
+                    "reasonText",
+                    "respondedAt",
+                    "late"
+                  ]
+                }
+              },
+              "notAnswered": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "counts",
+              "responses",
+              "notAnswered"
+            ],
+            "description": "Every Response with its reason and comment, for Admins only; null for anyone else."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "values",
+          "options",
+          "impact",
+          "responses"
+        ]
+      },
+      "EventFormValues": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "Rehearsal",
+              "Gig",
+              "Concert",
+              "Social",
+              "Rephelg",
+              "Körmöte",
+              "Booking",
+              "Meeting",
+              "Other"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": {
+              "nullable": true
+            },
+            "description": "An Event description: the editor's document (ProseMirror JSON) with emphasis, lists and links; null when empty."
+          },
+          "allDay": {
+            "type": "boolean"
+          },
+          "startsAt": {
+            "type": "string"
+          },
+          "endsAt": {
+            "type": "string"
+          },
+          "firstDay": {
+            "type": "string"
+          },
+          "lastDay": {
+            "type": "string"
+          },
+          "callTime": {
+            "type": "string"
+          },
+          "respondBy": {
+            "type": "string"
+          },
+          "participationMode": {
+            "type": "string",
+            "enum": [
+              "None",
+              "ResponseRequired",
+              "ResponseRequiredStrict",
+              "Registration"
+            ]
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "locationText": {
+            "type": "string"
+          },
+          "organiserGroupId": {
+            "type": "string"
+          },
+          "leaderUserId": {
+            "type": "string"
+          },
+          "responsibleUserId": {
+            "type": "string"
+          },
+          "contactName": {
+            "type": "string"
+          },
+          "contactDetails": {
+            "type": "string"
+          },
+          "costInfo": {
+            "type": "string"
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "groupId": {
+                  "type": "string"
+                },
+                "voiceFamily": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "groupId",
+                "voiceFamily"
+              ]
+            }
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            }
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "description",
+          "allDay",
+          "startsAt",
+          "endsAt",
+          "firstDay",
+          "lastDay",
+          "callTime",
+          "respondBy",
+          "participationMode",
+          "locationId",
+          "locationText",
+          "organiserGroupId",
+          "leaderUserId",
+          "responsibleUserId",
+          "contactName",
+          "contactDetails",
+          "costInfo",
+          "targets",
+          "details"
+        ],
+        "description": "The stored Event in the form's terms: Stockholm wall-clock times, calendar dates, blanks as empty strings."
+      },
+      "EventStatusChange": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "Draft",
+              "Published",
+              "Cancelled"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "EventLocationChange": {
+        "type": "object",
+        "properties": {
+          "locationId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "locationId"
+        ]
+      },
+      "EventResponseSaved": {
+        "type": "object",
+        "properties": {
+          "late": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "late"
+        ]
+      },
+      "EventResponseInput": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "enum": [
+              "Yes",
+              "No",
+              "Maybe"
+            ]
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "absenceReasonId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A preset reason; only with No."
+          },
+          "reasonText": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The caller's own reason; only with No."
+          }
+        },
+        "required": [
+          "answer"
+        ]
       }
     },
     "parameters": {}
@@ -5158,6 +7069,1497 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events": {
+      "get": {
+        "operationId": "listUpcomingEvents",
+        "summary": "The caller's upcoming Events: Published and Cancelled ones in their Audience, never a Draft.",
+        "tags": [
+          "events"
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's calendar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpcomingEvents"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createEvent",
+        "summary": "Creates a Draft Event, organised by a Group the caller may organise for (any, for Admins).",
+        "tags": [
+          "events"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new Event.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/managed": {
+      "get": {
+        "operationId": "listManagedEvents",
+        "summary": "The Events the caller may manage, upcoming soonest first or past most recent first.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "upcoming",
+                "past"
+              ],
+              "default": "upcoming"
+            },
+            "required": false,
+            "name": "when",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Draft",
+                "Published",
+                "Cancelled"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Rehearsal",
+                "Gig",
+                "Concert",
+                "Social",
+                "Rephelg",
+                "Körmöte",
+                "Booking",
+                "Meeting",
+                "Other"
+              ]
+            },
+            "required": false,
+            "name": "type",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The manageable Events.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagedEvents"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/form-options": {
+      "get": {
+        "operationId": "getEventFormOptions",
+        "summary": "What the new Event form may choose from. Refused to a caller who may create no Event.",
+        "tags": [
+          "events"
+        ],
+        "responses": {
+          "200": {
+            "description": "The options.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventFormOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/locations": {
+      "get": {
+        "operationId": "listLocations",
+        "summary": "Every Location with how many Events use it. Admin-only.",
+        "tags": [
+          "events"
+        ],
+        "responses": {
+          "200": {
+            "description": "The Locations.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Locations"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createLocation",
+        "summary": "Adds a Location. Names are unique among active Locations. Admin-only.",
+        "tags": [
+          "events"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new Location.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedLocation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/locations/{locationId}": {
+      "put": {
+        "operationId": "updateLocation",
+        "summary": "Changes an active Location; every Event using it shows the change. Admin-only.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "locationId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/locations/{locationId}/archive": {
+      "post": {
+        "operationId": "archiveLocation",
+        "summary": "Archives a Location: Events keep it, new ones cannot choose it. Admin-only.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "locationId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Archived."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/absence-reasons": {
+      "get": {
+        "operationId": "listAbsenceReasons",
+        "summary": "Every Absence reason with how many Responses give it. Admin-only.",
+        "tags": [
+          "events"
+        ],
+        "responses": {
+          "200": {
+            "description": "The Absence reasons.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbsenceReasons"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createAbsenceReason",
+        "summary": "Adds an Absence reason. Labels are unique among active ones. Admin-only.",
+        "tags": [
+          "events"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AbsenceReasonInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new Absence reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedAbsenceReason"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/absence-reasons/{reasonId}": {
+      "put": {
+        "operationId": "renameAbsenceReason",
+        "summary": "Renames an active Absence reason; Responses giving it show the new label. Admin-only.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "reasonId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AbsenceReasonInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/absence-reasons/{reasonId}/archive": {
+      "post": {
+        "operationId": "archiveAbsenceReason",
+        "summary": "Archives an Absence reason: Responses keep it, it is no longer offered. Admin-only.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "reasonId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Archived."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/rehearsal-schedule": {
+      "get": {
+        "operationId": "getRehearsalSchedule",
+        "summary": "The Choirs' Series Rehearsals the caller may schedule, with the Choirs and Locations to choose from.",
+        "description": "For Admins and current Position holders of an active Board group (`event.scheduleRehearsals`).",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "upcoming",
+                "past"
+              ],
+              "default": "upcoming"
+            },
+            "required": false,
+            "name": "when",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "choir",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The schedule.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RehearsalSchedule"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/rehearsal-schedule/preview": {
+      "post": {
+        "operationId": "previewRehearsalSeries",
+        "summary": "The dates a weekly Series would get, each flagged when the Choir already rehearses that day.",
+        "tags": [
+          "events"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RehearsalSeriesPreviewInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The dates, in order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RehearsalSeriesPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/rehearsal-series": {
+      "post": {
+        "operationId": "createRehearsalSeries",
+        "summary": "Creates a Series of Draft Rehearsals for a whole Choir on the given dates, all or nothing.",
+        "tags": [
+          "events"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RehearsalSeriesInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new Series.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedRehearsalSeries"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/rehearsal-schedule/publish": {
+      "post": {
+        "operationId": "publishRehearsalDrafts",
+        "summary": "Publishes the listed Draft Rehearsals, all or nothing; any no longer a Draft is left as it is.",
+        "tags": [
+          "events"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishRehearsalDraftsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How many were published.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedRehearsals"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}": {
+      "get": {
+        "operationId": "getEventPage",
+        "summary": "An Event as its Audience reads it, with the caller's own Response.",
+        "description": "A Draft, and any Event outside the caller's Audience unless they are an Admin or manage it, is 404 like a missing one.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Event.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateEvent",
+        "summary": "Saves the whole Event form as one change. The status is untouched.",
+        "description": "The caller must manage the Event both as it is and as it would be after the change.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteEvent",
+        "summary": "Deletes an Event in any status with everything recorded for it; the editor's `impact` says what.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/editor": {
+      "get": {
+        "operationId": "getEventEditor",
+        "summary": "An Event as its managers edit it, with the form's options and what deleting it would remove.",
+        "description": "404 for an Event the caller may not manage, as for a missing one.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Event.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventEditor"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/status": {
+      "post": {
+        "operationId": "changeEventStatus",
+        "summary": "Publishes, cancels or reinstates an Event. A Published Event never returns to Draft.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventStatusChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Changed."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/location": {
+      "put": {
+        "operationId": "setEventLocation",
+        "summary": "Changes only an Event's Location, keeping everything else it has.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventLocationChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/response": {
+      "post": {
+        "operationId": "respondToEvent",
+        "summary": "Records or replaces the caller's Response. Only the Event's Audience may answer, before it starts.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventResponseInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved; `late` when given after the respond-by deadline.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventResponseSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
                 }
               }
             }

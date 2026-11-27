@@ -42,11 +42,13 @@ describe.skipIf(!database)("the admin Events list", () => {
     const row = rows.find((candidate) => candidate.id === id)
 
     expect(row?.organiserGroup).toMatchObject({ type: "gig-group", name: expect.stringMatching(/^gig-group /) })
-    expect(row?.targets.map(({ group, voiceFamily }) => [group?.type ?? null, voiceFamily] as const)).toEqual(expect.arrayContaining([
-      [null, "S"],
-      ["choir", "B"],
-      ["gig-group", null]
-    ]))
+    expect(row?.targets.map(({ group, voiceFamily }) => [group?.type ?? null, voiceFamily] as const)).toEqual(
+      expect.arrayContaining([
+        [null, "S"],
+        ["choir", "B"],
+        ["gig-group", null]
+      ])
+    )
     expect(row?.targets).toHaveLength(3)
   })
 
