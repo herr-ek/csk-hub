@@ -75,7 +75,9 @@ The four instant-navigation journeys in `e2e/navigation.e2e.ts` guard this.
 
    `screen` must be a dynamic `import()`: each feature becomes its own code chunk. `load` puts the
    queries in the cache (or answers from it), turns a 401 into the sign-in redirect and a 403 or
-   404 into "Page not found", rendered inside the shell. Gate a page on a capability with
+   404 into "Page not found", rendered inside the shell. For a paged collection, pass
+   `infiniteQueryOptions` (as the News feed does, read with `useSuspenseInfiniteQuery`): `load`
+   loads its first page. Gate a page on a capability with
    `requireCapability` before loading it, and validate UUID IDs with `requireUuid` after that gate,
    so outsiders get the same answer for any ID. User IDs are Better Auth's own, not UUIDs.
 4. **Unread badge**, if the page has one: return the count from `useUnreadSources` in

@@ -157,6 +157,8 @@ try {
     invitee: await seed("Invited Ines", "invitee", "user", { invited: true }),
     writer: await seed("Writer Wilma", "writer"),
     reader: await seed("Reader Rolf", "reader"),
+    author: await seed("Author Astrid", "author"),
+    listener: await seed("Listener Lars", "listener"),
     oidcClient: { clientId: oidcClient.client_id, name: "Journey app" }
   }
   await database.$client.end()
