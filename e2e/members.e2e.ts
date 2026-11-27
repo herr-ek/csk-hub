@@ -1,0 +1,88 @@
+import { expect, test } from "@playwright/test"
+import { fixtures, primaryNavigation, signIn } from "./support"
+
+const { alto, tenor, admin } = fixtures
+
+test("a member searches the directory and opens another member's profile", async ({ page }) => {
+  await signIn(page, alto)
+  await primaryNavigation(page).getByRole("link", { name: "Members", exact: true }).click()
+
+  await page.getByLabel("Find a member").fill(tenor.name)
+  await page.getByRole("button", { name: "Search" }).click()
+  await expect(page).toHaveURL(/\/members\?query=Tenor\+Tor$/)
+  // By address: a stack that ran the journeys before holds earlier runs' members of the same name.
+  const result = page.locator(`a[href="/members/${tenor.id}"]`)
+  await expect(result).toContainText(tenor.name)
+  await result.click()
+
+  await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}$`))
+  await expect(page.getByRole("heading", { level: 1, name: tenor.name })).toBeVisible()
+  await expect(page.getByText(`@${tenor.username}`)).toBeVisible()
+  await expect(page.getByText(tenor.email)).toHaveCount(0)
+})
+
+test("a search without matches says so", async ({ page }) => {
+  await signIn(page, alto)
+
+  await page.goto(`/members?query=${encodeURIComponent("nobody-by-this-name")}`)
+
+  await expect(page.getByText("No members match your search.")).toBeVisible()
+  await page.getByRole("link", { name: "Clear search" }).click()
+  await expect(page).toHaveURL(/\/members$/)
+})
+
+test("a member edits their own voices and sees them on their profile", async ({ page }) => {
+  await signIn(page, alto)
+  await page.goto("/me")
+  await expect(page.getByRole("heading", { level: 1, name: alto.name })).toBeVisible()
+  await expect(page.getByText(alto.email)).toBeVisible()
+
+  await page.getByRole("link", { name: "Edit profile" }).click()
+  await expect(page).toHaveURL(/\/me\/edit$/)
+  const voice = page.getByRole("checkbox", { name: "A2" })
+  const wanted = !(await voice.isChecked())
+  await voice.click()
+  const saved = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PUT" && new URL(response.url()).pathname === `/api/v1/members/${alto.id}/profile`
+  )
+  await page.getByRole("button", { name: "Save profile" }).click()
+  expect((await saved).status()).toBe(200)
+  await expect(page.getByRole("status").filter({ hasText: "Your profile has been saved." })).toBeVisible()
+
+  await page.getByRole("link", { name: "Back to profile" }).first().click()
+  await expect(page).toHaveURL(/\/me$/)
+  const voices = page.getByRole("region", { name: "Can sing" })
+  await expect(voices.getByText("A2", { exact: true })).toHaveCount(wanted ? 1 : 0)
+})
+
+test("another member's profile has no edit control and the API refuses the edit", async ({ page }) => {
+  await signIn(page, admin)
+  await page.goto(`/members/${alto.id}`)
+
+  await expect(page.getByRole("heading", { level: 1, name: alto.name })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Edit profile" })).toHaveCount(0)
+  await expect(page.getByText(alto.email)).toHaveCount(0)
+
+  const status = await page.evaluate(
+    async (memberId) =>
+      (
+        await fetch(`/api/v1/members/${memberId}/profile`, {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ voices: ["B1"] })
+        })
+      ).status,
+    alto.id
+  )
+  expect(status).toBe(403)
+})
+
+test("an unknown member's profile renders Page not found", async ({ page }) => {
+  await signIn(page, alto)
+
+  await page.goto(`/members/${crypto.randomUUID()}`)
+
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible()
+  await expect(primaryNavigation(page)).toBeVisible()
+})

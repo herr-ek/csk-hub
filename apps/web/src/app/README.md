@@ -66,20 +66,18 @@ The four instant-navigation journeys in `e2e/navigation.e2e.ts` guard this.
    export const memberPages: Page[] = [
      {
        path: "/members/$memberId",
-       screen: () => import("@/features/members").then((m) => ({ component: m.ProfileScreen, pending: m.ProfileSkeleton })),
-       loader: async ({ context, location, params }) => {
-         requireUuid(params.memberId)
-         await load(context, location, memberProfileQuery(params.memberId))
-       }
+       screen: () =>
+         import("@/features/members").then((m) => ({ component: m.MemberProfilePage, pending: m.MemberProfileSkeleton })),
+       loader: ({ context, location, params }) => load(context, location, memberProfileQuery(params.memberId))
      }
    ]
    ```
 
    `screen` must be a dynamic `import()`: each feature becomes its own code chunk. `load` puts the
    queries in the cache (or answers from it), turns a 401 into the sign-in redirect and a 403 or
-   404 into "Page not found". Gate a page on a capability with `requireCapability` before loading
-   it, and validate IDs with `requireUuid` after that gate, so outsiders get the same answer for
-   any ID.
+   404 into "Page not found", rendered inside the shell. Gate a page on a capability with
+   `requireCapability` before loading it, and validate UUID IDs with `requireUuid` after that gate,
+   so outsiders get the same answer for any ID. User IDs are Better Auth's own, not UUIDs.
 4. **Unread badge**, if the page has one: return the count from `useUnreadSources` in
    `layouts.tsx` under the destination's ID.
 5. **Journey.** Add a happy path and an invalid, expired or denied path to `e2e/` (see
