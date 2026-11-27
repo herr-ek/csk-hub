@@ -1,12 +1,26 @@
 <!doctype html>
-<html lang="sv">
+<!-- The scroll padding keeps what is scrolled or focused into view clear of the floating header. -->
+<html lang="sv" class="h-full md:has-data-navigation:scroll-pt-[calc(var(--header-height)_+_0.25rem)] antialiased font-sans">
   <head>
     <meta charset="UTF-8" />
+    <!-- viewport-fit=cover lets the quick-access bar read env(safe-area-inset-bottom) on iPhone. -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="The digital hub for Chalmers Sångkör" />
+    <meta name="application-name" content="CSK Hub" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="CSK Hub" />
     <title>CSK Hub</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/favicon-light-16x16.png" sizes="16x16" type="image/png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" href="/favicon-light-32x32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" href="/favicon-dark-16x16.png" sizes="16x16" type="image/png" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon-dark-32x32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
-  <body>
-    <div id="root"></div>
+  <!-- A definite height, not a minimum: it lets a screen give its overflow to a pane of its own
+       instead of to the window (see `ContentPage`'s `fill`). -->
+  <body class="h-full flex flex-col">
+    <div id="root" class="contents"></div>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>

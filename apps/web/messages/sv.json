@@ -1492,5 +1492,15 @@
       "leaves": "lämnar {date}",
       "endsLeading": "{name} slutar också som gigledare."
     }
+  },
+  "Errors": {
+    "notFoundTitle": "Sidan hittades inte",
+    "notFoundDescription": "Sidan finns inte, eller så har du inte tillgång till den.",
+    "forbiddenTitle": "Ingen behörighet",
+    "forbiddenDescription": "Du har inte tillgång till den här sidan.",
+    "failedTitle": "Något gick fel",
+    "failedDescription": "Sidan kunde inte laddas. Kontrollera din anslutning och försök igen.",
+    "retry": "Försök igen",
+    "home": "Till startsidan"
   }
 }

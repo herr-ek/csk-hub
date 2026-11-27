@@ -9,12 +9,30 @@ export type ResolvedRequest = Readonly<{
   impersonatedBy: string | null
   /** The validated login session's ID when there is an actor, otherwise null. */
   sessionId: string | null
+  /**
+   * The User of a validated session even when they are no longer active, otherwise null. Only for
+   * cleanup a signed-in User may still do, such as removing their own push binding on sign-out.
+   */
+  sessionUserId: string | null
 }>
 
-/** Better Auth's request handlers, mounted unchanged. */
+/** What an OIDC consent screen shows about a signed authorization request. */
+export type ConsentRequest = Readonly<{ clientName: string; redirectHost: string; scopes: string[] }>
+
+/** Better Auth's request handlers, mounted unchanged, and the few server calls routes make. */
 export type AuthHandlers = Readonly<{
   handler: (request: Request) => Promise<Response>
   authorizationServerMetadata: (request: Request) => Promise<Response>
+  /**
+   * Sets the first password of the User whose session the headers carry. Throws Better Auth's
+   * error when there is no valid session.
+   */
+  setPassword: (headers: Headers, newPassword: string) => Promise<void>
+  /**
+   * The client and scopes of a signed OAuth authorization query, as the provider redirected to the
+   * consent page with it. Null when the signature does not verify or the client is unknown.
+   */
+  describeConsentRequest: (oauthQuery: string, headers: Headers) => Promise<ConsentRequest | null>
 }>
 
 /**
@@ -43,5 +61,6 @@ export type ApiEnv = {
      */
     resolveRequest: () => Promise<ResolvedRequest>
     database: Database
+    auth: AuthHandlers
   }
 }

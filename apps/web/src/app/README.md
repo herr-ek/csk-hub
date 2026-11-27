@@ -1,0 +1,96 @@
+# Web shell
+
+The web app is a Vite React SPA (React Compiler, Tailwind) with TanStack Router and TanStack
+Query. This folder is its composition root: the router, the query client, the layouts, the error
+screens and the list of pages. Features own their screens and queries; this folder only mounts
+them.
+
+| File | Holds |
+| --- | --- |
+| `main.tsx` | Start-up: locale, query client, router, theme, service worker. |
+| `router.tsx` | The route tree: session and access guards, layouts, the "Page not found" catch-all. |
+| `pages.ts` | `Page` (one page's path, lazy screen and loader) and the loader helpers `load`, `requireCapability`, `requireUuid`. |
+| `routes/<area>.ts(x)` | Each area's pages; `routes/index.ts` lists the areas. |
+| `layouts.tsx` | The signed-in shell (`AppLayout`), the sign-in layout (`PublicLayout`) and the error screens. |
+| `query-client.ts` | Cache defaults and the session reload on a 401. |
+| `screens/` | Screens the shell owns itself: the public pages and the placeholder start page. |
+
+Run it with `bun run dev` (web on 3100, API on 3101; Vite proxies `/api` and `/.well-known`).
+`bun run --cwd apps/web build` builds `dist/` without the API.
+
+## Session and access
+
+The Better Auth session loads once at start (`sessionQuery` in `core/auth/session.ts`) and is
+reused by every navigation. Only sign-in, sign-out, a 401 from a query or a command, and an
+account-status event reload it: call `useAppRouter().sessionChanged(href)` after signing in or
+out, `reauthenticate()` after a 401 you handle yourself. Reloading the session drops every other
+cached read, since they belonged to the previous identity.
+
+The router applies `core/auth/route-access.ts` before any page loads:
+
+- a signed-out caller of a protected page goes to `/login?returnTo=<the page>`;
+- a signed-in caller of a sign-in page (login, two-factor, forgot password, activation failed)
+  goes to their landing page;
+- an administration path (`/admin/...`) for a non-Admin renders "No access" inside the shell;
+- a path no page claims renders "Page not found" inside the shell.
+
+These guards only shape navigation. The API checks authority again on every operation, and a 403
+or 404 from a page's loader renders "Page not found", so a refused resource looks missing.
+
+## Data and instant navigation
+
+Queries default to `staleTime: 0`, a 30-minute `gcTime` and no refetch on focus. A revisited page
+renders its cached data at once and refreshes it in the background; the loading state shows only
+when nothing is cached. Links (`Link` from `core/navigation/router`) load the destination's code
+and data on hover, focus or touch. Real-time events (#187) update or invalidate the queries they
+affect.
+
+The four instant-navigation journeys in `e2e/navigation.e2e.ts` guard this.
+
+## Adding a page
+
+1. **Queries.** Put the page's query options in the feature's `queries.ts`, for example
+   `features/members/queries.ts`, reading through `read(...)` from `core/api-client/result` and
+   the generated client with `browserApiClient`. Keep them out of screen modules: the router
+   imports queries statically and screens lazily, and the architecture test allows importing a
+   feature's `queries` module from outside it.
+2. **Screen.** Export the screen (and optionally a skeleton for its first load) from the feature's
+   `index.ts`. Read the data with `useSuspenseQuery(sameQuery)`; read path and query parameters
+   with `useParam` and `useSearchParams` from `core/navigation/router`. Set the tab title with
+   `usePageTitle`. Start the main column with `PageBreadcrumb` for pages in the menu hierarchy.
+3. **Route.** Add the page to its area file in `routes/`, creating `routes/<area>.ts` and listing
+   it in `routes/index.ts` for a new area:
+
+   ```ts
+   export const memberPages: Page[] = [
+     {
+       path: "/members/$memberId",
+       screen: () => import("@/features/members").then((m) => ({ component: m.ProfileScreen, pending: m.ProfileSkeleton })),
+       loader: async ({ context, location, params }) => {
+         requireUuid(params.memberId)
+         await load(context, location, memberProfileQuery(params.memberId))
+       }
+     }
+   ]
+   ```
+
+   `screen` must be a dynamic `import()`: each feature becomes its own code chunk. `load` puts the
+   queries in the cache (or answers from it), turns a 401 into the sign-in redirect and a 403 or
+   404 into "Page not found". Gate a page on a capability with `requireCapability` before loading
+   it, and validate IDs with `requireUuid` after that gate, so outsiders get the same answer for
+   any ID.
+4. **Unread badge**, if the page has one: return the count from `useUnreadSources` in
+   `layouts.tsx` under the destination's ID.
+5. **Journey.** Add a happy path and an invalid, expired or denied path to `e2e/` (see
+   [`e2e/README.md`](../../../../e2e/README.md)), and extend the instant-navigation journeys when
+   the page is a navigation destination.
+
+## Writes
+
+Call the generated client from the screen, with `browserApiClient`. For a command form, wrap the
+call in `runCommand` (`core/api-client/command.ts`), which returns the `CommandState` that
+`CommandDialog` and the feature forms show; read submitted fields with `formValue`, `formValues`
+and `formFlag` (`core/api-client/form.ts`). Map an API error code to copy with `errorKind`
+(`GROUP_NAME_TAKEN` is `errors.group-name-taken` in the feature's catalogue namespace). After a
+write, invalidate the queries it changed, or call `useAppRouter().refresh()`. A 401 from any
+command reloads the session by itself.

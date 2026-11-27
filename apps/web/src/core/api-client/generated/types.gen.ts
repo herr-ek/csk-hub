@@ -20,6 +20,96 @@ export type ApiError = {
     code: 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION_FAILED' | 'INTERNAL';
 };
 
+export type CurrentCapabilities = {
+    user: {
+        id: string;
+        name: string;
+        image: string | null;
+    };
+    /**
+     * The User's saved locale, or null. A browser's own locale choice takes precedence.
+     */
+    locale: 'en' | 'sv' | 'de' | null;
+    /**
+     * UI hints for the current User, computed per request. Operations re-check authority.
+     */
+    permissions: {
+        /**
+         * May open the administration area.
+         */
+        admin: boolean;
+        administerUsers: boolean;
+        /**
+         * May manage Groups, Memberships and Positions.
+         */
+        manageOrganisation: boolean;
+        /**
+         * May administer all Events and Locations.
+         */
+        administerEvents: boolean;
+        broadcastNotifications: boolean;
+    };
+};
+
+export type ValidationError = {
+    code: 'VALIDATION_FAILED';
+    issues: Array<{
+        path: Array<string | number>;
+        /**
+         * Zod issue code or a validation message ID.
+         */
+        code: string;
+    }>;
+};
+
+export type LocalePreference = {
+    locale: 'en' | 'sv' | 'de';
+};
+
+export type PushSubscriptionRemoval = {
+    removed: boolean;
+};
+
+export type PushSubscriptionError = {
+    /**
+     * The endpoint is not a supported browser push endpoint.
+     */
+    code: 'INVALID_SUBSCRIPTION';
+};
+
+export type PushEndpoint = {
+    endpoint: string;
+};
+
+export type ActivationError = {
+    /**
+     * Why activation failed. Tolerate unknown codes.
+     */
+    code: 'PASSWORD_REQUIRED' | 'PASSWORD_TOO_SHORT' | 'CONFIRM_PASSWORD_REQUIRED' | 'PASSWORDS_MISMATCH' | 'INVALID_LINK';
+};
+
+export type Activation = {
+    password: string;
+    confirmPassword: string;
+};
+
+export type ConsentRequest = {
+    clientName: string;
+    /**
+     * Where the client receives the answer.
+     */
+    redirectHost: string;
+    scopes: Array<string>;
+};
+
+export type ConsentRequestError = {
+    code: 'INVALID_CONSENT_REQUEST';
+};
+
+export type ConsentRequestQuery = {
+    query: string;
+};
+
 export type GetCurrentActorData = {
     body?: never;
     path?: never;
@@ -44,3 +134,144 @@ export type GetCurrentActorResponses = {
 };
 
 export type GetCurrentActorResponse = GetCurrentActorResponses[keyof GetCurrentActorResponses];
+
+export type GetCurrentCapabilitiesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/me/capabilities';
+};
+
+export type GetCurrentCapabilitiesErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type GetCurrentCapabilitiesError = GetCurrentCapabilitiesErrors[keyof GetCurrentCapabilitiesErrors];
+
+export type GetCurrentCapabilitiesResponses = {
+    /**
+     * The current User's capabilities.
+     */
+    200: CurrentCapabilities;
+};
+
+export type GetCurrentCapabilitiesResponse = GetCurrentCapabilitiesResponses[keyof GetCurrentCapabilitiesResponses];
+
+export type UpdateLocalePreferenceData = {
+    body: LocalePreference;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/locale';
+};
+
+export type UpdateLocalePreferenceErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type UpdateLocalePreferenceError = UpdateLocalePreferenceErrors[keyof UpdateLocalePreferenceErrors];
+
+export type UpdateLocalePreferenceResponses = {
+    /**
+     * Saved.
+     */
+    204: void;
+};
+
+export type UpdateLocalePreferenceResponse = UpdateLocalePreferenceResponses[keyof UpdateLocalePreferenceResponses];
+
+export type RemovePushSubscriptionData = {
+    body: PushEndpoint;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/push-subscriptions/remove';
+};
+
+export type RemovePushSubscriptionErrors = {
+    /**
+     * Not a supported push endpoint, or the request failed validation.
+     */
+    400: PushSubscriptionError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type RemovePushSubscriptionError = RemovePushSubscriptionErrors[keyof RemovePushSubscriptionErrors];
+
+export type RemovePushSubscriptionResponses = {
+    /**
+     * Whether a binding of the caller's was removed.
+     */
+    200: PushSubscriptionRemoval;
+};
+
+export type RemovePushSubscriptionResponse = RemovePushSubscriptionResponses[keyof RemovePushSubscriptionResponses];
+
+export type ActivateAccountData = {
+    body: Activation;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/activation';
+};
+
+export type ActivateAccountErrors = {
+    /**
+     * The passwords break the password policy.
+     */
+    400: ActivationError;
+    /**
+     * `INVALID_LINK`: no valid magic-link session.
+     */
+    401: ActivationError;
+};
+
+export type ActivateAccountError = ActivateAccountErrors[keyof ActivateAccountErrors];
+
+export type ActivateAccountResponses = {
+    /**
+     * Activated.
+     */
+    204: void;
+};
+
+export type ActivateAccountResponse = ActivateAccountResponses[keyof ActivateAccountResponses];
+
+export type DescribeConsentRequestData = {
+    body: ConsentRequestQuery;
+    path?: never;
+    query?: never;
+    url: '/api/v1/oauth/consent-request';
+};
+
+export type DescribeConsentRequestErrors = {
+    /**
+     * `INVALID_CONSENT_REQUEST`: the signature does not verify, it expired, or the client is unknown.
+     */
+    400: ConsentRequestError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type DescribeConsentRequestError = DescribeConsentRequestErrors[keyof DescribeConsentRequestErrors];
+
+export type DescribeConsentRequestResponses = {
+    /**
+     * The requesting client.
+     */
+    200: ConsentRequest;
+};
+
+export type DescribeConsentRequestResponse = DescribeConsentRequestResponses[keyof DescribeConsentRequestResponses];

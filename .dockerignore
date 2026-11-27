@@ -8,6 +8,8 @@ tools/openapi-client
 apps/web/legacy-next
 test-results
 playwright-report
+e2e/.results
+deploy/local.env
 coverage
 **/.env*
 !.env.example

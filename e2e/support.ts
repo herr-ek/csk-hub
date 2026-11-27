@@ -1,0 +1,72 @@
+import { readFileSync } from "node:fs"
+import { expect, type Page } from "@playwright/test"
+import { Client } from "pg"
+import { E2E_ORIGIN, E2E_PASSWORD, type E2EFixtures } from "./fixtures"
+
+function required(name: string) {
+  const value = process.env[name]
+  if (!value) throw new Error(`${name} is unset. Run the journeys with \`bun run e2e\`.`)
+  return value
+}
+
+export const fixtures: E2EFixtures = JSON.parse(readFileSync(required("E2E_FIXTURES"), "utf8"))
+
+/** The header's links on a desktop-sized window. */
+export const primaryNavigation = (page: Page) => page.getByRole("navigation", { name: "Primary navigation" })
+
+/** Loading placeholders: a page opened from cache or after a preload shows none. */
+export const skeletons = (page: Page) => page.locator('[data-slot="skeleton"]')
+
+/** Makes the browser's own locale choice, as the locale switcher would. */
+export async function chooseLocale(page: Page, locale: "sv" | "en" | "de") {
+  await page.context().addCookies([{ name: "NEXT_LOCALE", value: locale, url: E2E_ORIGIN }])
+}
+
+/** Fills in and sends the login form, waiting out Better Auth's sign-in rate limit on the stack. */
+export async function submitLogin(page: Page, identifier: string, password = E2E_PASSWORD) {
+  await page.getByLabel("Email or username").fill(identifier)
+  await page.getByLabel("Password", { exact: true }).fill(password)
+  for (let attempt = 1; ; attempt++) {
+    const answered = page.waitForResponse((response) =>
+      new URL(response.url()).pathname.startsWith("/api/auth/sign-in")
+    )
+    await page.getByRole("button", { name: "Sign in", exact: true }).click()
+    const response = await answered
+    if (response.status() !== 429 || attempt === 5) return response
+    await page.waitForTimeout(Number(response.headers()["x-retry-after"] ?? 10) * 1000)
+  }
+}
+
+/** Signs in through the login screen, in English, as a member would. */
+export async function signIn(page: Page, user: { email: string }) {
+  await chooseLocale(page, "en")
+  await page.goto("/login")
+  await submitLogin(page, user.email)
+  await expect(page).not.toHaveURL(/\/login/)
+}
+
+/** Runs SQL against the journey database, standing in for another Admin's change or an email link. */
+export async function sql(text: string, values: unknown[] = []) {
+  const client = new Client({ connectionString: required("E2E_DATABASE_URL") })
+  await client.connect()
+  try {
+    return await client.query(text, values)
+  } finally {
+    await client.end()
+  }
+}
+
+/**
+ * Stores a one-time token as Better Auth does when it emails a link, and returns the token.
+ * `expiresIn` is relative to the database clock; a negative value makes an expired link.
+ */
+export async function storeEmailToken(identifier: (token: string) => string, value: string, expiresIn = "1 hour") {
+  const token = crypto.randomUUID().replaceAll("-", "")
+  await sql(`insert into verification (id, identifier, value, expires_at) values ($1, $2, $3, now() + $4::interval)`, [
+    crypto.randomUUID(),
+    identifier(token),
+    value,
+    expiresIn
+  ])
+  return token
+}

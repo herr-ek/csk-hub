@@ -9,8 +9,8 @@ import {
 } from "./schema"
 
 /** Missing fields and rows receive defaults; malformed documents resolve to all defaults. */
-export async function getUserPreferences(userId: string): Promise<UserPreferences> {
-  const [record] = await db
+export async function getUserPreferences(userId: string, database: Database = db): Promise<UserPreferences> {
+  const [record] = await database
     .select({ preferences: userPreferences.preferences })
     .from(userPreferences)
     .where(eq(userPreferences.userId, userId))

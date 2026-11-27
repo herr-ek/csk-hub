@@ -1,4 +1,6 @@
 import { type ApiDependencies, apiError, createRouter, handleApiError } from "@/core/http"
+import { accountRouter } from "@/features/account/http"
+import { oauthConsentRouter } from "@/features/oidc-clients/http"
 import { currentActorRouter } from "./current-actor"
 
 const openApiInfo = {
@@ -38,6 +40,7 @@ export function createApi(dependencies: ApiDependencies) {
   api.use("/api/v1/*", async (c, next) => {
     c.set("resolveRequest", () => dependencies.resolveRequest(c.req.raw.headers))
     c.set("database", dependencies.database)
+    c.set("auth", dependencies.auth)
     await next()
     // Every operation is personalised by the caller's session; nothing may be shared-cached.
     c.header("Cache-Control", "private, no-store")
@@ -52,7 +55,7 @@ export function createApi(dependencies: ApiDependencies) {
     await next()
   })
 
-  const v1 = createRouter().route("/", currentActorRouter)
+  const v1 = createRouter().route("/", currentActorRouter).route("/", accountRouter).route("/", oauthConsentRouter)
   api.route("/api/v1", v1)
 
   api.notFound((c) => apiError(c, 404, "NOT_FOUND"))

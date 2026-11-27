@@ -11,7 +11,12 @@ function unavailable(): never {
  * application's client, which reads configuration and connects only on its first query.
  */
 export const offlineDependencies: ApiDependencies = {
-  auth: { handler: unavailable, authorizationServerMetadata: unavailable },
+  auth: {
+    handler: unavailable,
+    authorizationServerMetadata: unavailable,
+    setPassword: unavailable,
+    describeConsentRequest: unavailable
+  },
   resolveRequest: unavailable,
   database: db
 }
