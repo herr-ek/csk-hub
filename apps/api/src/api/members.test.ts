@@ -8,6 +8,7 @@ import {
 } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase } from "@test/database"
+import { conversation, directConversation } from "@/core/db/schema/messaging"
 import { appointPosition, createChoir, createOrganisationGroup, placeSinger } from "@/features/org-structure"
 import {
   getMemberProfile,
@@ -95,6 +96,20 @@ describe.skipIf(!database)("Member directory and profiles over HTTP", () => {
     expect(data?.profile).toMatchObject({ id: member.id, name: "Tenor Tor", email: null, isOwn: false })
     expect(data?.permissions).toEqual({ canEdit: false, canReadEmail: false, canMessage: true })
     expect(data?.messageConversationId).toBeNull()
+  })
+
+  test("links an existing Direct Conversation with the member, and none for oneself", async () => {
+    const viewer = await signedIn()
+    const member = await hub.createMember()
+    const [created] = await t.db.insert(conversation).values({ kind: "direct" }).returning({ id: conversation.id })
+    const [firstMemberId, secondMemberId] = [viewer.member.id, member.id].sort()
+    await t.db.insert(directConversation).values({ conversationId: created.id, firstMemberId, secondMemberId })
+
+    const other = await getMemberProfile({ client: viewer.client, path: { memberId: member.id } })
+    const own = await getMemberProfile({ client: viewer.client, path: { memberId: viewer.member.id } })
+
+    expect(other.data?.messageConversationId).toBe(created.id)
+    expect(own.data?.messageConversationId).toBeNull()
   })
 
   test("shows the caller's own profile with their email and edit permission", async () => {
