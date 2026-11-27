@@ -5,7 +5,7 @@ import type { ComponentProps } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { z } from "zod"
 import { InputField } from "@/shared/forms/fields"
-import { NextIntlClientProvider } from "./client"
+import { IntlProvider } from "./client"
 import { LocalizedFormProvider } from "./LocalizedFormProvider"
 import { getMessages } from "./messages"
 import { useValidationMessage } from "./validation-errors"
@@ -19,19 +19,19 @@ function ValidationText({ issue }: { issue: ValidationInput }) {
 
 function renderMessage(issue: ValidationInput, locale: Locale = "en", onError?: (error: Error) => void) {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale={locale} messages={getMessages(locale)} timeZone="Europe/Oslo" onError={onError}>
+    <IntlProvider locale={locale} messages={getMessages(locale)} timeZone="Europe/Oslo" onError={onError}>
       <ValidationText issue={issue} />
-    </NextIntlClientProvider>
+    </IntlProvider>
   )
 }
 
 function renderField(props: ComponentProps<typeof InputField>, locale: Locale = "en") {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale={locale} messages={getMessages(locale)} timeZone="Europe/Oslo">
+    <IntlProvider locale={locale} messages={getMessages(locale)} timeZone="Europe/Oslo">
       <LocalizedFormProvider>
         <InputField {...props} />
       </LocalizedFormProvider>
-    </NextIntlClientProvider>
+    </IntlProvider>
   )
 }
 

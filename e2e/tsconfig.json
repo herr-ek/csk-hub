@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    // run.ts seeds through the API's own modules, which resolve these aliases.
+    "paths": {
+      "@/*": ["../apps/api/src/*"],
+      "@test/*": ["../apps/api/test/*"],
+      "@csk-hub/shared/*": ["../packages/shared/src/*"]
+    }
+  },
+  "include": ["*.ts", "../playwright.config.ts"]
+}

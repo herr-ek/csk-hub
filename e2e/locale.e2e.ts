@@ -1,0 +1,40 @@
+import { expect, test } from "@playwright/test"
+import { fixtures, signIn, sql } from "./support"
+
+const { changer } = fixtures
+
+test("a browser without a choice starts in Swedish, and its own choice persists across reloads", async ({ page }) => {
+  await page.goto("/login")
+  await expect(page.getByRole("heading", { level: 1, name: "Logga in" })).toBeVisible()
+  await expect(page.locator("html")).toHaveAttribute("lang", "sv")
+
+  await page.getByRole("combobox", { name: "Språk" }).click()
+  await page.getByRole("option", { name: "Deutsch" }).click()
+  await expect(page.getByRole("heading", { level: 1, name: "Anmelden" })).toBeVisible()
+
+  await page.reload()
+  await expect(page.getByRole("heading", { level: 1, name: "Anmelden" })).toBeVisible()
+  expect((await page.context().cookies()).find((cookie) => cookie.name === "NEXT_LOCALE")?.value).toBe("de")
+})
+
+test("a signed-in member's choice is saved, and a new browser starts in it", async ({ browser, page }) => {
+  await signIn(page, changer)
+  await page.goto("/privacy")
+
+  const saved = page.waitForResponse(
+    (response) => response.request().method() === "PUT" && new URL(response.url()).pathname === "/api/v1/account/locale"
+  )
+  await page.getByRole("combobox", { name: "Language" }).click()
+  await page.getByRole("option", { name: "Deutsch" }).click()
+  expect((await saved).status()).toBe(204)
+  const stored = await sql("select preferences from user_preferences where user_id = $1", [changer.id])
+  expect(stored.rows[0]?.preferences).toMatchObject({ locale: "de" })
+
+  // Another browser, without a choice of its own, signs in in English and then follows the saved locale.
+  const other = await browser.newPage()
+  await signIn(other, changer)
+  await other.context().clearCookies({ name: "NEXT_LOCALE" })
+  await other.goto("/")
+  await expect(other.getByRole("heading", { level: 1, name: `Hallo ${changer.name}` })).toBeVisible()
+  await expect(other.locator("html")).toHaveAttribute("lang", "de")
+})

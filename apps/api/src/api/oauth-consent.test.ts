@@ -50,7 +50,7 @@ describe.skipIf(!database)("The OIDC consent request over HTTP", () => {
 
     const { data, response } = await describeConsentRequest({ client: hub.client(cookie), body: { query } })
 
-    expect(response.status).toBe(200)
+    expect(response?.status).toBe(200)
     expect(data).toEqual({ clientName: "Choir website", redirectHost: "localhost:8787", scopes: ["openid", "profile"] })
   })
 
@@ -64,13 +64,13 @@ describe.skipIf(!database)("The OIDC consent request over HTTP", () => {
       body: { query: query.toString() }
     })
 
-    expect(response.status).toBe(400)
+    expect(response?.status).toBe(400)
     expect(error).toEqual({ code: "INVALID_CONSENT_REQUEST" })
   })
 
   test("needs a signed-in User", async () => {
     const { response } = await describeConsentRequest({ client: hub.client(), body: { query: "sig=x" } })
 
-    expect(response.status).toBe(401)
+    expect(response?.status).toBe(401)
   })
 })

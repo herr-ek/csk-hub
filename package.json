@@ -13,7 +13,8 @@
     "vercel-build": "bun build apps/api/src/api/vercel.ts --target=node --external=pg-native --outfile=apps/api/dist/vercel.mjs",
     "tst": "bun test ./deploy --dots && bun run --cwd packages/shared test --dots && bun run --cwd apps/api test --dots && bun run --cwd apps/web test --dots",
     "lint": "biome check",
-    "typecheck": "bun run --cwd packages/shared typecheck && bun run --cwd apps/api typecheck && bun run --cwd apps/web typecheck && tsc --noEmit -p deploy",
+    "typecheck": "bun run --cwd packages/shared typecheck && bun run --cwd apps/api typecheck && bun run --cwd apps/web typecheck && tsc --noEmit -p deploy && tsc --noEmit -p e2e",
+    "e2e": "bun e2e/run.ts",
     "format": "biome check --write --linter-enabled=false",
     "ops": "bun run --cwd apps/api ops",
     "db:generate": "bun run --cwd apps/api db:generate",
@@ -25,6 +26,10 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.13",
+    "@playwright/test": "1.65.0",
+    "@types/bun": "^1.4.2",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
     "typescript": "^7.0.2"
   }
 }

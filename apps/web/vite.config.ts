@@ -1,7 +1,21 @@
 import { fileURLToPath } from "node:url"
-import { defineConfig, loadEnv } from "vite"
+import babel from "@rolldown/plugin-babel"
+import tailwindcss from "@tailwindcss/vite"
+import react, { reactCompilerPreset } from "@vitejs/plugin-react"
+import { defineConfig, loadEnv, type Plugin } from "vite"
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url))
+
+/** Server code the browser bundle must never reach: the API owns the database and secrets. */
+const SERVER_ONLY = new Set(["pg", "redis", "web-push", "nodemailer", "drizzle-orm", "server-only"])
+
+const webOnly: Plugin = {
+  name: "csk-hub:web-only",
+  enforce: "pre",
+  resolveId(id, importer) {
+    if (SERVER_ONLY.has(id)) this.error(`${importer ?? "The web app"} imports server code ("${id}").`)
+  }
+}
 
 /**
  * The web app: a static SPA in `dist`, served beside the API under one origin. In development Vite
@@ -11,16 +25,19 @@ const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.u
 export default defineConfig(({ mode }) => {
   const envDir = path("../..")
   const env = { ...loadEnv(mode, envDir, ""), ...process.env }
+  // Event streams pass through unbuffered; the API sees the browser's own Origin.
   const proxy = { target: env.API_DEV_ORIGIN ?? "http://localhost:3101", xfwd: true }
   return {
+    plugins: [webOnly, tailwindcss(), react(), babel({ presets: [reactCompilerPreset()] })],
     resolve: {
       alias: [
         { find: /^@\//, replacement: path("./src/") },
+        { find: /^@messages\//, replacement: path("./messages/") },
         { find: /^@csk-hub\/shared\//, replacement: path("../../packages/shared/src/") }
       ]
     },
     envDir,
-    build: { outDir: "dist", emptyOutDir: true },
+    build: { outDir: "dist", emptyOutDir: true, sourcemap: true },
     server: {
       port: Number(env.WEB_DEV_PORT ?? 3100),
       strictPort: true,
