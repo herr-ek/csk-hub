@@ -1,6 +1,5 @@
 import { z } from "zod"
-
-const environment = process.env.ENVIRONMENT ?? process.env.VERCEL_ENV
+import { lazy } from "./lazy"
 
 const envSchema = z
   .object({
@@ -58,13 +57,21 @@ const envSchema = z
     }
   })
 
-const parsed = envSchema.safeParse({ ...process.env, ENVIRONMENT: environment })
-if (!parsed.success) {
-  console.error("❌ Invalid environment variables:", JSON.stringify(z.treeifyError(parsed.error), null, 2))
-  process.exit(1)
+function readEnv() {
+  const environment = process.env.ENVIRONMENT ?? process.env.VERCEL_ENV
+  const parsed = envSchema.safeParse({ ...process.env, ENVIRONMENT: environment })
+  if (!parsed.success) {
+    console.error("❌ Invalid environment variables:", JSON.stringify(z.treeifyError(parsed.error), null, 2))
+    process.exit(1)
+  }
+  return parsed.data
 }
 
-const env = parsed.data
-const isProduction = env.VERCEL_ENV === "production"
+/** Validated on first use, so that importing a module reads no configuration. */
+const env = lazy(readEnv)
+
+function isProduction() {
+  return env.VERCEL_ENV === "production"
+}
 
 export { env, isProduction }

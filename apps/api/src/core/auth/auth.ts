@@ -1,8 +1,8 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2"
+import { app } from "@csk-hub/shared/core/config/app"
 import { type BetterAuthOptions, betterAuth } from "better-auth"
 import { nextCookies } from "better-auth/next-js"
 import { testUtils } from "better-auth/plugins"
-import { app } from "@/core/config/app"
 import { env, isProduction } from "@/core/config/env"
 import { db } from "@/core/db"
 import * as schema from "@/core/db/schema/auth"
@@ -21,7 +21,7 @@ export const authOptions = {
   emailAndPassword: {
     enabled: true,
     disableSignUp: true,
-    requireEmailVerification: isProduction,
+    requireEmailVerification: isProduction(),
     sendResetPassword: async ({ user, url }) => {
       const { sendResetPasswordEmail } = await import("@/core/email")
       await sendResetPasswordEmail({ user, url })
@@ -43,7 +43,7 @@ export const authOptions = {
         await sendTwoFactorOtpEmail({ email: user.email, otp })
       }
     ),
-    ...(isProduction ? [] : [testUtils()]),
+    ...(isProduction() ? [] : [testUtils()]),
     nextCookies()
   ]
 } satisfies BetterAuthOptions

@@ -1,11 +1,11 @@
 import "server-only"
 
+import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm"
 import type { PostAddress, PostAudienceTarget } from "@/core/authz/model"
 import { samePostTargets } from "@/core/authz/post-audience"
 import { db } from "@/core/db"
 import { post, postTarget } from "@/core/db/schema/posts"
-import type { RichTextDocument } from "@/features/rich-text"
 import { queuePostRefresh } from "./refresh"
 import { isPostId, type PostsDatabase } from "./service"
 

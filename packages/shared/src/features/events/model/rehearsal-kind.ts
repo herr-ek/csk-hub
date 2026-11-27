@@ -1,5 +1,5 @@
-import type { GroupType } from "@/core/org-structure"
-import type { VoiceFamily } from "@/features/voice/model"
+import type { GroupType } from "../../../core/org-structure"
+import type { VoiceFamily } from "../../voice/model"
 
 /** How a Rehearsal is labelled, derived from its Targets and Series, never stored. */
 export type RehearsalKind = "ChoirRehearsal" | "ExtraRehearsal" | "SectionalRehearsal" | "Rehearsal"

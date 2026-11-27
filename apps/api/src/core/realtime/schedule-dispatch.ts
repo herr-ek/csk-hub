@@ -1,7 +1,7 @@
 import "server-only"
 
-import { after } from "next/server"
 import { env } from "@/core/config/env"
+import { after } from "./after-response"
 import { deliverPendingActivity } from "./deliver-pending"
 import type { ActivityDeliveryPolicy } from "./delivery-access"
 import { DispatchWakeup } from "./dispatch-wakeup"

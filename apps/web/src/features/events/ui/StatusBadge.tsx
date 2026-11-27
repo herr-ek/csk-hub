@@ -1,6 +1,6 @@
+import type { EventStatus } from "@csk-hub/shared/features/events/model"
 import { useTranslations } from "@/core/i18n/translations"
 import { Badge } from "@/shared/ui/base/badge"
-import type { EventStatus } from "../model"
 
 const VARIANT = { Draft: "secondary", Published: "default", Cancelled: "destructive" } as const
 

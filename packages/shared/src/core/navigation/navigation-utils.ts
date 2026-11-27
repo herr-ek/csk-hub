@@ -1,5 +1,5 @@
-import { isLocale } from "@/core/i18n/locales"
-import { hasAdminRole } from "@/shared/roles"
+import { hasAdminRole } from "../../shared/roles"
+import { isLocale } from "../i18n/locales"
 import { ROUTES } from "./site"
 
 const INTERNAL_PATH_ORIGIN = "http://csk-hub.local"

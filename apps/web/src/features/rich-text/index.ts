@@ -4,5 +4,5 @@ export {
   type HeadingLevel,
   type RichTextDocument,
   richText
-} from "./document"
+} from "@csk-hub/shared/features/rich-text/document"
 export { RichTextEditor } from "./editor"

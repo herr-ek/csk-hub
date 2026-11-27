@@ -1,9 +1,9 @@
 import "server-only"
 
 import { setTimeout as sleep } from "node:timers/promises"
+import { logger } from "@csk-hub/shared/core/logging"
+import { getErrorCode, getErrorName } from "@csk-hub/shared/shared/errors"
 import { env } from "@/core/config/env"
-import { logger } from "@/core/logging"
-import { getErrorCode, getErrorName } from "@/shared/errors"
 import type { ActivityDeliveryPolicy } from "./delivery-access"
 import { dispatchActivity, nextActivityDelay, pruneActivity } from "./dispatch"
 import type { DispatchWakeup } from "./dispatch-wakeup"

@@ -1,5 +1,6 @@
 import "server-only"
 
+import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { and, asc, desc, eq, isNull, lt } from "drizzle-orm"
 import { requirePermission } from "@/core/authz"
 import { db } from "@/core/db"
@@ -13,7 +14,6 @@ import {
 } from "@/core/db/schema/messaging"
 import { groupHistoryVisibility } from "../../group-conversations/access"
 import { canReceiveDirectMessages, getDirectCounterpartId } from "../../model/direct-conversation"
-import { MessagingAccessError } from "../../model/messaging-error"
 import { createReadToken } from "./read-token"
 
 const MESSAGE_PAGE_SIZE = 50

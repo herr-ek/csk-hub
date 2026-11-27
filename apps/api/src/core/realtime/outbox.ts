@@ -1,11 +1,11 @@
 import "server-only"
 
+import type { ActivityChange } from "@csk-hub/shared/core/realtime/events"
 import { eq, isNull, or, sql } from "drizzle-orm"
 import { env } from "@/core/config/env"
 import type { db } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { user } from "@/core/db/schema/auth"
-import type { ActivityChange } from "./events"
 
 export type ActivityTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 export type ActivityNotification = { body: string; title?: string; href?: string; push?: boolean }

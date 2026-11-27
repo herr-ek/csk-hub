@@ -1,5 +1,5 @@
 /** A composer retains this until a send succeeds. */
-export function createMessageIdempotencyKey() {
+export function createMessageIdempotencyKey(): string {
   return crypto.randomUUID()
 }
 

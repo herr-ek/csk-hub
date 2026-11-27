@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from "bun:test"
+import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { group } from "@/core/db/schema/org-structure"
 import { post, postTarget } from "@/core/db/schema/posts"
-import { GroupType } from "@/core/org-structure"
 import { createTestDatabase } from "./database"
 
 const database = await createTestDatabase()

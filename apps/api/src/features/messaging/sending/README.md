@@ -94,7 +94,7 @@ use the same Conversation lock, so a concurrent departure and send have one unam
 
 The database also enforces unique `(conversation_id, sequence)` values and unique
 `(author_user_id, idempotency_key)` values. See
-[`src/core/db/schema/messaging.ts`](../../../core/db/schema/messaging.ts).
+[`apps/api/src/core/db/schema/messaging.ts`](../../../core/db/schema/messaging.ts).
 
 ## Idempotency contract
 
@@ -112,7 +112,7 @@ After locking the sender/key pair and the Conversation, `appendMessage` looks up
 
 The database unique index is the final protection against duplicate persisted keys. The policy's
 original rationale is recorded in
-[`ADR 0005`](../../../../docs/adr/0005-message-idempotency-is-per-sender.md).
+[`ADR 0005`](../../../../../../docs/adr/0005-message-idempotency-is-per-sender.md).
 
 ## Error and retry behavior
 

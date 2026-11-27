@@ -1,4 +1,10 @@
 import { afterAll, describe, expect, test } from "bun:test"
+import {
+  EVENT_TYPES,
+  type EventType,
+  type ParticipationMode,
+  stockholmDate
+} from "@csk-hub/shared/features/events/model"
 import { asc, eq } from "drizzle-orm"
 import {
   event,
@@ -13,7 +19,6 @@ import {
 import { createEvent, updateEvent } from "./events"
 import { changeEventStatus } from "./lifecycle"
 import { archiveLocation, createLocation } from "./locations"
-import { EVENT_TYPES, type EventType, type ParticipationMode, stockholmDate } from "./model"
 import { createEventsTestDatabase, eventInput, expectSuccess, uniqueName } from "./test-support"
 
 const database = await createEventsTestDatabase()

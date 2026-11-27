@@ -1,5 +1,9 @@
 # Internationalization
 
+> Mid-migration: routing, request configuration and server translations described here are
+> Next.js code waiting in `apps/web/legacy-next/`. Catalogues are in `apps/web/messages/`, locale
+> definitions in `packages/shared/src/core/i18n/`, and this folder holds the `use-intl` façade.
+
 This module owns CSK Hub's locale contract: supported locales, cookie behavior, next-intl routing, request configuration, and catalog loading. Read this file before adding user-facing copy.
 
 CSK Hub uses cookie-selected locales and internal `[locale]` routes. The public URL never contains a locale prefix; `src/proxy.ts` applies the rewrite and the selected locale is a root parameter for rendering.
@@ -44,7 +48,7 @@ Use ICU parameters instead of concatenating translated fragments:
 
 ## Server Components
 
-Server Components are the default. `[locale]` is a Next.js root parameter: [`request.ts`](./request.ts) reads and validates it once through `next/root-params`, then next-intl supplies it to all server translation APIs. Do not await `params.locale` or pass it to `getTranslations` / `getLocale` from a page, layout, or metadata function. Those manual reads block Cache Components' static shell validation, even for locales returned by `generateStaticParams`.
+Server Components are the default. `[locale]` is a Next.js root parameter: [`request.ts`](../../../legacy-next/src/core/i18n/request.ts) reads and validates it once through `next/root-params`, then next-intl supplies it to all server translation APIs. Do not await `params.locale` or pass it to `getTranslations` / `getLocale` from a page, layout, or metadata function. Those manual reads block Cache Components' static shell validation, even for locales returned by `generateStaticParams`.
 
 For an async page, layout, or metadata function, use the server façade without a locale override:
 

@@ -1,4 +1,9 @@
-import type { eventStatus, eventType, participationMode, rsvpAnswer } from "@/core/db/schema/events"
+import type {
+  EVENT_STATUS_VALUES,
+  EVENT_TYPE_VALUES,
+  PARTICIPATION_MODE_VALUES,
+  RSVP_ANSWER_VALUES
+} from "../../../shared/enum-values"
 
 export { MAX_SERIES_DATES, WEEKDAYS, type Weekday, weekdayOf, weeklyDates } from "./rehearsal-dates"
 export { type RehearsalKind, rehearsalKind } from "./rehearsal-kind"
@@ -14,10 +19,10 @@ export {
   stockholmLocalDateTime
 } from "./stockholm-time"
 
-export type EventType = (typeof eventType.enumValues)[number]
-export type EventStatus = (typeof eventStatus.enumValues)[number]
-export type ParticipationMode = (typeof participationMode.enumValues)[number]
-export type RsvpAnswer = (typeof rsvpAnswer.enumValues)[number]
+export type EventType = (typeof EVENT_TYPE_VALUES)[number]
+export type EventStatus = (typeof EVENT_STATUS_VALUES)[number]
+export type ParticipationMode = (typeof PARTICIPATION_MODE_VALUES)[number]
+export type RsvpAnswer = (typeof RSVP_ANSWER_VALUES)[number]
 
 /** The organiser may override the default. */
 export const DEFAULT_PARTICIPATION_MODE: Record<EventType, ParticipationMode> = {

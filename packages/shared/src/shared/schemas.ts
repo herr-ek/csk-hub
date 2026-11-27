@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { passwordPolicy } from "@/shared/policy"
+import { passwordPolicy } from "./policy"
 
 export const validationMessageIds = {
   required: "validation.required",

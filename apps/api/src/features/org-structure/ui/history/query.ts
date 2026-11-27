@@ -1,13 +1,13 @@
 import "server-only"
 
+import { cskToday, GroupType, type IsoDate, POSITION_DEFINITIONS } from "@csk-hub/shared/core/org-structure"
+import { yearPhase } from "@csk-hub/shared/features/org-structure/roster"
 import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm"
 import { requirePermission } from "@/core/authz"
 import { db } from "@/core/db"
 import { group, section } from "@/core/db/schema/org-structure"
-import { cskToday, GroupType, type IsoDate, POSITION_DEFINITIONS } from "@/core/org-structure"
 import { listAppointmentsForGroup } from "../../appointments"
 import { listDirectMemberships } from "../../direct-membership"
-import { yearPhase } from "../../roster"
 import { listPeople } from "../../roster-reads"
 import { listLocalizedGroupLabels } from "../group-labels"
 

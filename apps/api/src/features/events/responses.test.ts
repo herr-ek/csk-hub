@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import type { EventStatus, ParticipationMode } from "@csk-hub/shared/features/events/model"
 import { eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
 import { absenceReason, event, eventResponse, eventTarget } from "@/core/db/schema/events"
 import { directMembership } from "@/core/db/schema/org-structure"
-import type { EventStatus, ParticipationMode } from "./model"
 import {
   archiveAbsenceReason,
   createAbsenceReason,

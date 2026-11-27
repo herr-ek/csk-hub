@@ -1,8 +1,8 @@
 # Organisation structure
 
 This feature owns Group and participation reads and writes. Fixed definitions and universal
-contracts live in [`@/core/org-structure`](../../core/org-structure/README.md). The domain language
-is in the [glossary](../../../GLOSSARY.md#groups); the [schema guide](../../../docs/schemas/Groups%20-%20DB%20Scheme.md)
+contracts live in [`@/core/org-structure`](../../../../../packages/shared/src/core/org-structure/README.md). The domain language
+is in the [glossary](../../../../../GLOSSARY.md#groups); the [schema guide](../../../../../docs/schemas/Groups%20-%20DB%20Scheme.md)
 describes the storage. Voice containment belongs to the [Voice feature](../voice/README.md).
 
 ## Storage and invariants
@@ -59,7 +59,7 @@ Operational seeds are the deliberate writer exception and must preserve the same
 
 Use effective participation reads for rosters, profiles, and authorization relationships. Combining
 raw direct Memberships and appointments separately can omit granted Groups or duplicate people.
-Authorization adoption follows the [authorization guide](../../../docs/authorization.md).
+Authorization adoption follows the [authorization guide](../../../../../docs/authorization.md).
 `getGroupAuthorizationFacts` supplies complete contextual appointment periods, while
 `lockGroupAuthorizationFacts` coordinates the User advisory lock and Group archive locks for
 Events. `listMembershipsOfUser` supplies dated direct and appointment-derived Memberships for

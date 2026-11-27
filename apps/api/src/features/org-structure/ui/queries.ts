@@ -1,9 +1,15 @@
 import "server-only"
 
+import { COMMITTEE_TYPES, cskToday, currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-structure"
+import {
+  isUnplaced,
+  isVacant,
+  missingChoirs,
+  missingFamilies,
+  selectedYear
+} from "@csk-hub/shared/features/org-structure/roster"
 import { requirePermission } from "@/core/authz"
 import { db } from "@/core/db"
-import { COMMITTEE_TYPES, cskToday, currentOrganisationYear, GroupType } from "@/core/org-structure"
-import { isUnplaced, isVacant, missingChoirs, missingFamilies, selectedYear } from "../roster"
 import {
   type ChoirStructure,
   type Committee,

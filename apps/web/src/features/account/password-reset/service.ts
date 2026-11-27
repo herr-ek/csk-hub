@@ -1,7 +1,7 @@
+import { logger } from "@csk-hub/shared/core/logging"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { authClient } from "@/core/auth/auth-client"
-import { logger } from "@/core/logging"
-import { ROUTES } from "@/core/navigation/site"
-import { getErrorCode, getErrorName, getErrorStatus } from "@/shared/errors"
 import { type LoginResult, signInWithEmailPassword } from "../login/service"
 
 export type PasswordResetFailureKind =

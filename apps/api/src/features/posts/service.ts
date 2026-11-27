@@ -1,5 +1,6 @@
 import "server-only"
 
+import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { and, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm"
 import { alias, type SelectedFields } from "drizzle-orm/pg-core"
 import { z } from "zod"
@@ -17,7 +18,6 @@ import { user } from "@/core/db/schema/auth"
 import { group } from "@/core/db/schema/org-structure"
 import { post, postTarget } from "@/core/db/schema/posts"
 import { getPostAuthorizationFacts, listLocalizedGroupLabels } from "@/features/org-structure"
-import type { RichTextDocument } from "@/features/rich-text"
 import { editableUnpublishedVisibility, getPostReadScope, POST_READ, publishedPostVisibility } from "./access"
 
 export type PostsDatabase = AuthorizationDatabase

@@ -1,9 +1,9 @@
 import "server-only"
 
+import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { eq, sql } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
-import { hasAdminRole } from "@/shared/roles"
 import type { AuthorizationActor, AuthorizationSession, PermissionRequest } from "./model"
 import { evaluatePermission } from "./policy-registry"
 

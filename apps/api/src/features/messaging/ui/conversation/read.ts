@@ -1,5 +1,6 @@
 import "server-only"
 
+import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { and, eq, lt } from "drizzle-orm"
 import { requirePermission } from "@/core/authz"
 import { db } from "@/core/db"
@@ -8,7 +9,6 @@ import { queueActivity } from "@/core/realtime/outbox"
 import { acknowledgeConversationActivity } from "../../activity"
 import { canViewGroupSequence } from "../../group-conversations/access"
 import { getDirectCounterpartId } from "../../model/direct-conversation"
-import { MessagingAccessError } from "../../model/messaging-error"
 import { verifiesReadToken } from "./read-token"
 
 /** Resolves whether the cursor moved. */

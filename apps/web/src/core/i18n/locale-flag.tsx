@@ -1,6 +1,6 @@
+import type { Locale } from "@csk-hub/shared/core/i18n/locales"
 import { useId, useSyncExternalStore } from "react"
 import { cn } from "@/shared/utils"
-import type { Locale } from "./locales"
 
 // `size-full` keeps the select's `[&_svg:not([class*='size-'])]:size-4` rule from resizing the flags.
 const svgProps = {

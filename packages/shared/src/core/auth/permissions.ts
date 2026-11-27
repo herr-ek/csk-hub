@@ -1,6 +1,6 @@
 import { createAccessControl } from "better-auth/plugins/access"
 import { defaultRoles, defaultStatements } from "better-auth/plugins/admin/access"
-import { type AccessRole, ADMIN_ROLE, USER_ROLE } from "@/shared/roles"
+import { type AccessRole, ADMIN_ROLE, USER_ROLE } from "../../shared/roles"
 
 export type { AccessRole }
 export { ADMIN_ROLE, USER_ROLE }

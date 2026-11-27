@@ -19,7 +19,7 @@ Object.defineProperty(globalThis, "window", {
 // runtime. The guard protects the bundler, not the tests.
 mock.module("server-only", () => ({}))
 
-mock.module("@/core/logging", () => ({
+mock.module("@csk-hub/shared/core/logging", () => ({
   logger: {
     debug: mock(),
     info: mock(),

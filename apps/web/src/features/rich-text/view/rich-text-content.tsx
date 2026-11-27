@@ -1,5 +1,6 @@
 import "server-only"
 
+import { type RichTextDocument, safeLinkHref } from "@csk-hub/shared/features/rich-text/document"
 import {
   type JSONMarkType,
   type JSONNodeType,
@@ -7,7 +8,6 @@ import {
   type TiptapStaticRendererOptions
 } from "@tiptap/static-renderer/json/react"
 import { createElement, Fragment, type ReactNode } from "react"
-import { type RichTextDocument, safeLinkHref } from "../document"
 import { RichTextProse } from "../prose"
 
 // Spelled out rather than read off `renderJSONContentToReactElement`: that function's

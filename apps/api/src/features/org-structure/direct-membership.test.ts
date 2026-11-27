@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { GroupType, PositionCode } from "@/core/org-structure"
+import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { appointPosition, createOrganisationGroup } from "./appointments"
 import {
   addDirectMembership,

@@ -1,5 +1,5 @@
-import type { EffectiveGroup, EffectivePosition } from "@/core/org-structure"
-import { GroupType } from "@/core/org-structure"
+import type { EffectiveGroup, EffectivePosition } from "@csk-hub/shared/core/org-structure"
+import { GroupType } from "@csk-hub/shared/core/org-structure"
 
 export type MemberGroup = EffectiveGroup
 

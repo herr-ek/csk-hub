@@ -1,12 +1,17 @@
 import "server-only"
 
+import {
+  collectsResponses,
+  type ParticipationMode,
+  type RsvpAnswer,
+  stockholmDate
+} from "@csk-hub/shared/features/events/model"
+import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, eq, isNull, or } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
 import { absenceReason, event, eventResponse, eventTarget } from "@/core/db/schema/events"
 import { listGroupNames, listMembershipsOfUser, listMembershipsOnDate } from "@/features/org-structure"
-import type { VoiceFamily } from "@/features/voice/model"
 import { type AudienceMembership, type AudienceTarget, inAudience } from "./audience"
-import { collectsResponses, type ParticipationMode, type RsvpAnswer, stockholmDate } from "./model"
 import { type EventsDatabase, type EventsTransaction, optionalText, RuleViolation, runEventCommand } from "./operation"
 
 /** A comment goes with any answer; a reason only with No. */

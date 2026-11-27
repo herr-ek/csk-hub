@@ -1,10 +1,10 @@
 import "server-only"
 
+import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
 import { directConversation } from "@/core/db/schema/messaging"
 import { canReceiveDirectMessages, getDirectCounterpartId } from "../model/direct-conversation"
-import { MessagingAccessError } from "../model/messaging-error"
 import type { MessageTransaction } from "./append-message"
 
 /** Locks and validates a prospective direct-message recipient. */

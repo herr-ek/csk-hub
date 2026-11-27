@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test"
+import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { eq } from "drizzle-orm"
 import { group, section } from "@/core/db/schema/org-structure"
-import { GroupType } from "@/core/org-structure"
 import { createOrganisationGroup } from "./appointments"
 import { archiveGroup, createChoir, renameGroup } from "./structure"
 import { createOrgStructureTestDatabase, expectSuccess, uniqueName } from "./test-support"

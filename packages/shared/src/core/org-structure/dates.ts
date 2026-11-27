@@ -1,4 +1,4 @@
-import { timeZone } from "@/core/i18n/time-zone"
+import { timeZone } from "../i18n/time-zone"
 import { organisationYearPeriod } from "./catalogue"
 import type { IsoDate } from "./index"
 

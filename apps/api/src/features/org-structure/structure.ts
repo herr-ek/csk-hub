@@ -1,9 +1,9 @@
 import "server-only"
 
+import { GROUP_POLICIES, GroupType, hasExplicitGroupName, sectionName } from "@csk-hub/shared/core/org-structure"
+import { contains, type Voice } from "@csk-hub/shared/features/voice/model"
 import { and, eq } from "drizzle-orm"
 import { choir, group, section } from "@/core/db/schema/org-structure"
-import { GROUP_POLICIES, GroupType, hasExplicitGroupName, sectionName } from "@/core/org-structure"
-import { contains, type Voice } from "@/features/voice/model"
 import { type OrgStructureDatabase, RuleViolation, runOrgStructureCommand } from "./operation"
 
 export const SECTIONS_PER_CHOIR = 4

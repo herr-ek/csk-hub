@@ -1,10 +1,16 @@
 import "server-only"
 
+import { GroupType } from "@csk-hub/shared/core/org-structure"
+import {
+  type IsoDate,
+  isIsoDate,
+  MAX_SERIES_DATES,
+  stockholmDate,
+  stockholmInstant
+} from "@csk-hub/shared/features/events/model"
 import { eventSeries } from "@/core/db/schema/events"
-import { GroupType } from "@/core/org-structure"
 import { lockGroupForReference } from "@/features/org-structure"
 import { createEvent } from "./events"
-import { type IsoDate, isIsoDate, MAX_SERIES_DATES, stockholmDate, stockholmInstant } from "./model"
 import { type EventsDatabase, RuleViolation, runEventCommand } from "./operation"
 
 export type RehearsalSeriesInput = {

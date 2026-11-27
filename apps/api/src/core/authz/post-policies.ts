@@ -1,4 +1,4 @@
-import { GroupType } from "@/core/org-structure"
+import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { groupPolicies } from "./group-policies"
 import type {
   AuthorizationActor,

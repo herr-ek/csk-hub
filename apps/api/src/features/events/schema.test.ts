@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test"
+import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { eq, inArray } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
 import {
@@ -16,7 +17,6 @@ import {
   rehearsal
 } from "@/core/db/schema/events"
 import { group } from "@/core/db/schema/org-structure"
-import { GroupType } from "@/core/org-structure"
 import { createTestDatabase } from "../../../test/database"
 
 // The constraints and triggers the database enforces by itself for Events, written to directly so

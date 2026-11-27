@@ -1,4 +1,4 @@
-import { app } from "@/core/config/app"
+import { app } from "@csk-hub/shared/core/config/app"
 import type { EmailMessage } from "../types"
 
 export function signInOtpTemplate(otp: string): Pick<EmailMessage, "subject" | "body"> {

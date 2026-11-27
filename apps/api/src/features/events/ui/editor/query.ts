@@ -1,15 +1,6 @@
 import "server-only"
 
-import { type AnyColumn, asc, eq, inArray, isNull, or } from "drizzle-orm"
-import { AuthorizationDeniedError } from "@/core/authz"
-import { type Database, db } from "@/core/db"
-import { user } from "@/core/db/schema/auth"
-import { event, eventDetail, eventTarget, gig, location, rehearsal, socialEvent } from "@/core/db/schema/events"
-import { GroupType } from "@/core/org-structure"
-import { listActiveGroups, listLocalizedGroupLabels } from "@/features/org-structure"
-import type { RichTextDocument } from "@/features/rich-text"
-import { getEventManagementScope, managedEventGroupIds, withEventPermission } from "../../access"
-import { getEventDeletionImpact } from "../../lifecycle"
+import { GroupType } from "@csk-hub/shared/core/org-structure"
 import {
   addDays,
   type EventStatus,
@@ -19,7 +10,16 @@ import {
   type ParticipationMode,
   stockholmDate,
   stockholmLocalDateTime
-} from "../../model"
+} from "@csk-hub/shared/features/events/model"
+import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
+import { type AnyColumn, asc, eq, inArray, isNull, or } from "drizzle-orm"
+import { AuthorizationDeniedError } from "@/core/authz"
+import { type Database, db } from "@/core/db"
+import { user } from "@/core/db/schema/auth"
+import { event, eventDetail, eventTarget, gig, location, rehearsal, socialEvent } from "@/core/db/schema/events"
+import { listActiveGroups, listLocalizedGroupLabels } from "@/features/org-structure"
+import { getEventManagementScope, managedEventGroupIds, withEventPermission } from "../../access"
+import { getEventDeletionImpact } from "../../lifecycle"
 
 /** In the form's own terms: Stockholm wall-clock times and calendar dates. */
 export type EventFormValues = {

@@ -1,4 +1,4 @@
-import { isStreamCursor } from "./events"
+import { isStreamCursor } from "@csk-hub/shared/core/realtime/events"
 
 function compare(left: string, right: string) {
   const [leftTime, leftCount] = left.split("-").map(BigInt)

@@ -61,7 +61,7 @@ if (!process.env.CSK_GROUP_CREATION_TEST) {
       const ids = Array.from({ length: 4 }, () => crypto.randomUUID())
       await t.db.insert(user).values(ids.map((id) => ({ id, name: id, email: `${id}@example.test` })))
       const [creator, first, second, extra] = ids as [string, string, string, string]
-      const input = { name: "Planning", memberIds: [first, second], idempotencyKey: crypto.randomUUID() }
+      const input = { name: "Planning", memberIds: [first, second], idempotencyKey: crypto.randomUUID() as string }
       const create = (changes: Partial<typeof input> = {}, creatorId = creator) =>
         identity.run(creatorId, () => createGroupConversation({ ...input, ...changes }))
       return { creator, first, second, extra, input, create }

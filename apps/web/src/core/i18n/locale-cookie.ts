@@ -1,4 +1,4 @@
-import { isLocale, type Locale } from "./locales"
+import { isLocale, type Locale } from "@csk-hub/shared/core/i18n/locales"
 
 export const localeCookie = {
   name: "NEXT_LOCALE",

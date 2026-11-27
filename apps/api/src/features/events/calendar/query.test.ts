@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test"
-import type { OrgStructureResult } from "@/core/org-structure"
-import { GroupType } from "@/core/org-structure"
+import type { OrgStructureResult } from "@csk-hub/shared/core/org-structure"
+import { GroupType } from "@csk-hub/shared/core/org-structure"
+import { stockholmInstant } from "@csk-hub/shared/features/events/model"
 import {
   createChoir,
   createOrganisationGroup,
@@ -10,7 +11,6 @@ import {
 } from "@/features/org-structure"
 import { createEvent, type EventInput } from "../events"
 import { changeEventStatus } from "../lifecycle"
-import { stockholmInstant } from "../model"
 import { respondToEvent } from "../responses"
 import { createEventsTestDatabase, expectSuccess } from "../test-support"
 import { getEventPage, listUpcomingEventsForUser } from "./query"

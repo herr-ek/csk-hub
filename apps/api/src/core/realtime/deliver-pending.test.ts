@@ -26,7 +26,7 @@ if (!process.env.CSK_DISPATCH_TEST) {
   const sleep = mock(async (_delay: number, _value?: unknown, _options?: { signal: AbortSignal }) => {})
   mock.module("node:timers/promises", () => ({ setTimeout: sleep }))
   const callbacks: Array<() => Promise<void>> = []
-  mock.module("next/server", () => ({ after: (callback: () => Promise<void>) => callbacks.push(callback) }))
+  mock.module("./after-response", () => ({ after: (callback: () => Promise<void>) => callbacks.push(callback) }))
   const { deliverPendingActivity } = await import("./deliver-pending")
   const { DispatchWakeup } = await import("./dispatch-wakeup")
   const { scheduleActivityDispatch } = await import("./schedule-dispatch")

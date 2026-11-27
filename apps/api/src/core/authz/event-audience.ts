@@ -1,6 +1,6 @@
+import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
+import type { GroupType } from "@csk-hub/shared/core/org-structure"
 import type { voice } from "@/core/db/schema/voice"
-import { timeZone } from "@/core/i18n/time-zone"
-import type { GroupType } from "@/core/org-structure"
 
 type VoiceDivision = Exclude<(typeof voice.enumValues)[number], VoiceFamily>
 type VoiceFamily = Extract<(typeof voice.enumValues)[number], "S" | "A" | "T" | "B">

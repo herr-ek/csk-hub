@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { cskToday, GroupType, PositionCode } from "@/core/org-structure"
+import { cskToday, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type {
   AuthorizationActor,
   PermissionContext,

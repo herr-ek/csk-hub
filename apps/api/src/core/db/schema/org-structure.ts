@@ -1,3 +1,5 @@
+import { EXPLICIT_GROUP_NAME_TYPES } from "@csk-hub/shared/core/org-structure/group-names"
+import { GroupType, type PositionCode } from "@csk-hub/shared/core/org-structure/identifiers"
 import { defineRelations, sql } from "drizzle-orm"
 import {
   type AnyPgColumn,
@@ -12,8 +14,6 @@ import {
   uniqueIndex,
   uuid
 } from "drizzle-orm/pg-core"
-import { EXPLICIT_GROUP_NAME_TYPES } from "@/core/org-structure/group-names"
-import { GroupType, type PositionCode } from "@/core/org-structure/identifiers"
 import { user } from "./auth"
 import { voice, voiceDivision, voiceFamily } from "./voice"
 

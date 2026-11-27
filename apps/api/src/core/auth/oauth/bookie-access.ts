@@ -1,9 +1,9 @@
+import { cskToday, currentOrganisationYear, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { positionAppointment } from "@/core/db/schema/org-structure"
-import { cskToday, currentOrganisationYear, PositionCode } from "@/core/org-structure"
-import { hasAdminRole } from "@/shared/roles"
 
 /**
  * The roles the Bookie access claim group releases for a User. Empty when the User does not

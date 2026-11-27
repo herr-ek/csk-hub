@@ -1,11 +1,6 @@
 import "server-only"
 
-import { eq } from "drizzle-orm"
-import { user } from "@/core/db/schema/auth"
-import { event, eventDetail, eventTarget, gig, location, rehearsal, socialEvent } from "@/core/db/schema/events"
-import { lockGroupForReference } from "@/features/org-structure"
-import type { VoiceFamily } from "@/features/voice/model"
-import { eventDocument } from "./event-document"
+import { eventDocument } from "@csk-hub/shared/features/events/event-document"
 import {
   addDays,
   DEFAULT_PARTICIPATION_MODE,
@@ -14,7 +9,12 @@ import {
   type IsoDate,
   type ParticipationMode,
   stockholmInstant
-} from "./model"
+} from "@csk-hub/shared/features/events/model"
+import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
+import { eq } from "drizzle-orm"
+import { user } from "@/core/db/schema/auth"
+import { event, eventDetail, eventTarget, gig, location, rehearsal, socialEvent } from "@/core/db/schema/events"
+import { lockGroupForReference } from "@/features/org-structure"
 import {
   type EventsDatabase,
   type EventsTransaction,

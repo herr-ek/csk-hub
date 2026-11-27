@@ -1,5 +1,8 @@
 # Real-time delivery
 
+> Mid-migration: the routes and Next.js `after()` scheduling described here do not run.
+> `after-response.ts` stands in for `after()`, and the routes wait in `apps/web/legacy-next/`.
+
 CSK Hub uses standard SSE and Redis Streams. Better Auth authenticates the app-owned
 endpoint; browsers never connect to Redis or receive broker credentials. Postgres
 stores Messages, read cursors and a transactional per-User delivery outbox. Recipient

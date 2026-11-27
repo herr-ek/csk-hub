@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test"
-import { MAX_GROUP_MEMBER_IDS_PER_REQUEST } from "../model/group-conversation"
+import { MAX_GROUP_MEMBER_IDS_PER_REQUEST } from "@csk-hub/shared/features/messaging/model/group-conversation"
 
 function rows(values: unknown[]) {
   const query = Object.assign([...values], {

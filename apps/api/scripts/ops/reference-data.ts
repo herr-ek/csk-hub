@@ -1,7 +1,13 @@
+import {
+  cskToday,
+  currentOrganisationYear,
+  GroupType,
+  hasExplicitGroupName,
+  sectionName
+} from "@csk-hub/shared/core/org-structure"
 import { Client, type ClientBase } from "pg"
 import type { voice } from "@/core/db/schema/voice"
 import { secureConnection } from "@/core/db/tls"
-import { cskToday, currentOrganisationYear, GroupType, hasExplicitGroupName, sectionName } from "@/core/org-structure"
 import { confirmProductionWrite } from "./guards"
 import { referenceChoirId, referenceContinuingGroupId, referenceSectionId } from "./seed-data"
 import { announce, type Database } from "./target"

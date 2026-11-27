@@ -2,7 +2,7 @@
 
 This guide records the authorization discussion and the exact seams for adopting `core/authz`.
 The implemented boundaries and remaining capabilities are described below. The
-[authz README](../src/core/authz/README.md) owns the calling contract, reading order and steps
+[authz README](../apps/api/src/core/authz/README.md) owns the calling contract, reading order and steps
 for registering policies.
 The architectural decision is drafted in
 [ADR 0007](adr/0007-application-authorization-uses-domain-policies.md); it remains proposed,
@@ -18,7 +18,7 @@ subject to the team discussion required by CONTRIBUTING.md.
    User management, notification broadcast and local account settings use fresh central authority.
    Native Better Auth account endpoints retain their own permissions.
 4. **Group Posts — implemented.** Group attribution, audience targeting, Recalled Group Posts,
-   and current representative handover use the Post policies. See the [Post access guide](../src/core/authz/POLICIES.md).
+   and current representative handover use the Post policies. See the [Post access guide](../apps/api/src/core/authz/POLICIES.md).
 
 There are no schema changes or organisational period changes in stages two and three.
 `core/auth/permissions.server.ts` and the cached identity-only guard are removed. Better Auth's
@@ -96,7 +96,7 @@ not a universal bypass. Unknown actions and invalid/missing resources fail close
 | `member.editProfile` | Profile owner |
 
 Discarded Drafts are inaccessible. Post and Event instance policies bind management to the exact
-publishing or organising Group. The [Post access guide](../src/core/authz/POLICIES.md) describes
+publishing or organising Group. The [Post access guide](../apps/api/src/core/authz/POLICIES.md) describes
 the separate rules for selecting audiences, including Board and Choir exceptions.
 
 ## Freshness, locks and limitations
@@ -331,7 +331,7 @@ Rich text has no separate protected persistence workflow.
 
 ## Stage four: Group attribution, targeting and recall
 
-Implemented. The [Post access guide](../src/core/authz/POLICIES.md) is the human-readable
+Implemented. The [Post access guide](../apps/api/src/core/authz/POLICIES.md) is the human-readable
 policy reference, including Section audiences, CSK-wide representation, Admin exceptions,
 archival, handover, recall and attribution.
 

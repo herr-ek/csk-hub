@@ -1,9 +1,5 @@
 import "server-only"
 
-import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm"
-import { alias } from "drizzle-orm/pg-core"
-import { user } from "@/core/db/schema/auth"
-import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import {
   GROUP_POLICIES,
   GroupType,
@@ -15,7 +11,11 @@ import {
   PositionCode,
   periodsCoverPeriod,
   sectionName
-} from "@/core/org-structure"
+} from "@csk-hub/shared/core/org-structure"
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
+import { user } from "@/core/db/schema/auth"
+import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { appointmentMemberships } from "./appointment-memberships"
 import { validateUserParticipation } from "./direct-membership"
 import { cskToday } from "./effective-reads"

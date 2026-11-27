@@ -1,10 +1,10 @@
+import { GroupType, type OrgStructureResult, sectionName } from "@csk-hub/shared/core/org-structure"
+import type { Voice, VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { and, eq } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { user } from "@/core/db/schema/auth"
 import { group, section } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
-import { GroupType, type OrgStructureResult, sectionName } from "@/core/org-structure"
-import type { Voice, VoiceDivision } from "@/features/voice/model"
 import { createTestDatabase, type TestDatabase } from "../../../test/database"
 import { createChoir } from "./structure"
 

@@ -1,10 +1,5 @@
 import "server-only"
 
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, or } from "drizzle-orm"
-import { alias } from "drizzle-orm/pg-core"
-import { user } from "@/core/db/schema/auth"
-import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
-import { voiceCapability } from "@/core/db/schema/voice"
 import {
   COMMITTEE_TYPES,
   type CommitteeType,
@@ -17,16 +12,21 @@ import {
   PositionCode,
   sectionName,
   shiftDate
-} from "@/core/org-structure"
+} from "@csk-hub/shared/core/org-structure"
+import { type Placement, tenureStatus, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
 import {
   compareVoices,
   isVoiceDivision,
   type Voice,
   type VoiceDivision,
   type VoiceFamily
-} from "@/features/voice/model"
+} from "@csk-hub/shared/features/voice/model"
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, or } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
+import { user } from "@/core/db/schema/auth"
+import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
+import { voiceCapability } from "@/core/db/schema/voice"
 import type { OrgStructureDatabase } from "./operation"
-import { type Placement, tenureStatus, yearPhase } from "./roster"
 
 const activeUser = or(isNull(user.banned), eq(user.banned, false))
 

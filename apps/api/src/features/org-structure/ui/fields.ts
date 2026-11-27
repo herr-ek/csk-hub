@@ -1,8 +1,8 @@
+import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { NAME_MAX_LENGTH } from "@csk-hub/shared/features/org-structure/ui/limits"
+import { isVoiceDivision, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { z } from "zod"
 import { voice } from "@/core/db/schema/voice"
-import { GroupType, PositionCode } from "@/core/org-structure"
-import { isVoiceDivision, type VoiceDivision } from "@/features/voice/model"
-import { NAME_MAX_LENGTH } from "./limits"
 
 const creatableGroupTypes = Object.values(GroupType).filter(
   (type): type is Exclude<GroupType, GroupType.Choir | GroupType.Section> =>

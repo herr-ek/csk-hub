@@ -1,7 +1,7 @@
 import "server-only"
 
 import { and, eq, gt, isNull } from "drizzle-orm"
-import { getFreshRequestSession } from "@/core/auth/session.server"
+import { getFreshRequestSession } from "@/core/auth/request-session"
 import { forCurrentRequest } from "@/core/authz"
 import { env } from "@/core/config/env"
 import { db } from "@/core/db"

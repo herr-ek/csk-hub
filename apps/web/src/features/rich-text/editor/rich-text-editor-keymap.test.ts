@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
+import { createDocumentSchema, type RichTextDocument, richText } from "@csk-hub/shared/features/rich-text/document"
 import { registerDom } from "@test/dom"
 import { Editor } from "@tiptap/core"
 import { Placeholder } from "@tiptap/extensions"
-import { createDocumentSchema, type RichTextDocument, richText } from "../document"
 import { editingAffordances } from "./editing-affordances"
 
 // The editor mounts into a DOM element.

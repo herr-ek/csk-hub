@@ -1,9 +1,9 @@
 import "server-only"
 
+import { GROUP_POLICIES, GroupType, type IsoDate, shiftDate } from "@csk-hub/shared/core/org-structure"
+import { contains, familyOf, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { and, eq, gt, gte, inArray, isNull, lte, or } from "drizzle-orm"
 import { directMembership, group, section } from "@/core/db/schema/org-structure"
-import { GROUP_POLICIES, GroupType, type IsoDate, shiftDate } from "@/core/org-structure"
-import { contains, familyOf, type VoiceDivision } from "@/features/voice/model"
 import {
   addDirectMembership,
   changeDirectMembership,
@@ -245,7 +245,9 @@ async function sectionForVoice(tx: OrgStructureTransaction, choirId: string, voi
 }
 
 function expectSuccess<T>(
-  result: { success: true; data: T } | { success: false; error: import("@/core/org-structure").OrgStructureViolation }
+  result:
+    | { success: true; data: T }
+    | { success: false; error: import("@csk-hub/shared/core/org-structure").OrgStructureViolation }
 ) {
   if (!result.success) throw new RuleViolation(result.error)
   return result.data

@@ -1,0 +1,44 @@
+{
+  "name": "@csk-hub/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "ops": "bun --env-file=../../.env scripts/ops/index.ts",
+    "db:generate": "bun --env-file=../../.env drizzle-kit generate",
+    "auth:generate": "auth generate --config src/core/auth/index.ts --output src/core/db/schema/auth.ts -y"
+  },
+  "dependencies": {
+    "@better-auth/drizzle-adapter": "1.7.25",
+    "@better-auth/i18n": "1.7.25",
+    "@better-auth/oauth-provider": "1.7.25",
+    "@better-auth/passkey": "1.7.25",
+    "@csk-hub/shared": "workspace:*",
+    "@tiptap/core": "3.31.3",
+    "better-auth": "1.7.25",
+    "drizzle-orm": "1.0.0-rc.5",
+    "nodemailer": "^10.0.9",
+    "pg": "^8.23.1",
+    "react": "19.3.0",
+    "redis": "^6.3.0",
+    "server-only": "^0.0.1",
+    "web-push": "^3.6.7",
+    "zod": "^4.6.4"
+  },
+  "devDependencies": {
+    "@clack/prompts": "^1.8.1",
+    "@types/bun": "^1.4.2",
+    "@types/node": "^26.5.1",
+    "@types/nodemailer": "^8.0.1",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.0",
+    "@types/web-push": "^3.6.4",
+    "archunit": "^2.5.4",
+    "auth": "1.7.25",
+    "drizzle-kit": "1.0.0-rc.5",
+    "typescript": "^7.0.2",
+    "use-intl": "^4.14.4"
+  }
+}

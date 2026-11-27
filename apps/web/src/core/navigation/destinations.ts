@@ -1,3 +1,4 @@
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import {
   CalendarDays,
   CircleUser,
@@ -9,7 +10,6 @@ import {
   Shield,
   Users
 } from "lucide-react"
-import { ROUTES } from "./site"
 
 type Destination = {
   href: string

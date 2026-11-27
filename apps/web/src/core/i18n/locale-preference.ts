@@ -1,4 +1,4 @@
-import type { Locale } from "./locales"
+import type { Locale } from "@csk-hub/shared/core/i18n/locales"
 
 /** A valid cookie is authoritative; the saved locale only initializes browsers without one. */
 export function resolveLocalePreference(

@@ -6,7 +6,7 @@ import {
   organisationYearPeriod,
   PositionCode,
   shiftDate
-} from "@/core/org-structure"
+} from "@csk-hub/shared/core/org-structure"
 import type {
   AuthorizationActor,
   GroupAttributes,

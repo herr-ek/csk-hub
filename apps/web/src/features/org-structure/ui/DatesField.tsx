@@ -1,7 +1,7 @@
 "use client"
 
+import type { IsoDate } from "@csk-hub/shared/core/org-structure"
 import { useTranslations } from "@/core/i18n/translations"
-import type { IsoDate } from "@/core/org-structure"
 import { DateField } from "@/shared/forms/fields"
 
 /**

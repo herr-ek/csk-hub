@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { GroupType } from "@/core/org-structure"
+import { GroupType } from "@csk-hub/shared/core/org-structure"
 import type { AuthorizationActor, PermissionContext } from "./model"
 import { evaluatePermission } from "./policy-registry"
 

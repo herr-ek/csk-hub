@@ -1,10 +1,5 @@
 import "server-only"
 
-import { and, desc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm"
-import { alias } from "drizzle-orm/pg-core"
-import { user } from "@/core/db/schema/auth"
-import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
-import { voiceCapability } from "@/core/db/schema/voice"
 import {
   GROUP_POLICIES,
   GroupType,
@@ -14,8 +9,19 @@ import {
   type PositionCode,
   periodsCoverPeriod,
   sectionName
-} from "@/core/org-structure"
-import { contains, divisionsOf, isVoiceDivision, type VoiceDivision, type VoiceFamily } from "@/features/voice/model"
+} from "@csk-hub/shared/core/org-structure"
+import {
+  contains,
+  divisionsOf,
+  isVoiceDivision,
+  type VoiceDivision,
+  type VoiceFamily
+} from "@csk-hub/shared/features/voice/model"
+import { and, desc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
+import { user } from "@/core/db/schema/auth"
+import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
+import { voiceCapability } from "@/core/db/schema/voice"
 import { appointmentMemberships } from "./appointment-memberships"
 import { cskToday } from "./effective-reads"
 import { requireActiveGroup, requireGroup } from "./lookup"

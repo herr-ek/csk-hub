@@ -1,4 +1,4 @@
-import type { voice } from "@/core/db/schema/voice"
+import type { VOICES } from "../../shared/enum-values"
 import { GroupType } from "./identifiers"
 
 export const EXPLICIT_GROUP_NAME_TYPES: readonly GroupType[] = [GroupType.Choir, GroupType.GigGroup, GroupType.Other]
@@ -10,7 +10,7 @@ export function hasExplicitGroupName(type: GroupType) {
 /** A Section is named by its owning Choir and Section Voice, never a singer's division. */
 export function sectionName(
   choirName: string | null | undefined,
-  sectionVoice: (typeof voice.enumValues)[number] | null | undefined
+  sectionVoice: (typeof VOICES)[number] | null | undefined
 ) {
   if (!choirName || !sectionVoice) throw new Error("A Section name requires its owning Choir and Section Voice.")
   return `${choirName}${sectionVoice}`

@@ -1,4 +1,4 @@
-import { GroupType } from "@/core/org-structure"
+import { GroupType } from "@csk-hub/shared/core/org-structure"
 import type { AudienceTarget } from "./event-audience"
 import { inAudience } from "./event-audience"
 import { groupPolicies, holdsCurrentPosition } from "./group-policies"

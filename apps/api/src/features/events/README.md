@@ -1,7 +1,7 @@
 # Events
 
 The CSK calendar: Events, who they are for, and where they are held. Terminology lives in
-[`GLOSSARY.md`](../../../GLOSSARY.md#events); the scheme it implements is "Events scheme (v2)"
+[`GLOSSARY.md`](../../../../../GLOSSARY.md#events); the scheme it implements is "Events scheme (v2)"
 in `docs/schemas/Events - DB Scheme.md`, which tags every rule with where it is enforced.
 This module covers what an organiser writes: the Event, its extension row, Targets, Event
 details and Locations, what each User reads: their upcoming Events and each Event page, and the
@@ -29,8 +29,8 @@ around this module breaks them silently:
 - The description is parsed through the Events document schema (`event-document.ts`: emphasis,
   lists and links), never the Posts one, and a document with nothing to read is stored as null.
   Words the schema cannot hold are refused (`description-invalid`), not dropped; see
-  [`rich-text`](../rich-text/README.md) and
-  [ADR-0005](../../../docs/adr/0005-post-content-is-stored-as-the-editor-document.md).
+  [`rich-text`](../../../../web/src/features/rich-text/README.md) and
+  [ADR-0005](../../../../../docs/adr/0005-post-content-is-stored-as-the-editor-document.md).
 - Event details keep the order they are given in, and each has a label and a value.
 - A Location's map link is a web address, since it is shown as a link. Locations are archived,
   never deleted.
@@ -83,10 +83,10 @@ Creator identity and Targets do not grant management. Missing/archived organiser
 remain Admin-only, with one exception: `event.scheduleRehearsals` (Admin, or a current Position
 holder in an active Board group) manages a Rehearsal in a Series whose only Target is one whole
 Choir, and its updates must keep it one under the same organiser; see
-[the exception](../../../docs/authorization.md#exception-the-board-schedules-choirs-series-rehearsals). Shared Location management
+[the exception](../../../../../docs/authorization.md#exception-the-board-schedules-choirs-series-rehearsals). Shared Location management
 uses Admin-only `event.administer`.
 Delegated form options contain User names and IDs without emails; Admin retains emails.
-`group.manageEvents` alone does not authorize an Event ID. See [authorization](../../../docs/authorization.md#events-implemented-boundaries-and-policy-gaps).
+`group.manageEvents` alone does not authorize an Event ID. See [authorization](../../../../../docs/authorization.md#events-implemented-boundaries-and-policy-gaps).
 
 ## The Audience
 
@@ -172,4 +172,4 @@ Responding takes active identity and the Audience rule above. The full Response 
 comments and reasons, is Admin-only (`event.administer`) for now; current Event managers get it
 with delegated management. Registration and Attendance policies and operations are deferred until
 those workflows exist. The agreed privacy and Section-parent scope remain future-work requirements in the
-[authorization guide](../../../docs/authorization.md#deferred-participation-workflows). Position authority uses the fixed catalogue and contextual appointments.
+[authorization guide](../../../../../docs/authorization.md#deferred-participation-workflows). Position authority uses the fixed catalogue and contextual appointments.
