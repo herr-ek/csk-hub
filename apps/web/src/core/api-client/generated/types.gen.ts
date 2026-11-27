@@ -729,6 +729,501 @@ export type PostReadResult = {
     changed: boolean;
 };
 
+/**
+ * Soonest first; an Event stays upcoming until it has ended.
+ */
+export type UpcomingEvents = {
+    items: Array<UpcomingEvent>;
+    permissions: EventManagementCapabilities;
+};
+
+export type UpcomingEvent = {
+    id: string;
+    title: string;
+    type: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+    /**
+     * Set exactly on a Rehearsal.
+     */
+    rehearsalKind: 'ChoirRehearsal' | 'ExtraRehearsal' | 'SectionalRehearsal' | 'Rehearsal' | null;
+    status: 'Published' | 'Cancelled';
+    startsAt: string;
+    endsAt: string;
+    allDay: boolean;
+    /**
+     * The Event's own location text when set, otherwise its Location's name.
+     */
+    location: string | null;
+    /**
+     * Set exactly on a Published Event that collects Responses; `answer` is the caller's.
+     */
+    response: {
+        answer: 'Yes' | 'No' | 'Maybe' | null;
+        respondBy: string | null;
+    } | null;
+};
+
+/**
+ * UI hints; every operation checks again.
+ */
+export type EventManagementCapabilities = {
+    /**
+     * May create an Event: an Admin, or an organiser of some Group.
+     */
+    create: boolean;
+    /**
+     * May administer every Event, the Locations and the Absence reasons.
+     */
+    administer: boolean;
+    /**
+     * May use the Rehearsal schedule.
+     */
+    scheduleRehearsals: boolean;
+};
+
+export type ManagedEvents = {
+    items: Array<ManagedEvent>;
+    permissions: EventManagementCapabilities;
+};
+
+export type ManagedEvent = {
+    id: string;
+    title: string;
+    type: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+    status: 'Draft' | 'Published' | 'Cancelled';
+    startsAt: string;
+    endsAt: string;
+    allDay: boolean;
+    organiserGroup: {
+        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+        name: string | null;
+        organisationYear: number | null;
+        choirName: string | null;
+        sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    } | null;
+    targets: Array<{
+        group: {
+            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+            name: string | null;
+            organisationYear: number | null;
+            choirName: string | null;
+            sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        } | null;
+        voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+    }>;
+};
+
+/**
+ * Presentation only; every write validates its choices again.
+ */
+export type EventFormOptions = {
+    locations: Array<{
+        id: string;
+        name: string;
+        active: boolean;
+    }>;
+    /**
+     * Every Group the form may name, unsorted: clients sort by their own label.
+     */
+    groups: Array<{
+        id: string;
+        active: boolean;
+        label: GroupLabel;
+    }>;
+    /**
+     * The Groups offered as the Organiser group.
+     */
+    organiserGroupIds: Array<string>;
+    /**
+     * Emails only for Admins.
+     */
+    users: Array<{
+        id: string;
+        name: string;
+        email?: string;
+    }>;
+};
+
+/**
+ * Active ones first.
+ */
+export type Locations = {
+    items: Array<{
+        id: string;
+        name: string;
+        address: string | null;
+        mapUrl: string | null;
+        active: boolean;
+        eventCount: number;
+    }>;
+};
+
+export type CreatedLocation = {
+    id: string;
+};
+
+export type EventViolation = {
+    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_EMPTY' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR';
+};
+
+export type LocationInput = {
+    name: string;
+    address?: string;
+    mapUrl?: string;
+};
+
+/**
+ * Active ones first.
+ */
+export type AbsenceReasons = {
+    items: Array<{
+        id: string;
+        label: string;
+        active: boolean;
+        responseCount: number;
+    }>;
+};
+
+export type CreatedAbsenceReason = {
+    id: string;
+};
+
+export type AbsenceReasonInput = {
+    label: string;
+};
+
+export type RehearsalSchedule = {
+    /**
+     * The active Choirs, unsorted.
+     */
+    choirs: Array<{
+        id: string;
+        label: GroupLabel;
+    }>;
+    locations: Array<{
+        id: string;
+        name: string;
+        active: boolean;
+    }>;
+    rehearsals: Array<{
+        id: string;
+        title: string;
+        status: 'Draft' | 'Published' | 'Cancelled';
+        startsAt: string;
+        endsAt: string;
+        locationId: string | null;
+        locationText: string | null;
+        seriesName: string;
+        choirGroupId: string;
+        choir: GroupLabel;
+    }>;
+    /**
+     * Today in Europe/Stockholm, the earliest day a Series may start.
+     */
+    today: string;
+};
+
+export type RehearsalSeriesPreview = {
+    dates: Array<{
+        date: string;
+        taken: boolean;
+    }>;
+};
+
+export type RehearsalSeriesPreviewInput = {
+    choirGroupId: string;
+    /**
+     * ISO weekday: 1 is Monday.
+     */
+    weekday: number;
+    firstDay: string;
+    lastDay: string;
+};
+
+export type CreatedRehearsalSeries = {
+    seriesId: string;
+    count: number;
+};
+
+export type RehearsalSeriesInput = {
+    name: string;
+    choirGroupId: string;
+    title: string;
+    dates: Array<string>;
+    /**
+     * Stockholm wall-clock `HH:mm`, the same on every date.
+     */
+    startTime: string;
+    endTime: string;
+    locationId: string | null;
+};
+
+export type PublishedRehearsals = {
+    published: number;
+};
+
+export type PublishRehearsalDraftsInput = {
+    eventIds: Array<string>;
+};
+
+export type CreatedEvent = {
+    id: string;
+};
+
+/**
+ * The Event form. Times are Stockholm wall-clock `YYYY-MM-DDTHH:mm`, days `YYYY-MM-DD`; a missing field is blank.
+ */
+export type EventForm = {
+    type?: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+    title: string;
+    /**
+     * An Event description: the editor's document (ProseMirror JSON) with emphasis, lists and links; null when empty.
+     */
+    description?: {
+        [key: string]: unknown;
+    } | null;
+    schedule: {
+        allDay: false;
+        startsAt?: string;
+        endsAt?: string;
+    } | {
+        allDay: true;
+        firstDay?: string;
+        lastDay?: string;
+    };
+    callTime?: string;
+    respondBy?: string;
+    participationMode?: 'None' | 'ResponseRequired' | 'ResponseRequiredStrict' | 'Registration';
+    locationId?: string;
+    locationText?: string;
+    organiserGroupId?: string;
+    rehearsal: {
+        leaderUserId?: string;
+    };
+    gig: {
+        responsibleUserId?: string;
+        contactName?: string;
+        contactDetails?: string;
+    };
+    social: {
+        costInfo?: string;
+    };
+    targets: Array<{
+        groupId?: string;
+        voiceFamily?: 'S' | 'A' | 'T' | 'B';
+    }>;
+    details: Array<{
+        label: string;
+        value: string;
+    }>;
+};
+
+/**
+ * An Event as its Audience reads it. A Gig's external contact is never part of it.
+ */
+export type EventPage = {
+    id: string;
+    title: string;
+    type: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+    rehearsalKind: 'ChoirRehearsal' | 'ExtraRehearsal' | 'SectionalRehearsal' | 'Rehearsal' | null;
+    status: 'Published' | 'Cancelled';
+    /**
+     * An Event description: the editor's document (ProseMirror JSON) with emphasis, lists and links; null when empty.
+     */
+    description: {
+        [key: string]: unknown;
+    } | null;
+    startsAt: string;
+    endsAt: string;
+    allDay: boolean;
+    callTime: string | null;
+    locationText: string | null;
+    location: {
+        name: string;
+        address: string | null;
+        mapUrl: string | null;
+    } | null;
+    organiserGroup: {
+        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+        name: string | null;
+        organisationYear: number | null;
+        choirName: string | null;
+        sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    } | null;
+    details: Array<{
+        label: string;
+        value: string;
+    }>;
+    leaderName: string | null;
+    responsibleName: string | null;
+    costInfo: string | null;
+    /**
+     * Unsorted; empty means everyone in CSK.
+     */
+    targets: Array<{
+        group: {
+            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+            name: string | null;
+            organisationYear: number | null;
+            choirName: string | null;
+            sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        } | null;
+        voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+    }>;
+    /**
+     * UI hints; every operation checks again.
+     */
+    permissions: {
+        /**
+         * May open the Event's management page.
+         */
+        manage: boolean;
+        /**
+         * In the Audience of a Published Event that has not started.
+         */
+        respond: boolean;
+    };
+    /**
+     * Null when the Event collects no Responses. Never carries others' comments or reasons.
+     */
+    responses: {
+        mode: 'None' | 'ResponseRequired' | 'ResponseRequiredStrict' | 'Registration';
+        respondBy: string | null;
+        own: {
+            answer: 'Yes' | 'No' | 'Maybe';
+            comment: string | null;
+            absenceReasonId: string | null;
+            reasonText: string | null;
+            respondedAt: string;
+            late: boolean;
+        } | null;
+        /**
+         * The Absence reasons the caller may pick: the active ones and the one they already gave.
+         */
+        reasons: Array<{
+            id: string;
+            label: string;
+        }>;
+        /**
+         * Names per answer; null on a Rehearsal for those who do not manage it.
+         */
+        summary: {
+            byAnswer: {
+                Yes: Array<string>;
+                No: Array<string>;
+                Maybe: Array<string>;
+            };
+            notAnswered: number;
+        } | null;
+    } | null;
+};
+
+export type EventEditor = {
+    id: string;
+    title: string;
+    status: 'Draft' | 'Published' | 'Cancelled';
+    values: EventFormValues;
+    options: EventFormOptions;
+    /**
+     * What deleting the Event removes with it.
+     */
+    impact: {
+        responses: number;
+        registrations: number;
+        attendance: number;
+    };
+    /**
+     * Every Response with its reason and comment, for Admins only; null for anyone else.
+     */
+    responses: {
+        counts: {
+            Yes: number;
+            No: number;
+            Maybe: number;
+        };
+        responses: Array<{
+            /**
+             * Null after Erasure.
+             */
+            userId: string | null;
+            name: string | null;
+            answer: 'Yes' | 'No' | 'Maybe';
+            comment: string | null;
+            absenceReasonId: string | null;
+            reasonLabel: string | null;
+            reasonText: string | null;
+            respondedAt: string;
+            late: boolean;
+        }>;
+        notAnswered: Array<{
+            id: string;
+            name: string;
+        }>;
+    } | null;
+};
+
+/**
+ * The stored Event in the form's terms: Stockholm wall-clock times, calendar dates, blanks as empty strings.
+ */
+export type EventFormValues = {
+    type: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+    title: string;
+    /**
+     * An Event description: the editor's document (ProseMirror JSON) with emphasis, lists and links; null when empty.
+     */
+    description: {
+        [key: string]: unknown;
+    } | null;
+    allDay: boolean;
+    startsAt: string;
+    endsAt: string;
+    firstDay: string;
+    lastDay: string;
+    callTime: string;
+    respondBy: string;
+    participationMode: 'None' | 'ResponseRequired' | 'ResponseRequiredStrict' | 'Registration';
+    locationId: string;
+    locationText: string;
+    organiserGroupId: string;
+    leaderUserId: string;
+    responsibleUserId: string;
+    contactName: string;
+    contactDetails: string;
+    costInfo: string;
+    targets: Array<{
+        groupId: string;
+        voiceFamily: string;
+    }>;
+    details: Array<{
+        label: string;
+        value: string;
+    }>;
+};
+
+export type EventStatusChange = {
+    status: 'Draft' | 'Published' | 'Cancelled';
+};
+
+export type EventLocationChange = {
+    locationId: string | null;
+};
+
+export type EventResponseSaved = {
+    late: boolean;
+};
+
+export type EventResponseInput = {
+    answer: 'Yes' | 'No' | 'Maybe';
+    comment?: string;
+    /**
+     * A preset reason; only with No.
+     */
+    absenceReasonId?: string;
+    /**
+     * The caller's own reason; only with No.
+     */
+    reasonText?: string;
+};
+
 export type GetMemberIdSessionData = {
     body?: never;
     path?: never;
@@ -2198,3 +2693,819 @@ export type MarkPostReadResponses = {
 };
 
 export type MarkPostReadResponse = MarkPostReadResponses[keyof MarkPostReadResponses];
+
+export type ListUpcomingEventsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/events';
+};
+
+export type ListUpcomingEventsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type ListUpcomingEventsError = ListUpcomingEventsErrors[keyof ListUpcomingEventsErrors];
+
+export type ListUpcomingEventsResponses = {
+    /**
+     * The caller's calendar.
+     */
+    200: UpcomingEvents;
+};
+
+export type ListUpcomingEventsResponse = ListUpcomingEventsResponses[keyof ListUpcomingEventsResponses];
+
+export type CreateEventData = {
+    body: EventForm;
+    path?: never;
+    query?: never;
+    url: '/api/v1/events';
+};
+
+export type CreateEventErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+};
+
+export type CreateEventError = CreateEventErrors[keyof CreateEventErrors];
+
+export type CreateEventResponses = {
+    /**
+     * The new Event.
+     */
+    201: CreatedEvent;
+};
+
+export type CreateEventResponse = CreateEventResponses[keyof CreateEventResponses];
+
+export type ListManagedEventsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        when?: 'upcoming' | 'past';
+        status?: 'Draft' | 'Published' | 'Cancelled';
+        type?: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+    };
+    url: '/api/v1/events/managed';
+};
+
+export type ListManagedEventsErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type ListManagedEventsError = ListManagedEventsErrors[keyof ListManagedEventsErrors];
+
+export type ListManagedEventsResponses = {
+    /**
+     * The manageable Events.
+     */
+    200: ManagedEvents;
+};
+
+export type ListManagedEventsResponse = ListManagedEventsResponses[keyof ListManagedEventsResponses];
+
+export type GetEventFormOptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/events/form-options';
+};
+
+export type GetEventFormOptionsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type GetEventFormOptionsError = GetEventFormOptionsErrors[keyof GetEventFormOptionsErrors];
+
+export type GetEventFormOptionsResponses = {
+    /**
+     * The options.
+     */
+    200: EventFormOptions;
+};
+
+export type GetEventFormOptionsResponse = GetEventFormOptionsResponses[keyof GetEventFormOptionsResponses];
+
+export type ListLocationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/events/locations';
+};
+
+export type ListLocationsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type ListLocationsError = ListLocationsErrors[keyof ListLocationsErrors];
+
+export type ListLocationsResponses = {
+    /**
+     * The Locations.
+     */
+    200: Locations;
+};
+
+export type ListLocationsResponse = ListLocationsResponses[keyof ListLocationsResponses];
+
+export type CreateLocationData = {
+    body: LocationInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/events/locations';
+};
+
+export type CreateLocationErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+};
+
+export type CreateLocationError = CreateLocationErrors[keyof CreateLocationErrors];
+
+export type CreateLocationResponses = {
+    /**
+     * The new Location.
+     */
+    201: CreatedLocation;
+};
+
+export type CreateLocationResponse = CreateLocationResponses[keyof CreateLocationResponses];
+
+export type UpdateLocationData = {
+    body: LocationInput;
+    path: {
+        locationId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/locations/{locationId}';
+};
+
+export type UpdateLocationErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+};
+
+export type UpdateLocationError = UpdateLocationErrors[keyof UpdateLocationErrors];
+
+export type UpdateLocationResponses = {
+    /**
+     * Saved.
+     */
+    204: void;
+};
+
+export type UpdateLocationResponse = UpdateLocationResponses[keyof UpdateLocationResponses];
+
+export type ArchiveLocationData = {
+    body?: never;
+    path: {
+        locationId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/locations/{locationId}/archive';
+};
+
+export type ArchiveLocationErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+};
+
+export type ArchiveLocationError = ArchiveLocationErrors[keyof ArchiveLocationErrors];
+
+export type ArchiveLocationResponses = {
+    /**
+     * Archived.
+     */
+    204: void;
+};
+
+export type ArchiveLocationResponse = ArchiveLocationResponses[keyof ArchiveLocationResponses];
+
+export type ListAbsenceReasonsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/events/absence-reasons';
+};
+
+export type ListAbsenceReasonsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type ListAbsenceReasonsError = ListAbsenceReasonsErrors[keyof ListAbsenceReasonsErrors];
+
+export type ListAbsenceReasonsResponses = {
+    /**
+     * The Absence reasons.
+     */
+    200: AbsenceReasons;
+};
+
+export type ListAbsenceReasonsResponse = ListAbsenceReasonsResponses[keyof ListAbsenceReasonsResponses];
+
+export type CreateAbsenceReasonData = {
+    body: AbsenceReasonInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/events/absence-reasons';
+};
+
+export type CreateAbsenceReasonErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+};
+
+export type CreateAbsenceReasonError = CreateAbsenceReasonErrors[keyof CreateAbsenceReasonErrors];
+
+export type CreateAbsenceReasonResponses = {
+    /**
+     * The new Absence reason.
+     */
+    201: CreatedAbsenceReason;
+};
+
+export type CreateAbsenceReasonResponse = CreateAbsenceReasonResponses[keyof CreateAbsenceReasonResponses];
+
+export type RenameAbsenceReasonData = {
+    body: AbsenceReasonInput;
+    path: {
+        reasonId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/absence-reasons/{reasonId}';
+};
+
+export type RenameAbsenceReasonErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+};
+
+export type RenameAbsenceReasonError = RenameAbsenceReasonErrors[keyof RenameAbsenceReasonErrors];
+
+export type RenameAbsenceReasonResponses = {
+    /**
+     * Saved.
+     */
+    204: void;
+};
+
+export type RenameAbsenceReasonResponse = RenameAbsenceReasonResponses[keyof RenameAbsenceReasonResponses];
+
+export type ArchiveAbsenceReasonData = {
+    body?: never;
+    path: {
+        reasonId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/absence-reasons/{reasonId}/archive';
+};
+
+export type ArchiveAbsenceReasonErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+};
+
+export type ArchiveAbsenceReasonError = ArchiveAbsenceReasonErrors[keyof ArchiveAbsenceReasonErrors];
+
+export type ArchiveAbsenceReasonResponses = {
+    /**
+     * Archived.
+     */
+    204: void;
+};
+
+export type ArchiveAbsenceReasonResponse = ArchiveAbsenceReasonResponses[keyof ArchiveAbsenceReasonResponses];
+
+export type GetRehearsalScheduleData = {
+    body?: never;
+    path?: never;
+    query?: {
+        when?: 'upcoming' | 'past';
+        choir?: string;
+    };
+    url: '/api/v1/events/rehearsal-schedule';
+};
+
+export type GetRehearsalScheduleErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type GetRehearsalScheduleError = GetRehearsalScheduleErrors[keyof GetRehearsalScheduleErrors];
+
+export type GetRehearsalScheduleResponses = {
+    /**
+     * The schedule.
+     */
+    200: RehearsalSchedule;
+};
+
+export type GetRehearsalScheduleResponse = GetRehearsalScheduleResponses[keyof GetRehearsalScheduleResponses];
+
+export type PreviewRehearsalSeriesData = {
+    body: RehearsalSeriesPreviewInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/events/rehearsal-schedule/preview';
+};
+
+export type PreviewRehearsalSeriesErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+};
+
+export type PreviewRehearsalSeriesError = PreviewRehearsalSeriesErrors[keyof PreviewRehearsalSeriesErrors];
+
+export type PreviewRehearsalSeriesResponses = {
+    /**
+     * The dates, in order.
+     */
+    200: RehearsalSeriesPreview;
+};
+
+export type PreviewRehearsalSeriesResponse = PreviewRehearsalSeriesResponses[keyof PreviewRehearsalSeriesResponses];
+
+export type CreateRehearsalSeriesData = {
+    body: RehearsalSeriesInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/events/rehearsal-series';
+};
+
+export type CreateRehearsalSeriesErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+};
+
+export type CreateRehearsalSeriesError = CreateRehearsalSeriesErrors[keyof CreateRehearsalSeriesErrors];
+
+export type CreateRehearsalSeriesResponses = {
+    /**
+     * The new Series.
+     */
+    201: CreatedRehearsalSeries;
+};
+
+export type CreateRehearsalSeriesResponse = CreateRehearsalSeriesResponses[keyof CreateRehearsalSeriesResponses];
+
+export type PublishRehearsalDraftsData = {
+    body: PublishRehearsalDraftsInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/events/rehearsal-schedule/publish';
+};
+
+export type PublishRehearsalDraftsErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+};
+
+export type PublishRehearsalDraftsError = PublishRehearsalDraftsErrors[keyof PublishRehearsalDraftsErrors];
+
+export type PublishRehearsalDraftsResponses = {
+    /**
+     * How many were published.
+     */
+    200: PublishedRehearsals;
+};
+
+export type PublishRehearsalDraftsResponse = PublishRehearsalDraftsResponses[keyof PublishRehearsalDraftsResponses];
+
+export type DeleteEventData = {
+    body?: never;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}';
+};
+
+export type DeleteEventErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+};
+
+export type DeleteEventError = DeleteEventErrors[keyof DeleteEventErrors];
+
+export type DeleteEventResponses = {
+    /**
+     * Deleted.
+     */
+    204: void;
+};
+
+export type DeleteEventResponse = DeleteEventResponses[keyof DeleteEventResponses];
+
+export type GetEventPageData = {
+    body?: never;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}';
+};
+
+export type GetEventPageErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetEventPageError = GetEventPageErrors[keyof GetEventPageErrors];
+
+export type GetEventPageResponses = {
+    /**
+     * The Event.
+     */
+    200: EventPage;
+};
+
+export type GetEventPageResponse = GetEventPageResponses[keyof GetEventPageResponses];
+
+export type UpdateEventData = {
+    body: EventForm;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}';
+};
+
+export type UpdateEventErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+};
+
+export type UpdateEventError = UpdateEventErrors[keyof UpdateEventErrors];
+
+export type UpdateEventResponses = {
+    /**
+     * Saved.
+     */
+    204: void;
+};
+
+export type UpdateEventResponse = UpdateEventResponses[keyof UpdateEventResponses];
+
+export type GetEventEditorData = {
+    body?: never;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/editor';
+};
+
+export type GetEventEditorErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetEventEditorError = GetEventEditorErrors[keyof GetEventEditorErrors];
+
+export type GetEventEditorResponses = {
+    /**
+     * The Event.
+     */
+    200: EventEditor;
+};
+
+export type GetEventEditorResponse = GetEventEditorResponses[keyof GetEventEditorResponses];
+
+export type ChangeEventStatusData = {
+    body: EventStatusChange;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/status';
+};
+
+export type ChangeEventStatusErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+};
+
+export type ChangeEventStatusError = ChangeEventStatusErrors[keyof ChangeEventStatusErrors];
+
+export type ChangeEventStatusResponses = {
+    /**
+     * Changed.
+     */
+    204: void;
+};
+
+export type ChangeEventStatusResponse = ChangeEventStatusResponses[keyof ChangeEventStatusResponses];
+
+export type SetEventLocationData = {
+    body: EventLocationChange;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/location';
+};
+
+export type SetEventLocationErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+};
+
+export type SetEventLocationError = SetEventLocationErrors[keyof SetEventLocationErrors];
+
+export type SetEventLocationResponses = {
+    /**
+     * Saved.
+     */
+    204: void;
+};
+
+export type SetEventLocationResponse = SetEventLocationResponses[keyof SetEventLocationResponses];
+
+export type RespondToEventData = {
+    body: EventResponseInput;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/response';
+};
+
+export type RespondToEventErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+};
+
+export type RespondToEventError = RespondToEventErrors[keyof RespondToEventErrors];
+
+export type RespondToEventResponses = {
+    /**
+     * Saved; `late` when given after the respond-by deadline.
+     */
+    200: EventResponseSaved;
+};
+
+export type RespondToEventResponse = RespondToEventResponses[keyof RespondToEventResponses];

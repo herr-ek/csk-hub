@@ -53,9 +53,11 @@ caller warns first.
 
 ## Interface
 
-`@/features/events` is server-only. `@/features/events/model` is universal: the Event types,
-`DEFAULT_PARTICIPATION_MODE`, `statusChangesFrom`, the Stockholm time helpers and the result
-types.
+`@/features/events` is the API's own. The universal parts live in `@csk-hub/shared/features/events`:
+`model` holds the Event types, `DEFAULT_PARTICIPATION_MODE`, `statusChangesFrom`, the Stockholm
+time helpers, the result types and `EVENT_VIOLATIONS`; `form-input` holds the Event form's values
+and `readEventForm`, which turns the web form into the create and update request body.
+`@/features/events/http` serves everything below under `/api/v1/events`.
 
 Every command takes the database client or a transaction as its first argument, so a caller
 can make it one step of a larger transaction; a refused command rolls back only its own
@@ -76,7 +78,9 @@ never surface as thrown errors.
 **Commands check no permissions.** Callers must establish authority before invoking them. The
 Audience check of `respondToEvent` is a rule of the Event, not a permission: the caller still
 establishes active identity.
-The UI requires fresh `event.*` authority at each protected read and command.
+Each protected read and command requires fresh `event.*` authority. They take `EventsAccess` from
+`access.ts`: the database and an authorizer that resolves the request's actor afresh on a
+connection, which the HTTP layer binds to the request's validated session.
 Admin and current Position appointment holders of the exact active non-Choir organiser Group may
 manage Events in every lifecycle state. Updates check current and proposed organisers.
 Creator identity and Targets do not grant management. Missing/archived organisers and Choirs
@@ -103,10 +107,11 @@ every User for an Event without Targets, and leaves Inactive Users out.
 A Rehearsal is labelled by its kind (`rehearsalKind` in the model), derived from its Targets and
 Series as the scheme describes: Choir rehearsal, Extra rehearsal, Sectional rehearsal or Rehearsal.
 
-## Calendar pages
+## Calendar
 
-`/events` lists the signed-in User's upcoming Events, and `/events/[eventId]` is an Event page.
-Both live in `calendar/`, with their reads in `calendar/query.ts`:
+`GET /events` lists the signed-in User's upcoming Events, and `GET /events/{eventId}` is an Event
+page; the web app shows them at `/events` and `/events/$eventId`. Their reads are in
+`calendar/query.ts`:
 
 - Only Published and Cancelled Events are shown, and only to their Audience; a Cancelled Event
   stays, struck through. An Event is upcoming until it has ended, so ongoing ones still show.
@@ -119,39 +124,40 @@ Both live in `calendar/`, with their reads in `calendar/query.ts`:
   offers types the User has coming up, and only appears when there is more than one.
 - A Published Event in a response mode shows the User's own answer in the list, or that they have
   not answered and by when, highlighted once the deadline has passed. At the top of its page the
-  Audience answers (`ResponseBar`, `calendar/actions.ts`): Yes is saved in one tap, No opens a
+  Audience answers (`POST /events/{eventId}/response`): Yes is saved in one tap, No opens a
   dialog for the reason. A card at the bottom shows who answered what and how many have not, by
   name only: the page reads no one's comment or reason but the viewer's own. On a Rehearsal only
   the viewers who may manage it (`event.read`) get that card; the read leaves the names out for
   everyone else.
 
-## Admin pages
+## Management
 
-`/events/manage` lists the Events the viewer may manage, `/events/manage/new` creates one, and
-`/events/manage/[eventId]` edits it and moves it through its lifecycle; for Admins it also lists
-every Response with its reason, comment and late flag, and who has not answered. The Admin pages
-remain available; `/admin/events/locations` keeps the shared Locations and
-`/admin/events/absence-reasons` the Absence reasons.
-The entrypoint exports their screens; everything else lives in `ui/`:
+The web app's `/events/manage` lists the Events the viewer may manage (`GET /events/managed`),
+`/events/manage/new` creates one (`GET /events/form-options`, `POST /events`), and
+`/events/manage/$eventId` edits it and moves it through its lifecycle (`GET /events/{eventId}/editor`,
+`PUT /events/{eventId}`, `POST /events/{eventId}/status`, `DELETE /events/{eventId}`). For Admins
+the editor read also carries every Response with its reason, comment and late flag, and who has
+not answered. The `/admin/events` pages show the same screens to Admins; `/admin/events/locations`
+keeps the shared Locations and `/admin/events/absence-reasons` the Absence reasons.
+`/events/manage/rehearsals` is the Rehearsal schedule (`GET /events/rehearsal-schedule`, the
+preview, `POST /events/rehearsal-series`, the publish and `PUT /events/{eventId}/location`).
 
 ```text
-ui/
-  list/        the Event list, its filters in the address, and the audience summary
-  editor/      the Event form, its Server Actions, and an Event's lifecycle
-  locations/   the Location catalogue
-  absence-reasons/   the Absence reason catalogue
-  responses/   an Event's Responses on its admin page
-  run-command.ts, EventCommandDialog.tsx   the shared shape of every admin command
-  errors.ts    the field each violation is shown next to
+read-models/   one read per screen, shaped for it: list/, editor/, locations/, absence-reasons/,
+               responses/, schedule/
+rehearsal-schedule.ts   the schedule's preview, Series creation and publishing in its scope
+http/          the routes, and `event-input.ts`, which turns the form's body into `EventInput`
 ```
 
-Every Server Action goes through `runEventsCommand`: establish active identity (or
-`event.administer` for Locations and Absence reasons), validate the form, check the exact Event policy with trusted
-facts and locks in the command's transaction, run one module command, and return its violation as `{ status: "error", error }`. The client translates
-the kind from `Events.errors` and shows it beside the field `ERROR_FIELD` names, so adding an
-`EventViolation` means adding its message to every catalogue and its field to `ERROR_FIELD`; the
-typecheck fails until you do. Reads for a screen live beside it (`query.ts`) and are shaped for
-that screen.
+Every command route establishes active identity (or `event.administer` for Locations and Absence
+reasons), validates the body, checks the exact Event policy with trusted facts and locks in the
+command's transaction (`withEventPermission`, `withRehearsalSchedulePermission`), runs one module
+command, and answers a violation as 409 with its code (`title-required` as `TITLE_REQUIRED`); a
+denial is 403. Reads and form options name Groups by their label parts, which the web app
+translates and sorts. The web app maps the code back to the kind, translates it from
+`Events.errors` and shows it beside the field `ERROR_FIELD` names, so adding an `EventViolation`
+means adding it to `EVENT_VIOLATIONS`, its message to every catalogue and its field to
+`ERROR_FIELD`; the typecheck fails until you do.
 
 ## Tests
 
@@ -159,7 +165,9 @@ The tests run against a real, freshly migrated database created beside the local
 `POSTGRES_URL` and dropped afterwards (`test/database.ts`). Without a reachable local Postgres
 they are skipped with a warning. `test-support.ts` writes the groups the tests name directly,
 since this feature reaches org-structure only through its entrypoint. `schema.test.ts` tests the
-database's own constraints by writing the tables directly.
+database's own constraints by writing the tables directly. `http/routes.test.ts` tests the
+routes through HTTP: audience visibility, organiser and Admin scope, Responses, the lifecycle, the
+Rehearsal schedule, Locations and Absence reasons.
 
 ## Agreed audience and participation access
 

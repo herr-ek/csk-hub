@@ -44,6 +44,10 @@ export type E2EFixtures = {
   author: E2EUser
   /** A member of the Posts journeys' audience, so only those journeys change their News badge. */
   listener: E2EUser
+  /** A member who organises Events for a gig group in the Events journeys. */
+  organiser: E2EUser
+  /** A member of the Events journeys' audience, who answers their Events. */
+  singer: E2EUser
   /** A Hub OIDC client for the authorization-code flow, registered by `admin`. */
   oidcClient: { clientId: string; name: string }
 }
