@@ -31,7 +31,7 @@ export function createApiHarness(database: TestDatabase) {
       twoFactorCodes.push(otp)
     }
   })
-  const api = createApi(createApiDependencies({ auth, database: database.db }))
+  const api = createApi(createApiDependencies({ auth, database: database.db, secret }))
 
   async function createMember({ role = "user", name = "Singer" }: { role?: "user" | "admin"; name?: string } = {}) {
     const email = `${crypto.randomUUID()}@example.test`

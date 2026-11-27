@@ -15,6 +15,7 @@ const api = createApi(
   createApiDependencies({
     auth: createConfiguredAuth(db),
     database: db,
+    secret: env.BETTER_AUTH_SECRET,
     publicOrigin: new URL(env.BETTER_AUTH_URL).origin
   })
 )
