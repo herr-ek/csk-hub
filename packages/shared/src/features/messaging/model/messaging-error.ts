@@ -1,21 +1,24 @@
-export type MessagingErrorKind =
-  | "group-name-invalid"
-  | "group-members-too-many"
-  | "blank-message"
-  | "message-too-long"
-  | "sign-in-required"
-  | "recipient-required"
-  | "recipient-inactive"
-  | "idempotency-key-required"
-  | "idempotency-key-reused"
-  | "self-recipient"
-  | "conversation-send-forbidden"
-  | "group-management-forbidden"
-  | "conversation-recipient-inactive"
-  | "conversation-unavailable"
-  | "conversation-view-forbidden"
-  | "conversation-not-found"
-  | "read-position-invalid"
+export const messagingErrorKinds = [
+  "group-name-invalid",
+  "group-members-too-many",
+  "blank-message",
+  "message-too-long",
+  "sign-in-required",
+  "recipient-required",
+  "recipient-inactive",
+  "idempotency-key-required",
+  "idempotency-key-reused",
+  "self-recipient",
+  "conversation-send-forbidden",
+  "group-management-forbidden",
+  "conversation-recipient-inactive",
+  "conversation-unavailable",
+  "conversation-view-forbidden",
+  "conversation-not-found",
+  "read-position-invalid"
+] as const
+
+export type MessagingErrorKind = (typeof messagingErrorKinds)[number]
 
 /** Its message is safe to show to users. */
 export class MessagingAccessError extends Error {

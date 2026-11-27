@@ -1,10 +1,10 @@
-"use client"
-
+import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-utils"
+import { MAX_GROUP_NAME_LENGTH } from "@csk-hub/shared/features/messaging/model/group-conversation"
+import { MAX_MESSAGE_BODY_LENGTH } from "@csk-hub/shared/features/messaging/model/message-body"
 import { PlusIcon, XIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { type ReactNode, useActionState, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { conversationPath } from "@/core/navigation/navigation-utils"
+import { useAppRouter } from "@/core/navigation/router"
 import { Button } from "@/shared/ui/base/button"
 import {
   Dialog,
@@ -17,14 +17,13 @@ import {
 } from "@/shared/ui/base/dialog"
 import { Input } from "@/shared/ui/base/input"
 import { Textarea } from "@/shared/ui/base/textarea"
-import { MAX_GROUP_NAME_LENGTH } from "../../model/group-conversation"
-import { MAX_MESSAGE_BODY_LENGTH } from "../../model/message-body"
+import { startConversationCommand } from "../api-commands"
 import { createMessageIdempotencyKey } from "../composer/idempotency-key"
 import type { MessageCommandState } from "../composer/message-command-state"
 import { MemberSelection, type SelectedMember } from "../member-selection"
-import { startConversationAction } from "./actions"
 
 const initialState: MessageCommandState = { status: "idle" }
+
 export function StartConversationDialog({
   initialMember,
   children
@@ -80,15 +79,15 @@ function StartConversationForm({
   onStarted: () => void
 }) {
   const t = useTranslations("Messages")
-  const router = useRouter()
+  const router = useAppRouter()
   const [selected, setSelected] = useState<SelectedMember[]>(initialMember ? [initialMember] : [])
   const [idempotencyKey, setIdempotencyKey] = useState(createMessageIdempotencyKey)
   const [name, setName] = useState("")
   const [text, setText] = useState("")
   const [state, action, pending] = useActionState(async (previous: MessageCommandState, formData: FormData) => {
-    const result = await startConversationAction(previous, formData)
+    const result = await startConversationCommand(previous, formData)
     if (result.status === "success") {
-      // Activity restores effects on browser Back; navigate only when this submission completes.
+      // Navigate here, not in an effect: React runs effects again when a hidden Activity is shown.
       onStarted()
       router.push(conversationPath(result.conversationId))
     }

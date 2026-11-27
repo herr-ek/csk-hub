@@ -1,4 +1,4 @@
-import type { MessagingErrorKind } from "../../model/messaging-error"
+import type { MessagingErrorKind } from "@csk-hub/shared/features/messaging/model/messaging-error"
 
 export type MessageCommandState =
   | { status: "idle" }

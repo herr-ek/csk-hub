@@ -1,35 +1,37 @@
-"use client"
-
+import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-utils"
+import { MAX_MESSAGE_BODY_LENGTH } from "@csk-hub/shared/features/messaging/model/message-body"
+import { useQueryClient } from "@tanstack/react-query"
 import { ArrowUpIcon } from "lucide-react"
-import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { conversationPath } from "@/core/navigation/navigation-utils"
+import { useAppRouter } from "@/core/navigation/router"
 import { Button } from "@/shared/ui/base/button"
 import { useMessageScroller } from "@/shared/ui/base/message-scroller"
 import { Textarea } from "@/shared/ui/base/textarea"
-import { MAX_MESSAGE_BODY_LENGTH } from "../../model/message-body"
+import { conversationsQueryKey } from "../../queries"
+import { sendMessageCommand } from "../api-commands"
 import { createMessageIdempotencyKey, nextMessageIdempotencyKey } from "../composer/idempotency-key"
 import type { MessageCommandState } from "../composer/message-command-state"
 import { submitOnEnter } from "../composer/submit-on-enter"
-import { sendMessageAction } from "./actions"
 
 const initialState: MessageCommandState = { status: "idle" }
 
 export function MessageComposer({ conversationId, readOnly }: { conversationId: string; readOnly: boolean }) {
   const t = useTranslations("Messages")
-  const router = useRouter()
+  const router = useAppRouter()
+  const queryClient = useQueryClient()
   const { scrollToEnd } = useMessageScroller()
 
   const [idempotencyKey, setIdempotencyKey] = useState(createMessageIdempotencyKey)
-  const [state, action, pending] = useActionState(sendMessageAction, initialState)
+  const [state, action, pending] = useActionState(sendMessageCommand, initialState)
 
   useEffect(() => {
     if (state.status !== "success") return
     setIdempotencyKey((currentKey) => nextMessageIdempotencyKey(currentKey))
     router.replace(conversationPath(state.conversationId), { scroll: false })
+    void queryClient.invalidateQueries({ queryKey: conversationsQueryKey })
     scrollToEnd({ behavior: "smooth" })
-  }, [router, scrollToEnd, state])
+  }, [router, queryClient, scrollToEnd, state])
 
   useEffect(() => {
     if (state.status !== "error" || state.error !== "idempotency-key-reused") return

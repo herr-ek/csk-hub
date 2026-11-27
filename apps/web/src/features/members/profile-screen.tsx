@@ -6,6 +6,7 @@ import type { MemberProfile, MemberProfileView } from "@/core/api-client/generat
 import { useTranslations } from "@/core/i18n/translations"
 import { usePageTitle } from "@/core/navigation/page-title"
 import { Link } from "@/core/navigation/router"
+import { StartConversationDialog } from "@/features/messaging"
 import { Badge } from "@/shared/ui/base/badge"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
@@ -88,6 +89,11 @@ function ProfileActions({ data: { profile, permissions, messageConversationId } 
           <MessageCircle className="size-4" aria-hidden="true" />
           {t("message")}
         </Link>
+      ) : permissions.canMessage ? (
+        <StartConversationDialog initialMember={{ id: profile.id, name: profile.name }}>
+          <MessageCircle className="size-4" aria-hidden="true" />
+          {t("message")}
+        </StartConversationDialog>
       ) : null}
     </div>
   )

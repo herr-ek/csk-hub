@@ -1,5 +1,9 @@
 import { groupMemberIds } from "@csk-hub/shared/features/messaging/model/group-conversation"
-import { MessagingAccessError, type MessagingErrorKind } from "@csk-hub/shared/features/messaging/model/messaging-error"
+import {
+  MessagingAccessError,
+  type MessagingErrorKind,
+  messagingErrorKinds
+} from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
 import { createAuthorization } from "@/core/authz/authorization"
@@ -25,26 +29,6 @@ import { searchMembers } from "../read-models/inbox/member-search"
 import { listConversations } from "../read-models/inbox/query"
 import { sendMessage, startDirectConversation } from "../sending"
 import { countUnreadConversations } from "../unread/service"
-
-const messagingErrorKinds = [
-  "group-name-invalid",
-  "group-members-too-many",
-  "blank-message",
-  "message-too-long",
-  "sign-in-required",
-  "recipient-required",
-  "recipient-inactive",
-  "idempotency-key-required",
-  "idempotency-key-reused",
-  "self-recipient",
-  "conversation-send-forbidden",
-  "group-management-forbidden",
-  "conversation-recipient-inactive",
-  "conversation-unavailable",
-  "conversation-view-forbidden",
-  "conversation-not-found",
-  "read-position-invalid"
-] as const satisfies readonly MessagingErrorKind[]
 
 const MessagingErrorSchema = z
   .object({

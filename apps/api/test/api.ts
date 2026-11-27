@@ -94,7 +94,19 @@ export function createApiHarness(database: TestDatabase, { origin = testOrigin }
     await database.db.update(user).set(values).where(eq(user.id, userId))
   }
 
-  return { api, auth, db: database.db, delivery, twoFactorCodes, createMember, request, signIn, signedIn, client, setAccount }
+  return {
+    api,
+    auth,
+    db: database.db,
+    delivery,
+    twoFactorCodes,
+    createMember,
+    request,
+    signIn,
+    signedIn,
+    client,
+    setAccount
+  }
 }
 
 /** The `cookie` request header a browser would send back after this response. */
