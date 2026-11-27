@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, ServerSentEventsResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcknowledgeActivityData, AcknowledgeActivityErrors, AcknowledgeActivityResponses, ActivateAccountData, ActivateAccountErrors, ActivateAccountResponses, AddGroupMembersData, AddGroupMembersErrors, AddGroupMembersResponses, ArchiveAbsenceReasonData, ArchiveAbsenceReasonErrors, ArchiveAbsenceReasonResponses, ArchiveLocationData, ArchiveLocationErrors, ArchiveLocationResponses, ChangeEventStatusData, ChangeEventStatusErrors, ChangeEventStatusResponses, CreateAbsenceReasonData, CreateAbsenceReasonErrors, CreateAbsenceReasonResponses, CreateEventData, CreateEventErrors, CreateEventResponses, CreateLocationData, CreateLocationErrors, CreateLocationResponses, CreatePostData, CreatePostErrors, CreatePostResponses, CreateRehearsalSeriesData, CreateRehearsalSeriesErrors, CreateRehearsalSeriesResponses, DeleteEventData, DeleteEventErrors, DeleteEventResponses, DescribeConsentRequestData, DescribeConsentRequestErrors, DescribeConsentRequestResponses, DiscardDraftData, DiscardDraftErrors, DiscardDraftResponses, EditPublishedPostData, EditPublishedPostErrors, EditPublishedPostResponses, GetConversationData, GetConversationErrors, GetConversationResponses, GetConversationUnreadData, GetConversationUnreadErrors, GetConversationUnreadResponses, GetCurrentActorData, GetCurrentActorErrors, GetCurrentActorResponses, GetCurrentCapabilitiesData, GetCurrentCapabilitiesErrors, GetCurrentCapabilitiesResponses, GetEditablePostData, GetEditablePostErrors, GetEditablePostResponses, GetEventEditorData, GetEventEditorErrors, GetEventEditorResponses, GetEventFormOptionsData, GetEventFormOptionsErrors, GetEventFormOptionsResponses, GetEventPageData, GetEventPageErrors, GetEventPageResponses, GetMemberIdSessionData, GetMemberIdSessionErrors, GetMemberIdSessionResponses, GetMemberProfileData, GetMemberProfileErrors, GetMemberProfileResponses, GetPostComposeOptionsData, GetPostComposeOptionsErrors, GetPostComposeOptionsResponses, GetPostData, GetPostErrors, GetPostResponses, GetPostUnreadData, GetPostUnreadErrors, GetPostUnreadResponses, GetProfileEditorData, GetProfileEditorErrors, GetProfileEditorResponses, GetPushSubscriptionStatusData, GetPushSubscriptionStatusErrors, GetPushSubscriptionStatusResponses, GetRehearsalScheduleData, GetRehearsalScheduleErrors, GetRehearsalScheduleResponses, IssueMemberIdData, IssueMemberIdErrors, IssueMemberIdResponses, LeaveGroupConversationData, LeaveGroupConversationErrors, LeaveGroupConversationResponses, ListAbsenceReasonsData, ListAbsenceReasonsErrors, ListAbsenceReasonsResponses, ListConversationsData, ListConversationsErrors, ListConversationsResponses, ListLatestPostsData, ListLatestPostsErrors, ListLatestPostsResponses, ListLocationsData, ListLocationsErrors, ListLocationsResponses, ListManagedEventsData, ListManagedEventsErrors, ListManagedEventsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListNewsFeedData, ListNewsFeedErrors, ListNewsFeedResponses, ListOwnDraftsData, ListOwnDraftsErrors, ListOwnDraftsResponses, ListUpcomingEventsData, ListUpcomingEventsErrors, ListUpcomingEventsResponses, MarkConversationReadData, MarkConversationReadErrors, MarkConversationReadResponses, MarkPostReadData, MarkPostReadErrors, MarkPostReadResponses, PreviewRehearsalSeriesData, PreviewRehearsalSeriesErrors, PreviewRehearsalSeriesResponses, PublishRehearsalDraftsData, PublishRehearsalDraftsErrors, PublishRehearsalDraftsResponses, RecallPostData, RecallPostErrors, RecallPostResponses, RegisterPushSubscriptionData, RegisterPushSubscriptionErrors, RegisterPushSubscriptionResponses, RemovePushSubscriptionData, RemovePushSubscriptionErrors, RemovePushSubscriptionResponses, RenameAbsenceReasonData, RenameAbsenceReasonErrors, RenameAbsenceReasonResponses, RenameGroupConversationData, RenameGroupConversationErrors, RenameGroupConversationResponses, RespondToEventData, RespondToEventErrors, RespondToEventResponses, SaveDraftData, SaveDraftErrors, SaveDraftResponses, SearchMessageRecipientsData, SearchMessageRecipientsErrors, SearchMessageRecipientsResponses, SendMessageData, SendMessageErrors, SendMessageResponses, SendTestPushNotificationData, SendTestPushNotificationErrors, SendTestPushNotificationResponses, SetEventLocationData, SetEventLocationErrors, SetEventLocationResponses, StartConversationData, StartConversationErrors, StartConversationResponses, StreamActivityData, StreamActivityErrors, StreamActivityResponse, StreamActivityResponses, UpdateEventData, UpdateEventErrors, UpdateEventResponses, UpdateLocalePreferenceData, UpdateLocalePreferenceErrors, UpdateLocalePreferenceResponses, UpdateLocationData, UpdateLocationErrors, UpdateLocationResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses, VerifyMemberIdData, VerifyMemberIdErrors, VerifyMemberIdResponses } from './types.gen';
+import type { AcknowledgeActivityData, AcknowledgeActivityErrors, AcknowledgeActivityResponses, ActivateAccountData, ActivateAccountErrors, ActivateAccountResponses, AddGroupMembersData, AddGroupMembersErrors, AddGroupMembersResponses, ArchiveAbsenceReasonData, ArchiveAbsenceReasonErrors, ArchiveAbsenceReasonResponses, ArchiveLocationData, ArchiveLocationErrors, ArchiveLocationResponses, ChangeEventStatusData, ChangeEventStatusErrors, ChangeEventStatusResponses, ChangeSingerVoiceData, ChangeSingerVoiceErrors, ChangeSingerVoiceResponses, CreateAbsenceReasonData, CreateAbsenceReasonErrors, CreateAbsenceReasonResponses, CreateEventData, CreateEventErrors, CreateEventResponses, CreateLocationData, CreateLocationErrors, CreateLocationResponses, CreatePostData, CreatePostErrors, CreatePostResponses, CreateRehearsalSeriesData, CreateRehearsalSeriesErrors, CreateRehearsalSeriesResponses, DeleteEventData, DeleteEventErrors, DeleteEventResponses, DescribeConsentRequestData, DescribeConsentRequestErrors, DescribeConsentRequestResponses, DiscardDraftData, DiscardDraftErrors, DiscardDraftResponses, EditPublishedPostData, EditPublishedPostErrors, EditPublishedPostResponses, EndAppointmentData, EndAppointmentErrors, EndAppointmentResponses, FillPositionData, FillPositionErrors, FillPositionResponses, GetAdminOverviewData, GetAdminOverviewErrors, GetAdminOverviewResponses, GetBoardRosterData, GetBoardRosterErrors, GetBoardRosterResponses, GetChoirPositionsRosterData, GetChoirPositionsRosterErrors, GetChoirPositionsRosterResponses, GetChoirsRosterData, GetChoirsRosterErrors, GetChoirsRosterResponses, GetConversationData, GetConversationErrors, GetConversationResponses, GetConversationUnreadData, GetConversationUnreadErrors, GetConversationUnreadResponses, GetCurrentActorData, GetCurrentActorErrors, GetCurrentActorResponses, GetCurrentCapabilitiesData, GetCurrentCapabilitiesErrors, GetCurrentCapabilitiesResponses, GetEditablePostData, GetEditablePostErrors, GetEditablePostResponses, GetEventEditorData, GetEventEditorErrors, GetEventEditorResponses, GetEventFormOptionsData, GetEventFormOptionsErrors, GetEventFormOptionsResponses, GetEventPageData, GetEventPageErrors, GetEventPageResponses, GetMemberIdSessionData, GetMemberIdSessionErrors, GetMemberIdSessionResponses, GetMemberProfileData, GetMemberProfileErrors, GetMemberProfileResponses, GetPostComposeOptionsData, GetPostComposeOptionsErrors, GetPostComposeOptionsResponses, GetPostData, GetPostErrors, GetPostResponses, GetPostUnreadData, GetPostUnreadErrors, GetPostUnreadResponses, GetProfileEditorData, GetProfileEditorErrors, GetProfileEditorResponses, GetPushSubscriptionStatusData, GetPushSubscriptionStatusErrors, GetPushSubscriptionStatusResponses, GetRehearsalScheduleData, GetRehearsalScheduleErrors, GetRehearsalScheduleResponses, IssueMemberIdData, IssueMemberIdErrors, IssueMemberIdResponses, LeaveChoirData, LeaveChoirErrors, LeaveChoirResponses, LeaveGroupConversationData, LeaveGroupConversationErrors, LeaveGroupConversationResponses, ListAbsenceReasonsData, ListAbsenceReasonsErrors, ListAbsenceReasonsResponses, ListConversationsData, ListConversationsErrors, ListConversationsResponses, ListLatestPostsData, ListLatestPostsErrors, ListLatestPostsResponses, ListLocationsData, ListLocationsErrors, ListLocationsResponses, ListManagedEventsData, ListManagedEventsErrors, ListManagedEventsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListNewsFeedData, ListNewsFeedErrors, ListNewsFeedResponses, ListOwnDraftsData, ListOwnDraftsErrors, ListOwnDraftsResponses, ListUpcomingEventsData, ListUpcomingEventsErrors, ListUpcomingEventsResponses, MarkConversationReadData, MarkConversationReadErrors, MarkConversationReadResponses, MarkPostReadData, MarkPostReadErrors, MarkPostReadResponses, PlaceSingerData, PlaceSingerErrors, PlaceSingerResponses, PreviewRehearsalSeriesData, PreviewRehearsalSeriesErrors, PreviewRehearsalSeriesResponses, PublishRehearsalDraftsData, PublishRehearsalDraftsErrors, PublishRehearsalDraftsResponses, RecallPostData, RecallPostErrors, RecallPostResponses, RegisterPushSubscriptionData, RegisterPushSubscriptionErrors, RegisterPushSubscriptionResponses, RemovePushSubscriptionData, RemovePushSubscriptionErrors, RemovePushSubscriptionResponses, RenameAbsenceReasonData, RenameAbsenceReasonErrors, RenameAbsenceReasonResponses, RenameGroupConversationData, RenameGroupConversationErrors, RenameGroupConversationResponses, RespondToEventData, RespondToEventErrors, RespondToEventResponses, SaveDraftData, SaveDraftErrors, SaveDraftResponses, SearchMessageRecipientsData, SearchMessageRecipientsErrors, SearchMessageRecipientsResponses, SendMessageData, SendMessageErrors, SendMessageResponses, SendTestPushNotificationData, SendTestPushNotificationErrors, SendTestPushNotificationResponses, SetEventLocationData, SetEventLocationErrors, SetEventLocationResponses, StartConversationData, StartConversationErrors, StartConversationResponses, StreamActivityData, StreamActivityErrors, StreamActivityResponse, StreamActivityResponses, UpdateEventData, UpdateEventErrors, UpdateEventResponses, UpdateLocalePreferenceData, UpdateLocalePreferenceErrors, UpdateLocalePreferenceResponses, UpdateLocationData, UpdateLocationErrors, UpdateLocationResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses, VerifyMemberIdData, VerifyMemberIdErrors, VerifyMemberIdResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -593,6 +593,88 @@ export const setEventLocation = <ThrowOnError extends boolean = false>(options: 
  */
 export const respondToEvent = <ThrowOnError extends boolean = false>(options: Options<RespondToEventData, ThrowOnError>): RequestResult<RespondToEventResponses, RespondToEventErrors, ThrowOnError> => (options.client ?? client).post<RespondToEventResponses, RespondToEventErrors, ThrowOnError>({
     url: '/api/v1/events/{eventId}/response',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * What the Admin overview shows beside its links: what needs attention this year.
+ */
+export const getAdminOverview = <ThrowOnError extends boolean = false>(options?: Options<GetAdminOverviewData, ThrowOnError>): RequestResult<GetAdminOverviewResponses, GetAdminOverviewErrors, ThrowOnError> => (options?.client ?? client).get<GetAdminOverviewResponses, GetAdminOverviewErrors, ThrowOnError>({ url: '/api/v1/admin/overview', ...options });
+
+/**
+ * Every singer by Choir and Section, for the Choirs and voices page.
+ */
+export const getChoirsRoster = <ThrowOnError extends boolean = false>(options?: Options<GetChoirsRosterData, ThrowOnError>): RequestResult<GetChoirsRosterResponses, GetChoirsRosterErrors, ThrowOnError> => (options?.client ?? client).get<GetChoirsRosterResponses, GetChoirsRosterErrors, ThrowOnError>({ url: '/api/v1/organisation/choirs', ...options });
+
+/**
+ * The Board's Positions in one Organisational year.
+ */
+export const getBoardRoster = <ThrowOnError extends boolean = false>(options?: Options<GetBoardRosterData, ThrowOnError>): RequestResult<GetBoardRosterResponses, GetBoardRosterErrors, ThrowOnError> => (options?.client ?? client).get<GetBoardRosterResponses, GetBoardRosterErrors, ThrowOnError>({ url: '/api/v1/organisation/board', ...options });
+
+/**
+ * Each Choir's Positions, the annual ones for this year and next, and the Stämföräldrar.
+ */
+export const getChoirPositionsRoster = <ThrowOnError extends boolean = false>(options?: Options<GetChoirPositionsRosterData, ThrowOnError>): RequestResult<GetChoirPositionsRosterResponses, GetChoirPositionsRosterErrors, ThrowOnError> => (options?.client ?? client).get<GetChoirPositionsRosterResponses, GetChoirPositionsRosterErrors, ThrowOnError>({ url: '/api/v1/organisation/choir-positions', ...options });
+
+/**
+ * Places a singer in the Choir's Section that sings their Voice, joining the Choir if need be.
+ */
+export const placeSinger = <ThrowOnError extends boolean = false>(options: Options<PlaceSingerData, ThrowOnError>): RequestResult<PlaceSingerResponses, PlaceSingerErrors, ThrowOnError> => (options.client ?? client).post<PlaceSingerResponses, PlaceSingerErrors, ThrowOnError>({
+    url: '/api/v1/organisation/choirs/{choirId}/singers',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Changes a singer's Voice in the Choir from a day, moving them to another Section if it sings it.
+ */
+export const changeSingerVoice = <ThrowOnError extends boolean = false>(options: Options<ChangeSingerVoiceData, ThrowOnError>): RequestResult<ChangeSingerVoiceResponses, ChangeSingerVoiceErrors, ThrowOnError> => (options.client ?? client).put<ChangeSingerVoiceResponses, ChangeSingerVoiceErrors, ThrowOnError>({
+    url: '/api/v1/organisation/choirs/{choirId}/singers/{userId}/voice',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ends a singer's place in the Choir and its Section after their last day.
+ */
+export const leaveChoir = <ThrowOnError extends boolean = false>(options: Options<LeaveChoirData, ThrowOnError>): RequestResult<LeaveChoirResponses, LeaveChoirErrors, ThrowOnError> => (options.client ?? client).post<LeaveChoirResponses, LeaveChoirErrors, ThrowOnError>({
+    url: '/api/v1/organisation/choirs/{choirId}/singers/{userId}/leave',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Gives a Position a holder from a day, replacing whoever holds it then.
+ *
+ * An annual Position is named by its year, the first one filled in the current or next year sets up that year. Others name their Choir, Section or gig group.
+ */
+export const fillPosition = <ThrowOnError extends boolean = false>(options: Options<FillPositionData, ThrowOnError>): RequestResult<FillPositionResponses, FillPositionErrors, ThrowOnError> => (options.client ?? client).post<FillPositionResponses, FillPositionErrors, ThrowOnError>({
+    url: '/api/v1/organisation/positions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Leaves a Position vacant after a holder's last day, or removes a holder who has not begun.
+ */
+export const endAppointment = <ThrowOnError extends boolean = false>(options: Options<EndAppointmentData, ThrowOnError>): RequestResult<EndAppointmentResponses, EndAppointmentErrors, ThrowOnError> => (options.client ?? client).post<EndAppointmentResponses, EndAppointmentErrors, ThrowOnError>({
+    url: '/api/v1/organisation/appointments/{appointmentId}/end',
     ...options,
     headers: {
         'Content-Type': 'application/json',
