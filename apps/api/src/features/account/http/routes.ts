@@ -1,6 +1,6 @@
-import { activationSchema } from "@csk-hub/shared/features/account/activation/schemas"
 import { locales } from "@csk-hub/shared/core/i18n/locales"
 import { logger } from "@csk-hub/shared/core/logging"
+import { activationSchema } from "@csk-hub/shared/features/account/activation/schemas"
 import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { createRoute, z } from "@hono/zod-openapi"
@@ -102,7 +102,8 @@ accountRouter.openapi(routes.removePushSubscription, async (c) => {
     const removed = await unsubscribe(sessionUserId, c.req.valid("json").endpoint, c.var.database)
     return c.json({ removed }, 200)
   } catch (error) {
-    if (error instanceof InvalidNotificationSubscriptionError) return c.json({ code: "INVALID_SUBSCRIPTION" as const }, 400)
+    if (error instanceof InvalidNotificationSubscriptionError)
+      return c.json({ code: "INVALID_SUBSCRIPTION" as const }, 400)
     throw error
   }
 })

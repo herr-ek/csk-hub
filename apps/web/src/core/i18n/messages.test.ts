@@ -1,8 +1,5 @@
-import { describe, expect, mock, test } from "bun:test"
-
-mock.module("server-only", () => ({}))
-
-const { getMessages } = await import("./messages")
+import { describe, expect, test } from "bun:test"
+import { getMessages } from "./messages"
 
 describe("root metadata messages", () => {
   test("provides a localized description for every supported locale", () => {

@@ -51,7 +51,11 @@ export function createApiDependencies({
   }
 }
 
-async function describeConsentRequest(auth: Auth, oauthQuery: string, headers: Headers): Promise<ConsentRequest | null> {
+async function describeConsentRequest(
+  auth: Auth,
+  oauthQuery: string,
+  headers: Headers
+): Promise<ConsentRequest | null> {
   const params = new URLSearchParams(oauthQuery)
   // Only the signed parameters count; anything appended to the address is ignored.
   const signed = new Set(["sig", "ba_param", ...params.getAll("ba_param")])

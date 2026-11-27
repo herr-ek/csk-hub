@@ -30,9 +30,13 @@ describe.skipIf(!database)("Current User capabilities over HTTP", () => {
 
     const { data, response } = await getCurrentCapabilities({ client: hub.client(cookie) })
 
-    expect(response.status).toBe(200)
-    expect(response.headers.get("cache-control")).toBe("private, no-store")
-    expect(data).toEqual({ user: { id: member.id, name: "Ordinary Olle", image: null }, locale: null, permissions: none })
+    expect(response?.status).toBe(200)
+    expect(response?.headers.get("cache-control")).toBe("private, no-store")
+    expect(data).toEqual({
+      user: { id: member.id, name: "Ordinary Olle", image: null },
+      locale: null,
+      permissions: none
+    })
   })
 
   test("grants an Admin every administrative capability", async () => {
@@ -62,7 +66,7 @@ describe.skipIf(!database)("Current User capabilities over HTTP", () => {
 
     const { response, error } = await getCurrentCapabilities({ client: hub.client(cookie) })
 
-    expect(response.status).toBe(401)
+    expect(response?.status).toBe(401)
     expect(error).toEqual({ code: "UNAUTHENTICATED" })
   })
 })
@@ -77,7 +81,7 @@ describe.skipIf(!database)("Locale preference over HTTP", () => {
 
     const { response } = await updateLocalePreference({ client, body: { locale: "de" } })
 
-    expect(response.status).toBe(204)
+    expect(response?.status).toBe(204)
     expect((await getCurrentCapabilities({ client })).data?.locale).toBe("de")
   })
 
@@ -92,7 +96,7 @@ describe.skipIf(!database)("Locale preference over HTTP", () => {
     const signedOut = await updateLocalePreference({ client: hub.client(), body: { locale: "en" } })
 
     expect(unsupported.status).toBe(400)
-    expect(signedOut.response.status).toBe(401)
+    expect(signedOut.response?.status).toBe(401)
   })
 })
 
@@ -102,7 +106,9 @@ describe.skipIf(!database)("Removing a push binding on sign-out over HTTP", () =
   const endpoint = (name: string) => `https://fcm.googleapis.com/fcm/send/${name}`
 
   async function bind(userId: string, url: string) {
-    await t.db.insert(pushSubscription).values({ id: crypto.randomUUID(), userId, endpoint: url, p256dh: "key", auth: "auth" })
+    await t.db
+      .insert(pushSubscription)
+      .values({ id: crypto.randomUUID(), userId, endpoint: url, p256dh: "key", auth: "auth" })
   }
 
   test("removes the caller's own binding, even after they became inactive", async () => {
@@ -134,7 +140,7 @@ describe.skipIf(!database)("Removing a push binding on sign-out over HTTP", () =
       body: { endpoint: "http://attacker.example/push" }
     })
 
-    expect(response.status).toBe(400)
+    expect(response?.status).toBe(400)
     expect(error).toEqual({ code: "INVALID_SUBSCRIPTION" })
   })
 })
@@ -168,7 +174,7 @@ describe.skipIf(!database)("Account activation over HTTP", () => {
       body: { password: "a-new-password", confirmPassword: "a-new-password" }
     })
 
-    expect(response.status).toBe(204)
+    expect(response?.status).toBe(204)
     const signIn = await hub.request("/api/auth/sign-in/email", { body: { email, password: "a-new-password" } })
     expect(signIn.status).toBe(200)
   })
@@ -198,7 +204,7 @@ describe.skipIf(!database)("Account activation over HTTP", () => {
       body: { password: "a-new-password", confirmPassword: "a-new-password" }
     })
 
-    expect(response.status).toBe(401)
+    expect(response?.status).toBe(401)
     expect(error).toEqual({ code: "INVALID_LINK" })
   })
 })

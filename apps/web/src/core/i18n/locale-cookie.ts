@@ -20,6 +20,15 @@ export function getLocaleCookieValue(value: string | null | undefined): Locale |
   return isLocale(value) ? value : undefined
 }
 
+/** This browser's own locale choice, if it has made one. */
+export function readBrowserLocaleCookie(): Locale | undefined {
+  const value = document.cookie
+    .split("; ")
+    .find((cookie) => cookie.startsWith(`${localeCookie.name}=`))
+    ?.slice(localeCookie.name.length + 1)
+  return getLocaleCookieValue(value)
+}
+
 export function writeBrowserLocaleCookie(locale: Locale) {
   document.cookie = `${localeCookie.name}=${locale}; path=${localeCookie.path}; max-age=${localeCookie.maxAge}; samesite=${localeCookie.sameSite}`
 }
