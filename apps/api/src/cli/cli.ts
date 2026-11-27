@@ -128,49 +128,14 @@ async function run(
     return 1
   }
 
-  // Ask for everything the command needs before asking to touch the database.
-  const email = rest[0] ?? options.email
-  let work: (database: Db, target: DatabaseTarget) => Promise<number>
-  let action: string = PRODUCTION_COMMANDS[command as keyof typeof PRODUCTION_COMMANDS]
-
-  if (command === "grant-admin") {
-    const address = required(email, "grant-admin <email>")
-    action = `Grant admin to ${address}`
-    work = (database, target) => grantAdmin(database, address, target.host)
-  } else if (command === "admin bootstrap") {
-    const address = required(options.email, "--email")
-    const name = required(options.name, "--name")
-    action = `Invite the Admin ${address}`
-    work = async (database) => adminBootstrap(auth(database), database, { email: address, name, yes: options.yes })
-  } else if (command === "admin recover") {
-    const address = required(options.email, "--email")
-    action = `Send ${address} a password reset`
-    work = (database) => adminRecover(auth(database), database, address)
-  } else if (command === "migrate") {
-    // The runtime role belongs to the environment's own migrate job, never to --prod from a laptop.
-    const runtimeUrl = options.prod ? undefined : process.env.POSTGRES_RUNTIME_URL || undefined
-    work = async (database, target) => {
-      const code = await migrate(database, { runtimeUrl })
-      if (code === 0) log.message(describe(options.prod ? "prod" : "local", await statusOf(target)))
-      return code
-    }
-  } else if (command === "org bootstrap") {
-    work = orgBootstrap
-  } else {
-    work = async (_, target) => (development as DevelopmentCommands).studio(target)
-  }
-
+  // Everything the command needs is read before anyone is asked to confirm.
+  const { action, work } = await prepare(command as ProductionCommand, rest, options, development)
   const variable = variableFor(options)
   const target = selectDatabase(variable)
   if (!target) {
     console.error(missingDatabaseMessage(variable))
     return 1
   }
-  const loadedAuth = command.startsWith("admin ") ? await loadAdminAuth() : undefined
-  function auth(database: Db) {
-    return (loadedAuth as NonNullable<typeof loadedAuth>)(database)
-  }
-
   if (!(await confirmDatabaseUse(action, target, { yes: options.yes }))) return 1
 
   const database = createDb(target.url)
@@ -178,6 +143,62 @@ async function run(
     return await work(database, target)
   } finally {
     await database.$client.end().catch(() => {})
+  }
+}
+
+type ProductionCommand = Exclude<keyof typeof PRODUCTION_COMMANDS, "status">
+
+type Prepared = {
+  /** What the operator is asked to confirm. */
+  action: string
+  work: (database: Db, target: DatabaseTarget) => Promise<number>
+}
+
+async function prepare(
+  command: ProductionCommand,
+  rest: string[],
+  options: Options,
+  development: DevelopmentCommands | undefined
+): Promise<Prepared> {
+  const action = PRODUCTION_COMMANDS[command]
+  switch (command) {
+    case "migrate": {
+      // The runtime role belongs to the environment's own migrate job, never to --prod from a laptop.
+      const runtimeUrl = options.prod ? undefined : process.env.POSTGRES_RUNTIME_URL || undefined
+      return {
+        action,
+        work: async (database, target) => {
+          const code = await migrate(database, { runtimeUrl })
+          if (code === 0) log.message(describe(options.prod ? "prod" : "local", await statusOf(target)))
+          return code
+        }
+      }
+    }
+    case "studio":
+      return { action, work: (_, target) => (development as DevelopmentCommands).studio(target) }
+    case "org bootstrap":
+      return { action, work: orgBootstrap }
+    case "grant-admin": {
+      const email = required(rest[0] ?? options.email, "grant-admin <email>")
+      return { action: `Grant admin to ${email}`, work: (database, target) => grantAdmin(database, email, target.host) }
+    }
+    case "admin bootstrap": {
+      const email = required(options.email, "--email")
+      const name = required(options.name, "--name")
+      const auth = await loadAdminAuth()
+      return {
+        action: `Invite the Admin ${email}`,
+        work: (database) => adminBootstrap(auth(database), database, { email, name, yes: options.yes })
+      }
+    }
+    case "admin recover": {
+      const email = required(options.email, "--email")
+      const auth = await loadAdminAuth()
+      return {
+        action: `Send ${email} a password reset`,
+        work: (database) => adminRecover(auth(database), database, email)
+      }
+    }
   }
 }
 

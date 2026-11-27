@@ -194,7 +194,7 @@ When a model decision is hard to reverse or establishes an important domain rule
 
 Database infrastructure — the client, schemas and TLS policy — belongs in `apps/api/src/core/db`. Application code consumes `POSTGRES_URL` and never chooses between local and production; see `apps/api/src/core/db/README.md`.
 
-Operational tooling — migrations, Studio, seeding and anything that can reach production — belongs in `apps/api/scripts/ops`, which is the only code that selects a database target; see `apps/api/scripts/ops/README.md`.
+The database CLI (`apps/api/src/cli`, `bun run ops`) ships in the API image and is the only code that selects between databases; see `apps/api/src/cli/README.md`. Development-only helpers — reset, seeds and the demo dataset — belong in `apps/api/scripts/dev`, which stays out of the image. Packaging and hosting belong in `deploy/`.
 
 ## Screens And React
 
