@@ -1,24 +1,26 @@
+import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-utils"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { useSuspenseQuery } from "@tanstack/react-query"
 import { ArrowLeft, Award, MessageCircle, Music2, PencilLine, Settings, Users } from "lucide-react"
-import Link from "next/link"
-import { getTranslations } from "@/core/i18n/server"
-import { conversationPath } from "@/core/navigation/navigation-utils"
-import { ROUTES } from "@/core/navigation/site"
-import { positionCodeKey } from "@/core/org-structure"
-import { StartConversationDialog } from "@/features/messaging"
+import type { MemberProfile, MemberProfileView } from "@/core/api-client/generated"
+import { useTranslations } from "@/core/i18n/translations"
+import { usePageTitle } from "@/core/navigation/page-title"
+import { Link } from "@/core/navigation/router"
 import { Badge } from "@/shared/ui/base/badge"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { ChoirCard, MemberGroupsCard } from "./affiliation-cards"
+import { useGroupLabel, usePositionLabel } from "./group-label"
 import { MemberAvatar } from "./member-avatar"
-import { getProfile } from "./query"
+import { memberProfileQuery } from "./queries"
 
-type ProfileData = Awaited<ReturnType<typeof getProfile>>
-type Profile = ProfileData["profile"]
-
-export async function MemberProfileScreen({ memberId }: { memberId?: string }) {
-  const [data, t] = await Promise.all([getProfile(memberId), getTranslations("MemberProfiles")])
+/** A member's profile; `/me` shows the caller's own through the same read. */
+export function MemberProfileScreen({ memberId }: { memberId: string }) {
+  const { data } = useSuspenseQuery(memberProfileQuery(memberId))
+  const t = useTranslations("MemberProfiles")
   const { profile } = data
+  usePageTitle(profile.name)
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-8 sm:px-6">
       <Link
@@ -37,9 +39,9 @@ export async function MemberProfileScreen({ memberId }: { memberId?: string }) {
   )
 }
 
-async function ProfileHeader({ data }: { data: ProfileData }) {
+function ProfileHeader({ data }: { data: MemberProfileView }) {
   const { profile } = data
-  const t = await getTranslations("MemberProfiles")
+  const t = useTranslations("MemberProfiles")
   return (
     <Card className="relative bg-linear-to-br from-primary/8 via-card to-card">
       <CardContent className="flex flex-col gap-6 sm:flex-row sm:items-center">
@@ -65,12 +67,11 @@ async function ProfileHeader({ data }: { data: ProfileData }) {
   )
 }
 
-async function ProfileActions({ data }: { data: ProfileData }) {
-  const { profile, canMessage, canEditProfile, messageConversationId } = data
-  const t = await getTranslations("MemberProfiles")
+function ProfileActions({ data: { profile, permissions, messageConversationId } }: { data: MemberProfileView }) {
+  const t = useTranslations("MemberProfiles")
   return (
     <div className="flex flex-wrap gap-2">
-      {canEditProfile ? (
+      {permissions.canEdit ? (
         <Link href={ROUTES.accountEditProfile} className={buttonVariants()}>
           <PencilLine className="size-4" aria-hidden="true" />
           {t("editProfile")}
@@ -82,25 +83,21 @@ async function ProfileActions({ data }: { data: ProfileData }) {
           {t("settings")}
         </Link>
       ) : null}
-      {canMessage && messageConversationId ? (
+      {permissions.canMessage && messageConversationId ? (
         <Link href={conversationPath(messageConversationId)} className={buttonVariants()}>
           <MessageCircle className="size-4" aria-hidden="true" />
           {t("message")}
         </Link>
-      ) : canMessage ? (
-        <StartConversationDialog initialMember={{ id: profile.id, name: profile.name }}>
-          <MessageCircle className="size-4" aria-hidden="true" />
-          {t("message")}
-        </StartConversationDialog>
       ) : null}
     </div>
   )
 }
 
-async function ProfilePositions({ positions }: { positions: Profile["positions"] }) {
-  const positionLabels = await getTranslations("Groups.positionLabels")
+function ProfilePositions({ positions }: { positions: MemberProfile["positions"] }) {
+  const t = useTranslations("MemberProfiles")
+  const groupLabel = useGroupLabel()
+  const positionLabel = usePositionLabel()
   if (positions.length === 0) return null
-  const t = await getTranslations("MemberProfiles")
   return (
     <section aria-labelledby="positions-title">
       <h2 id="positions-title" className="mb-4 flex items-center gap-2 font-heading text-xl font-semibold">
@@ -111,13 +108,13 @@ async function ProfilePositions({ positions }: { positions: Profile["positions"]
         {positions.map((position) => (
           <Card key={position.id} size="sm">
             <CardContent>
-              <h3 className="font-semibold">
-                {position.positionCode ? positionLabels(positionCodeKey(position.positionCode)) : position.name}
-              </h3>
+              <h3 className="font-semibold">{positionLabel(position)}</h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 {position.groups
-                  .map((group) =>
-                    group.choirName ? t("groupContext", { group: group.name, choir: group.choirName }) : group.name
+                  .map(({ label }) =>
+                    label.choirName
+                      ? t("groupContext", { group: groupLabel(label), choir: label.choirName })
+                      : groupLabel(label)
                   )
                   .join(", ")}
               </p>
@@ -129,8 +126,8 @@ async function ProfilePositions({ positions }: { positions: Profile["positions"]
   )
 }
 
-async function ProfileChoirs({ choirs }: { choirs: Profile["choirs"] }) {
-  const t = await getTranslations("MemberProfiles")
+function ProfileChoirs({ choirs }: { choirs: MemberProfile["choirs"] }) {
+  const t = useTranslations("MemberProfiles")
   return (
     <section aria-labelledby="choirs-title">
       <h2 id="choirs-title" className="mb-4 flex items-center gap-2 font-heading text-xl font-semibold">
@@ -150,8 +147,8 @@ async function ProfileChoirs({ choirs }: { choirs: Profile["choirs"] }) {
   )
 }
 
-async function ProfileGroups({ groups }: Pick<Profile, "groups">) {
-  const t = await getTranslations("MemberProfiles")
+function ProfileGroups({ groups }: Pick<MemberProfile, "groups">) {
+  const t = useTranslations("MemberProfiles")
   if (groups.length === 0) return null
   return (
     <section aria-labelledby="groups-title">
@@ -164,8 +161,8 @@ async function ProfileGroups({ groups }: Pick<Profile, "groups">) {
   )
 }
 
-async function ProfileVoices({ capabilities }: { capabilities: Profile["capabilities"] }) {
-  const t = await getTranslations("MemberProfiles")
+function ProfileVoices({ capabilities }: Pick<MemberProfile, "capabilities">) {
+  const t = useTranslations("MemberProfiles")
   return (
     <section aria-labelledby="voices-title">
       <h2 id="voices-title" className="mb-4 font-heading text-xl font-semibold">

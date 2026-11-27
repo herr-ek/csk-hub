@@ -226,6 +226,158 @@ export type ConsentRequestQuery = {
     query: string;
 };
 
+export type MemberDirectory = {
+    /**
+     * The trimmed search that was applied.
+     */
+    query: string;
+    /**
+     * The page served, clamped to the last page.
+     */
+    page: number;
+    totalPages: number;
+    total: number;
+    items: Array<DirectoryMember>;
+};
+
+export type DirectoryMember = {
+    id: string;
+    name: string;
+    username: string | null;
+    image: string | null;
+    choirs: Array<{
+        id: string;
+        name: string;
+        /**
+         * The member's current Section in this Choir.
+         */
+        section: string | null;
+    }>;
+};
+
+export type MemberProfileView = {
+    profile: MemberProfile;
+    /**
+     * UI hints for the current User; every operation re-checks authority.
+     */
+    permissions: {
+        canEdit: boolean;
+        canReadEmail: boolean;
+        /**
+         * Whether the caller may message this member.
+         */
+        canMessage: boolean;
+    };
+    /**
+     * The existing Direct Conversation with this member, if any.
+     */
+    messageConversationId: string | null;
+};
+
+export type MemberProfile = {
+    id: string;
+    name: string;
+    username: string | null;
+    image: string | null;
+    /**
+     * Present only when the caller may read it.
+     */
+    email: string | null;
+    isOwn: boolean;
+    /**
+     * Self-reported voices the member can sing.
+     */
+    capabilities: Array<'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2'>;
+    choirs: Array<{
+        groupId: string;
+        label: GroupLabel;
+        active: boolean;
+        startDate: string;
+        /**
+         * The singer's assigned Voice in this Section.
+         */
+        voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        positions: Array<{
+            id: string;
+            positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare' | null;
+            name: string;
+        }>;
+        section: {
+            groupId: string;
+            label: GroupLabel;
+            active: boolean;
+            startDate: string;
+            /**
+             * The singer's assigned Voice in this Section.
+             */
+            voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+            positions: Array<{
+                id: string;
+                positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare' | null;
+                name: string;
+            }>;
+        } | null;
+    }>;
+    /**
+     * Current Groups outside any Choir.
+     */
+    groups: Array<MemberGroup>;
+    positions: Array<{
+        /**
+         * The appointment's ID.
+         */
+        id: string;
+        positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare' | null;
+        name: string;
+        context: {
+            groupId: string;
+            label: GroupLabel;
+        };
+        /**
+         * The member's current Groups the appointment spans.
+         */
+        groups: Array<{
+            groupId: string;
+            label: GroupLabel;
+        }>;
+    }>;
+};
+
+/**
+ * What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice.
+ */
+export type GroupLabel = {
+    type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+    name: string | null;
+    organisationYear: number | null;
+    choirName: string | null;
+    sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+};
+
+export type MemberGroup = {
+    groupId: string;
+    label: GroupLabel;
+    active: boolean;
+    startDate: string;
+    /**
+     * The singer's assigned Voice in this Section.
+     */
+    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    positions: Array<{
+        id: string;
+        positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare' | null;
+        name: string;
+    }>;
+};
+
+export type ProfileEditor = {
+    voices: Array<'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2'>;
+};
+
+export type ProfileUpdate = {
+    voices: Array<'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2'>;
+};
+
 export type GetMemberIdSessionData = {
     body?: never;
     path?: never;
@@ -572,3 +724,140 @@ export type DescribeConsentRequestResponses = {
 };
 
 export type DescribeConsentRequestResponse = DescribeConsentRequestResponses[keyof DescribeConsentRequestResponses];
+
+export type ListMembersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        query?: string;
+        page?: number;
+    };
+    url: '/api/v1/members';
+};
+
+export type ListMembersErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type ListMembersError = ListMembersErrors[keyof ListMembersErrors];
+
+export type ListMembersResponses = {
+    /**
+     * One directory page.
+     */
+    200: MemberDirectory;
+};
+
+export type ListMembersResponse = ListMembersResponses[keyof ListMembersResponses];
+
+export type GetMemberProfileData = {
+    body?: never;
+    path: {
+        memberId: string;
+    };
+    query?: never;
+    url: '/api/v1/members/{memberId}';
+};
+
+export type GetMemberProfileErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetMemberProfileError = GetMemberProfileErrors[keyof GetMemberProfileErrors];
+
+export type GetMemberProfileResponses = {
+    /**
+     * The profile.
+     */
+    200: MemberProfileView;
+};
+
+export type GetMemberProfileResponse = GetMemberProfileResponses[keyof GetMemberProfileResponses];
+
+export type GetProfileEditorData = {
+    body?: never;
+    path: {
+        memberId: string;
+    };
+    query?: never;
+    url: '/api/v1/members/{memberId}/profile';
+};
+
+export type GetProfileEditorErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetProfileEditorError = GetProfileEditorErrors[keyof GetProfileEditorErrors];
+
+export type GetProfileEditorResponses = {
+    /**
+     * The editable details.
+     */
+    200: ProfileEditor;
+};
+
+export type GetProfileEditorResponse = GetProfileEditorResponses[keyof GetProfileEditorResponses];
+
+export type UpdateProfileData = {
+    body: ProfileUpdate;
+    path: {
+        memberId: string;
+    };
+    query?: never;
+    url: '/api/v1/members/{memberId}/profile';
+};
+
+export type UpdateProfileErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type UpdateProfileError = UpdateProfileErrors[keyof UpdateProfileErrors];
+
+export type UpdateProfileResponses = {
+    /**
+     * The saved details.
+     */
+    200: ProfileEditor;
+};
+
+export type UpdateProfileResponse = UpdateProfileResponses[keyof UpdateProfileResponses];

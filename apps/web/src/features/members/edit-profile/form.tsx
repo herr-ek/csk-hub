@@ -1,26 +1,58 @@
-"use client"
-
-import Link from "next/link"
-import { useActionState, useState } from "react"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
+import { useQueryClient } from "@tanstack/react-query"
+import { type FormEvent, useState, useTransition } from "react"
+import { browserApiClient } from "@/core/api-client/browser"
+import { updateProfile } from "@/core/api-client/generated"
 import { useTranslations } from "@/core/i18n/translations"
-import { ROUTES } from "@/core/navigation/site"
-import { VOICE_DIVISIONS, type VoiceDivision } from "@/features/voice/model"
+import { Link } from "@/core/navigation/router"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Checkbox } from "@/shared/ui/base/checkbox"
-import { saveProfileAction } from "./actions"
-import type { EditProfileState } from "./state"
+import { membersQueryKey } from "../queries"
 
-const initialState: EditProfileState = { status: "idle" }
+type SaveState =
+  | { status: "idle" }
+  | { status: "success"; voices: VoiceDivision[] }
+  | { status: "error"; error: "sign-in-required" | "invalid-voices" | "unexpected" }
 
-export function EditProfileForm({ initialVoices }: { initialVoices: VoiceDivision[] }) {
+async function saveVoices(memberId: string, voices: VoiceDivision[]): Promise<SaveState> {
+  try {
+    const { data, response } = await updateProfile({
+      client: browserApiClient,
+      path: { memberId },
+      body: { voices }
+    })
+    if (data) return { status: "success", voices: data.voices }
+    // A 401 also reloads the session, which takes the member to sign-in.
+    if (response?.status === 401) return { status: "error", error: "sign-in-required" }
+    if (response?.status === 400) return { status: "error", error: "invalid-voices" }
+    return { status: "error", error: "unexpected" }
+  } catch {
+    return { status: "error", error: "unexpected" }
+  }
+}
+
+export function EditProfileForm({ memberId, initialVoices }: { memberId: string; initialVoices: VoiceDivision[] }) {
   const t = useTranslations("MemberProfiles")
+  const queryClient = useQueryClient()
   const [voices, setVoices] = useState(initialVoices)
-  const [state, action, pending] = useActionState(saveProfileAction, initialState)
+  const [state, setState] = useState<SaveState>({ status: "idle" })
+  const [pending, startTransition] = useTransition()
   const savedVoices = state.status === "success" ? state.voices : initialVoices
   const changed = voices.length !== savedVoices.length || voices.some((voice) => !savedVoices.includes(voice))
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    startTransition(async () => {
+      const result = await saveVoices(memberId, voices)
+      setState(result)
+      if (result.status === "success") await queryClient.invalidateQueries({ queryKey: membersQueryKey })
+    })
+  }
+
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form onSubmit={submit} className="flex flex-col gap-5">
       <Card>
         <CardContent>
           <fieldset disabled={pending} aria-describedby="voice-capabilities-description">

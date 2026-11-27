@@ -1,13 +1,17 @@
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { useSuspenseQuery } from "@tanstack/react-query"
 import { ArrowLeft } from "lucide-react"
-import Link from "next/link"
-import { getTranslations } from "@/core/i18n/server"
-import { ROUTES } from "@/core/navigation/site"
+import { useTranslations } from "@/core/i18n/translations"
+import { usePageTitle } from "@/core/navigation/page-title"
+import { Link } from "@/core/navigation/router"
 import { Skeleton } from "@/shared/ui/base/skeleton"
-import { getProfileEditor } from "../query"
+import { profileEditorQuery } from "../queries"
 import { EditProfileForm } from "./form"
 
-export async function EditProfileScreen() {
-  const [voices, t] = await Promise.all([getProfileEditor(), getTranslations("MemberProfiles")])
+export function EditProfileScreen({ memberId }: { memberId: string }) {
+  const { data: voices } = useSuspenseQuery(profileEditorQuery(memberId))
+  const t = useTranslations("MemberProfiles")
+  usePageTitle(t("editProfile"))
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8 sm:px-6">
       <Link
@@ -21,7 +25,7 @@ export async function EditProfileScreen() {
         <h1 className="font-heading text-2xl font-semibold">{t("editProfile")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("editProfileDescription")}</p>
       </div>
-      <EditProfileForm initialVoices={voices} />
+      <EditProfileForm memberId={memberId} initialVoices={voices} />
     </main>
   )
 }

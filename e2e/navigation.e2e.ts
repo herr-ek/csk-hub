@@ -2,11 +2,12 @@ import { expect, type Page, test } from "@playwright/test"
 import { fixtures, primaryNavigation, signIn, skeletons, sql } from "./support"
 
 /**
- * The four instant-navigation journeys. They run against the placeholder start page, whose data
- * is `GET /api/v1/me`; feature tickets add their own pages and reads to these journeys.
+ * The four instant-navigation journeys. The cache, session and preload journeys move between the
+ * member directory and a profile; the real-time journey uses the start page. Feature tickets add
+ * their own pages and reads to these journeys.
  */
 
-const { alto } = fixtures
+const { alto, tenor } = fixtures
 
 /** Long enough that a page waiting for the response would still show its loading state. */
 const SLOW_API_MS = 5_000
@@ -27,19 +28,25 @@ async function slowDown(page: Page, path: string) {
 
 const greeting = (page: Page) => page.getByRole("heading", { level: 1, name: `Hi ${alto.name}` })
 const startPage = (page: Page) => page.getByRole("link", { name: "CSK Hub", exact: true })
+const directory = (page: Page) => page.getByRole("heading", { level: 1, name: "Members" })
+// By address: a stack that ran the journeys before holds earlier runs' members of the same name.
+const profileLink = (page: Page) => page.locator(`a[href="/members/${tenor.id}"]`)
+const profile = (page: Page) => page.getByRole("heading", { level: 1, name: tenor.name })
 
 test("revisiting a page while its API response is slow shows the cached page and refreshes it", async ({ page }) => {
   await signIn(page, alto)
-  await expect(greeting(page)).toBeVisible()
+  await page.goto("/members")
+  await expect(profileLink(page)).toBeVisible()
 
-  await primaryNavigation(page).getByRole("link", { name: "News", exact: true }).click()
-  await expect(page).toHaveURL(/\/news$/)
+  await profileLink(page).click()
+  await expect(profile(page)).toBeVisible()
   // Suspense queries count as fresh for their first second; after that a revisit refreshes them.
   await page.waitForTimeout(1_500)
-  const refreshes = await slowDown(page, "/api/v1/me")
+  const refreshes = await slowDown(page, "/api/v1/members")
   await page.goBack()
 
-  await expect(greeting(page)).toBeVisible({ timeout: 1_000 })
+  await expect(directory(page)).toBeVisible({ timeout: 1_000 })
+  await expect(profileLink(page)).toBeVisible({ timeout: 1_000 })
   await expect(skeletons(page)).toHaveCount(0)
   await expect.poll(() => refreshes.count).toBeGreaterThan(0)
 })
@@ -60,29 +67,32 @@ test("navigating between pages does not request the session again", async ({ pag
     await primaryNavigation(page).getByRole("link", { name, exact: true }).click()
     await expect(page).toHaveURL(path)
   }
+  await profileLink(page).click()
+  await expect(profile(page)).toBeVisible()
   await startPage(page).click()
   await expect(greeting(page)).toBeVisible()
   await page.goBack()
-  await expect(page).toHaveURL(/\/members$/)
+  await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}$`))
 
   expect(sessionReads).toEqual([])
 })
 
 test("a link preloaded on intent opens without a loading state", async ({ page }) => {
   await signIn(page, alto)
-  // A fresh document, so nothing the start page reads is cached yet.
-  await page.goto("/news")
-  await expect(primaryNavigation(page)).toBeVisible()
+  // A fresh document, so no profile is cached yet.
+  await page.goto("/members")
+  await expect(profileLink(page)).toBeVisible()
 
-  const preloaded = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/me")
-  await startPage(page).hover()
+  const profilePath = `/api/v1/members/${tenor.id}`
+  const preloaded = page.waitForResponse((response) => new URL(response.url()).pathname === profilePath)
+  await profileLink(page).hover()
   await preloaded
   // Any read the page still waited for would now keep it loading.
-  await slowDown(page, "/api/v1/me")
-  await startPage(page).click()
+  await slowDown(page, profilePath)
+  await profileLink(page).click()
 
-  await expect(page).toHaveURL(/\/$/)
-  await expect(greeting(page)).toBeVisible({ timeout: 1_000 })
+  await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}$`))
+  await expect(profile(page)).toBeVisible({ timeout: 1_000 })
   await expect(skeletons(page)).toHaveCount(0)
 })
 

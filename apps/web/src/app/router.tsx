@@ -68,6 +68,8 @@ const appPages = createRoute({
     const decision = await getRouteAccessDecision(location.pathname, session, location.href)
     if (decision.kind === "forbidden") throw new ForbiddenError()
   },
+  // A page's loader answering 403 or 404 throws notFound(), which renders here, inside the shell.
+  notFoundComponent: NotFoundScreen,
   errorComponent: RouteError
 })
 
