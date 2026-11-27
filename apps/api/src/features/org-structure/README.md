@@ -65,7 +65,7 @@ Authorization adoption follows the [authorization guide](../../../../../docs/aut
 Events. `listMembershipsOfUser` supplies dated direct and appointment-derived Memberships for
 Event audiences, including archived Groups and excluding periods ending at the requested boundary.
 Admin commands authorize before parsing and again inside the transaction used by the command;
-protected screen queries establish their own `org.manage` boundary.
+the Admin pages' reads rely on their routes for the `org.manage` boundary (see [Admin pages](#admin-pages)).
 
 Admin forms accept the inclusive last day and store the following day as the exclusive end.
 Non-annual archival preserves dated participation and still allows corrections to ended periods.
@@ -147,6 +147,15 @@ of them are for Admins.
 | Committees | Rosters, with Positions set elsewhere shown read-only, and other CSK-wide Groups. |
 | Gig groups | Line-ups by Voice, saved as one refill, and Gigledare. |
 | Group history | Corrections and past periods of any Group. |
+
+The pages reach the module through [`http/routes.ts`](http/routes.ts), under `/api/v1/organisation`
+(and the overview's `/api/v1/admin/overview`). A middleware on that prefix refuses anyone without
+`org.manage` before a request's input is read, and `runCommand` checks again inside the command's
+transaction. Reads come from [`read-models/rosters.ts`](read-models/rosters.ts), which check no
+permission; their shapes are the read models in `@csk-hub/shared/features/org-structure/model`, named
+for the contract in [`http/schemas.ts`](http/schemas.ts). A refused command answers 409 with its
+`OrgStructureViolation` as the code (`group-name-taken` travels as `GROUP_NAME_TAKEN`). Admin forms send
+an inclusive `lastDay`; the routes store the day after.
 
 Inactive Users are left out of current rosters, counts and pickers, and stay in a finished year. An
 Inactive holder is shown as such with a way to replace them, because they still hold the Position.

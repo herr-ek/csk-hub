@@ -6,6 +6,8 @@ import {
   createRoute,
   createRouter,
   type ErrorComponentProps,
+  type NotFoundRouteProps,
+  notFound,
   redirect,
   useRouter
 } from "@tanstack/react-router"
@@ -16,13 +18,20 @@ import { AppLayout, FailedScreen, ForbiddenScreen, NotFoundScreen, PendingScreen
 import type { Page, RouterContext } from "./pages"
 import { publicPages, signedInPages } from "./routes"
 
-/** A page the session's role does not open: the router renders the forbidden screen. */
-class ForbiddenError extends Error {}
+/**
+ * What a page the session's role does not open throws: a not-found carrying this, so the router
+ * renders the forbidden screen in the page's place. A thrown `Error` would do the same, but the
+ * router and React would report it in the console as a failure.
+ */
+const FORBIDDEN = { forbidden: true } as const
+
+function MissingOrForbidden({ data }: NotFoundRouteProps) {
+  return data === FORBIDDEN ? <ForbiddenScreen /> : <NotFoundScreen />
+}
 
 function RouteError({ error, reset }: ErrorComponentProps) {
   const router = useRouter()
   const queries = useQueryErrorResetBoundary()
-  if (error instanceof ForbiddenError) return <ForbiddenScreen />
   if (isUnavailable(error)) return <NotFoundScreen />
   if (isUnauthenticated(error)) {
     // A read failed with 401 after the page rendered: re-establish who is signed in.
@@ -66,10 +75,10 @@ const appPages = createRoute({
   beforeLoad: async ({ context, location }) => {
     const session = await context.queryClient.ensureQueryData(sessionQuery)
     const decision = await getRouteAccessDecision(location.pathname, session, location.href)
-    if (decision.kind === "forbidden") throw new ForbiddenError()
+    if (decision.kind === "forbidden") throw notFound({ data: FORBIDDEN })
   },
-  // A page's loader answering 403 or 404 throws notFound(), which renders here, inside the shell.
-  notFoundComponent: NotFoundScreen,
+  // A refused role, and a page's loader answering 403 or 404 with notFound(), render here, inside the shell.
+  notFoundComponent: MissingOrForbidden,
   errorComponent: RouteError
 })
 
