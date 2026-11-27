@@ -5,7 +5,8 @@ import { groupHistoryVisibility } from "../group-conversations/access"
 
 /**
  * The number of the User's Conversations holding a Message past their read cursor, however
- * many Messages each holds. A former group member counts only the history retained for them. */
+ * many Messages each holds. A former group member counts only the history retained for them.
+ */
 export async function countUnreadConversations(database: Database, userId: string): Promise<number> {
   const [direct, group] = await Promise.all([countUnreadDirect(database, userId), countUnreadGroup(database, userId)])
   return direct + group
