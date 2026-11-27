@@ -81,8 +81,7 @@ async function deliverOne(stored: StoredSubscription, payload: string, database:
 
   let bookkeepingFailed = false
   try {
-    const update =
-      category === undefined ? recordSuccess(stored, database) : recordFailure(stored, category, database)
+    const update = category === undefined ? recordSuccess(stored, database) : recordFailure(stored, category, database)
     await withDeadline(update, BOOKKEEPING_DEADLINE_MS)
   } catch {
     bookkeepingFailed = true
