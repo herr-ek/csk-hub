@@ -46,6 +46,259 @@
         "required": [
           "code"
         ]
+      },
+      "CurrentCapabilities": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "image": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "image"
+            ]
+          },
+          "locale": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "en",
+              "sv",
+              "de",
+              null
+            ],
+            "description": "The User's saved locale, or null. A browser's own locale choice takes precedence."
+          },
+          "permissions": {
+            "type": "object",
+            "properties": {
+              "admin": {
+                "type": "boolean",
+                "description": "May open the administration area."
+              },
+              "administerUsers": {
+                "type": "boolean"
+              },
+              "manageOrganisation": {
+                "type": "boolean",
+                "description": "May manage Groups, Memberships and Positions."
+              },
+              "administerEvents": {
+                "type": "boolean",
+                "description": "May administer all Events and Locations."
+              },
+              "broadcastNotifications": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "admin",
+              "administerUsers",
+              "manageOrganisation",
+              "administerEvents",
+              "broadcastNotifications"
+            ],
+            "description": "UI hints for the current User, computed per request. Operations re-check authority."
+          }
+        },
+        "required": [
+          "user",
+          "locale",
+          "permissions"
+        ]
+      },
+      "ValidationError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "VALIDATION_FAILED"
+            ]
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  }
+                },
+                "code": {
+                  "type": "string",
+                  "description": "Zod issue code or a validation message ID."
+                }
+              },
+              "required": [
+                "path",
+                "code"
+              ]
+            }
+          }
+        },
+        "required": [
+          "code",
+          "issues"
+        ]
+      },
+      "LocalePreference": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "sv",
+              "de"
+            ]
+          }
+        },
+        "required": [
+          "locale"
+        ]
+      },
+      "PushSubscriptionRemoval": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "removed"
+        ]
+      },
+      "PushSubscriptionError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "INVALID_SUBSCRIPTION"
+            ],
+            "description": "The endpoint is not a supported browser push endpoint."
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "PushEndpoint": {
+        "type": "object",
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "endpoint"
+        ]
+      },
+      "ActivationError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "PASSWORD_REQUIRED",
+              "PASSWORD_TOO_SHORT",
+              "CONFIRM_PASSWORD_REQUIRED",
+              "PASSWORDS_MISMATCH",
+              "INVALID_LINK"
+            ],
+            "description": "Why activation failed. Tolerate unknown codes."
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "Activation": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string"
+          },
+          "confirmPassword": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "password",
+          "confirmPassword"
+        ]
+      },
+      "ConsentRequest": {
+        "type": "object",
+        "properties": {
+          "clientName": {
+            "type": "string"
+          },
+          "redirectHost": {
+            "type": "string",
+            "description": "Where the client receives the answer."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "clientName",
+          "redirectHost",
+          "scopes"
+        ]
+      },
+      "ConsentRequestError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "INVALID_CONSENT_REQUEST"
+            ]
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "ConsentRequestQuery": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 8192
+          }
+        },
+        "required": [
+          "query"
+        ]
       }
     },
     "parameters": {}
@@ -65,6 +318,229 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CurrentActor"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/capabilities": {
+      "get": {
+        "operationId": "getCurrentCapabilities",
+        "summary": "The signed-in User's name, photo, saved locale and application-wide capabilities, for the app shell.",
+        "tags": [
+          "session"
+        ],
+        "responses": {
+          "200": {
+            "description": "The current User's capabilities.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentCapabilities"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/locale": {
+      "put": {
+        "operationId": "updateLocalePreference",
+        "summary": "Saves the caller's locale preference, keeping their other preferences.",
+        "tags": [
+          "account"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalePreference"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/push-subscriptions/remove": {
+      "post": {
+        "operationId": "removePushSubscription",
+        "summary": "Removes the caller's own binding for a push endpoint, as on signing out. A signed-in User who has become inactive may still remove theirs.",
+        "description": "Sent as POST so the endpoint, a bearer-like secret, stays out of URLs and logs.",
+        "tags": [
+          "account"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushEndpoint"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Whether a binding of the caller's was removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushSubscriptionRemoval"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a supported push endpoint, or the request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushSubscriptionError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/activation": {
+      "post": {
+        "operationId": "activateAccount",
+        "summary": "Sets an invited User's first password from the session their magic link opened.",
+        "tags": [
+          "account"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Activation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Activated."
+          },
+          "400": {
+            "description": "The passwords break the password policy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`INVALID_LINK`: no valid magic-link session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oauth/consent-request": {
+      "post": {
+        "operationId": "describeConsentRequest",
+        "summary": "What the consent screen shows for a signed OAuth authorization request.",
+        "description": "Takes the query string the provider redirected to `/oauth/consent` with. A read sent as POST so the signed request stays out of API logs. Answer it with Better Auth's `oauth2/consent`.",
+        "tags": [
+          "oauth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRequestQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The requesting client.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`INVALID_CONSENT_REQUEST`: the signature does not verify, it expired, or the client is unknown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentRequestError"
                 }
               }
             }

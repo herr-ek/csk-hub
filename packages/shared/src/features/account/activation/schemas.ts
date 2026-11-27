@@ -1,4 +1,4 @@
-import { passwordSchema, validationMessageIds } from "@csk-hub/shared/shared/schemas"
+import { passwordSchema, validationMessageIds } from "../../../shared/schemas"
 import { z } from "zod"
 
 export const activationSchema = z

@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetCurrentActorData, GetCurrentActorErrors, GetCurrentActorResponses } from './types.gen';
+import type { ActivateAccountData, ActivateAccountErrors, ActivateAccountResponses, DescribeConsentRequestData, DescribeConsentRequestErrors, DescribeConsentRequestResponses, GetCurrentActorData, GetCurrentActorErrors, GetCurrentActorResponses, GetCurrentCapabilitiesData, GetCurrentCapabilitiesErrors, GetCurrentCapabilitiesResponses, RemovePushSubscriptionData, RemovePushSubscriptionErrors, RemovePushSubscriptionResponses, UpdateLocalePreferenceData, UpdateLocalePreferenceErrors, UpdateLocalePreferenceResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -22,3 +22,60 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
  * The signed-in, active User behind this request, freshly resolved.
  */
 export const getCurrentActor = <ThrowOnError extends boolean = false>(options?: Options<GetCurrentActorData, ThrowOnError>): RequestResult<GetCurrentActorResponses, GetCurrentActorErrors, ThrowOnError> => (options?.client ?? client).get<GetCurrentActorResponses, GetCurrentActorErrors, ThrowOnError>({ url: '/api/v1/me', ...options });
+
+/**
+ * The signed-in User's name, photo, saved locale and application-wide capabilities, for the app shell.
+ */
+export const getCurrentCapabilities = <ThrowOnError extends boolean = false>(options?: Options<GetCurrentCapabilitiesData, ThrowOnError>): RequestResult<GetCurrentCapabilitiesResponses, GetCurrentCapabilitiesErrors, ThrowOnError> => (options?.client ?? client).get<GetCurrentCapabilitiesResponses, GetCurrentCapabilitiesErrors, ThrowOnError>({ url: '/api/v1/me/capabilities', ...options });
+
+/**
+ * Saves the caller's locale preference, keeping their other preferences.
+ */
+export const updateLocalePreference = <ThrowOnError extends boolean = false>(options: Options<UpdateLocalePreferenceData, ThrowOnError>): RequestResult<UpdateLocalePreferenceResponses, UpdateLocalePreferenceErrors, ThrowOnError> => (options.client ?? client).put<UpdateLocalePreferenceResponses, UpdateLocalePreferenceErrors, ThrowOnError>({
+    url: '/api/v1/account/locale',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Removes the caller's own binding for a push endpoint, as on signing out. A signed-in User who has become inactive may still remove theirs.
+ *
+ * Sent as POST so the endpoint, a bearer-like secret, stays out of URLs and logs.
+ */
+export const removePushSubscription = <ThrowOnError extends boolean = false>(options: Options<RemovePushSubscriptionData, ThrowOnError>): RequestResult<RemovePushSubscriptionResponses, RemovePushSubscriptionErrors, ThrowOnError> => (options.client ?? client).post<RemovePushSubscriptionResponses, RemovePushSubscriptionErrors, ThrowOnError>({
+    url: '/api/v1/account/push-subscriptions/remove',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Sets an invited User's first password from the session their magic link opened.
+ */
+export const activateAccount = <ThrowOnError extends boolean = false>(options: Options<ActivateAccountData, ThrowOnError>): RequestResult<ActivateAccountResponses, ActivateAccountErrors, ThrowOnError> => (options.client ?? client).post<ActivateAccountResponses, ActivateAccountErrors, ThrowOnError>({
+    url: '/api/v1/account/activation',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * What the consent screen shows for a signed OAuth authorization request.
+ *
+ * Takes the query string the provider redirected to `/oauth/consent` with. A read sent as POST so the signed request stays out of API logs. Answer it with Better Auth's `oauth2/consent`.
+ */
+export const describeConsentRequest = <ThrowOnError extends boolean = false>(options: Options<DescribeConsentRequestData, ThrowOnError>): RequestResult<DescribeConsentRequestResponses, DescribeConsentRequestErrors, ThrowOnError> => (options.client ?? client).post<DescribeConsentRequestResponses, DescribeConsentRequestErrors, ThrowOnError>({
+    url: '/api/v1/oauth/consent-request',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
