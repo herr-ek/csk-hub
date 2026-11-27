@@ -1,18 +1,14 @@
 import { logger } from "@csk-hub/shared/core/logging"
 import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { eq } from "drizzle-orm"
-import {
-  AUTHORIZATION_DENIED,
-  type AuthorizationDatabase,
-  type PermissionRequest,
-  withCurrentRequest
-} from "@/core/authz"
-import { db } from "@/core/db"
+import { AUTHORIZATION_DENIED, type AuthorizationDatabase, type PermissionRequest } from "@/core/authz"
 import { post, postTarget } from "@/core/db/schema/posts"
-import { getPostScope } from "../access"
+import { getPostScope, type PostAccess } from "../access"
 import * as lifecycle from "../lifecycle"
 import { isPostId } from "../service"
-import type { UnpublishedTo } from "./unpublished-notice"
+
+/** Whose unpublished Posts a recalled Post went back to: the actor's own, another author's, or its Group's. */
+export type UnpublishedTo = "own" | "author" | "group"
 
 export type PostWriteResult<Success extends object = object> =
   | ({ status: "success"; postId: string; revision: number } & Success)
@@ -21,7 +17,8 @@ export type PostWriteResult<Success extends object = object> =
   | { status: "unavailable" }
   | { status: "conflict" }
 
-type Dependencies = { database?: AuthorizationDatabase; withAccess?: typeof withCurrentRequest }
+export type PostCommandDependencies = { database: AuthorizationDatabase; withAccess: PostAccess }
+type Dependencies = PostCommandDependencies
 type PostAction = "post.create" | "post.update" | "post.publish" | "post.unpublish" | "post.discard"
 
 async function writePost<Saved extends { id: string }>(
@@ -31,7 +28,7 @@ async function writePost<Saved extends { id: string }>(
   content: lifecycle.PostContent | undefined,
   publishing: boolean,
   write: (actorId: string, tx: AuthorizationDatabase) => Promise<Saved | null>,
-  { database = db, withAccess = withCurrentRequest }: Dependencies
+  { database, withAccess }: Dependencies
 ): Promise<PostWriteResult<Omit<Saved, "id">>> {
   try {
     return await withAccess(async (access, tx) => {
@@ -89,7 +86,7 @@ async function writePost<Saved extends { id: string }>(
 export async function createPostCommand(
   content: lifecycle.PostContent,
   publish: boolean,
-  dependencies: Dependencies = {}
+  dependencies: Dependencies
 ): Promise<PostWriteResult> {
   return writePost(
     "post.create",
@@ -108,7 +105,7 @@ export async function saveDraftCommand(
   content: lifecycle.PostContent,
   publish: boolean,
   revision: number,
-  dependencies: Dependencies = {}
+  dependencies: Dependencies
 ): Promise<PostWriteResult> {
   return writePost(
     publish ? "post.publish" : "post.update",
@@ -125,7 +122,7 @@ export async function editPublishedPostCommand(
   postId: string,
   content: lifecycle.PostContent,
   revision: number,
-  dependencies: Dependencies = {}
+  dependencies: Dependencies
 ): Promise<PostWriteResult> {
   return writePost(
     "post.update",
@@ -141,7 +138,7 @@ export async function editPublishedPostCommand(
 export async function unpublishPostCommand(
   postId: string,
   revision: number,
-  dependencies: Dependencies = {}
+  dependencies: Dependencies
 ): Promise<PostWriteResult<{ unpublishedTo: UnpublishedTo }>> {
   return writePost(
     "post.unpublish",
@@ -169,7 +166,7 @@ export async function unpublishPostCommand(
 export async function discardDraftCommand(
   postId: string,
   revision: number,
-  dependencies: Dependencies = {}
+  dependencies: Dependencies
 ): Promise<PostWriteResult> {
   return writePost(
     "post.discard",

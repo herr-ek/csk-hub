@@ -1,5 +1,5 @@
 import { and, eq, exists, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
-import type { AuthorizationDatabase, RequestAuthorization } from "@/core/authz"
+import type { AuthorizationDatabase, AuthorizationTransaction, RequestAuthorization } from "@/core/authz"
 import type { AuthorizationActor, PostAddress, PostRelationships } from "@/core/authz/model"
 import { currentPostMemberships, matchesPostTarget } from "@/core/authz/post-audience"
 import { canRepresentPostGroup } from "@/core/authz/post-policies"
@@ -26,6 +26,16 @@ export async function getPostScope(
   const relationships = await lockCurrentGroupAuthorizationFacts(database, actor.userId, groupIds)
   return { actor, relationships }
 }
+
+/**
+ * Runs Post work in a transaction with the actor's status and roles reloaded inside it, from a
+ * session the caller has already validated: `withCurrentRequest` of `createAuthorization`.
+ */
+export type PostAccess = <T>(
+  work: (access: RequestAuthorization, tx: AuthorizationTransaction) => Promise<T>,
+  connection?: AuthorizationDatabase,
+  options?: { readOnly?: boolean }
+) => Promise<T>
 
 /** The access every Post read asks for: one committed state throughout, with no locks and no writes. */
 export const POST_READ = { readOnly: true } as const

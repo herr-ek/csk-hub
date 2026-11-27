@@ -655,12 +655,12 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         expect(await testDatabase.db.select().from(activityDelivery)).toHaveLength(0)
         await saveDraft({ authorId: member.userId, postId: post.id, content, publish: true })
         expect((await testDatabase.db.select().from(activityDelivery))[0]?.change).toEqual({ kind: "posts.changed" })
-        expect(await nextUnreadPostChangeAt(member.userId)).toBeGreaterThan(Date.now())
-        await markPostRead(member.userId, post.id)
+        expect(await nextUnreadPostChangeAt(testDatabase.db, member.userId)).toBeGreaterThan(Date.now())
+        await markPostRead(testDatabase.db, member.userId, post.id)
         expect(
           (await testDatabase.db.select().from(activityDelivery)).some((row) => row.change.kind === "unread.changed")
         ).toBe(true)
-        expect(await nextUnreadPostChangeAt(member.userId)).toBeNull()
+        expect(await nextUnreadPostChangeAt(testDatabase.db, member.userId)).toBeNull()
         await unpublishPost(post.id)
         expect(
           (await testDatabase.db.select().from(activityDelivery)).filter((row) => row.change.kind === "posts.changed")
