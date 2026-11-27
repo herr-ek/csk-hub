@@ -89,7 +89,7 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
       client: author.client,
       body: { title, body, publisherGroupId, audienceAll: false, targets, publish }
     })
-    expect(response.response.status).toBe(201)
+    expect(response.response?.status).toBe(201)
     return response.data ?? { id: "", revision: 0 }
   }
 
@@ -114,7 +114,7 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
     expect(h.delivery.scheduled).toBeGreaterThan(before)
 
     const feed = await listNewsFeed({ client: singer.client, query: { query: word } })
-    expect(feed.response.headers.get("cache-control")).toBe("private, no-store")
+    expect(feed.response?.headers.get("cache-control")).toBe("private, no-store")
     expect(feed.data).toEqual({
       items: [
         {
@@ -137,7 +137,7 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
       permissions: { create: true }
     })
     expect(await feedIds(outsider, word)).toEqual([])
-    expect((await getPost({ client: outsider.client, path: { postId: id } })).response.status).toBe(404)
+    expect((await getPost({ client: outsider.client, path: { postId: id } })).response?.status).toBe(404)
     const latest = (await listLatestPosts({ client: singer.client, query: { limit: 20 } })).data?.items ?? []
     expect(latest.find((item) => item.id === id)).toEqual(expect.not.objectContaining({ body: expect.anything() }))
     expect((await listLatestPosts({ client: outsider.client, query: { limit: 20 } })).data?.items).not.toContainEqual(
@@ -161,9 +161,9 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
       permissions: { edit: false, publish: false, recall: false, discard: false },
       revision: null
     })
-    expect((await getEditablePost({ client: singer.client, path: { postId: id } })).response.status).toBe(404)
+    expect((await getEditablePost({ client: singer.client, path: { postId: id } })).response?.status).toBe(404)
     for (const postId of ["not-a-uuid", crypto.randomUUID()])
-      expect((await getPost({ client: singer.client, path: { postId } })).response.status).toBe(404)
+      expect((await getPost({ client: singer.client, path: { postId } })).response?.status).toBe(404)
   })
 
   test("a Draft stays with its author until published, and stale saves never overwrite it", async () => {
@@ -174,7 +174,7 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
     const draft = await write(author, word, { publish: false, targets: [] })
 
     expect(await feedIds(author, word)).toEqual([])
-    expect((await getPost({ client: author.client, path: { postId: draft.id } })).response.status).toBe(404)
+    expect((await getPost({ client: author.client, path: { postId: draft.id } })).response?.status).toBe(404)
     expect((await listOwnDrafts({ client: author.client })).data?.items).toContainEqual({
       id: draft.id,
       title: word,
@@ -207,7 +207,7 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
       path: { postId: draft.id },
       body: { ...content, title: "Stale", publish: true, revision: 0 }
     })
-    expect(stale.response.status).toBe(409)
+    expect(stale.response?.status).toBe(409)
     expect(stale.error).toEqual({ code: "POST_CHANGED" })
     expect(await feedIds(singer, word)).toEqual([])
 
@@ -216,7 +216,7 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
       path: { postId: draft.id },
       body: { ...content, publish: true, revision: 1 }
     })
-    expect(published.response.status).toBe(200)
+    expect(published.response?.status).toBe(200)
     expect(await feedIds(singer, word)).toEqual([draft.id])
     expect((await listOwnDrafts({ client: author.client })).data?.items).not.toContainEqual(
       expect.objectContaining({ id: draft.id })
@@ -234,8 +234,8 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
       })
     const results = await Promise.all([edit("First tab"), edit("Second tab")])
 
-    expect(results.map((result) => result.response.status).sort()).toEqual([200, 409])
-    const winner = results.find((result) => result.response.ok)
+    expect(results.map((result) => result.response?.status).sort()).toEqual([200, 409])
+    const winner = results.find((result) => result.response?.ok)
     expect(winner?.data?.revision).toBe(revision + 1)
     const view = await getPost({ client: author.client, path: { postId: id } })
     expect(["First tab", "Second tab"]).toContain(view.data?.title ?? "")
@@ -252,7 +252,7 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
     const unreadBefore = (await getPostUnread({ client: singer.client })).data?.count ?? 0
 
     expect(
-      (await recallPost({ client: singer.client, path: { postId: id }, body: { revision: 0 } })).response.status
+      (await recallPost({ client: singer.client, path: { postId: id }, body: { revision: 0 } })).response?.status
     ).toBe(403)
     expect((await recallPost({ client: author.client, path: { postId: id }, body: { revision: 7 } })).error).toEqual({
       code: "POST_CHANGED"
@@ -262,16 +262,16 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
 
     expect(await feedIds(singer, word)).toEqual([])
     expect(await feedIds(author, word)).toEqual([])
-    expect((await getPost({ client: singer.client, path: { postId: id } })).response.status).toBe(404)
+    expect((await getPost({ client: singer.client, path: { postId: id } })).response?.status).toBe(404)
     expect((await getPostUnread({ client: singer.client })).data?.count).toBe(unreadBefore - 1)
     expect((await listOwnDrafts({ client: author.client })).data?.items).toContainEqual(
       expect.objectContaining({ id, recalled: false })
     )
 
     expect(
-      (await discardDraft({ client: author.client, path: { postId: id }, body: { revision: 1 } })).response.status
+      (await discardDraft({ client: author.client, path: { postId: id }, body: { revision: 1 } })).response?.status
     ).toBe(204)
-    expect((await getEditablePost({ client: author.client, path: { postId: id } })).response.status).toBe(404)
+    expect((await getEditablePost({ client: author.client, path: { postId: id } })).response?.status).toBe(404)
   })
 
   test("a Group's representatives share its recalled Post, and another representative can republish it", async () => {
@@ -295,7 +295,7 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
     // A Group-intended Draft stays private to its author until published.
     const privateDraft = await write(chair, uniqueWord(), { publish: false, publisherGroupId: board })
     expect(
-      (await getEditablePost({ client: secretary.client, path: { postId: privateDraft.id } })).response.status
+      (await getEditablePost({ client: secretary.client, path: { postId: privateDraft.id } })).response?.status
     ).toBe(404)
 
     const { id } = await write(chair, word, { publisherGroupId: board })
@@ -327,7 +327,7 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
       permissions: { edit: true, publish: true, recall: false, discard: false }
     })
     expect(
-      (await discardDraft({ client: chair.client, path: { postId: id }, body: { revision: 1 } })).response.status
+      (await discardDraft({ client: chair.client, path: { postId: id }, body: { revision: 1 } })).response?.status
     ).toBe(403)
     const republished = await saveDraft({
       client: secretary.client,
@@ -342,7 +342,7 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
         revision: 1
       }
     })
-    expect(republished.response.status).toBe(200)
+    expect(republished.response?.status).toBe(200)
     expect((await getPost({ client: chair.client, path: { postId: id } })).data).toMatchObject({
       lastEditorName: "Secretary Sam",
       lastEditorRecorded: true
@@ -355,7 +355,7 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
     const content = { title: "Notice", body, publisherGroupId: null, audienceAll: false, targets: toKk, publish: true }
     async function refused(changes: object) {
       const response = await createPost({ client: author.client, body: { ...content, ...changes } })
-      return { status: response.response.status, error: response.error }
+      return { status: response.response?.status, error: response.error }
     }
 
     expect(await refused({ targets: [] })).toEqual({
@@ -386,9 +386,9 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
           path: { postId: crypto.randomUUID() },
           body: { ...content, revision: 0 }
         })
-      ).response.status
+      ).response?.status
     ).toBe(403)
-    expect((await listNewsFeed({ client: author.client, query: { cursor: "nonsense" } })).response.status).toBe(400)
+    expect((await listNewsFeed({ client: author.client, query: { cursor: "nonsense" } })).response?.status).toBe(400)
   })
 
   test("the feed pages by cursor, so each Post appears exactly once", async () => {
@@ -425,8 +425,8 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
   })
 
   test("signed-out callers and cross-origin writes are refused", async () => {
-    expect((await listNewsFeed({ client: h.client() })).response.status).toBe(401)
-    expect((await getPostUnread({ client: h.client() })).response.status).toBe(401)
+    expect((await listNewsFeed({ client: h.client() })).response?.status).toBe(401)
+    expect((await getPostUnread({ client: h.client() })).response?.status).toBe(401)
     const author = await signedIn()
     const response = await h.request("/api/v1/posts", {
       cookie: author.cookie,

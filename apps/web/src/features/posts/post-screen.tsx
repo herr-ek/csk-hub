@@ -1,40 +1,53 @@
-import Link from "next/link"
-import { notFound } from "next/navigation"
-import { getTranslations } from "@/core/i18n/server"
-import { newsPostEditPath } from "@/core/navigation/navigation-utils"
+import { newsPostEditPath } from "@csk-hub/shared/core/navigation/navigation-utils"
+import { useSuspenseQuery } from "@tanstack/react-query"
+import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
+import { usePageTitle } from "@/core/navigation/page-title"
+import { Link, useParam } from "@/core/navigation/router"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
-import { unpublishPost } from "./compose/actions"
 import { ConfirmPostCommand } from "./compose/ConfirmPostCommand"
-import { PostAudience } from "./PostAudience"
+import { usePostCommands } from "./compose/submit"
+import { PostAudience, useNamedTargets } from "./PostAudience"
 import { PostByline } from "./post-byline"
-import { getPublishedPost } from "./service"
-import { PostReadMarker } from "./unread"
+import { postQuery } from "./queries"
+import { PostReadMarker } from "./unread/post-read-marker"
 
-async function PostControls({ postId, revision }: { postId: string; revision: number }) {
-  const t = await getTranslations("Posts")
-
+function PostControls({
+  postId,
+  revision,
+  permissions
+}: {
+  postId: string
+  revision: number
+  permissions: { edit: boolean; recall: boolean }
+}) {
+  const t = useTranslations("Posts")
+  const { unpublishPost } = usePostCommands()
   return (
     <div className="flex flex-wrap gap-2">
-      <Link
-        href={newsPostEditPath(postId)} // `cn` settles the base border against the outline one, as `Button` does.
-        className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-      >
-        {t("editPost")}
-      </Link>
-      <ConfirmPostCommand revision={revision} command="unpublish" action={unpublishPost.bind(null, postId)} />
+      {permissions.edit ? (
+        <Link
+          href={newsPostEditPath(postId)} // `cn` settles the base border against the outline one, as `Button` does.
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+        >
+          {t("editPost")}
+        </Link>
+      ) : null}
+      {permissions.recall ? (
+        <ConfirmPostCommand revision={revision} command="unpublish" action={unpublishPost(postId)} />
+      ) : null}
     </div>
   )
 }
 
-export async function PostScreen({ postId }: { postId: string }) {
-  const post = await getPublishedPost(postId)
-
-  if (!post) notFound()
+export function PostScreen() {
+  const { data: post } = useSuspenseQuery(postQuery(useParam("postId")))
+  const namedTargets = useNamedTargets()
+  usePageTitle(post.title)
 
   return (
     <ContentPage>
@@ -44,7 +57,9 @@ export async function PostScreen({ postId }: { postId: string }) {
         <div className="min-w-0">
           <PageBreadcrumb route="news" current={post.title} />
         </div>
-        {post.manageRevision !== null ? <PostControls postId={post.id} revision={post.manageRevision} /> : null}
+        {post.revision !== null ? (
+          <PostControls postId={post.id} revision={post.revision} permissions={post.permissions} />
+        ) : null}
       </div>
       <article className="flex flex-col gap-4">
         <header>
@@ -52,7 +67,7 @@ export async function PostScreen({ postId }: { postId: string }) {
           <p className="mt-1 text-sm text-muted-foreground">
             <PostByline {...post} />
           </p>
-          <PostAudience className="mt-2" audienceAll={post.audienceAll} targets={post.targets} />
+          <PostAudience className="mt-2" audienceAll={post.audienceAll} targets={namedTargets(post.targets)} />
         </header>
         <RichTextContent document={post.body} />
       </article>

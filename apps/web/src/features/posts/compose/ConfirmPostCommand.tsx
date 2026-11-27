@@ -1,5 +1,3 @@
-"use client"
-
 import { useActionState, useId, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import {
@@ -14,7 +12,7 @@ import {
   AlertDialogTrigger
 } from "@/shared/ui/base/alert-dialog"
 import { Button } from "@/shared/ui/base/button"
-import type { PostCommand, PostCommandState } from "./actions"
+import type { PostCommand, PostCommandState } from "./submit"
 
 const COPY = {
   unpublish: {
@@ -28,7 +26,8 @@ const COPY = {
 
 /**
  * A button that asks before changing a Post's state for good — recalling a published Post,
- * throwing a draft away. The action sends the Member to the feed once it is done.
+ * throwing a draft away. The action sends the Member to the feed once it is done. The revision
+ * confirmed is the one shown when the dialog opened, even if a live refresh brings a newer one.
  */
 export function ConfirmPostCommand({
   command,

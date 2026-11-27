@@ -1,14 +1,29 @@
+import type { PostReaderTarget } from "@/core/api-client/generated"
 import { useTranslations } from "@/core/i18n/translations"
+import { useGroupLabel } from "@/features/org-structure/group-label"
 import { Badge } from "@/shared/ui/base/badge"
 import { cn } from "@/shared/utils"
-import type { NewsFeedEntry } from "./service"
 
-/** Matching audience targets only; server reads filter membership before rendering these chips. */
+/** A target as a chip shows it: the Group already named in the reader's locale. */
+export type NamedTarget = { groupName: string | null; voiceFamily: PostReaderTarget["voiceFamily"] }
+
+/** Names the Groups of the targets the API sends. */
+export function useNamedTargets() {
+  const groupLabel = useGroupLabel()
+  return (targets: PostReaderTarget[]): NamedTarget[] =>
+    targets.map(({ group, voiceFamily }) => ({ groupName: group ? groupLabel(group) : null, voiceFamily }))
+}
+
+/** Matching audience targets only; the API filters by the reader before sending these chips. */
 export function PostAudience({
   audienceAll,
   targets,
   className
-}: Pick<NewsFeedEntry, "audienceAll" | "targets"> & { className?: string }) {
+}: {
+  audienceAll: boolean
+  targets: NamedTarget[]
+  className?: string
+}) {
   const t = useTranslations("Posts")
   const labels = audienceAll
     ? [t("allCsk")]

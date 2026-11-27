@@ -3,9 +3,9 @@ import { registerDom } from "@test/dom"
 import type { ComponentProps } from "react"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import { NextIntlClientProvider } from "@/core/i18n/client"
+import { I18nProvider } from "@/core/i18n/client"
 import { getMessages } from "@/core/i18n/messages"
-import type { PostCommandState } from "./actions"
+import type { PostCommandState } from "./submit"
 
 const dialog = await import("@/shared/ui/base/alert-dialog")
 const RootDialog = dialog.AlertDialog
@@ -42,9 +42,9 @@ test.each(["unpublish", "discard"] as const)(
     const render = async (revision: number) =>
       act(async () =>
         root?.render(
-          <NextIntlClientProvider locale="en" messages={getMessages("en")} timeZone="Europe/Stockholm">
+          <I18nProvider initial={{ locale: "en", messages: getMessages("en") }}>
             <ConfirmPostCommand command={command} revision={revision} action={action} />
-          </NextIntlClientProvider>
+          </I18nProvider>
         )
       )
 

@@ -1,0 +1,29 @@
+import type { PostComposeOptions as ApiComposeOptions, PostAudienceTarget } from "@/core/api-client/generated"
+import { useGroupLabel } from "@/features/org-structure/group-label"
+
+/** Who a Post is from and to, as the form edits it. */
+export type PostAddress = { publisherGroupId: string | null; audienceAll: boolean; targets: PostAudienceTarget[] }
+
+export type ComposeGroup = { id: string; active: boolean; name: string }
+
+/** The compose options with every Group named in the reader's locale and sorted by that name. */
+export type PostComposeOptions = {
+  groups: ComposeGroup[]
+  publishers: ComposeGroup[]
+  /** For each publisher id (`""` for personal), the Groups it may address. */
+  audiencesByPublisher: Record<string, string[]>
+}
+
+export function useComposeOptions() {
+  const groupLabel = useGroupLabel()
+  return (options: ApiComposeOptions): PostComposeOptions => {
+    const groups = options.groups
+      .map(({ id, active, label }) => ({ id, active, name: groupLabel(label) }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+    return {
+      groups,
+      publishers: groups.filter((group) => options.publisherIds.includes(group.id)),
+      audiencesByPublisher: options.audiencesByPublisher
+    }
+  }
+}

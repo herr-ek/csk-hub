@@ -1,9 +1,9 @@
+import { postTargetValuesSchema } from "@csk-hub/shared/features/posts/compose/schemas"
+import { postDocument } from "@csk-hub/shared/features/posts/post-document"
 import { useCallback, useMemo, useRef } from "react"
-import type { PostAddress } from "@/core/authz/model"
 import type { RichTextDocument } from "@/features/rich-text"
 import { useUnsavedForm } from "@/shared/hooks/use-unsaved-form"
-import { postDocument } from "../post-document"
-import { postTargetValuesSchema } from "./schemas"
+import type { PostAddress } from "./post-address"
 
 /** What the form holds, as the storage keeps it: the body is the editor's document as JSON. */
 type StoredPost = { title: string; body: string | null } & Partial<PostAddress>

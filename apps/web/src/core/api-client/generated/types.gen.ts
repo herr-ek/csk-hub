@@ -508,7 +508,13 @@ export type NewsFeed = NewsFeedPage & {
  * An audience target that matches the reader; null group is all CSK.
  */
 export type PostReaderTarget = {
-    group: GroupLabel & unknown;
+    group: {
+        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+        name: string | null;
+        organisationYear: number | null;
+        choirName: string | null;
+        sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    } | null;
     voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
 };
 
@@ -527,7 +533,16 @@ export type NewsFeedEntry = {
      */
     authorName: string | null;
     showAuthor: boolean;
-    publisher: GroupLabel & unknown;
+    /**
+     * The publishing Group; null for a personal Post.
+     */
+    publisher: {
+        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+        name: string | null;
+        organisationYear: number | null;
+        choirName: string | null;
+        sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    } | null;
     audienceAll: boolean;
     lastEditorName: string | null;
     /**
@@ -568,7 +583,16 @@ export type LatestPosts = {
          */
         authorName: string | null;
         showAuthor: boolean;
-        publisher: GroupLabel & unknown;
+        /**
+         * The publishing Group; null for a personal Post.
+         */
+        publisher: {
+            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+            name: string | null;
+            organisationYear: number | null;
+            choirName: string | null;
+            sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        } | null;
         audienceAll: boolean;
         lastEditorName: string | null;
         /**
