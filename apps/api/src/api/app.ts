@@ -1,5 +1,6 @@
 import { type ApiDependencies, apiError, createRouter, handleApiError } from "@/core/http"
 import { accountRouter } from "@/features/account/http"
+import { memberIdRouter } from "@/features/member-id"
 import { oauthConsentRouter } from "@/features/oidc-clients/http"
 import { currentActorRouter } from "./current-actor"
 
@@ -54,6 +55,15 @@ export function createApi(dependencies: ApiDependencies) {
     }
     await next()
   })
+
+  // Frozen paths that predate /api/v1; the installed iPhone app uses them unchanged.
+  api.use("/api/member-id/*", async (c, next) => {
+    c.set("resolveRequest", () => dependencies.resolveRequest(c.req.raw.headers))
+    c.set("database", dependencies.database)
+    c.set("secret", dependencies.secret)
+    await next()
+  })
+  api.route("/api/member-id", memberIdRouter)
 
   const v1 = createRouter().route("/", currentActorRouter).route("/", accountRouter).route("/", oauthConsentRouter)
   api.route("/api/v1", v1)

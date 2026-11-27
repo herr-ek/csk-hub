@@ -45,6 +45,8 @@ export type ApiDependencies = Readonly<{
   resolveRequest: (headers: Headers) => Promise<ResolvedRequest>
   /** The application database or a disposable test database. */
   database: Database
+  /** The server secret; Member ID derives its own encryption key from it. */
+  secret: string
   /**
    * The origin browsers use, e.g. `https://hub.example`. When set, unsafe requests must carry it
    * as `Origin`, so other Hub servers can reach the API by service name. When unset, the Origin
@@ -62,5 +64,6 @@ export type ApiEnv = {
     resolveRequest: () => Promise<ResolvedRequest>
     database: Database
     auth: AuthHandlers
+    secret: string
   }
 }

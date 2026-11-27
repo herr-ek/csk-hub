@@ -14,10 +14,12 @@ import type { ApiDependencies, ConsentRequest } from "./request-context"
 export function createApiDependencies({
   auth,
   database,
+  secret,
   publicOrigin
 }: {
   auth: Auth
   database: Database
+  secret: string
   publicOrigin?: string
 }): ApiDependencies {
   return {
@@ -30,6 +32,7 @@ export function createApiDependencies({
       describeConsentRequest: (oauthQuery, headers) => describeConsentRequest(auth, oauthQuery, headers)
     },
     database,
+    secret,
     publicOrigin,
     async resolveRequest(headers) {
       let impersonatedBy: string | null = null
