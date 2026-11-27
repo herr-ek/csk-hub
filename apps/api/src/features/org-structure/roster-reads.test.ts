@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { slotsGranting } from "@csk-hub/shared/features/org-structure/roster"
 import { eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
 import { createOrganisationGroup } from "./appointments"
@@ -11,8 +12,7 @@ import {
   listCommittees,
   listOrganisationYears,
   listPeople,
-  listPositionSlots,
-  slotsGranting
+  listPositionSlots
 } from "./roster-reads"
 import { createOrgStructureTestDatabase, expectSuccess } from "./test-support"
 import { addGroupMembers, fillPosition } from "./year-commands"
