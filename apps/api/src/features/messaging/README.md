@@ -7,41 +7,47 @@ the implementation lives and how its parts depend on one another.
 ## Structure
 
 ```text
-messaging/
-  index.ts       public screen entrypoint used by routes
-  model/         small, universal messaging rules and validation
+apps/api/src/features/messaging/
+  http/          routes under /api/v1/conversations, and the failure kinds' HTTP statuses
+  model/         Direct Conversation rules and the context every operation receives
   group-conversations/  creation, additions, renaming, departure, and group write authorization
-  sending/       server-only module that owns all Message-send behavior
+  sending/       owns all Message-send behavior
+  read-models/   screen-shaped reads: the inbox, member search, a Conversation page, read marking
   reading/       shared read-only Direct Conversation lookup
   unread/        the count of Conversations with unread Messages, shown on the navigation
-  ui/            screens, screen-shaped reads, Server Actions, and client interaction
+  activity/      real-time recipients, access checks and notification content
+apps/web/src/features/messaging/
+  queries.ts     the inbox, Conversation page and unread count queries
+  ui/            screens, commands through the generated client, and client interaction
+packages/shared/src/features/messaging/model/
+                 Message body and Group rules and the failure kinds, which both apps use
 ```
 
-Dependencies point from `ui` into `sending` and `model`. `sending` may use `model` and core
-infrastructure. `model` stays independent of React, Next.js, and the database.
+Dependencies point from `http` into the other API folders. `sending` may use `model` and core
+infrastructure. Operations take a `MessagingContext` (the database, and an `authorize` that
+resolves the acting User) instead of reading ambient request state.
 
-Routes import screens only through `@/features/messaging`. UI Server Actions call the public
-`sending` interface rather than its implementation files. Code outside `sending` must not call
-`append-message.ts` or `direct-recipient.ts` directly.
+Code outside `sending` must not call `append-message.ts` or `direct-recipient.ts` directly.
 
 ## Where changes belong
 
 - Change sender authentication, Conversation authorization, idempotency, transaction ordering, or
-  Message persistence in `sending/`. Protected reads and commands use
-  `requirePermission({ action: "app.access" }, tx?)` from `core/authz` to reject inactive or revoked
-  sessions. Server Actions in `ui/` translate these denials for the user; direct command callers
-  receive the same restriction. Read
+  Message persistence in `sending/`. Protected reads and commands call the context's
+  `authorize({ action: "app.access" }, tx?)`. The routes resolve the request's session once, and a
+  transaction rechecks the User's status inside it. Read
   [`sending/README.md`](sending/README.md) before changing that module.
-- Change shared Message body rules or pure Direct Conversation rules in `model/`.
-- Change rendering, form behavior, navigation, or cache revalidation in `ui/`.
-- Keep reads shaped for a screen beside that screen. For example, the inbox query returns the inbox
+- Change shared Message body rules in `packages/shared`, and pure Direct Conversation rules in
+  `model/`.
+- Change rendering, form behavior, navigation, or cache invalidation in the web app's `ui/`. After a
+  write it invalidates `conversationsQueryKey`; real-time changes do the same through
+  `affectedReads`.
+- Keep reads shaped for a screen in `read-models/`. For example, the inbox query returns the inbox
   view model; it is not part of the sending interface.
 - `reading/` provides the active-pair lookup used when opening messaging from a profile.
   An existing Direct Conversation opens directly; otherwise the shared conversation dialog opens
   with that member selected. Looking up a destination creates neither a Conversation nor a Message.
-- Keep Next.js route files thin and import the feature through `index.ts`.
 
-The `ui/conversation/` name follows the domain language. “Thread” and “chat” are intentionally not
+The `conversation/` folder names follow the domain language. “Thread” and “chat” are intentionally not
 used as synonyms for Conversation.
 
 

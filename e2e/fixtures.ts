@@ -36,6 +36,10 @@ export type E2EFixtures = {
   keyholder: E2EUser
   /** An invited member who has not set a password yet. Activation journeys use them once. */
   invitee: E2EUser
+  /** A member who sends in the messaging journeys, so only they change these two members' unread counts. */
+  writer: E2EUser
+  /** The member who reads and answers `writer`. */
+  reader: E2EUser
   /** A Hub OIDC client for the authorization-code flow, registered by `admin`. */
   oidcClient: { clientId: string; name: string }
 }
