@@ -8,6 +8,7 @@ import { session, user } from "@/core/db/schema/auth"
 import { directMembership } from "@/core/db/schema/org-structure"
 import { createApiDependencies } from "@/core/http"
 import { createChoir } from "@/features/org-structure/structure"
+import { clearedCookies, sessionCookieNames } from "../../test/api"
 import { createTestDatabase } from "../../test/database"
 import { createApi } from "./app"
 
@@ -310,24 +311,38 @@ describe.skipIf(!database)("Member ID over HTTP", () => {
       await expectStatus(await verify("better-auth.session_token=forged.value", anyCode), 401, "UNAUTHENTICATED")
     })
 
-    test("refuses a caller whose session was revoked or expired", async () => {
+    test("refuses a caller whose session was revoked or expired and clears its cookies", async () => {
       const revoked = await createMember()
       const revokedCookie = await signIn(revoked.email)
       await signOut(revokedCookie)
-      const issue = await legacyRequest("/api/member-id/issue", { method: "POST", cookie: revokedCookie })
-      await expectStatus(issue, 401, "UNAUTHENTICATED")
-
       const expired = await createMember()
       const expiredCookie = await signIn(expired.email)
       await t.db
         .update(session)
         .set({ expiresAt: new Date(Date.now() - 1000) })
         .where(eq(session.userId, expired.id))
-      await expectStatus(
-        await legacyRequest("/api/member-id/session", { cookie: expiredCookie }),
-        401,
-        "UNAUTHENTICATED"
-      )
+
+      for (const cookie of [revokedCookie, expiredCookie]) {
+        for (const response of [
+          await legacyRequest("/api/member-id/session", { cookie }),
+          await legacyRequest("/api/member-id/issue", { method: "POST", cookie }),
+          await verify(cookie, anyCode)
+        ]) {
+          expect(clearedCookies(response)).toEqual(sessionCookieNames())
+          await expectStatus(response, 401, "UNAUTHENTICATED")
+        }
+      }
+    })
+
+    test("sets no cookies for a valid, forged or Inactive User's session", async () => {
+      const member = await createMember()
+      const cookie = await signIn(member.email)
+      expect((await legacyRequest("/api/member-id/session", { cookie })).headers.getSetCookie()).toEqual([])
+      const forged = await legacyRequest("/api/member-id/session", { cookie: "better-auth.session_token=forged.value" })
+      expect(forged.headers.getSetCookie()).toEqual([])
+
+      await t.db.update(user).set({ banned: true }).where(eq(user.id, member.id))
+      expect((await legacyRequest("/api/member-id/session", { cookie })).headers.getSetCookie()).toEqual([])
     })
 
     test("refuses an Inactive User's existing session", async () => {

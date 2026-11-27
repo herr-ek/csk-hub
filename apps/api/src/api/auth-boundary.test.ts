@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { cookieHeader, createApiHarness, testOrigin } from "@test/api"
+import { clearedCookies, cookieHeader, createApiHarness, sessionCookieNames, testOrigin } from "@test/api"
 import { createTestDatabase } from "@test/database"
 import { eq } from "drizzle-orm"
 import { withReleasedClaims } from "@/core/auth/oauth/client-claims"
@@ -74,15 +74,47 @@ describe.skipIf(!database)("API auth boundary over HTTP", () => {
       .set({ expiresAt: new Date(Date.now() - 1000) })
       .where(eq(session.userId, member.id))
 
-    expect((await hub.request("/api/v1/me", { cookie })).status).toBe(401)
+    const me = await hub.request("/api/v1/me", { cookie })
+    expect(me.status).toBe(401)
+    expect(clearedCookies(me)).toEqual(sessionCookieNames())
   })
 
-  test("refuses a revoked session", async () => {
+  test("refuses a revoked session and clears its cookies", async () => {
     const { member, cookie } = await hub.signedIn()
 
     await t.db.delete(session).where(eq(session.userId, member.id))
 
-    expect((await hub.request("/api/v1/me", { cookie })).status).toBe(401)
+    const me = await hub.request("/api/v1/me", { cookie })
+    expect(me.status).toBe(401)
+    expect(clearedCookies(me)).toEqual(sessionCookieNames())
+    expect(me.headers.get("cache-control")).toBe("private, no-store")
+  })
+
+  test("clears a stale session's secure cookies over HTTPS", async () => {
+    const secureHub = createApiHarness(t, { origin: "https://hub.example" })
+    const { member, cookie } = await secureHub.signedIn()
+    expect(cookie).toStartWith("__Secure-better-auth.")
+
+    await t.db.delete(session).where(eq(session.userId, member.id))
+
+    const me = await secureHub.request("/api/v1/me", { cookie })
+    expect(me.status).toBe(401)
+    expect(clearedCookies(me)).toEqual(sessionCookieNames("__Secure-"))
+    for (const value of me.headers.getSetCookie()) expect(value).toContain("Secure")
+  })
+
+  test("neither extends a session nor sets cookies while reading authority", async () => {
+    const { member, cookie } = await hub.signedIn()
+    // Old enough for Better Auth's daily refresh, which authority reads must not perform.
+    const expiresAt = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
+    await t.db.update(session).set({ expiresAt }).where(eq(session.userId, member.id))
+
+    const me = await hub.request("/api/v1/me", { cookie })
+
+    expect(me.status).toBe(200)
+    expect(me.headers.getSetCookie()).toEqual([])
+    const [stored] = await t.db.select().from(session).where(eq(session.userId, member.id))
+    expect(stored?.expiresAt.getTime()).toBe(expiresAt.getTime())
   })
 
   test("refuses an Inactive User's existing session and new sign-ins", async () => {
