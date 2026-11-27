@@ -1,8 +1,6 @@
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { and, count, eq, gt, lte, notExists, sql } from "drizzle-orm"
-import { cache } from "react"
 import type { AuthorizationDatabase } from "@/core/authz"
-import { db } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { post, postRead } from "@/core/db/schema/posts"
 import { queueActivity } from "@/core/realtime/outbox"
@@ -22,11 +20,12 @@ function findReader(tx: OrgStructureTransaction, userId: string) {
 
 /** Trusted server User ID only. Read permission facts and unread data from the same snapshot. */
 async function withReader<T>(
+  database: AuthorizationDatabase,
   userId: string,
   empty: T,
   work: (tx: OrgStructureTransaction, visible: ReturnType<typeof publishedPostVisibility>) => Promise<T>
 ): Promise<T> {
-  return db.transaction(async (tx) => {
+  return database.transaction(async (tx) => {
     await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`)
     const [reader] = await findReader(tx, userId)
     if (!reader || reader.banned) return empty
@@ -48,20 +47,19 @@ function unreadBy(database: AuthorizationDatabase, userId: string) {
   )
 }
 
-/** Visible unread announcements only; shared by navigation and landing page within one render. */
-export const countUnreadPosts = cache(
-  async (userId: string): Promise<number> =>
-    withReader(userId, 0, async (tx, visible) => {
-      const [row] = await tx
-        .select({ unread: count() })
-        .from(post)
-        .where(and(visible, unreadBy(tx, userId)))
-      return row?.unread ?? 0
-    })
-)
+/** Visible unread announcements only. */
+export async function countUnreadPosts(database: AuthorizationDatabase, userId: string): Promise<number> {
+  return withReader(database, userId, 0, async (tx, visible) => {
+    const [row] = await tx
+      .select({ unread: count() })
+      .from(post)
+      .where(and(visible, unreadBy(tx, userId)))
+    return row?.unread ?? 0
+  })
+}
 
-export async function listUnreadPostIds(userId: string): Promise<Set<string>> {
-  return withReader(userId, new Set<string>(), async (tx, visible) => {
+export async function listUnreadPostIds(database: AuthorizationDatabase, userId: string): Promise<Set<string>> {
+  return withReader(database, userId, new Set<string>(), async (tx, visible) => {
     const rows = await tx
       .select({ id: post.id })
       .from(post)
@@ -71,9 +69,9 @@ export async function listUnreadPostIds(userId: string): Promise<Set<string>> {
 }
 
 /** Inserts nothing for missing, recalled, discarded or forbidden Posts. Existing markers survive edits. */
-export async function markPostRead(userId: string, postId: string): Promise<boolean> {
+export async function markPostRead(database: AuthorizationDatabase, userId: string, postId: string): Promise<boolean> {
   if (!isPostId(postId)) return false
-  return db.transaction(async (tx) => {
+  return database.transaction(async (tx) => {
     const [reader] = await findReader(tx, userId).for("share")
     if (!reader || reader.banned) return false
     const relationships = await lockCurrentGroupAuthorizationFacts(tx, userId, [])
@@ -95,8 +93,8 @@ export async function markPostRead(userId: string, postId: string): Promise<bool
 }
 
 /** Next visible publication/expiry, without leaking the existence of restricted Posts. */
-export async function nextUnreadPostChangeAt(userId: string): Promise<number | null> {
-  return withReader<number | null>(userId, null, async (tx, visible) => {
+export async function nextUnreadPostChangeAt(database: AuthorizationDatabase, userId: string): Promise<number | null> {
+  return withReader<number | null>(database, userId, null, async (tx, visible) => {
     const [row] = await tx
       .select({
         at: sql<

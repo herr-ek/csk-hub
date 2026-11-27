@@ -9,7 +9,6 @@ import {
 import { and, defineRelations, eq, inArray, sql } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/node-postgres"
 import { Pool } from "pg"
-import { createTranslator } from "use-intl/core"
 import { createAuthorization } from "@/core/authz/authorization"
 import type { PostAddress } from "@/core/authz/model"
 import { evaluatePermission } from "@/core/authz/policy-registry"
@@ -21,12 +20,7 @@ import { choir, directMembership, group, positionAppointment, section } from "@/
 import { post, postTarget } from "@/core/db/schema/posts"
 import { voiceCapability } from "@/core/db/schema/voice"
 import { getPostAuthorizationFacts, lockCurrentGroupAuthorizationFacts } from "@/features/org-structure"
-import english from "../../web/messages/en.json"
 import { createTestDatabase } from "./database"
-
-mock.module("@/core/i18n/server", () => ({
-  getTranslations: async () => createTranslator({ locale: "en", messages: english, namespace: "Groups" })
-}))
 
 const today = cskToday()
 const organisationYear = currentOrganisationYear(today)
@@ -54,6 +48,10 @@ describe("Group Post access end to end", () => {
     await db.insert(user).values({ id, name: id, email: `${id}@example.test`, role })
     return id
   }
+  /** The label parts of a Group with a stored name, from which a client names it. */
+  function named(name: string) {
+    return expect.objectContaining({ name })
+  }
   function dependencies(id: string) {
     return {
       database: db,
@@ -62,7 +60,7 @@ describe("Group Post access end to end", () => {
   }
   /** Every page: the tests share one database, so a Post may sit beyond the first. */
   async function wholeFeed(withAccess: ReturnType<typeof dependencies>["withAccess"]) {
-    return (await reads.listNewsFeed(1_000, db, withAccess)).entries
+    return (await reads.listNewsFeed({ limit: 1_000 }, db, withAccess)).entries
   }
   async function membership(userId: string, groupId: string) {
     await db
@@ -135,12 +133,12 @@ describe("Group Post access end to end", () => {
     expect(await reads.getPublishedPost(id, db, dependencies(outsider).withAccess)).toBeNull()
     expect((await reads.listLatestPosts(3, db, dependencies(singer).withAccess)).map((p) => p.id)).toContain(id)
     expect((await reads.listLatestPosts(3, db, dependencies(outsider).withAccess)).map((p) => p.id)).not.toContain(id)
-    expect(await unread.listUnreadPostIds(outsider)).toEqual(new Set())
-    expect(await unread.countUnreadPosts(outsider)).toBe(0)
-    expect(await unread.nextUnreadPostChangeAt(outsider)).toBeNull()
-    expect(await unread.markPostRead(outsider, id)).toBe(false)
-    expect(await unread.markPostRead(singer, id)).toBe(true)
-    expect((await unread.listUnreadPostIds(singer)).has(id)).toBe(false)
+    expect(await unread.listUnreadPostIds(db, outsider)).toEqual(new Set())
+    expect(await unread.countUnreadPosts(db, outsider)).toBe(0)
+    expect(await unread.nextUnreadPostChangeAt(db, outsider)).toBeNull()
+    expect(await unread.markPostRead(db, outsider, id)).toBe(false)
+    expect(await unread.markPostRead(db, singer, id)).toBe(true)
+    expect((await unread.listUnreadPostIds(db, singer)).has(id)).toBe(false)
     await db
       .update(directMembership)
       .set({ endDate: today })
@@ -305,7 +303,7 @@ describe("Group Post access end to end", () => {
 
   test("personal audience changes revoke prior readers and update only the edit timestamp", async () => {
     const id = await publish()
-    await unread.markPostRead(singer, id)
+    await unread.markPostRead(db, singer, id)
     const address = personal([publisherGroup])
     expect((await commands.editPublishedPostCommand(id, content(address), 0, dependencies(alice))).status).toBe(
       "success"
@@ -314,7 +312,7 @@ describe("Group Post access end to end", () => {
     expect(first.editedAt).toBeInstanceOf(Date)
     expect(first).toMatchObject({ lastEditorId: null, lastEditorRecorded: false })
     expect(await reads.getPublishedPost(id, db, dependencies(singer).withAccess)).toBeNull()
-    expect((await unread.listUnreadPostIds(singer)).has(id)).toBe(false)
+    expect((await unread.listUnreadPostIds(db, singer)).has(id)).toBe(false)
     await commands.editPublishedPostCommand(id, content(address), 1, dependencies(admin))
     const second = await resource(id)
     expect(second).toMatchObject({ lastEditorId: null, lastEditorRecorded: false })
@@ -411,9 +409,9 @@ describe("Group Post access end to end", () => {
     for (const [userId, expected] of cases) {
       const relationships = await getPostAuthorizationFacts(db, userId)
       const feed = new Set((await wholeFeed(dependencies(userId).withAccess)).map((p) => p.id))
-      const unreadIds = await unread.listUnreadPostIds(userId)
-      expect(await unread.countUnreadPosts(userId)).toBe(unreadIds.size)
-      expect((await unread.nextUnreadPostChangeAt(userId)) !== null).toBe(unreadIds.size > 0)
+      const unreadIds = await unread.listUnreadPostIds(db, userId)
+      expect(await unread.countUnreadPosts(db, userId)).toBe(unreadIds.size)
+      expect((await unread.nextUnreadPostChangeAt(db, userId)) !== null).toBe(unreadIds.size > 0)
       for (const postId of [csk, scoped, exactSection, committee, mixed]) {
         const targets = await db
           .select({ groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
@@ -429,14 +427,14 @@ describe("Group Post access end to end", () => {
         expect(feed.has(postId)).toBe(allowed)
         expect(unreadIds.has(postId)).toBe(allowed)
         expect((await reads.getPublishedPost(postId, db, dependencies(userId).withAccess)) !== null).toBe(allowed)
-        expect(await unread.markPostRead(userId, postId)).toBe(allowed)
+        expect(await unread.markPostRead(db, userId, postId)).toBe(allowed)
       }
     }
     for (const userId of [kkBass, mkBass, soprano]) {
       const expected =
         userId === soprano
-          ? [{ groupName: "KK", voiceFamily: "S" as const }]
-          : [{ groupName: null, voiceFamily: "B" as const }]
+          ? [{ group: named("KK"), voiceFamily: "S" as const }]
+          : [{ group: null, voiceFamily: "B" as const }]
       expect((await reads.getPublishedPost(mixed, db, dependencies(userId).withAccess))?.targets).toEqual(expected)
       expect((await wholeFeed(dependencies(userId).withAccess)).find((p) => p.id === mixed)?.targets).toEqual(expected)
     }
@@ -462,7 +460,7 @@ describe("Group Post access end to end", () => {
       .set({ endDate: today })
       .where(and(eq(directMembership.userId, soprano), eq(directMembership.groupId, kks.id)))
     expect(await reads.getPublishedPost(csk, db, dependencies(soprano).withAccess)).toBeNull()
-    expect((await unread.listUnreadPostIds(soprano)).has(csk)).toBe(false)
+    expect((await unread.listUnreadPostIds(db, soprano)).has(csk)).toBe(false)
   })
 
   test("archived audiences retain readership, while archived publishers are Admin-managed and cannot republish", async () => {
@@ -480,7 +478,7 @@ describe("Group Post access end to end", () => {
     expect(await reads.getEditablePost(id, db, dependencies(alice).withAccess)).toBeNull()
     const options = await reads.getPostComposeOptions({ ...dependencies(admin), fixedPublisherId: gigGroup })
     expect(options.audiencesByPublisher[gigGroup]).toContain(mk)
-    expect(options.publishers.map((publisher) => publisher.id)).not.toContain(gigGroup)
+    expect(options.publisherIds).not.toContain(gigGroup)
     const retargeted = { ...personal([mk]), publisherGroupId: gigGroup }
     expect((await commands.editPublishedPostCommand(id, content(retargeted), 0, dependencies(admin))).status).toBe(
       "success"
@@ -500,13 +498,13 @@ describe("Group Post access end to end", () => {
   test("Admin can republish without membership/positions; recall preserves read markers and editor history", async () => {
     const address = { ...personal(), publisherGroupId: publisherGroup }
     const id = await publish(alice, address)
-    await unread.markPostRead(singer, id)
+    await unread.markPostRead(db, singer, id)
     await commands.editPublishedPostCommand(id, content(address, "Edited"), 0, dependencies(bob))
     await commands.unpublishPostCommand(id, 1, dependencies(bob))
     expect((await commands.saveDraftCommand(id, content(address, "Edited"), true, 2, dependencies(admin))).status).toBe(
       "success"
     )
-    expect((await unread.listUnreadPostIds(singer)).has(id)).toBe(false)
+    expect((await unread.listUnreadPostIds(db, singer)).has(id)).toBe(false)
     expect(await resource(id)).toMatchObject({
       authorId: alice,
       lastEditorId: bob,
@@ -553,12 +551,12 @@ describe("Group Post access end to end", () => {
       const preview = (await wholeFeed(dependencies(userId).withAccess)).find((p) => p.id === id)
       for (const result of [detail, preview]) {
         expect(result).toMatchObject({
-          publisherName: expect.stringMatching(/Board/),
+          publisher: expect.objectContaining({ type: GroupType.Board, organisationYear }),
           showAuthor: visible,
           authorName: visible ? creator : null,
           lastEditorName: visible ? creator : null,
           audienceAll: false,
-          targets: userId === reader ? [{ groupName: "KK", voiceFamily: null }] : []
+          targets: userId === reader ? [{ group: named("KK"), voiceFamily: null }] : []
         })
         expect(result).not.toHaveProperty("authorId")
       }
@@ -585,8 +583,8 @@ describe("Group Post access end to end", () => {
       expect(result?.targets).toHaveLength(2)
       expect(result?.targets).toEqual(
         expect.arrayContaining([
-          { groupName: "KK", voiceFamily: null },
-          { groupName: "CSK group", voiceFamily: null }
+          { group: named("KK"), voiceFamily: null },
+          { group: named("CSK group"), voiceFamily: null }
         ])
       )
     }
@@ -596,7 +594,7 @@ describe("Group Post access end to end", () => {
       .update(directMembership)
       .set({ endDate: today })
       .where(and(eq(directMembership.userId, reader), eq(directMembership.groupId, gigGroup)))
-    for (const result of await summaries()) expect(result?.targets).toEqual([{ groupName: "KK", voiceFamily: null }])
+    for (const result of await summaries()) expect(result?.targets).toEqual([{ group: named("KK"), voiceFamily: null }])
     const all = await publish(admin, { publisherGroupId: null, audienceAll: true, targets: [] })
     expect(await reads.getPublishedPost(all, db, dependencies(reader).withAccess)).toMatchObject({
       audienceAll: true,
@@ -676,22 +674,22 @@ describe("Group Post access end to end", () => {
       .set({ title, publishedAt: new Date(Date.UTC(3000, 0, 2)) })
       .where(inArray(post.id, restricted))
 
-    const hidden = await reads.listNewsFeed(1, db, dependencies(outsider).withAccess)
+    const hidden = await reads.listNewsFeed({}, db, dependencies(outsider).withAccess)
     expect(hidden.entries[0]?.id).toBe(outsiderPost)
     expect(hidden.entries.filter((entry) => restricted.includes(entry.id))).toEqual([])
 
-    const addressed = await reads.listNewsFeed(1, db, dependencies(singer).withAccess)
+    const addressed = await reads.listNewsFeed({}, db, dependencies(singer).withAccess)
     expect(addressed.entries).toHaveLength(reads.NEWS_FEED_PAGE_SIZE)
     expect(addressed.entries.every((entry) => restricted.includes(entry.id))).toBe(true)
-    expect(addressed.hasMore).toBe(true)
+    expect(addressed.nextCursor).not.toBeNull()
 
-    const hiddenSearch = await reads.searchNewsFeed(title, 1, db, dependencies(outsider).withAccess)
+    const hiddenSearch = await reads.listNewsFeed({ query: title }, db, dependencies(outsider).withAccess)
     expect(hiddenSearch.entries.map((entry) => entry.id)).toEqual([outsiderPost])
-    expect(hiddenSearch.hasMore).toBe(false)
+    expect(hiddenSearch.nextCursor).toBeNull()
 
-    const addressedSearch = await reads.searchNewsFeed(title, 1, db, dependencies(singer).withAccess)
+    const addressedSearch = await reads.listNewsFeed({ query: title }, db, dependencies(singer).withAccess)
     expect(addressedSearch.entries.map((entry) => entry.id)).toEqual(addressed.entries.map((entry) => entry.id))
-    expect(addressedSearch.hasMore).toBe(true)
+    expect(addressedSearch.nextCursor).not.toBeNull()
 
     // Later tests expect ordinary publication times.
     await db
@@ -710,7 +708,7 @@ describe("Group Post access end to end", () => {
     const { withAccess } = dependencies(alice)
     try {
       const outcome = await Promise.race([
-        reads.listNewsFeed(1, db, withAccess).then(() => "read"),
+        reads.listNewsFeed({}, db, withAccess).then(() => "read"),
         new Promise<string>((resolve) => setTimeout(() => resolve("blocked"), 2000))
       ])
       expect(outcome).toBe("read")
@@ -725,7 +723,7 @@ describe("Group Post access end to end", () => {
     const { withAccess } = dependencies(alice)
     const readAll = () =>
       Promise.all([
-        reads.listNewsFeed(1, db, withAccess),
+        reads.listNewsFeed({}, db, withAccess),
         reads.listLatestPosts(3, db, withAccess),
         reads.getPublishedPost(id, db, withAccess),
         reads.getEditablePost(id, db, withAccess),
