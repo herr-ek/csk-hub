@@ -11,6 +11,8 @@ import { useTranslations } from "@/core/i18n/translations"
 import { AppNavigation, AppQuickAccessBar } from "@/core/navigation/app-navigation"
 import { Link } from "@/core/navigation/router"
 import type { UnreadSources } from "@/core/navigation/unread-sources"
+import type { AffectedReads } from "@/core/realtime/ActivityConnection"
+import { ActivitySubscription } from "@/core/realtime/ActivitySubscription"
 import { ThemeSwitch } from "@/core/theme/ThemeSwitch"
 import { CenteredPage } from "@/shared/layouts/centered-page"
 import { buttonVariants } from "@/shared/ui/base/button"
@@ -35,11 +37,19 @@ function useUnreadSources(): UnreadSources {
   return {}
 }
 
-/** The signed-in shell: navigation with unread badges, then the page. */
+/**
+ * The cached reads each real-time change affects. The posts and messaging tickets add theirs:
+ * `posts.changed` the News feed, `message.created` and `conversation.changed` the Conversations,
+ * `unread.changed` both unread counts. `notification.created` only shows its toast.
+ */
+const affectedReads: AffectedReads = () => []
+
+/** The signed-in shell: navigation with unread badges, live updates, then the page. */
 export function AppLayout() {
   return (
     <>
       <SavedLocale />
+      <ActivitySubscription affectedReads={affectedReads} />
       <AppNavigation unreadSources={useUnreadSources()} />
       <Outlet />
       <AppQuickAccessBar />

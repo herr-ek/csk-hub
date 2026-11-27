@@ -673,7 +673,11 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           failed: 0,
           failureCategories: {}
         })
-        expect(await notifyUsers(broadcast, "Rehearsal moved")).toEqual({ success: true, delivery: "queued", queued: 1 })
+        expect(await notifyUsers(broadcast, "Rehearsal moved")).toEqual({
+          success: true,
+          delivery: "queued",
+          queued: 1
+        })
         const rows = await testDatabase.db.select().from(activityDelivery)
         expect(rows).toHaveLength(1)
         expect(rows[0]?.userId).toBe(member.userId)
