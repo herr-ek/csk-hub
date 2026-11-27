@@ -465,7 +465,12 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         await dispatchActivity(conversationActivityPolicy)
         const retried = await messageDelivery(recipient.userId)
         expect(retried.pushCompletedAt).toBeNull()
-        expect(retried.pushAfter?.getTime()).toBeGreaterThan(Date.now())
+        // The database clock scheduled the retry, so compare with it rather than this process's clock.
+        const [retry] = await testDatabase.db
+          .select({ inMs: sql<number>`(extract(epoch from ${activityDelivery.pushAfter} - now()) * 1000)::float8` })
+          .from(activityDelivery)
+          .where(eq(activityDelivery.id, retried.id))
+        expect(retry?.inMs).toBeGreaterThan(0)
 
         await testDatabase.db
           .update(activityDelivery)
