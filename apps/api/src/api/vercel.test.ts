@@ -111,6 +111,13 @@ describe("the Vercel Function", () => {
     expect(foreignWrite.status).toBe(403)
   })
 
+  test("serves the event stream, which ends at once without real-time delivery", () => {
+    const [stream] = answers({ VERCEL_ENV: "preview", VERCEL_URL: deployment }, [
+      { url: `https://${deployment}/api/realtime/events` }
+    ]) as [Answer]
+    expect(stream.status).toBe(204)
+  })
+
   test("holds production to BETTER_AUTH_URL, whatever host the request names", () => {
     const origin = "https://hub.invalid"
     const [allowed, refused] = answers({ VERCEL_ENV: "production", BETTER_AUTH_URL: origin }, [
