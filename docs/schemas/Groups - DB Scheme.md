@@ -7,13 +7,13 @@ reference, including the Voice model and worked examples.
 
 The implementation sources are:
 
-- [Organisation tables](../../src/core/db/schema/org-structure.ts) and
-  [Voice tables and types](../../src/core/db/schema/voice.ts).
-- [Core organisation definitions](../../src/core/org-structure/README.md) and the
-  [fixed Group and Position catalogues](../../src/core/org-structure/catalogue.ts).
-- [Organisation module guide](../../src/features/org-structure/README.md) for public commands
+- [Organisation tables](../../apps/api/src/core/db/schema/org-structure.ts) and
+  [Voice tables and types](../../apps/api/src/core/db/schema/voice.ts).
+- [Core organisation definitions](../../packages/shared/src/core/org-structure/README.md) and the
+  [fixed Group and Position catalogues](../../packages/shared/src/core/org-structure/catalogue.ts).
+- [Organisation module guide](../../apps/api/src/features/org-structure/README.md) for public commands
   and reads, and [the glossary](../../GLOSSARY.md#groups) for shared domain language.
-- [Organisation redesign migration](../../drizzle/20261116194645_redesign-organisation-appointments/migration.sql)
+- [Organisation redesign migration](../../apps/api/drizzle/20261116194645_redesign-organisation-appointments/migration.sql)
   for the final schema and hand-written constraints and triggers that Drizzle cannot represent.
 
 Identifiers below use actual PostgreSQL names. User IDs are `text`; Group, direct Membership,
@@ -78,7 +78,7 @@ parent Board above Board 26/27 and Board 27/28.
 | `other` | CSK-wide | Fluid | Yes; no Positions | Multiple |
 
 These are the values of the native PostgreSQL `group_type` enum, defined from the core
-`GroupType` string enum in [`identifiers.ts`](../../src/core/org-structure/identifiers.ts).
+`GroupType` string enum in [`identifiers.ts`](../../packages/shared/src/core/org-structure/identifiers.ts).
 Use named identifiers such as `GroupType.Board` in application code. `archives` identifies Arkivariet. `other` is a compatibility type for explicit
 participation,
 not a way to bypass the rules of a known formal Group type.
@@ -441,7 +441,7 @@ CREATE DOMAIN voice_division AS voice CHECK (VALUE IN ('S1','S2','A1','A2','T1',
 
 When comparing a domain over this enum, cast to the base enum, for example
 `voice_capability.voice::voice = 'B1'`. Keys, ordering, and `DISTINCT` work without that
-comparison cast. See the [Voice feature](../../src/features/voice/README.md).
+comparison cast. See the [Voice feature](../../apps/api/src/features/voice/README.md).
 
 Capabilities record what someone can sing, independently of where they currently sing.
 A capability for B1 does not enrol someone in a bass Section. A family capability is expressed
@@ -648,7 +648,7 @@ A database with data to retain needs a separately reviewed cutover that backs up
 accounts for Group references (including Event organisers and Targets), prepares an empty Group
 table and explicitly remaps retained references after reference seeding. There is no automatic
 production cleanup or reconciliation workflow in this change. See the
-[Ops cutover guide](../../scripts/ops/README.md#organisation-model-cutover).
+[Ops cutover guide](../../apps/api/scripts/ops/README.md#organisation-model-cutover).
 
 Databases that applied an earlier version of the migration need a deliberate reset/reseed or a
 separately planned upgrade; changing the SQL does not rerun an applied migration. Do not edit the
