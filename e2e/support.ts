@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs"
-import { expect, type Page } from "@playwright/test"
+import { expect, type Locator, type Page } from "@playwright/test"
 import { Client } from "pg"
 import { E2E_ORIGIN, E2E_PASSWORD, type E2EFixtures } from "./fixtures"
 
@@ -22,19 +22,25 @@ export async function chooseLocale(page: Page, locale: "sv" | "en" | "de") {
   await page.context().addCookies([{ name: "NEXT_LOCALE", value: locale, url: E2E_ORIGIN }])
 }
 
-/** Fills in and sends the login form, waiting out Better Auth's sign-in rate limit on the stack. */
-export async function submitLogin(page: Page, identifier: string, password = E2E_PASSWORD) {
-  await page.getByLabel("Email or username").fill(identifier)
-  await page.getByLabel("Password", { exact: true }).fill(password)
+/** Clicks a button that calls Better Auth, waiting out its rate limits on the stack. */
+export async function submitRateLimited(page: Page, button: Locator, path: string) {
   for (let attempt = 1; ; attempt++) {
-    const answered = page.waitForResponse((response) =>
-      new URL(response.url()).pathname.startsWith("/api/auth/sign-in")
-    )
-    await page.getByRole("button", { name: "Sign in", exact: true }).click()
+    const answered = page.waitForResponse((response) => new URL(response.url()).pathname.startsWith(path))
+    await button.click()
     const response = await answered
     if (response.status() !== 429 || attempt === 5) return response
     await page.waitForTimeout(Number(response.headers()["x-retry-after"] ?? 10) * 1000)
   }
+}
+
+const englishLogin = { identifier: "Email or username", password: "Password", submit: "Sign in" }
+
+/** Fills in and sends the login form, in English unless given another locale's labels. */
+export async function submitLogin(page: Page, identifier: string, password = E2E_PASSWORD, labels = englishLogin) {
+  await page.getByLabel(labels.identifier).fill(identifier)
+  await page.getByLabel(labels.password, { exact: true }).fill(password)
+  const button = page.getByRole("button", { name: labels.submit, exact: true })
+  return submitRateLimited(page, button, "/api/auth/sign-in")
 }
 
 /** Signs in through the login screen, in English, as a member would. */
