@@ -49,7 +49,8 @@ export async function createPost(
   return database.transaction(async (tx) => {
     const { targets, title, body, publisherGroupId, audienceAll } = input.content
     const content = { title, body, publisherGroupId, audienceAll }
-    const now = input.publish ? new Date() : null
+    // Unread Posts compare publication times with the database clock, so it stamps them too.
+    const now = input.publish ? sql`now()` : null
     const [created] = await tx
       .insert(post)
       .values({ ...content, authorId: input.authorId, publishedAt: now, firstPublishedAt: now })
@@ -92,7 +93,7 @@ async function saveContent(
         lastEditorRecorded: sql`case when ${groupEdit} then true else ${post.lastEditorRecorded} end`,
         revision: sql`${post.revision} + 1`,
         ...(input.publish
-          ? { publishedAt: new Date(), firstPublishedAt: sql`coalesce(${post.firstPublishedAt}, now())` }
+          ? { publishedAt: sql`now()`, firstPublishedAt: sql`coalesce(${post.firstPublishedAt}, now())` }
           : {})
       })
       .where(and(eq(post.id, input.postId), isNull(post.discardedAt), state))
