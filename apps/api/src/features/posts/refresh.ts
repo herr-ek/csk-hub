@@ -1,5 +1,3 @@
-import "server-only"
-
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import type { PostAttributes, PostAudienceTarget } from "@/core/authz/model"
 import { postPolicies } from "@/core/authz/post-policies"

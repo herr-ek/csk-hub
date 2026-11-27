@@ -1,5 +1,3 @@
-import "server-only"
-
 import { formatGroupLabel } from "@csk-hub/shared/core/org-structure"
 import { eq } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"

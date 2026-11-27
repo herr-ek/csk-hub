@@ -1,5 +1,3 @@
-import "server-only"
-
 import { type EventStatus, statusChangesFrom } from "@csk-hub/shared/features/events/model"
 import { eq } from "drizzle-orm"
 import { event, eventAttendance, eventRegistration, eventResponse } from "@/core/db/schema/events"

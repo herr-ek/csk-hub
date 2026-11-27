@@ -1,5 +1,3 @@
-import "server-only"
-
 import { eventDocument } from "@csk-hub/shared/features/events/event-document"
 import {
   addDays,

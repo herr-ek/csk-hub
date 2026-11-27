@@ -1,5 +1,3 @@
-import "server-only"
-
 import { GROUP_POLICIES, GroupType, type IsoDate, shiftDate } from "@csk-hub/shared/core/org-structure"
 import { contains, familyOf, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { and, eq, gt, gte, inArray, isNull, lte, or } from "drizzle-orm"

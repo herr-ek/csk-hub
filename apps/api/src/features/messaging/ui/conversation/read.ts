@@ -1,5 +1,3 @@
-import "server-only"
-
 import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { and, eq, lt } from "drizzle-orm"
 import { requirePermission } from "@/core/authz"

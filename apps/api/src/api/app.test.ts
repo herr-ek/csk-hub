@@ -1,0 +1,147 @@
+import { describe, expect, test } from "bun:test"
+import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz/authorization"
+import { evaluatePermission } from "@/core/authz/policy-registry"
+import type { ApiDependencies } from "@/core/http"
+import { createApi, getApiContract } from "./app"
+import { offlineDependencies } from "./offline"
+
+function authorizationFor(actor: RequestAuthorization["actor"]): RequestAuthorization {
+  return {
+    actor,
+    can: (request) => evaluatePermission(actor, request),
+    requirePermission: (request) => {
+      if (!actor || !evaluatePermission(actor, request)) throw new AuthorizationDeniedError(request, actor)
+      return actor
+    }
+  }
+}
+
+function resolvingTo(actor: RequestAuthorization["actor"], impersonatedBy: string | null = null) {
+  return async () => ({ authorization: authorizationFor(actor), impersonatedBy, sessionId: actor ? "session-1" : null })
+}
+
+function apiWith(overrides: Partial<ApiDependencies>) {
+  return createApi({ ...offlineDependencies, ...overrides })
+}
+
+describe("API assembly", () => {
+  test("builds and exports its contract in a process without configuration", async () => {
+    const child = Bun.spawn(
+      [
+        process.execPath,
+        "--no-env-file",
+        "-e",
+        `const { createApi, getApiContract } = await import("@/api/app")
+         const { offlineDependencies } = await import("@/api/offline")
+         const contract = getApiContract(createApi(offlineDependencies))
+         console.log(contract.openapi, contract.paths["/api/v1/me"].get.operationId)`
+      ],
+      { cwd: new URL("../..", import.meta.url).pathname, env: { PATH: process.env.PATH ?? "" }, stderr: "pipe" }
+    )
+    const [stdout, stderr, code] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited
+    ])
+
+    expect({ stdout: stdout.trim(), stderr, code }).toEqual({ stdout: "3.0.3 getCurrentActor", stderr: "", code: 0 })
+  })
+
+  test("matches the committed contract", async () => {
+    const committed = await Bun.file(new URL("../../openapi.json", import.meta.url)).json()
+
+    // On failure, run `bun run api:generate` and commit the contract and client.
+    expect(JSON.parse(JSON.stringify(getApiContract(createApi(offlineDependencies))))).toEqual(committed)
+  })
+
+  test("delegates every auth URL to Better Auth unchanged", async () => {
+    const seen: string[] = []
+    const api = apiWith({
+      auth: {
+        ...offlineDependencies.auth,
+        handler: async (request) => {
+          seen.push(`${request.method} ${new URL(request.url).pathname} ${request.headers.get("cookie")}`)
+          return new Response("from auth", { status: 299, headers: { "set-cookie": "better-auth.session_token=x" } })
+        }
+      }
+    })
+
+    const response = await api.request("/api/auth/sign-in/email", {
+      method: "POST",
+      headers: { cookie: "a=1" },
+      body: "{}"
+    })
+    await api.request("/api/auth/get-session")
+
+    expect(response.status).toBe(299)
+    expect(await response.text()).toBe("from auth")
+    expect(response.headers.get("set-cookie")).toBe("better-auth.session_token=x")
+    expect(seen).toEqual(["POST /api/auth/sign-in/email a=1", "GET /api/auth/get-session null"])
+  })
+
+  test("answers a signed-out caller with a stable error code and no shared caching", async () => {
+    const response = await apiWith({ resolveRequest: resolvingTo(null) }).request("/api/v1/me")
+
+    expect(response.status).toBe(401)
+    expect(await response.json()).toEqual({ code: "UNAUTHENTICATED" })
+    expect(response.headers.get("cache-control")).toBe("private, no-store")
+  })
+
+  test("returns the current actor's trusted facts, privately", async () => {
+    const api = apiWith({ resolveRequest: resolvingTo({ userId: "user-1", isAdmin: true }, "admin-2") })
+
+    const response = await api.request("/api/v1/me")
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get("cache-control")).toBe("private, no-store")
+    expect(await response.json()).toEqual({ userId: "user-1", isAdmin: true, impersonatedBy: "admin-2" })
+  })
+
+  test("answers unknown API paths with a stable error code", async () => {
+    for (const path of ["/api/v1/does-not-exist", "/api/unknown"]) {
+      const response = await createApi(offlineDependencies).request(path)
+
+      expect(response.status).toBe(404)
+      expect(await response.json()).toEqual({ code: "NOT_FOUND" })
+    }
+  })
+
+  test("hides unexpected failures behind a stable error code", async () => {
+    const api = apiWith({
+      resolveRequest: async () => {
+        throw new Error("database password in this message")
+      }
+    })
+
+    const response = await api.request("/api/v1/me")
+
+    expect(response.status).toBe(500)
+    expect(await response.json()).toEqual({ code: "INTERNAL" })
+  })
+
+  test("accepts writes only from the request's own host", async () => {
+    const api = createApi(offlineDependencies)
+    function write(origin?: string) {
+      return api.request("http://hub.test/api/v1/does-not-exist", {
+        method: "POST",
+        headers: origin ? { origin } : {}
+      })
+    }
+
+    expect((await write("http://hub.test")).status).toBe(404)
+    expect((await write()).status).toBe(403)
+    expect((await write("https://attacker.example")).status).toBe(403)
+  })
+
+  test("behind the proxy, accepts writes only from the configured public origin", async () => {
+    // The web server reaches the API by service name and forwards the browser's public Origin.
+    const api = apiWith({ publicOrigin: "https://hub.example" })
+    function write(origin: string) {
+      return api.request("http://api:3101/api/v1/does-not-exist", { method: "POST", headers: { origin } })
+    }
+
+    expect((await write("https://hub.example")).status).toBe(404)
+    expect((await write("http://api:3101")).status).toBe(403)
+    expect((await write("https://hub.example.evil")).status).toBe(403)
+  })
+})

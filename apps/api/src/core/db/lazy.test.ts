@@ -6,8 +6,7 @@ const database = await createTestDatabase()
 
 /** Runs a module script in a fresh process that has no application configuration at all. */
 async function runWithoutEnv(script: string) {
-  // `react-server` turns the `server-only` guard into an empty module.
-  const child = Bun.spawn([process.execPath, "--no-env-file", "--conditions=react-server", "-e", script], {
+  const child = Bun.spawn([process.execPath, "--no-env-file", "-e", script], {
     cwd: new URL("../../..", import.meta.url).pathname,
     env: { PATH: process.env.PATH ?? "" },
     stdout: "pipe",
@@ -53,7 +52,7 @@ describe("database client", () => {
         const { sql } = await import("drizzle-orm")
         process.env.POSTGRES_URL = ${JSON.stringify(url)}
         process.env.BETTER_AUTH_SECRET = "test"
-        process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY = "test"
+        process.env.VAPID_PUBLIC_KEY = "test"
         process.env.VAPID_PRIVATE_KEY = "test"
         const { rows } = await db.execute(sql\`select current_database() as name\`)
         const inTransaction = await db.transaction(async (tx) => (await tx.execute(sql\`select 1 as one\`)).rows)

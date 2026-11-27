@@ -1,5 +1,3 @@
-import "server-only"
-
 import {
   COMMITTEE_TYPES,
   type CommitteeType,

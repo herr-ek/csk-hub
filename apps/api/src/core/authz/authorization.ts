@@ -1,5 +1,3 @@
-import "server-only"
-
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { eq, sql } from "drizzle-orm"
 import type { Database } from "@/core/db"

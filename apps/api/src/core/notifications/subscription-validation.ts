@@ -1,5 +1,3 @@
-import "server-only"
-
 import { ECDH } from "node:crypto"
 import type { NotificationSubscription } from "@csk-hub/shared/core/notifications/types"
 import { z } from "zod"

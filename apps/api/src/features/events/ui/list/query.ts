@@ -1,5 +1,3 @@
-import "server-only"
-
 import { byPresentValue, type EventStatus, type EventType } from "@csk-hub/shared/features/events/model"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, desc, eq, gt, inArray, lte, sql } from "drizzle-orm"

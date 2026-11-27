@@ -1,5 +1,3 @@
-import "server-only"
-
 import { createHash } from "node:crypto"
 import { groupMemberIds, normalizeGroupName } from "@csk-hub/shared/features/messaging/model/group-conversation"
 import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"

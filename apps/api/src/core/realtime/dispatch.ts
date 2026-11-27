@@ -1,5 +1,3 @@
-import "server-only"
-
 import { logger } from "@csk-hub/shared/core/logging"
 import { and, eq, inArray, isNull, lt, lte, or, type SQL, sql } from "drizzle-orm"
 import { env } from "@/core/config/env"

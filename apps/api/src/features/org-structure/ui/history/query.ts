@@ -1,5 +1,3 @@
-import "server-only"
-
 import { cskToday, GroupType, type IsoDate, POSITION_DEFINITIONS } from "@csk-hub/shared/core/org-structure"
 import { yearPhase } from "@csk-hub/shared/features/org-structure/roster"
 import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm"

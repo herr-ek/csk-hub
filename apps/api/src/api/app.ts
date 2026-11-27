@@ -1,0 +1,69 @@
+import { type ApiDependencies, apiError, createRouter, handleApiError } from "@/core/http"
+import { currentActorRouter } from "./current-actor"
+
+const openApiInfo = {
+  title: "CSK Hub API",
+  version: "1.0.0",
+  description: "Authentication endpoints under /api/auth belong to Better Auth and are used through its client."
+}
+
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"])
+
+function isHubOrigin(origin: string | undefined, url: string, publicOrigin: string | undefined) {
+  if (!origin) return false
+  try {
+    if (publicOrigin) return new URL(origin).origin === new URL(publicOrigin).origin
+    return new URL(origin).host === new URL(url).host
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Assembles the HTTP API from feature routers. It opens no listener and touches no dependency
+ * until a request arrives, so tests and the contract export can call it freely.
+ *
+ * Add a feature by exporting a `createRouter()` router from its public entrypoint and mounting it
+ * below under `/api/v1`.
+ */
+export function createApi(dependencies: ApiDependencies) {
+  const api = createRouter()
+
+  // Better Auth serves OpenID discovery inside its mount; RFC 8414 puts this one at the root.
+  api.get("/.well-known/oauth-authorization-server/api/auth", (c) =>
+    dependencies.auth.authorizationServerMetadata(c.req.raw)
+  )
+  api.on(["GET", "POST"], "/api/auth/*", (c) => dependencies.auth.handler(c.req.raw))
+
+  api.use("/api/v1/*", async (c, next) => {
+    c.set("resolveRequest", () => dependencies.resolveRequest(c.req.raw.headers))
+    c.set("database", dependencies.database)
+    await next()
+    // Every operation is personalised by the caller's session; nothing may be shared-cached.
+    c.header("Cache-Control", "private, no-store")
+  })
+
+  api.use("/api/v1/*", async (c, next) => {
+    // Session cookies authenticate these requests, so state changes must come from Hub itself:
+    // browsers send Origin on unsafe requests, and Hub's own servers and apps set it.
+    if (!SAFE_METHODS.has(c.req.method) && !isHubOrigin(c.req.header("origin"), c.req.url, dependencies.publicOrigin)) {
+      return apiError(c, 403, "FORBIDDEN")
+    }
+    await next()
+  })
+
+  const v1 = createRouter().route("/", currentActorRouter)
+  api.route("/api/v1", v1)
+
+  api.notFound((c) => apiError(c, 404, "NOT_FOUND"))
+  api.onError(handleApiError)
+
+  return api
+}
+
+export type Api = ReturnType<typeof createApi>
+
+/** The OpenAPI 3.0.3 contract generated from the routes' schemas. */
+export function getApiContract(api: Api) {
+  return api.getOpenAPIDocument({ openapi: "3.0.3", info: openApiInfo })
+}

@@ -9,6 +9,7 @@ For naming, function style, and comments, see [code-style.md](code-style.md). Us
 - [Design vocabulary](#design-vocabulary)
 - [Workspace packages](#workspace-packages)
 - [Migration state](#migration-state)
+- [HTTP API](#http-api)
 - [Feature modules](#feature-modules)
 - [Dependency direction](#dependency-direction)
 - [Drizzle schema](#drizzle-schema)
@@ -61,16 +62,40 @@ folder.
 
 ## Migration State
 
-The Hub is moving from Next.js to a Hono API and a Vite app, and neither runtime exists yet.
+The Hub is moving from Next.js to a Hono API and a Vite app. The API runs (see [HTTP API](#http-api));
+the Vite app does not exist yet.
 `apps/web/legacy-next/` holds the code that only runs under Next.js, at its former paths: routes,
 the proxy, Server Actions, `*.server.ts` session helpers, and the screens and tests that depend on
 them or on API modules. It is excluded from typecheck, lint and tests. Port a module out of it with
 `git mv`; do not import it or add to it.
 
-Three API modules stand where Next.js supplied request state. They throw until something binds
-them, and tests replace them: `core/auth/request-session.ts` (the request's session),
-`core/i18n/server.ts` (the request's translator) and `core/realtime/after-response.ts` (work that
-outlives the response).
+Three API modules stand where Next.js supplied request state for feature services that are not
+yet served over HTTP. They throw, and tests replace them: `getRequestSession` and
+`getFreshRequestSession` in `core/auth/request-session.ts` (the ambient request's session, behind
+`@/core/authz`'s `can`, `requirePermission` and `forCurrentRequest`), `core/i18n/server.ts` (the
+request's translator) and `core/realtime/after-response.ts` (work that outlives the response). A
+feature's HTTP slice replaces them with the resolved request its route passes down.
+
+## HTTP API
+
+`apps/api/src/api/app.ts` assembles the API with `createApi(dependencies)`, which reads no
+configuration, opens no listener and connects to nothing; `src/api/server.ts` binds the
+configured Better Auth instance and database and serves it with `Bun.serve`. Better Auth is
+mounted unchanged at `/api/auth/*`, outside the contract, from the one `createAuth(settings)` in
+`core/auth`. Application operations live under `/api/v1`.
+
+Shared HTTP conventions live in `apps/api/src/core/http`, one implementation each: the router
+factory (`createRouter`), JSON request and response documentation, command responses, the stable
+error codes and the domain-failure mapping, timestamp and cursor-pagination schemas, and the
+resolved request. A feature defines its routes with `createRoute`, exports its router from
+`features/<name>/http/index.ts` and mounts it in `app.ts`. Handlers call `c.var.resolveRequest()`
+once per operation for a fresh actor; never take identity from the request body.
+
+The OpenAPI contract (`apps/api/openapi.json`) and the web app's client
+(`apps/web/src/core/api-client/generated`) are generated and committed. After changing a route,
+run `bun run api:generate`; `bun run api:check` fails when either is stale. The generator runs from
+`tools/openapi-client/`, which has its own `package.json` and lockfile and is not a workspace
+member, because Hey API needs TypeScript 6.
 
 ## Feature Modules
 
@@ -200,16 +225,19 @@ returns the authenticated actor, while `can` supplies UI hints. Messaging uses `
 for fresh active identity, then applies its own Conversation access rules. See
 [the adoption guide](authorization.md) for transaction and resource requirements. Never pass cached session claims or submitted actor IDs as authority.
 
-Authz calls `getFreshRequestSession()` from `core/auth/request-session.ts` on every operation.
-Validation must bypass the cookie cache and disable refresh, so it cannot attempt a
-separate-connection write during a protected operation. Authz reloads the User's active status and
+HTTP routes resolve authority with `c.var.resolveRequest()`, which validates the request's session
+with `readFreshSession` from `core/auth/request-session.ts` on every operation. Validation must
+bypass the cookie cache and disable refresh, so it cannot attempt a separate-connection write
+during a protected operation. Authz reloads the User's active status and
 roles; features load resource facts and coordinate locks themselves. Native Better Auth endpoints
 retain their own authentication and User/Session permissions. Do not cache an authorization result.
 Direct `auth.api.getSession()` calls stay confined to that module.
 
-### Server-only modules
+### Server-only code
 
-Add `import "server-only"` to API modules that must never enter a client bundle, including database access, private environment variables, filesystem access, privileged server SDKs, and data-access operations that expose sensitive records. Put the guard on the leaf module that contains the server-only behavior so a deep import cannot bypass it. Universal schemas, types, constants and pure validation belong in `packages/shared`, without the guard.
+Everything in `apps/api` is server code and runs only in the API process; the web app cannot
+import it, which its architecture test enforces. Universal schemas, types, constants and pure
+validation belong in `packages/shared`.
 
 ## Reuse And Duplication
 
@@ -243,5 +271,9 @@ Test through module interfaces. If a test needs to reach into implementation det
 Prefer focused tests for domain logic, validation, authorization, write behavior, and meaningful query transformations. Routine unit tests for `.tsx` files and presentational components are not required. UI tests should cover meaningful user-visible workflows and regressions rather than snapshots or implementation details.
 
 Use a limited number of high-value end-to-end tests for important workflows. Add a lower-level UI test only when it protects a durable user-visible regression that is not better covered through end-to-end testing. Temporary implementation-specific UI tests may be useful during development, but should be removed afterward unless they protect such a regression.
+
+API tests that cross the HTTP boundary use `createApiHarness` from `apps/api/test/api.ts`: the real
+API and Better Auth over a disposable database, with sign-in, the generated client and helpers that
+change a User's authority behind the API's back.
 
 When adding a seam, only introduce an adapter abstraction when at least two adapters are real or imminent. One adapter usually means the seam is hypothetical.

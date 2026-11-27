@@ -1,5 +1,3 @@
-import "server-only"
-
 import { setTimeout as sleep } from "node:timers/promises"
 import { logger } from "@csk-hub/shared/core/logging"
 import { getErrorCode, getErrorName } from "@csk-hub/shared/shared/errors"
