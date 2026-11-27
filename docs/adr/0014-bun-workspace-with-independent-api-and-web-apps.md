@@ -25,3 +25,11 @@ every client reaches it.
 - Each package carries its own tsconfig path aliases (`@/*` for its own `src`,
   `@csk-hub/shared/*`).
 - Each package has its own architecture test, so a forbidden dependency fails that package's tests.
+
+## The contract generator's tool folder
+
+Hey API, which generates the web app's client from the API's OpenAPI document, needs the
+TypeScript 6 compiler API, while the workspace uses TypeScript 7. The generator therefore lives in
+`tools/openapi-client/` with its own `package.json` and lockfile, outside the workspace and the
+root typecheck. `bun run api:generate` installs it there on demand. There is no contract package:
+the document is committed in `apps/api` and the client in `apps/web`, which only imports it.

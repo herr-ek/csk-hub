@@ -1,5 +1,3 @@
-import "server-only"
-
 import { GROUP_POLICIES, POSITION_DEFINITIONS, type PositionCode } from "@csk-hub/shared/core/org-structure"
 import { and, eq, isNull, or, sql } from "drizzle-orm"
 import { group, positionAppointment } from "@/core/db/schema/org-structure"

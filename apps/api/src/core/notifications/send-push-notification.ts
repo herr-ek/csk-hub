@@ -1,5 +1,3 @@
-import "server-only"
-
 import https from "node:https"
 import { app } from "@csk-hub/shared/core/config/app"
 import { parseSafeInternalPath } from "@csk-hub/shared/core/navigation/navigation-utils"
@@ -21,8 +19,6 @@ const DEFAULT_CONCURRENCY = 5
 const SOCKET_IDLE_TIMEOUT_MS = 7_000
 const REQUEST_DEADLINE_MS = 10_000
 const BOOKKEEPING_DEADLINE_MS = 2_000
-
-webpush.setVapidDetails(`mailto:${env.CONTACT_EMAIL}`, env.NEXT_PUBLIC_VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY)
 
 class PushDeliveryDeadlineError extends Error {
   constructor() {
@@ -67,7 +63,12 @@ async function deliverOne(stored: StoredSubscription, payload: string) {
     await withDeadline(
       webpush.sendNotification({ endpoint: subscription.endpoint, keys: subscription.keys }, payload, {
         timeout: SOCKET_IDLE_TIMEOUT_MS,
-        agent
+        agent,
+        vapidDetails: {
+          subject: `mailto:${env.CONTACT_EMAIL}`,
+          publicKey: env.VAPID_PUBLIC_KEY,
+          privateKey: env.VAPID_PRIVATE_KEY
+        }
       }),
       REQUEST_DEADLINE_MS
     )

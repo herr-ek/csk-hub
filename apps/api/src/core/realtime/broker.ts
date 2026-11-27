@@ -1,5 +1,3 @@
-import "server-only"
-
 import { createHash } from "node:crypto"
 import { logger } from "@csk-hub/shared/core/logging"
 import { createClient } from "redis"

@@ -1,0 +1,14 @@
+{
+  "name": "@csk-hub/openapi-client-generator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Generates the web app's API client from apps/api/openapi.json. Hey API needs the TypeScript 6 compiler API, so it is installed here, outside the workspace and its TypeScript 7.",
+  "scripts": {
+    "generate": "openapi-ts"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
+    "typescript": "6.0.3"
+  }
+}

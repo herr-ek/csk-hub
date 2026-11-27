@@ -1,5 +1,3 @@
-import "server-only"
-
 import { collectsResponses, type RsvpAnswer } from "@csk-hub/shared/features/events/model"
 import { eq } from "drizzle-orm"
 import { can } from "@/core/authz"

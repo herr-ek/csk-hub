@@ -1,5 +1,3 @@
-import "server-only"
-
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { and, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm"
 import { alias, type SelectedFields } from "drizzle-orm/pg-core"

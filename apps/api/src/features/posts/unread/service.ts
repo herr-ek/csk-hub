@@ -1,5 +1,3 @@
-import "server-only"
-
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { and, count, eq, gt, lte, notExists, sql } from "drizzle-orm"
 import { cache } from "react"

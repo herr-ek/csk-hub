@@ -32,7 +32,7 @@ const envSchema = z
     LOG_DATABASE: z.enum(["true", "false"]).default("false"),
 
     // TODO: Validate these more precisely
-    NEXT_PUBLIC_VAPID_PUBLIC_KEY: z.string(),
+    VAPID_PUBLIC_KEY: z.string(),
     VAPID_PRIVATE_KEY: z.string(),
     CONTACT_EMAIL: z.email().default("webmaster@choir.chs.chalmers.se")
   })
@@ -71,7 +71,7 @@ function readEnv() {
 const env = lazy(readEnv)
 
 function isProduction() {
-  return env.VERCEL_ENV === "production"
+  return env.ENVIRONMENT === "production"
 }
 
 export { env, isProduction }

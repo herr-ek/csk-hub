@@ -37,8 +37,8 @@ Implemented User workflows include:
 
 The Hub is moving from Next.js to a Hono API and a Vite app. The repository is a Bun workspace
 (`apps/api`, `apps/web`, `packages/shared`; see
-[codebase structure](docs/codebase-structure.md#workspace-packages)). Until the new runtimes land,
-there is no application to start or build: tests, checks and the database ops CLI work.
+[codebase structure](docs/codebase-structure.md#workspace-packages)). The API runs on its own
+(`bun run --cwd apps/api dev`, port 3101); there is no web app to start yet.
 
 ## Local development
 
@@ -85,7 +85,12 @@ Prerequisites: [Bun](https://bun.sh/), Docker, and OpenSSL.
    bun run tst
    bun lint
    bun typecheck
+   bun run api:check
    ```
+
+   `api:check` regenerates the OpenAPI contract and the web app's API client and fails if the
+   committed copies are stale; run `bun run api:generate` and commit the result after changing an
+   API route.
 
 ### Local admin account
 

@@ -1,5 +1,3 @@
-import "server-only"
-
 import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import type { MessageCommandState } from "@csk-hub/shared/features/messaging/ui/composer/message-command-state"
 import { AuthorizationDeniedError } from "@/core/authz"

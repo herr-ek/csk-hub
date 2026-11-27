@@ -1,5 +1,3 @@
-import "server-only"
-
 import { GROUP_POLICIES, GroupType, hasExplicitGroupName, sectionName } from "@csk-hub/shared/core/org-structure"
 import { contains, type Voice } from "@csk-hub/shared/features/voice/model"
 import { and, eq } from "drizzle-orm"

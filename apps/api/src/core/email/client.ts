@@ -1,5 +1,3 @@
-import "server-only"
-
 import nodemailer from "nodemailer"
 import { env } from "@/core/config/env"
 import type { EmailBatchResult, EmailClientOptions, EmailMessage, EmailSendResult, SmtpConfig } from "./types"
@@ -85,15 +83,20 @@ function validateMessage(message: EmailMessage): string | null {
   return null
 }
 
-const emailClient = createEmailClient()
+let defaultClient: ReturnType<typeof createEmailClient> | undefined
+
+function emailClient() {
+  defaultClient ??= createEmailClient()
+  return defaultClient
+}
 
 export function sendEmail(message: EmailMessage): Promise<EmailSendResult> {
-  return emailClient.send(message)
+  return emailClient().send(message)
 }
 
 export function sendEmails(
   messages: readonly EmailMessage[],
   options: { concurrency?: number } = {}
 ): Promise<EmailBatchResult[]> {
-  return emailClient.sendBatch(messages, options.concurrency)
+  return emailClient().sendBatch(messages, options.concurrency)
 }

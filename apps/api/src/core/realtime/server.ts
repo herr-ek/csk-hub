@@ -1,5 +1,3 @@
-import "server-only"
-
 import { handleActivityAcknowledgement } from "./acknowledge"
 import type { ActivityDeliveryPolicy } from "./delivery-access"
 import { scheduleActivityDispatch } from "./schedule-dispatch"
