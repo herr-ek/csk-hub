@@ -42,7 +42,7 @@ type Target = {
 
 async function devTarget(): Promise<Target> {
   const secret = process.env.BETTER_AUTH_SECRET
-  const database = await createTestDatabase()
+  const database = await createTestDatabase(join(import.meta.dir, "../apps/api/drizzle"))
   if (!database || !secret) {
     console.error(
       "The journeys need a reachable local PostgreSQL (POSTGRES_URL) and BETTER_AUTH_SECRET: run them as " +
