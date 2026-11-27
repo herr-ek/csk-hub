@@ -11,7 +11,8 @@ import {
   isVacant,
   missingChoirs,
   missingFamilies,
-  selectedYear
+  selectedYear,
+  slotsGranting
 } from "@csk-hub/shared/features/org-structure/roster"
 import type { OrgStructureDatabase } from "../operation"
 import {
@@ -26,8 +27,7 @@ import {
   listOrganisationYears,
   listPeople,
   listPositionSlots,
-  type PositionSlot,
-  slotsGranting
+  type PositionSlot
 } from "../roster-reads"
 
 /*

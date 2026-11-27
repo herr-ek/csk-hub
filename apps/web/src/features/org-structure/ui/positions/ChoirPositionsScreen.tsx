@@ -1,21 +1,22 @@
-import { getTranslations } from "@/core/i18n/server"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { GroupType, positionCodeKey } from "@csk-hub/shared/core/org-structure"
+import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
+import { useSuspenseQuery } from "@tanstack/react-query"
+import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
-import { ROUTES } from "@/core/navigation/site"
-import { GroupType, positionCodeKey } from "@/core/org-structure"
+import { usePageTitle } from "@/core/navigation/page-title"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
-import { yearLabel } from "../../roster"
+import { choirPositionsRosterQuery } from "../../queries"
 import { HistoryLink } from "../HistoryLink"
 import { PeopleProvider } from "../PeopleContext"
-import { loadChoirPositions } from "../queries"
 import { SlotRow } from "./SlotRow"
 
-export async function ChoirPositionsScreen() {
-  const [data, t, labels] = await Promise.all([
-    loadChoirPositions(),
-    getTranslations("OrgAdmin"),
-    getTranslations("Groups.positionLabels")
-  ])
+export function ChoirPositionsScreen() {
+  const { data } = useSuspenseQuery(choirPositionsRosterQuery)
+  const t = useTranslations("OrgAdmin")
+  const labels = useTranslations("Groups.positionLabels")
+  usePageTitle(t("choirPositions.title"))
   const { choirs, slots, nextSlots, parents, helpers, nextHelpers, people, today, currentYear } = data
   const secretary = parents.find(({ contextType }) => contextType === GroupType.Board)
   const withYear = (slot: (typeof slots)[number]) =>
@@ -97,8 +98,8 @@ export async function ChoirPositionsScreen() {
   )
 }
 
-export async function ChoirPositionsScreenSkeleton() {
-  const t = await getTranslations("OrgAdmin.choirPositions")
+export function ChoirPositionsScreenSkeleton() {
+  const t = useTranslations("OrgAdmin.choirPositions")
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
       <PageBreadcrumb route="adminChoirPositions" />

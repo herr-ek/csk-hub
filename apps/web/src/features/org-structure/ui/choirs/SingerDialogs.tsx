@@ -1,15 +1,18 @@
-"use client"
-
+import { GroupType, positionCodeKey } from "@csk-hub/shared/core/org-structure"
+import type {
+  ChoirStructure,
+  DependentAppointment,
+  Person,
+  SingerPlacement
+} from "@csk-hub/shared/features/org-structure/model"
+import { contains, VOICE_DIVISIONS } from "@csk-hub/shared/features/voice/model"
 import { type ReactElement, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { GroupType, positionCodeKey } from "@/core/org-structure"
-import { contains, VOICE_DIVISIONS } from "@/features/voice/model"
 import { DateField, SelectField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
-import type { ChoirStructure, DependentAppointment, Person, SingerPlacement } from "../../roster-reads"
+import { sendChangeVoice, sendLeaveChoir, sendPlaceSinger, useOrganisationAction } from "../commands"
 import { GroupCommandDialog } from "../group-command-dialog"
 import { Notice } from "../positions/PositionDialogs"
-import { changeVoiceAction, leaveChoirAction, placeSingerAction } from "./actions"
 
 function voiceOptions(choir: ChoirStructure) {
   return VOICE_DIVISIONS.flatMap((voice) => {
@@ -55,12 +58,13 @@ export function PlaceSingerDialog({
   trigger: ReactElement
 }) {
   const t = useTranslations("OrgAdmin.choirs")
+  const action = useOrganisationAction(sendPlaceSinger)
   return (
     <GroupCommandDialog
       trigger={trigger}
       title={t("placeTitle", { name: person.name })}
       description={person.voices.length > 0 ? t("declares", { voices: person.voices.join(", ") }) : undefined}
-      action={placeSingerAction}
+      action={action}
       submitLabel={t("place")}
     >
       <input type="hidden" name="userId" value={person.id} />
@@ -127,6 +131,7 @@ export function ChangeVoiceDialog({
   today: string
 }) {
   const t = useTranslations("OrgAdmin.choirs")
+  const action = useOrganisationAction(sendChangeVoice)
   return (
     <GroupCommandDialog
       trigger={
@@ -136,7 +141,7 @@ export function ChangeVoiceDialog({
       }
       title={t("changeVoiceTitle", { name: person.name })}
       description={t("changeVoiceDescription")}
-      action={changeVoiceAction}
+      action={action}
       submitLabel={t("changeVoice")}
     >
       <input type="hidden" name="userId" value={person.id} />
@@ -191,6 +196,7 @@ export function LeaveChoirDialog({
     ({ userId, contextType, contextGroupId, choirId }) =>
       userId === person.id && (contextType === GroupType.Choir ? contextGroupId : choirId) === choir.id
   )
+  const action = useOrganisationAction(sendLeaveChoir)
   return (
     <GroupCommandDialog
       trigger={
@@ -200,7 +206,7 @@ export function LeaveChoirDialog({
       }
       title={t("leaveTitle", { name: person.name, choir: choir.name })}
       description={t("leaveDescription")}
-      action={leaveChoirAction}
+      action={action}
       submitLabel={t("leave", { choir: choir.name })}
       destructive
     >

@@ -1,10 +1,8 @@
-"use client"
-
-import Link from "next/link"
+import type { ChoirStructure, DependentAppointment, Person } from "@csk-hub/shared/features/org-structure/model"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { Link } from "@/core/navigation/router"
 import { Button } from "@/shared/ui/base/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/base/sheet"
-import type { ChoirStructure, DependentAppointment, Person } from "../../roster-reads"
 import { ChangeVoiceDialog, LeaveChoirDialog, PlaceSingerDialog } from "./SingerDialogs"
 
 export function SingerSheet({

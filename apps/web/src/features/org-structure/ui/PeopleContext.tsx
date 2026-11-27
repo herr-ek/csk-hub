@@ -1,8 +1,6 @@
-"use client"
-
+import type { IsoDate } from "@csk-hub/shared/core/org-structure"
+import type { Person } from "@csk-hub/shared/features/org-structure/model"
 import { createContext, type ReactNode, useContext } from "react"
-import type { IsoDate } from "@/core/org-structure"
-import type { Person } from "../roster-reads"
 
 type People = { people: Person[]; today: IsoDate }
 
