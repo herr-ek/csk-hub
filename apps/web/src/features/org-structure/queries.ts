@@ -23,7 +23,7 @@ import { read } from "@/core/api-client/result"
  * values; these read models name them as the enums the screens compare against. The API builds
  * its responses from these same types, so the cast only renames.
  */
-function as<T>(response: unknown) {
+function asReadModel<T>(response: unknown) {
   return response as T
 }
 
@@ -65,20 +65,20 @@ export const adminOverviewQuery = queryOptions({
 
 export const choirsRosterQuery = queryOptions({
   queryKey: [...organisationQueryKey, "choirs"],
-  queryFn: async () => as<ChoirsRoster>(await read(getChoirsRoster({ client })))
+  queryFn: async () => asReadModel<ChoirsRoster>(await read(getChoirsRoster({ client })))
 })
 
 /** One year of the Board; without a year, or with one out of reach, the current year. */
 export function boardRosterQuery(year?: string) {
   return queryOptions({
     queryKey: [...organisationQueryKey, "board", year ?? null],
-    queryFn: async () => as<BoardRoster>(await read(getBoardRoster({ client, query: { year } })))
+    queryFn: async () => asReadModel<BoardRoster>(await read(getBoardRoster({ client, query: { year } })))
   })
 }
 
 export const choirPositionsRosterQuery = queryOptions({
   queryKey: [...organisationQueryKey, "choir-positions"],
-  queryFn: async () => as<ChoirPositionsRoster>(await read(getChoirPositionsRoster({ client })))
+  queryFn: async () => asReadModel<ChoirPositionsRoster>(await read(getChoirPositionsRoster({ client })))
 })
 
 /** The `?year=` of a year-by-year page. */
