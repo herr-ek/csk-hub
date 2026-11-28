@@ -168,13 +168,14 @@ service/action tests cover ownership, inactive Users and unauthenticated request
 
 ## Organisational administration: implemented boundaries
 
-`org-structure/ui/run-command.ts` requires `org.manage` before parsing the form, then checks the
-specific request inside the transaction used by the domain command. The retained structural, Membership/Voice and appointment operations all use `org.manage`
+The `/organisation/*` guard in `org-structure/http/organisation.ts` requires `org.manage` before
+a request's input is read, and its `runCommand` checks again inside the transaction used by the
+domain command. The retained structural, Membership/Voice and appointment operations all use `org.manage`
 inside that transaction and remain Admin-only. Creating a Group does not
 require a nonexistent Group ID.
 
-Protected screen queries in `ui/choirs`, `ui/groups`, `ui/detail` and
-`ui/group-summaries.ts` require `org.manage` themselves. Domain commands/read helpers remain
+The read models in `org-structure/read-models` check no permission: only the guarded routes
+reach them. Domain commands/read helpers remain
 session-independent for composition and operations. The fixed catalogue and shared calendar clock determine dated participation.
 Existing results, savepoints, advisory locks and invariant tests remain intact.
 

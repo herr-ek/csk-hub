@@ -148,11 +148,13 @@ of them are for Admins.
 | Gig groups | Line-ups by Voice, saved as one refill, and Gigledare. |
 | Group history | Corrections and past periods of any Group. |
 
-The pages reach the module through [`http/routes.ts`](http/routes.ts), under `/api/v1/organisation`
-(and the overview's `/api/v1/admin/overview`). A middleware on that prefix refuses anyone without
-`org.manage` before a request's input is read, and `runCommand` checks again inside the command's
-transaction. Reads come from [`read-models/rosters.ts`](read-models/rosters.ts), which check no
-permission; their shapes are the read models in `@csk-hub/shared/features/org-structure/model`, named
+The pages reach the module through the routes in [`http/`](http/routes.ts), under
+`/api/v1/organisation` (and the overview's `/api/v1/admin/overview`): `routes.ts` for Choirs, Board
+and Choir Positions, [`group-routes.ts`](http/group-routes.ts) for committees, Other Groups and gig
+groups, and [`history-routes.ts`](http/history-routes.ts) for Group history. A middleware on that
+prefix refuses anyone without `org.manage` before a request's input is read, and `runCommand`
+([`organisation.ts`](http/organisation.ts)) checks again inside the command's transaction. Reads
+come from [`read-models/`](read-models/rosters.ts), which check no permission; their shapes are the read models in `@csk-hub/shared/features/org-structure/model`, named
 for the contract in [`http/schemas.ts`](http/schemas.ts). A refused command answers 409 with its
 `OrgStructureViolation` as the code (`group-name-taken` travels as `GROUP_NAME_TAKEN`). Admin forms send
 an inclusive `lastDay`; the routes store the day after.
