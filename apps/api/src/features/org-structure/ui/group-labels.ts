@@ -1,9 +1,8 @@
-import { formatGroupLabel, type GroupLabelInput, type GroupType } from "@csk-hub/shared/core/org-structure"
+import type { GroupLabelInput, GroupType } from "@csk-hub/shared/core/org-structure"
 import { eq, inArray } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
-import { type Database, db } from "@/core/db"
+import type { Database } from "@/core/db"
 import { group, section } from "@/core/db/schema/org-structure"
-import { getTranslations } from "@/core/i18n/server"
 
 export type GroupLabelParts = Required<GroupLabelInput>
 
@@ -34,9 +33,4 @@ async function readLabelParts(database: Database, ids?: readonly string[]) {
 export async function listGroupLabelParts(database: Database, ids: readonly string[]) {
   if (!ids.length) return new Map<string, GroupLabelParts>()
   return readLabelParts(database, ids)
-}
-
-export async function listLocalizedGroupLabels(database: Database = db) {
-  const [parts, translate] = await Promise.all([readLabelParts(database), getTranslations("Groups")])
-  return new Map([...parts].map(([id, label]) => [id, formatGroupLabel(label, translate)]))
 }

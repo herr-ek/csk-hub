@@ -58,5 +58,5 @@ export {
   createChoir,
   renameGroup
 } from "./structure"
-export { type GroupLabelParts, listGroupLabelParts, listLocalizedGroupLabels } from "./ui/group-labels"
+export { type GroupLabelParts, listGroupLabelParts } from "./ui/group-labels"
 export { addGroupMembers, fillPosition, refillGigGroup } from "./year-commands"
