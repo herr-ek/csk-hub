@@ -1,6 +1,5 @@
 import {
   COMMITTEE_TYPES,
-  type CommitteeType,
   currentOrganisationYear,
   GROUP_POLICIES,
   GroupType,
@@ -11,20 +10,32 @@ import {
   sectionName,
   shiftDate
 } from "@csk-hub/shared/core/org-structure"
-import { type Placement, tenureStatus, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
-import {
-  compareVoices,
-  isVoiceDivision,
-  type Voice,
-  type VoiceDivision,
-  type VoiceFamily
-} from "@csk-hub/shared/features/voice/model"
+import type {
+  ChoirStructure,
+  Committee,
+  DependentAppointment,
+  Person,
+  PositionSlot
+} from "@csk-hub/shared/features/org-structure/model"
+import { tenureStatus, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
+import { compareVoices, isVoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, or } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
 import type { OrgStructureDatabase } from "./operation"
+
+export type {
+  ChoirStructure,
+  Committee,
+  DependentAppointment,
+  Person,
+  PositionSlot,
+  RosterMember,
+  SingerPlacement,
+  SlotHolder
+} from "@csk-hub/shared/features/org-structure/model"
 
 const activeUser = or(isNull(user.banned), eq(user.banned, false))
 
@@ -33,25 +44,6 @@ function coversDate(date: IsoDate) {
     lte(directMembership.startDate, date),
     or(isNull(directMembership.endDate), gt(directMembership.endDate, date))
   )
-}
-
-export type SingerPlacement = Placement & {
-  membershipId: string
-  sectionId: string
-  sectionName: string
-  startDate: IsoDate
-  /** The first day of a planned change away from this placement. */
-  endDate: IsoDate | null
-}
-
-export type Person = {
-  id: string
-  name: string
-  choirs: { id: string; name: string; since: IsoDate }[]
-  placements: SingerPlacement[]
-  planned: SingerPlacement[]
-  /** Declared or sung in a Section. */
-  voices: VoiceDivision[]
 }
 
 export async function listPeople(database: OrgStructureDatabase, date: IsoDate): Promise<Person[]> {
@@ -117,8 +109,6 @@ export async function listPeople(database: OrgStructureDatabase, date: IsoDate):
     .sort((a, b) => a.name.localeCompare(b.name, "sv"))
 }
 
-export type ChoirStructure = { id: string; name: string; sections: { id: string; name: string; voice: Voice }[] }
-
 /** The active Choirs and their Sections, in reference order: MK, DK, KK, highest Voice first. */
 export async function listChoirs(database: OrgStructureDatabase): Promise<ChoirStructure[]> {
   const [choirs, sections] = await Promise.all([
@@ -148,27 +138,6 @@ export async function listChoirs(database: OrgStructureDatabase): Promise<ChoirS
 function choirOrder({ sections }: ChoirStructure) {
   if (sections.some(({ voice }) => !isVoiceDivision(voice))) return 2
   return sections.some(({ voice }) => voice.startsWith("B")) ? 0 : 1
-}
-
-export type SlotHolder = {
-  appointmentId: string
-  userId: string
-  name: string
-  inactive: boolean
-  startDate: IsoDate
-  endDate: IsoDate | null
-}
-
-export type PositionSlot = {
-  key: string
-  positionCode: PositionCode
-  contextType: GroupType
-  /** Null for an annual Group that its year has not been set up with yet. */
-  contextGroupId: string | null
-  choir: { id: string; name: string } | null
-  section: { id: string; name: string } | null
-  organisationYear: number | null
-  holders: SlotHolder[]
 }
 
 /**
@@ -240,13 +209,6 @@ export async function listPositionSlots(
     })
 }
 
-/** In catalogue order. */
-export function slotsGranting(slots: PositionSlot[], type: GroupType) {
-  return slots.filter(({ positionCode }) =>
-    (POSITION_DEFINITIONS[positionCode].grants as readonly GroupType[]).includes(type)
-  )
-}
-
 /** The years an Admin can step through, oldest first: every set-up year, and always the current and next. */
 export async function listOrganisationYears(database: OrgStructureDatabase, today: IsoDate): Promise<number[]> {
   const current = currentOrganisationYear(today)
@@ -262,27 +224,6 @@ export async function listOrganisationYears(database: OrgStructureDatabase, toda
 export async function isYearSetUp(database: OrgStructureDatabase, year: number) {
   const [row] = await database.select({ id: group.id }).from(group).where(eq(group.organisationYear, year)).limit(1)
   return row !== undefined
-}
-
-export type RosterMember = {
-  membershipId: string
-  userId: string
-  name: string
-  voice: VoiceDivision | null
-  voiceFamily: VoiceFamily | null
-  choirs: { id: string; name: string }[]
-  startDate: IsoDate
-  endDate: IsoDate | null
-}
-
-export type Committee = {
-  /** The Group type, or the Group's id for an Other Group. */
-  key: string
-  type: CommitteeType | GroupType.Other
-  groupId: string | null
-  name: string | null
-  organisationYear: number | null
-  members: RosterMember[]
 }
 
 /**
@@ -451,7 +392,10 @@ export async function listGigGroups(database: OrgStructureDatabase, today: IsoDa
 }
 
 /** Current and planned appointments that end with a singer's place in their Choir or Section. */
-export async function listDependentAppointments(database: OrgStructureDatabase, today: IsoDate) {
+export async function listDependentAppointments(
+  database: OrgStructureDatabase,
+  today: IsoDate
+): Promise<DependentAppointment[]> {
   const rows = await database
     .select({
       userId: positionAppointment.userId,
@@ -471,5 +415,3 @@ export async function listDependentAppointments(database: OrgStructureDatabase, 
     .orderBy(desc(positionAppointment.startDate))
   return rows.filter(({ positionCode }) => POSITION_DEFINITIONS[positionCode].prerequisite)
 }
-
-export type DependentAppointment = Awaited<ReturnType<typeof listDependentAppointments>>[number]

@@ -35,9 +35,10 @@ export async function createOrgStructureTestDatabase() {
   return fixture(database)
 }
 
-function fixture({ db, drop }: TestDatabase) {
+function fixture({ db, drop, url }: TestDatabase) {
   return {
     db,
+    url,
     drop,
 
     /** Every test makes its own, so tests never share Memberships. */

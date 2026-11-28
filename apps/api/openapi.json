@@ -4341,6 +4341,861 @@
         "required": [
           "answer"
         ]
+      },
+      "AdminOverview": {
+        "type": "object",
+        "properties": {
+          "attention": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "unplaced": {
+                "type": "integer",
+                "description": "Active Users in no Choir and not about to join one."
+              },
+              "board": {
+                "type": "integer",
+                "description": "Vacant Board Positions."
+              },
+              "choirPositions": {
+                "type": "integer",
+                "description": "Vacant Choir and Section Positions."
+              },
+              "committees": {
+                "type": "integer",
+                "description": "Vacant committee Positions and missing Voice families or Choirs."
+              }
+            },
+            "required": [
+              "unplaced",
+              "board",
+              "choirPositions",
+              "committees"
+            ],
+            "description": "Null for an Admin who may not manage the organisation."
+          }
+        },
+        "required": [
+          "attention"
+        ]
+      },
+      "ChoirsRoster": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "choirs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChoirStructure"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganisationPerson"
+            }
+          },
+          "dependents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DependentAppointment"
+            }
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/OrganisationPermissions"
+          }
+        },
+        "required": [
+          "today",
+          "choirs",
+          "people",
+          "dependents",
+          "permissions"
+        ]
+      },
+      "ChoirStructure": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "voice": {
+                  "type": "string",
+                  "enum": [
+                    "S",
+                    "A",
+                    "T",
+                    "B",
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "voice"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sections"
+        ],
+        "description": "An active Choir and its Sections, highest Voice first."
+      },
+      "OrganisationPerson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "choirs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "since": {
+                  "type": "string",
+                  "format": "date"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "since"
+              ]
+            }
+          },
+          "placements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SingerPlacement"
+            }
+          },
+          "planned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SingerPlacement"
+            }
+          },
+          "voices": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "S1",
+                "S2",
+                "A1",
+                "A2",
+                "T1",
+                "T2",
+                "B1",
+                "B2"
+              ]
+            },
+            "description": "Declared or sung in a Section."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "choirs",
+          "placements",
+          "planned",
+          "voices"
+        ],
+        "description": "An active User as the Admin pages' pickers and rosters show them. Sorted by name."
+      },
+      "SingerPlacement": {
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string"
+          },
+          "choirId": {
+            "type": "string"
+          },
+          "choirName": {
+            "type": "string"
+          },
+          "divided": {
+            "type": "boolean",
+            "description": "Whether the Section sings a division (MK, DK) or a family (KK)."
+          },
+          "sectionId": {
+            "type": "string"
+          },
+          "sectionName": {
+            "type": "string"
+          },
+          "voice": {
+            "type": "string",
+            "enum": [
+              "S1",
+              "S2",
+              "A1",
+              "A2",
+              "T1",
+              "T2",
+              "B1",
+              "B2"
+            ]
+          },
+          "choirSince": {
+            "type": "string",
+            "format": "date",
+            "description": "When they joined the Choir; a Voice change does not restart it."
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "The first day of a planned change away from it."
+          }
+        },
+        "required": [
+          "membershipId",
+          "choirId",
+          "choirName",
+          "divided",
+          "sectionId",
+          "sectionName",
+          "voice",
+          "choirSince",
+          "startDate",
+          "endDate"
+        ]
+      },
+      "DependentAppointment": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "positionCode": {
+            "type": "string",
+            "enum": [
+              "ordforande",
+              "vice-ordforande",
+              "kassor",
+              "sekreterare",
+              "pr-mastare",
+              "forsta-konsertmastare",
+              "csk-gigmastare",
+              "sexmastare",
+              "sexmastarinna",
+              "ekonomiskt-ansvarig",
+              "dirigent",
+              "notfiskal",
+              "choir-konsertmastare",
+              "choir-gigmastare",
+              "stamforalder",
+              "gigledare"
+            ]
+          },
+          "contextGroupId": {
+            "type": "string"
+          },
+          "contextType": {
+            "type": "string",
+            "enum": [
+              "choir",
+              "section",
+              "board",
+              "gig-group",
+              "gig-committee",
+              "social-committee",
+              "concert-committee",
+              "recruitment-committee",
+              "tour-committee",
+              "nomination-committee",
+              "web-team",
+              "parents-meeting",
+              "archives",
+              "memorisation-committee",
+              "other"
+            ]
+          },
+          "choirId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "userId",
+          "positionCode",
+          "contextGroupId",
+          "contextType",
+          "choirId"
+        ],
+        "description": "A current or planned appointment that ends with a singer's place in their Choir or Section."
+      },
+      "OrganisationPermissions": {
+        "type": "object",
+        "properties": {
+          "manage": {
+            "type": "boolean",
+            "description": "May change the organisation."
+          }
+        },
+        "required": [
+          "manage"
+        ],
+        "description": "UI hints; every operation checks again."
+      },
+      "BoardRoster": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The years to step through, oldest first."
+          },
+          "currentYear": {
+            "type": "integer"
+          },
+          "year": {
+            "type": "integer",
+            "description": "The year shown: the one asked for when it can be stepped to."
+          },
+          "setUp": {
+            "type": "boolean",
+            "description": "Whether the year's annual Groups exist yet."
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganisationPerson"
+            }
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionSlot"
+            }
+          },
+          "helpers": {
+            "$ref": "#/components/schemas/HelperNotices"
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/OrganisationPermissions"
+          }
+        },
+        "required": [
+          "today",
+          "years",
+          "currentYear",
+          "year",
+          "setUp",
+          "people",
+          "slots",
+          "helpers",
+          "permissions"
+        ]
+      },
+      "PositionSlot": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "positionCode": {
+            "type": "string",
+            "enum": [
+              "ordforande",
+              "vice-ordforande",
+              "kassor",
+              "sekreterare",
+              "pr-mastare",
+              "forsta-konsertmastare",
+              "csk-gigmastare",
+              "sexmastare",
+              "sexmastarinna",
+              "ekonomiskt-ansvarig",
+              "dirigent",
+              "notfiskal",
+              "choir-konsertmastare",
+              "choir-gigmastare",
+              "stamforalder",
+              "gigledare"
+            ]
+          },
+          "contextType": {
+            "type": "string",
+            "enum": [
+              "choir",
+              "section",
+              "board",
+              "gig-group",
+              "gig-committee",
+              "social-committee",
+              "concert-committee",
+              "recruitment-committee",
+              "tour-committee",
+              "nomination-committee",
+              "web-team",
+              "parents-meeting",
+              "archives",
+              "memorisation-committee",
+              "other"
+            ]
+          },
+          "contextGroupId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null for an annual Group whose year is not set up yet."
+          },
+          "choir": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "section": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "organisationYear": {
+            "type": "integer",
+            "nullable": true
+          },
+          "holders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SlotHolder"
+            },
+            "description": "Earliest first."
+          }
+        },
+        "required": [
+          "key",
+          "positionCode",
+          "contextType",
+          "contextGroupId",
+          "choir",
+          "section",
+          "organisationYear",
+          "holders"
+        ],
+        "description": "One Position in its context, vacant or held."
+      },
+      "SlotHolder": {
+        "type": "object",
+        "properties": {
+          "appointmentId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "inactive": {
+            "type": "boolean"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Exclusive."
+          }
+        },
+        "required": [
+          "appointmentId",
+          "userId",
+          "name",
+          "inactive",
+          "startDate",
+          "endDate"
+        ]
+      },
+      "HelperNotices": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "userId": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "choir",
+                  "section",
+                  "board",
+                  "gig-group",
+                  "gig-committee",
+                  "social-committee",
+                  "concert-committee",
+                  "recruitment-committee",
+                  "tour-committee",
+                  "nomination-committee",
+                  "web-team",
+                  "parents-meeting",
+                  "archives",
+                  "memorisation-committee",
+                  "other"
+                ]
+              }
+            },
+            "required": [
+              "userId",
+              "type"
+            ]
+          }
+        },
+        "description": "By Position key: who would stop being a Helper, and where, by taking that Position."
+      },
+      "ChoirPositionsRoster": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The years to step through, oldest first."
+          },
+          "currentYear": {
+            "type": "integer"
+          },
+          "year": {
+            "type": "integer",
+            "description": "The year shown: the one asked for when it can be stepped to."
+          },
+          "setUp": {
+            "type": "boolean",
+            "description": "Whether the year's annual Groups exist yet."
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganisationPerson"
+            }
+          },
+          "choirs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChoirStructure"
+            }
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionSlot"
+            },
+            "description": "This year's."
+          },
+          "nextSlots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionSlot"
+            },
+            "description": "Next year's annual ones."
+          },
+          "parents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionSlot"
+            },
+            "description": "Those that grant the Parents' meeting, the Board's included."
+          },
+          "helpers": {
+            "$ref": "#/components/schemas/HelperNotices"
+          },
+          "nextHelpers": {
+            "$ref": "#/components/schemas/HelperNotices"
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/OrganisationPermissions"
+          }
+        },
+        "required": [
+          "today",
+          "years",
+          "currentYear",
+          "year",
+          "setUp",
+          "people",
+          "choirs",
+          "slots",
+          "nextSlots",
+          "parents",
+          "helpers",
+          "nextHelpers",
+          "permissions"
+        ]
+      },
+      "OrgStructureViolation": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "INVALID_DATE",
+              "ANNUAL_GROUP_NEEDS_YEAR",
+              "ANNUAL_GROUP_LIFECYCLE_DERIVED",
+              "ORGANISATION_YEAR_TOO_FAR_AHEAD",
+              "INVALID_GROUP_NAME",
+              "GROUP_NAME_DERIVED",
+              "GROUP_HAS_PARTICIPATION",
+              "DIRECT_MEMBERSHIP_FORBIDDEN",
+              "MEMBERSHIP_DEPENDENCY",
+              "GROUP_NOT_FOUND",
+              "GROUP_ARCHIVED",
+              "GROUP_NAME_TAKEN",
+              "CHOIR_CREATED_WITH_SECTIONS",
+              "SECTION_COUNT",
+              "VOICE_IN_SEVERAL_SECTIONS",
+              "SECTION_ARCHIVED_WITH_CHOIR",
+              "ALREADY_MEMBER",
+              "NOT_A_MEMBER",
+              "NOT_A_CHOIR_MEMBER",
+              "SECTION_REQUIRES_PLACEMENT",
+              "INVALID_MEMBERSHIP_VOICE",
+              "VOICE_NOT_SUNG_IN_CHOIR",
+              "VOICE_NOT_SUNG_IN_SECTION",
+              "VOICE_NOT_SUNG_BY_MEMBER",
+              "ALREADY_IN_SECTION",
+              "NOT_A_SINGER",
+              "SAME_VOICE",
+              "POSITION_NOT_FOUND",
+              "POSITION_NOT_ALLOWED",
+              "POSITION_TAKEN",
+              "ALREADY_HOLDING_POSITION",
+              "ALREADY_HOLDING_ELECTED_POST",
+              "NOT_HOLDING_POSITION",
+              "PERIOD_CONFLICT"
+            ]
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "SingerPlacementInput": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "voice": {
+            "type": "string",
+            "enum": [
+              "S1",
+              "S2",
+              "A1",
+              "A2",
+              "T1",
+              "T2",
+              "B1",
+              "B2"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "userId",
+          "voice",
+          "startDate"
+        ]
+      },
+      "SingerVoiceChange": {
+        "type": "object",
+        "properties": {
+          "voice": {
+            "type": "string",
+            "enum": [
+              "S1",
+              "S2",
+              "A1",
+              "A2",
+              "T1",
+              "T2",
+              "B1",
+              "B2"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endAppointments": {
+            "type": "boolean",
+            "description": "Also end the Positions that need the participation; set only after naming them."
+          }
+        },
+        "required": [
+          "voice",
+          "startDate"
+        ]
+      },
+      "ChoirDeparture": {
+        "type": "object",
+        "properties": {
+          "lastDay": {
+            "type": "string",
+            "format": "date",
+            "description": "Inclusive."
+          },
+          "endAppointments": {
+            "type": "boolean",
+            "description": "Also end the Positions that need the participation; set only after naming them."
+          }
+        },
+        "required": [
+          "lastDay"
+        ]
+      },
+      "PositionFill": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "positionCode": {
+            "type": "string",
+            "enum": [
+              "ordforande",
+              "vice-ordforande",
+              "kassor",
+              "sekreterare",
+              "pr-mastare",
+              "forsta-konsertmastare",
+              "csk-gigmastare",
+              "sexmastare",
+              "sexmastarinna",
+              "ekonomiskt-ansvarig",
+              "dirigent",
+              "notfiskal",
+              "choir-konsertmastare",
+              "choir-gigmastare",
+              "stamforalder",
+              "gigledare"
+            ]
+          },
+          "contextGroupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organisationYear": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 9998
+          },
+          "replaces": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The appointment being swapped out; a swap without it is refused."
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastDay": {
+            "type": "string",
+            "format": "date",
+            "description": "Inclusive. Without it the tenure runs to the next holder or the year's end."
+          }
+        },
+        "required": [
+          "userId",
+          "positionCode",
+          "startDate"
+        ]
+      },
+      "AppointmentEnd": {
+        "type": "object",
+        "properties": {
+          "lastDay": {
+            "type": "string",
+            "format": "date",
+            "description": "Inclusive. Without it, removes a holder who has not begun before today."
+          }
+        }
       }
     },
     "parameters": {}
@@ -8560,6 +9415,565 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/overview": {
+      "get": {
+        "operationId": "getAdminOverview",
+        "summary": "What the Admin overview shows beside its links: what needs attention this year.",
+        "tags": [
+          "org-structure"
+        ],
+        "responses": {
+          "200": {
+            "description": "The overview.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/choirs": {
+      "get": {
+        "operationId": "getChoirsRoster",
+        "summary": "Every singer by Choir and Section, for the Choirs and voices page.",
+        "tags": [
+          "org-structure"
+        ],
+        "responses": {
+          "200": {
+            "description": "The Choirs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChoirsRoster"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/board": {
+      "get": {
+        "operationId": "getBoardRoster",
+        "summary": "The Board's Positions in one Organisational year.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Defaults to the current year, as does a year out of reach."
+            },
+            "required": false,
+            "description": "Defaults to the current year, as does a year out of reach.",
+            "name": "year",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Board.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardRoster"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/choir-positions": {
+      "get": {
+        "operationId": "getChoirPositionsRoster",
+        "summary": "Each Choir's Positions, the annual ones for this year and next, and the Stämföräldrar.",
+        "tags": [
+          "org-structure"
+        ],
+        "responses": {
+          "200": {
+            "description": "The Choir Positions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChoirPositionsRoster"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/choirs/{choirId}/singers": {
+      "post": {
+        "operationId": "placeSinger",
+        "summary": "Places a singer in the Choir's Section that sings their Voice, joining the Choir if need be.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "choirId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SingerPlacementInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Placed."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/choirs/{choirId}/singers/{userId}/voice": {
+      "put": {
+        "operationId": "changeSingerVoice",
+        "summary": "Changes a singer's Voice in the Choir from a day, moving them to another Section if it sings it.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "choirId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SingerVoiceChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Changed."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/choirs/{choirId}/singers/{userId}/leave": {
+      "post": {
+        "operationId": "leaveChoir",
+        "summary": "Ends a singer's place in the Choir and its Section after their last day.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "choirId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoirDeparture"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Left."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/positions": {
+      "post": {
+        "operationId": "fillPosition",
+        "summary": "Gives a Position a holder from a day, replacing whoever holds it then.",
+        "description": "An annual Position is named by its year, the first one filled in the current or next year sets up that year. Others name their Choir, Section or gig group.",
+        "tags": [
+          "org-structure"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PositionFill"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Filled."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/appointments/{appointmentId}/end": {
+      "post": {
+        "operationId": "endAppointment",
+        "summary": "Leaves a Position vacant after a holder's last day, or removes a holder who has not begun.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "appointmentId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentEnd"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Ended."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
                 }
               }
             }

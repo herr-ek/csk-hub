@@ -9,9 +9,12 @@ import type { ApiEnv } from "./request-context"
  * A router for one feature's operations. Features define routes with `createRoute`, register them
  * with `router.openapi(route, handler)` and export the router; the API composition root mounts it.
  * Invalid input is answered with `VALIDATION_FAILED` before the handler runs.
+ *
+ * A feature whose middleware hands its handlers more context names it in `Env`, which extends
+ * `ApiEnv`.
  */
-export function createRouter() {
-  return new OpenAPIHono<ApiEnv>({
+export function createRouter<Env extends ApiEnv = ApiEnv>() {
+  return new OpenAPIHono<Env>({
     defaultHook: (result, c) => {
       if (result.success) return
       return c.json(

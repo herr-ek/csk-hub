@@ -1,12 +1,10 @@
-"use client"
-
-import Link from "next/link"
+import { type GroupType, positionCodeKey, shiftDate } from "@csk-hub/shared/core/org-structure"
+import type { PositionSlot, SlotHolder } from "@csk-hub/shared/features/org-structure/model"
+import { holdersByStatus, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { type GroupType, positionCodeKey, shiftDate } from "@/core/org-structure"
+import { Link } from "@/core/navigation/router"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
-import { holdersByStatus, yearPhase } from "../../roster"
-import type { PositionSlot, SlotHolder } from "../../roster-reads"
 import { usePeople } from "../PeopleContext"
 import { FillPositionDialog, usePositionName, VacatePositionDialog } from "./PositionDialogs"
 

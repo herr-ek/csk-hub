@@ -1,4 +1,11 @@
-import { type IsoDate, organisationYearPeriod, shiftDate } from "../../core/org-structure"
+import {
+  type GroupType,
+  type IsoDate,
+  organisationYearPeriod,
+  POSITION_DEFINITIONS,
+  type PositionCode,
+  shiftDate
+} from "../../core/org-structure"
 import { familyOf, type VoiceDivision, type VoiceFamily } from "../voice/model"
 
 export type Tenure = { startDate: IsoDate; endDate: IsoDate | null }
@@ -44,6 +51,13 @@ export function holdersByStatus<T extends Tenure>(holders: T[], today: IsoDate) 
 /** A Position counts as vacant when nobody holds it now or, in a year to come, is planned to. */
 export function isVacant(slot: { holders: Tenure[] }, today: IsoDate) {
   return slot.holders.every((holder) => tenureStatus(holder, today) === "ended")
+}
+
+/** The Positions among `slots` that grant Membership of a `type` Group, in catalogue order. */
+export function slotsGranting<S extends { positionCode: PositionCode }>(slots: S[], type: GroupType) {
+  return slots.filter(({ positionCode }) =>
+    (POSITION_DEFINITIONS[positionCode].grants as readonly GroupType[]).includes(type)
+  )
 }
 
 export const VOICE_FAMILIES: readonly VoiceFamily[] = ["S", "A", "T", "B"]

@@ -1224,6 +1224,269 @@ export type EventResponseInput = {
     reasonText?: string;
 };
 
+export type AdminOverview = {
+    /**
+     * Null for an Admin who may not manage the organisation.
+     */
+    attention: {
+        /**
+         * Active Users in no Choir and not about to join one.
+         */
+        unplaced: number;
+        /**
+         * Vacant Board Positions.
+         */
+        board: number;
+        /**
+         * Vacant Choir and Section Positions.
+         */
+        choirPositions: number;
+        /**
+         * Vacant committee Positions and missing Voice families or Choirs.
+         */
+        committees: number;
+    } | null;
+};
+
+export type ChoirsRoster = {
+    today: string;
+    choirs: Array<ChoirStructure>;
+    people: Array<OrganisationPerson>;
+    dependents: Array<DependentAppointment>;
+    permissions: OrganisationPermissions;
+};
+
+/**
+ * An active Choir and its Sections, highest Voice first.
+ */
+export type ChoirStructure = {
+    id: string;
+    name: string;
+    sections: Array<{
+        id: string;
+        name: string;
+        voice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    }>;
+};
+
+/**
+ * An active User as the Admin pages' pickers and rosters show them. Sorted by name.
+ */
+export type OrganisationPerson = {
+    id: string;
+    name: string;
+    choirs: Array<{
+        id: string;
+        name: string;
+        since: string;
+    }>;
+    placements: Array<SingerPlacement>;
+    planned: Array<SingerPlacement>;
+    /**
+     * Declared or sung in a Section.
+     */
+    voices: Array<'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2'>;
+};
+
+export type SingerPlacement = {
+    membershipId: string;
+    choirId: string;
+    choirName: string;
+    /**
+     * Whether the Section sings a division (MK, DK) or a family (KK).
+     */
+    divided: boolean;
+    sectionId: string;
+    sectionName: string;
+    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    /**
+     * When they joined the Choir; a Voice change does not restart it.
+     */
+    choirSince: string;
+    startDate: string;
+    /**
+     * The first day of a planned change away from it.
+     */
+    endDate: string | null;
+};
+
+/**
+ * A current or planned appointment that ends with a singer's place in their Choir or Section.
+ */
+export type DependentAppointment = {
+    userId: string;
+    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+    contextGroupId: string;
+    contextType: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+    choirId: string | null;
+};
+
+/**
+ * UI hints; every operation checks again.
+ */
+export type OrganisationPermissions = {
+    /**
+     * May change the organisation.
+     */
+    manage: boolean;
+};
+
+export type BoardRoster = {
+    today: string;
+    /**
+     * The years to step through, oldest first.
+     */
+    years: Array<number>;
+    currentYear: number;
+    /**
+     * The year shown: the one asked for when it can be stepped to.
+     */
+    year: number;
+    /**
+     * Whether the year's annual Groups exist yet.
+     */
+    setUp: boolean;
+    people: Array<OrganisationPerson>;
+    slots: Array<PositionSlot>;
+    helpers: HelperNotices;
+    permissions: OrganisationPermissions;
+};
+
+/**
+ * One Position in its context, vacant or held.
+ */
+export type PositionSlot = {
+    key: string;
+    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+    contextType: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+    /**
+     * Null for an annual Group whose year is not set up yet.
+     */
+    contextGroupId: string | null;
+    choir: {
+        id: string;
+        name: string;
+    } | null;
+    section: {
+        id: string;
+        name: string;
+    } | null;
+    organisationYear: number | null;
+    /**
+     * Earliest first.
+     */
+    holders: Array<SlotHolder>;
+};
+
+export type SlotHolder = {
+    appointmentId: string;
+    userId: string;
+    name: string;
+    inactive: boolean;
+    startDate: string;
+    /**
+     * Exclusive.
+     */
+    endDate: string | null;
+};
+
+/**
+ * By Position key: who would stop being a Helper, and where, by taking that Position.
+ */
+export type HelperNotices = {
+    [key: string]: Array<{
+        userId: string;
+        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+    }>;
+};
+
+export type ChoirPositionsRoster = {
+    today: string;
+    /**
+     * The years to step through, oldest first.
+     */
+    years: Array<number>;
+    currentYear: number;
+    /**
+     * The year shown: the one asked for when it can be stepped to.
+     */
+    year: number;
+    /**
+     * Whether the year's annual Groups exist yet.
+     */
+    setUp: boolean;
+    people: Array<OrganisationPerson>;
+    choirs: Array<ChoirStructure>;
+    /**
+     * This year's.
+     */
+    slots: Array<PositionSlot>;
+    /**
+     * Next year's annual ones.
+     */
+    nextSlots: Array<PositionSlot>;
+    /**
+     * Those that grant the Parents' meeting, the Board's included.
+     */
+    parents: Array<PositionSlot>;
+    helpers: HelperNotices;
+    nextHelpers: HelperNotices;
+    permissions: OrganisationPermissions;
+};
+
+export type OrgStructureViolation = {
+    code: 'INVALID_DATE' | 'ANNUAL_GROUP_NEEDS_YEAR' | 'ANNUAL_GROUP_LIFECYCLE_DERIVED' | 'ORGANISATION_YEAR_TOO_FAR_AHEAD' | 'INVALID_GROUP_NAME' | 'GROUP_NAME_DERIVED' | 'GROUP_HAS_PARTICIPATION' | 'DIRECT_MEMBERSHIP_FORBIDDEN' | 'MEMBERSHIP_DEPENDENCY' | 'GROUP_NOT_FOUND' | 'GROUP_ARCHIVED' | 'GROUP_NAME_TAKEN' | 'CHOIR_CREATED_WITH_SECTIONS' | 'SECTION_COUNT' | 'VOICE_IN_SEVERAL_SECTIONS' | 'SECTION_ARCHIVED_WITH_CHOIR' | 'ALREADY_MEMBER' | 'NOT_A_MEMBER' | 'NOT_A_CHOIR_MEMBER' | 'SECTION_REQUIRES_PLACEMENT' | 'INVALID_MEMBERSHIP_VOICE' | 'VOICE_NOT_SUNG_IN_CHOIR' | 'VOICE_NOT_SUNG_IN_SECTION' | 'VOICE_NOT_SUNG_BY_MEMBER' | 'ALREADY_IN_SECTION' | 'NOT_A_SINGER' | 'SAME_VOICE' | 'POSITION_NOT_FOUND' | 'POSITION_NOT_ALLOWED' | 'POSITION_TAKEN' | 'ALREADY_HOLDING_POSITION' | 'ALREADY_HOLDING_ELECTED_POST' | 'NOT_HOLDING_POSITION' | 'PERIOD_CONFLICT';
+};
+
+export type SingerPlacementInput = {
+    userId: string;
+    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    startDate: string;
+};
+
+export type SingerVoiceChange = {
+    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    startDate: string;
+    /**
+     * Also end the Positions that need the participation; set only after naming them.
+     */
+    endAppointments?: boolean;
+};
+
+export type ChoirDeparture = {
+    /**
+     * Inclusive.
+     */
+    lastDay: string;
+    /**
+     * Also end the Positions that need the participation; set only after naming them.
+     */
+    endAppointments?: boolean;
+};
+
+export type PositionFill = {
+    userId: string;
+    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+    contextGroupId?: string;
+    organisationYear?: number;
+    /**
+     * The appointment being swapped out; a swap without it is refused.
+     */
+    replaces?: string;
+    startDate: string;
+    /**
+     * Inclusive. Without it the tenure runs to the next holder or the year's end.
+     */
+    lastDay?: string;
+};
+
+export type AppointmentEnd = {
+    /**
+     * Inclusive. Without it, removes a holder who has not begun before today.
+     */
+    lastDay?: string;
+};
+
 export type GetMemberIdSessionData = {
     body?: never;
     path?: never;
@@ -3509,3 +3772,319 @@ export type RespondToEventResponses = {
 };
 
 export type RespondToEventResponse = RespondToEventResponses[keyof RespondToEventResponses];
+
+export type GetAdminOverviewData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/overview';
+};
+
+export type GetAdminOverviewErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type GetAdminOverviewError = GetAdminOverviewErrors[keyof GetAdminOverviewErrors];
+
+export type GetAdminOverviewResponses = {
+    /**
+     * The overview.
+     */
+    200: AdminOverview;
+};
+
+export type GetAdminOverviewResponse = GetAdminOverviewResponses[keyof GetAdminOverviewResponses];
+
+export type GetChoirsRosterData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organisation/choirs';
+};
+
+export type GetChoirsRosterErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type GetChoirsRosterError = GetChoirsRosterErrors[keyof GetChoirsRosterErrors];
+
+export type GetChoirsRosterResponses = {
+    /**
+     * The Choirs.
+     */
+    200: ChoirsRoster;
+};
+
+export type GetChoirsRosterResponse = GetChoirsRosterResponses[keyof GetChoirsRosterResponses];
+
+export type GetBoardRosterData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Defaults to the current year, as does a year out of reach.
+         */
+        year?: string;
+    };
+    url: '/api/v1/organisation/board';
+};
+
+export type GetBoardRosterErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type GetBoardRosterError = GetBoardRosterErrors[keyof GetBoardRosterErrors];
+
+export type GetBoardRosterResponses = {
+    /**
+     * The Board.
+     */
+    200: BoardRoster;
+};
+
+export type GetBoardRosterResponse = GetBoardRosterResponses[keyof GetBoardRosterResponses];
+
+export type GetChoirPositionsRosterData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organisation/choir-positions';
+};
+
+export type GetChoirPositionsRosterErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type GetChoirPositionsRosterError = GetChoirPositionsRosterErrors[keyof GetChoirPositionsRosterErrors];
+
+export type GetChoirPositionsRosterResponses = {
+    /**
+     * The Choir Positions.
+     */
+    200: ChoirPositionsRoster;
+};
+
+export type GetChoirPositionsRosterResponse = GetChoirPositionsRosterResponses[keyof GetChoirPositionsRosterResponses];
+
+export type PlaceSingerData = {
+    body: SingerPlacementInput;
+    path: {
+        choirId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/choirs/{choirId}/singers';
+};
+
+export type PlaceSingerErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+};
+
+export type PlaceSingerError = PlaceSingerErrors[keyof PlaceSingerErrors];
+
+export type PlaceSingerResponses = {
+    /**
+     * Placed.
+     */
+    204: void;
+};
+
+export type PlaceSingerResponse = PlaceSingerResponses[keyof PlaceSingerResponses];
+
+export type ChangeSingerVoiceData = {
+    body: SingerVoiceChange;
+    path: {
+        choirId: string;
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/choirs/{choirId}/singers/{userId}/voice';
+};
+
+export type ChangeSingerVoiceErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+};
+
+export type ChangeSingerVoiceError = ChangeSingerVoiceErrors[keyof ChangeSingerVoiceErrors];
+
+export type ChangeSingerVoiceResponses = {
+    /**
+     * Changed.
+     */
+    204: void;
+};
+
+export type ChangeSingerVoiceResponse = ChangeSingerVoiceResponses[keyof ChangeSingerVoiceResponses];
+
+export type LeaveChoirData = {
+    body: ChoirDeparture;
+    path: {
+        choirId: string;
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/choirs/{choirId}/singers/{userId}/leave';
+};
+
+export type LeaveChoirErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+};
+
+export type LeaveChoirError = LeaveChoirErrors[keyof LeaveChoirErrors];
+
+export type LeaveChoirResponses = {
+    /**
+     * Left.
+     */
+    204: void;
+};
+
+export type LeaveChoirResponse = LeaveChoirResponses[keyof LeaveChoirResponses];
+
+export type FillPositionData = {
+    body: PositionFill;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organisation/positions';
+};
+
+export type FillPositionErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+};
+
+export type FillPositionError = FillPositionErrors[keyof FillPositionErrors];
+
+export type FillPositionResponses = {
+    /**
+     * Filled.
+     */
+    204: void;
+};
+
+export type FillPositionResponse = FillPositionResponses[keyof FillPositionResponses];
+
+export type EndAppointmentData = {
+    body: AppointmentEnd;
+    path: {
+        appointmentId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/appointments/{appointmentId}/end';
+};
+
+export type EndAppointmentErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+};
+
+export type EndAppointmentError = EndAppointmentErrors[keyof EndAppointmentErrors];
+
+export type EndAppointmentResponses = {
+    /**
+     * Ended.
+     */
+    204: void;
+};
+
+export type EndAppointmentResponse = EndAppointmentResponses[keyof EndAppointmentResponses];

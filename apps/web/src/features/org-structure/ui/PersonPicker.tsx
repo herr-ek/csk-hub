@@ -1,11 +1,9 @@
-"use client"
-
+import type { Person } from "@csk-hub/shared/features/org-structure/model"
 import { useId, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Badge } from "@/shared/ui/base/badge"
 import { Field, FieldLabel } from "@/shared/ui/base/field"
 import { Input } from "@/shared/ui/base/input"
-import type { Person } from "../roster-reads"
 
 type PickerProps = {
   label: string
