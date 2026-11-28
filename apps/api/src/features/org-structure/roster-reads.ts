@@ -14,6 +14,8 @@ import type {
   ChoirStructure,
   Committee,
   DependentAppointment,
+  GigGroup,
+  GigGroupSummary,
   Person,
   PositionSlot
 } from "@csk-hub/shared/features/org-structure/model"
@@ -30,6 +32,8 @@ export type {
   ChoirStructure,
   Committee,
   DependentAppointment,
+  GigGroup,
+  GigGroupSummary,
   Person,
   PositionSlot,
   RosterMember,
@@ -322,7 +326,11 @@ async function listRosterMembers(database: OrgStructureDatabase, groupIds: strin
 }
 
 /** Null when it is not a gig group. */
-export async function getGigGroup(database: OrgStructureDatabase, groupId: string, today: IsoDate) {
+export async function getGigGroup(
+  database: OrgStructureDatabase,
+  groupId: string,
+  today: IsoDate
+): Promise<GigGroup | null> {
   const [row] = await database
     .select()
     .from(group)
@@ -363,14 +371,12 @@ export async function getGigGroup(database: OrgStructureDatabase, groupId: strin
         startDate: appointment.startDate as IsoDate,
         endDate: appointment.endDate as IsoDate | null
       }))
-    } satisfies PositionSlot
+    }
   }
 }
 
-export type GigGroup = NonNullable<Awaited<ReturnType<typeof getGigGroup>>>
-
 /** Includes archived gig groups. */
-export async function listGigGroups(database: OrgStructureDatabase, today: IsoDate) {
+export async function listGigGroups(database: OrgStructureDatabase, today: IsoDate): Promise<GigGroupSummary[]> {
   const groups = await database
     .select({ id: group.id, name: group.name, active: group.active })
     .from(group)

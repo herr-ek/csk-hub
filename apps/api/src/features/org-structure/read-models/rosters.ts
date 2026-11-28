@@ -5,7 +5,7 @@ import {
   GroupType,
   type IsoDate
 } from "@csk-hub/shared/core/org-structure"
-import type { HelperNotices } from "@csk-hub/shared/features/org-structure/model"
+import type { CommitteeGaps, HelperNotices } from "@csk-hub/shared/features/org-structure/model"
 import {
   isUnplaced,
   isVacant,
@@ -85,9 +85,6 @@ export async function loadChoirPositions(db: OrgStructureDatabase, today: IsoDat
     nextHelpers: helperCommittees(nextSlots.filter(inChoir), nextCommittees)
   }
 }
-
-/** What a committee is missing in a year: vacant Positions, then its own composition. */
-export type CommitteeGaps = { vacant: number; families: string[]; choirs: string[] }
 
 function committeeGaps(
   committee: Committee,

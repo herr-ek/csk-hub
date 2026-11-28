@@ -1,4 +1,4 @@
-import type { CommitteeType, GroupType, IsoDate, PositionCode } from "../../core/org-structure"
+import type { CommitteeType, GroupLabelInput, GroupType, IsoDate, PositionCode } from "../../core/org-structure"
 import type { Voice, VoiceDivision, VoiceFamily } from "../voice/model"
 import type { Placement } from "./roster"
 
@@ -80,6 +80,74 @@ export type Committee = {
   name: string | null
   organisationYear: number | null
   members: RosterMember[]
+}
+
+/** What a committee is missing in a year: vacant Positions, then its own composition. */
+export type CommitteeGaps = { vacant: number; families: string[]; choirs: string[] }
+
+/** A committee as the Committees page lists it, with the Positions that grant it. */
+export type CommitteeOverview = Committee & { slots: PositionSlot[]; gaps: CommitteeGaps }
+
+export type GigGroup = {
+  id: string
+  name: string
+  active: boolean
+  /** Current and planned members; Inactive Users are left out. */
+  members: RosterMember[]
+  /** The Gigledare Position, with its current and planned holders. */
+  leader: PositionSlot
+}
+
+export type GigGroupSummary = {
+  id: string
+  name: string
+  active: boolean
+  /** The Voices of those singing in it today. */
+  voices: VoiceDivision[]
+}
+
+export type HistoryMembership = {
+  id: string
+  userId: string
+  groupId: string
+  name: string
+  startDate: IsoDate
+  /** Exclusive. */
+  endDate: IsoDate | null
+  voice: VoiceDivision | null
+  voiceFamily: VoiceFamily | null
+}
+
+export type HistoryTenure = {
+  id: string
+  userId: string
+  name: string
+  positionCode: PositionCode
+  contextGroupId: string
+  organisationYear: number | null
+  startDate: IsoDate
+  /** Exclusive. */
+  endDate: IsoDate | null
+}
+
+/** One Group's past, present and planned participation, as the Group history page shows it. */
+export type GroupHistory = {
+  group: { id: string; label: Required<GroupLabelInput>; type: GroupType; active: boolean; organisationYear: number | null }
+  /** Set for a Section. */
+  sectionVoice: Voice | null
+  memberships: HistoryMembership[]
+  /** Positions held in this Group. */
+  appointments: HistoryTenure[]
+  /** Held elsewhere, with Membership here. */
+  granted: (HistoryTenure & { contextLabel: Required<GroupLabelInput> })[]
+  /** The Groups a record could belong to instead of this one, newest year first. */
+  contexts: { id: string; organisationYear: number | null; label: Required<GroupLabelInput> }[]
+  /** The Sections of this Section's Choir, archived ones included. */
+  placementSections: { id: string; active: boolean; voice: Voice; label: Required<GroupLabelInput> }[]
+  /** The years a Choir's annual Positions can be recorded in, newest first. */
+  years: number[]
+  positionCodes: PositionCode[]
+  people: Person[]
 }
 
 /** The year a year-by-year page shows, and the years it can step to. */
