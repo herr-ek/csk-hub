@@ -226,7 +226,7 @@ export function registerGroupRoutes(router: OrganisationRouter) {
       type !== undefined && organisationYear !== undefined ? { type, organisationYear } : { groupId: groupId as string }
     return runCommand(c, (tx) =>
       addGroupMembers(tx, {
-        target: target as Parameters<typeof addGroupMembers>[1]["target"],
+        target,
         members: userIds.map((userId) => ({ userId, voiceFamily })),
         startDate,
         endDate: lastDay ? dayAfter(lastDay) : undefined
