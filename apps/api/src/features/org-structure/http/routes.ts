@@ -1,31 +1,30 @@
-import { type OrgStructureResult, shiftDate } from "@csk-hub/shared/core/org-structure"
 import { createRoute, z } from "@hono/zod-openapi"
-import type { Context } from "hono"
-import { createMiddleware } from "hono/factory"
-import { createAuthorization, type RequestAuthorization } from "@/core/authz/authorization"
-import type { AuthorizationActor } from "@/core/authz/model"
-import {
-  type ApiEnv,
-  commandDone,
-  createRouter,
-  domainError,
-  errorResponses,
-  jsonBody,
-  jsonResponse
-} from "@/core/http"
+import { jsonBody, jsonResponse } from "@/core/http"
 import { cancelPreparedAppointment, endAppointment } from "../appointments"
 import { cskToday } from "../effective-reads"
 import { changeVoice, endMembership, placeSinger } from "../membership"
-import type { OrgStructureTransaction } from "../operation"
 import { getOrgAttention, loadBoard, loadChoirPositions, loadChoirs } from "../read-models/rosters"
 import { fillPosition } from "../year-commands"
+import { registerGroupRoutes } from "./group-routes"
+import { registerHistoryRoutes } from "./history-routes"
+import {
+  commandFailures,
+  createOrganisationRouter,
+  dayAfter,
+  organisationManager,
+  organisationYear,
+  permissionsOf,
+  readFailures,
+  runCommand,
+  userId,
+  yearQuery
+} from "./organisation"
 import {
   ChoirStructureSchema,
   DependentAppointmentSchema,
   day,
   HelperNoticesSchema,
   OrganisationPermissionsSchema,
-  organisationViolations,
   PersonSchema,
   PositionCodeSchema,
   PositionSlotSchema,
@@ -33,27 +32,10 @@ import {
   yearContextFields
 } from "./schemas"
 
-/** What the `/organisation/*` guard hands each handler: the Admin it let through. */
-type OrganisationEnv = ApiEnv & {
-  Variables: ApiEnv["Variables"] & {
-    organisation: { actor: AuthorizationActor; authorization: RequestAuthorization }
-  }
-}
-
-const userId = z.string().trim().min(1)
-const organisationYear = z.int().min(1000).max(9998)
 const endAppointments = z
   .boolean()
   .optional()
   .openapi({ description: "Also end the Positions that need the participation; set only after naming them." })
-
-const readFailures = { 401: errorResponses[401], 403: errorResponses[403] }
-const commandFailures = {
-  400: errorResponses[400],
-  401: errorResponses[401],
-  403: errorResponses[403],
-  409: organisationViolations
-}
 
 const choirParams = z.object({ choirId: z.uuid() })
 const singerParams = choirParams.extend({ userId })
@@ -115,14 +97,7 @@ const routes = {
     operationId: "getBoardRoster",
     summary: "The Board's Positions in one Organisational year.",
     tags: ["org-structure"],
-    request: {
-      query: z.object({
-        year: z
-          .string()
-          .optional()
-          .openapi({ description: "Defaults to the current year, as does a year out of reach." })
-      })
-    },
+    request: { query: yearQuery },
     responses: {
       200: jsonResponse(
         "The Board.",
@@ -257,44 +232,8 @@ const routes = {
   })
 }
 
-/**
- * Admits only those who may manage the organisation, before their input is read, as the Server
- * Actions did. Commands check again inside their transaction.
- */
-const organisationManager = createMiddleware<OrganisationEnv>(async (c, next) => {
-  const { authorization } = await c.var.resolveRequest()
-  const actor = authorization.requirePermission({ action: "org.manage" })
-  c.set("organisation", { actor, authorization })
-  await next()
-})
-
-function permissionsOf(c: Context<OrganisationEnv>) {
-  return { manage: c.var.organisation.authorization.can({ action: "org.manage" }) }
-}
-
-/**
- * Runs one organisation command in a transaction that first re-resolves the Admin, so a demotion
- * racing the request refuses it. A refused command answers its rule's 409.
- */
-async function runCommand(
-  c: Context<OrganisationEnv>,
-  command: (tx: OrgStructureTransaction) => Promise<OrgStructureResult<unknown>>
-) {
-  const { database } = c.var
-  const { actor } = c.var.organisation
-  const authorization = createAuthorization({ database, readSession: async () => ({ user: { id: actor.userId } }) })
-  const result = await database.transaction(async (tx) => {
-    ;(await authorization.forCurrentRequest(tx)).requirePermission({ action: "org.manage" })
-    return command(tx)
-  })
-  return result.success ? commandDone(c) : domainError(c, result.error)
-}
-
-/** Admin forms name the inclusive last day; the module stores the day after as the exclusive end. */
-const dayAfter = (lastDay: string) => shiftDate(lastDay, 1)
-
 /** The organisation's Admin pages, mounted under `/api/v1`. */
-export const orgStructureRouter = createRouter<OrganisationEnv>()
+export const orgStructureRouter = createOrganisationRouter()
 
 orgStructureRouter.openapi(routes.getAdminOverview, async (c) => {
   const { authorization } = await c.var.resolveRequest()
@@ -304,6 +243,9 @@ orgStructureRouter.openapi(routes.getAdminOverview, async (c) => {
 })
 
 orgStructureRouter.use("/organisation/*", organisationManager)
+
+registerGroupRoutes(orgStructureRouter)
+registerHistoryRoutes(orgStructureRouter)
 
 orgStructureRouter.openapi(routes.getChoirsRoster, async (c) =>
   c.json({ ...(await loadChoirs(c.var.database)), permissions: permissionsOf(c) }, 200)

@@ -1248,25 +1248,26 @@ export type AdminOverview = {
     } | null;
 };
 
-export type ChoirsRoster = {
+export type CommitteesRoster = {
     today: string;
-    choirs: Array<ChoirStructure>;
+    /**
+     * The years to step through, oldest first.
+     */
+    years: Array<number>;
+    currentYear: number;
+    /**
+     * The year shown: the one asked for when it can be stepped to.
+     */
+    year: number;
+    /**
+     * Whether the year's annual Groups exist yet.
+     */
+    setUp: boolean;
     people: Array<OrganisationPerson>;
-    dependents: Array<DependentAppointment>;
+    choirs: Array<ChoirStructure>;
+    committees: Array<CommitteeOverview>;
+    helpers: HelperNotices;
     permissions: OrganisationPermissions;
-};
-
-/**
- * An active Choir and its Sections, highest Voice first.
- */
-export type ChoirStructure = {
-    id: string;
-    name: string;
-    sections: Array<{
-        id: string;
-        name: string;
-        voice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
-    }>;
 };
 
 /**
@@ -1311,45 +1312,63 @@ export type SingerPlacement = {
 };
 
 /**
- * A current or planned appointment that ends with a singer's place in their Choir or Section.
+ * An active Choir and its Sections, highest Voice first.
  */
-export type DependentAppointment = {
-    userId: string;
-    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
-    contextGroupId: string;
-    contextType: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
-    choirId: string | null;
+export type ChoirStructure = {
+    id: string;
+    name: string;
+    sections: Array<{
+        id: string;
+        name: string;
+        voice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    }>;
 };
 
-/**
- * UI hints; every operation checks again.
- */
-export type OrganisationPermissions = {
+export type CommitteeOverview = {
     /**
-     * May change the organisation.
+     * The Group type, or an Other Group's id.
      */
-    manage: boolean;
-};
-
-export type BoardRoster = {
-    today: string;
+    key: string;
+    type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
     /**
-     * The years to step through, oldest first.
+     * Null while the year's Group is not set up.
      */
-    years: Array<number>;
-    currentYear: number;
+    groupId: string | null;
     /**
-     * The year shown: the one asked for when it can be stepped to.
+     * Null for a committee named by its type.
      */
-    year: number;
+    name: string | null;
     /**
-     * Whether the year's annual Groups exist yet.
+     * Null for an ongoing Group.
      */
-    setUp: boolean;
-    people: Array<OrganisationPerson>;
+    organisationYear: number | null;
+    members: Array<RosterMember>;
+    /**
+     * The Positions that grant the committee.
+     */
     slots: Array<PositionSlot>;
-    helpers: HelperNotices;
-    permissions: OrganisationPermissions;
+    gaps: {
+        vacant: number;
+        families: Array<string>;
+        choirs: Array<string>;
+    };
+};
+
+export type RosterMember = {
+    membershipId: string;
+    userId: string;
+    name: string;
+    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+    choirs: Array<{
+        id: string;
+        name: string;
+    }>;
+    startDate: string;
+    /**
+     * Exclusive.
+     */
+    endDate: string | null;
 };
 
 /**
@@ -1400,6 +1419,267 @@ export type HelperNotices = {
     }>;
 };
 
+/**
+ * UI hints; every operation checks again.
+ */
+export type OrganisationPermissions = {
+    /**
+     * May change the organisation.
+     */
+    manage: boolean;
+};
+
+export type OrgStructureViolation = {
+    code: 'INVALID_DATE' | 'ANNUAL_GROUP_NEEDS_YEAR' | 'ANNUAL_GROUP_LIFECYCLE_DERIVED' | 'ORGANISATION_YEAR_TOO_FAR_AHEAD' | 'INVALID_GROUP_NAME' | 'GROUP_NAME_DERIVED' | 'GROUP_HAS_PARTICIPATION' | 'DIRECT_MEMBERSHIP_FORBIDDEN' | 'MEMBERSHIP_DEPENDENCY' | 'GROUP_NOT_FOUND' | 'GROUP_ARCHIVED' | 'GROUP_NAME_TAKEN' | 'CHOIR_CREATED_WITH_SECTIONS' | 'SECTION_COUNT' | 'VOICE_IN_SEVERAL_SECTIONS' | 'SECTION_ARCHIVED_WITH_CHOIR' | 'ALREADY_MEMBER' | 'NOT_A_MEMBER' | 'NOT_A_CHOIR_MEMBER' | 'SECTION_REQUIRES_PLACEMENT' | 'INVALID_MEMBERSHIP_VOICE' | 'VOICE_NOT_SUNG_IN_CHOIR' | 'VOICE_NOT_SUNG_IN_SECTION' | 'VOICE_NOT_SUNG_BY_MEMBER' | 'ALREADY_IN_SECTION' | 'NOT_A_SINGER' | 'SAME_VOICE' | 'POSITION_NOT_FOUND' | 'POSITION_NOT_ALLOWED' | 'POSITION_TAKEN' | 'ALREADY_HOLDING_POSITION' | 'ALREADY_HOLDING_ELECTED_POST' | 'NOT_HOLDING_POSITION' | 'PERIOD_CONFLICT';
+};
+
+export type GroupMembersInput = {
+    groupId?: string;
+    type?: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+    organisationYear?: number;
+    userIds: Array<string>;
+    voiceFamily?: 'S' | 'A' | 'T' | 'B';
+    startDate: string;
+    /**
+     * Inclusive.
+     */
+    lastDay?: string;
+};
+
+export type GroupMemberRemoval = {
+    /**
+     * Inclusive. Without it, removes someone who has not begun before today.
+     */
+    lastDay?: string;
+};
+
+export type GroupNameInput = {
+    name: string;
+};
+
+export type GigGroupList = {
+    gigGroups: Array<GigGroupSummary>;
+    permissions: OrganisationPermissions;
+};
+
+export type GigGroupSummary = {
+    id: string;
+    name: string;
+    active: boolean;
+    /**
+     * Of those singing in it today.
+     */
+    voices: Array<'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2'>;
+};
+
+export type GigGroupDetail = {
+    today: string;
+    gigGroup: GigGroup;
+    people: Array<OrganisationPerson>;
+    permissions: OrganisationPermissions;
+};
+
+export type GigGroup = {
+    id: string;
+    name: string;
+    active: boolean;
+    /**
+     * Current and planned.
+     */
+    members: Array<RosterMember>;
+    leader: PositionSlot;
+};
+
+export type GigGroupRefill = {
+    date: string;
+    /**
+     * Membership ids.
+     */
+    leave: Array<string>;
+    voices: Array<{
+        membershipId: string;
+        voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    }>;
+    join: Array<{
+        userId: string;
+        voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    }>;
+};
+
+export type GroupHistory = {
+    today: string;
+    group: {
+        id: string;
+        label: GroupLabel;
+        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+        active: boolean;
+        organisationYear: number | null;
+    };
+    sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    memberships: Array<HistoryMembership>;
+    /**
+     * Positions held in this Group.
+     */
+    appointments: Array<HistoryTenure>;
+    /**
+     * Held elsewhere, with Membership here.
+     */
+    granted: Array<GrantedTenure>;
+    /**
+     * The Groups a record could belong to instead of this one.
+     */
+    contexts: Array<{
+        id: string;
+        organisationYear: number | null;
+        label: GroupLabel;
+    }>;
+    /**
+     * The Sections of this Section's Choir, archived ones included.
+     */
+    placementSections: Array<{
+        id: string;
+        active: boolean;
+        voice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+        label: GroupLabel;
+    }>;
+    /**
+     * For a Choir's annual Positions, newest first.
+     */
+    years: Array<number>;
+    positionCodes: Array<'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare'>;
+    people: Array<OrganisationPerson>;
+    permissions: OrganisationPermissions;
+};
+
+export type HistoryMembership = {
+    id: string;
+    userId: string;
+    groupId: string;
+    name: string;
+    startDate: string;
+    /**
+     * Exclusive.
+     */
+    endDate: string | null;
+    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+};
+
+export type HistoryTenure = {
+    id: string;
+    userId: string;
+    name: string;
+    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+    contextGroupId: string;
+    organisationYear: number | null;
+    startDate: string;
+    /**
+     * Exclusive.
+     */
+    endDate: string | null;
+};
+
+export type GrantedTenure = {
+    id: string;
+    userId: string;
+    name: string;
+    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+    contextGroupId: string;
+    organisationYear: number | null;
+    startDate: string;
+    /**
+     * Exclusive.
+     */
+    endDate: string | null;
+    contextLabel: GroupLabel;
+};
+
+export type MembershipRecord = {
+    userId: string;
+    startDate: string;
+    /**
+     * Inclusive. Without it the membership has no end.
+     */
+    lastDay?: string;
+    voice?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    voiceFamily?: 'S' | 'A' | 'T' | 'B';
+};
+
+export type MembershipCorrection = {
+    groupId: string;
+    startDate: string;
+    /**
+     * Inclusive. Without it the membership has no end.
+     */
+    lastDay?: string;
+    voice?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    voiceFamily?: 'S' | 'A' | 'T' | 'B';
+};
+
+export type TenureRecord = {
+    userId: string;
+    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+    contextGroupId: string;
+    organisationYear?: number;
+    startDate: string;
+    /**
+     * Inclusive.
+     */
+    lastDay?: string;
+};
+
+export type TenureCorrection = {
+    userId: string;
+    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+    contextGroupId: string;
+    organisationYear?: number;
+    startDate: string;
+    /**
+     * Inclusive.
+     */
+    lastDay?: string;
+};
+
+export type ChoirsRoster = {
+    today: string;
+    choirs: Array<ChoirStructure>;
+    people: Array<OrganisationPerson>;
+    dependents: Array<DependentAppointment>;
+    permissions: OrganisationPermissions;
+};
+
+/**
+ * A current or planned appointment that ends with a singer's place in their Choir or Section.
+ */
+export type DependentAppointment = {
+    userId: string;
+    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+    contextGroupId: string;
+    contextType: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+    choirId: string | null;
+};
+
+export type BoardRoster = {
+    today: string;
+    /**
+     * The years to step through, oldest first.
+     */
+    years: Array<number>;
+    currentYear: number;
+    /**
+     * The year shown: the one asked for when it can be stepped to.
+     */
+    year: number;
+    /**
+     * Whether the year's annual Groups exist yet.
+     */
+    setUp: boolean;
+    people: Array<OrganisationPerson>;
+    slots: Array<PositionSlot>;
+    helpers: HelperNotices;
+    permissions: OrganisationPermissions;
+};
+
 export type ChoirPositionsRoster = {
     today: string;
     /**
@@ -1432,10 +1712,6 @@ export type ChoirPositionsRoster = {
     helpers: HelperNotices;
     nextHelpers: HelperNotices;
     permissions: OrganisationPermissions;
-};
-
-export type OrgStructureViolation = {
-    code: 'INVALID_DATE' | 'ANNUAL_GROUP_NEEDS_YEAR' | 'ANNUAL_GROUP_LIFECYCLE_DERIVED' | 'ORGANISATION_YEAR_TOO_FAR_AHEAD' | 'INVALID_GROUP_NAME' | 'GROUP_NAME_DERIVED' | 'GROUP_HAS_PARTICIPATION' | 'DIRECT_MEMBERSHIP_FORBIDDEN' | 'MEMBERSHIP_DEPENDENCY' | 'GROUP_NOT_FOUND' | 'GROUP_ARCHIVED' | 'GROUP_NAME_TAKEN' | 'CHOIR_CREATED_WITH_SECTIONS' | 'SECTION_COUNT' | 'VOICE_IN_SEVERAL_SECTIONS' | 'SECTION_ARCHIVED_WITH_CHOIR' | 'ALREADY_MEMBER' | 'NOT_A_MEMBER' | 'NOT_A_CHOIR_MEMBER' | 'SECTION_REQUIRES_PLACEMENT' | 'INVALID_MEMBERSHIP_VOICE' | 'VOICE_NOT_SUNG_IN_CHOIR' | 'VOICE_NOT_SUNG_IN_SECTION' | 'VOICE_NOT_SUNG_BY_MEMBER' | 'ALREADY_IN_SECTION' | 'NOT_A_SINGER' | 'SAME_VOICE' | 'POSITION_NOT_FOUND' | 'POSITION_NOT_ALLOWED' | 'POSITION_TAKEN' | 'ALREADY_HOLDING_POSITION' | 'ALREADY_HOLDING_ELECTED_POST' | 'NOT_HOLDING_POSITION' | 'PERIOD_CONFLICT';
 };
 
 export type SingerPlacementInput = {
@@ -3801,6 +4077,568 @@ export type GetAdminOverviewResponses = {
 };
 
 export type GetAdminOverviewResponse = GetAdminOverviewResponses[keyof GetAdminOverviewResponses];
+
+export type GetCommitteesRosterData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Defaults to the current year, as does a year out of reach.
+         */
+        year?: string;
+    };
+    url: '/api/v1/organisation/committees';
+};
+
+export type GetCommitteesRosterErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type GetCommitteesRosterError = GetCommitteesRosterErrors[keyof GetCommitteesRosterErrors];
+
+export type GetCommitteesRosterResponses = {
+    /**
+     * The committees.
+     */
+    200: CommitteesRoster;
+};
+
+export type GetCommitteesRosterResponse = GetCommitteesRosterResponses[keyof GetCommitteesRosterResponses];
+
+export type AddOrganisationGroupMembersData = {
+    body: GroupMembersInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organisation/group-members';
+};
+
+export type AddOrganisationGroupMembersErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+};
+
+export type AddOrganisationGroupMembersError = AddOrganisationGroupMembersErrors[keyof AddOrganisationGroupMembersErrors];
+
+export type AddOrganisationGroupMembersResponses = {
+    /**
+     * Added.
+     */
+    204: void;
+};
+
+export type AddOrganisationGroupMembersResponse = AddOrganisationGroupMembersResponses[keyof AddOrganisationGroupMembersResponses];
+
+export type RemoveGroupMemberData = {
+    body: GroupMemberRemoval;
+    path: {
+        membershipId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/memberships/{membershipId}/remove';
+};
+
+export type RemoveGroupMemberErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+};
+
+export type RemoveGroupMemberError = RemoveGroupMemberErrors[keyof RemoveGroupMemberErrors];
+
+export type RemoveGroupMemberResponses = {
+    /**
+     * Removed.
+     */
+    204: void;
+};
+
+export type RemoveGroupMemberResponse = RemoveGroupMemberResponses[keyof RemoveGroupMemberResponses];
+
+export type CreateOtherGroupData = {
+    body: GroupNameInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organisation/groups';
+};
+
+export type CreateOtherGroupErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+};
+
+export type CreateOtherGroupError = CreateOtherGroupErrors[keyof CreateOtherGroupErrors];
+
+export type CreateOtherGroupResponses = {
+    /**
+     * Created.
+     */
+    204: void;
+};
+
+export type CreateOtherGroupResponse = CreateOtherGroupResponses[keyof CreateOtherGroupResponses];
+
+export type RenameGroupData = {
+    body: GroupNameInput;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/groups/{groupId}/name';
+};
+
+export type RenameGroupErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+};
+
+export type RenameGroupError = RenameGroupErrors[keyof RenameGroupErrors];
+
+export type RenameGroupResponses = {
+    /**
+     * Renamed.
+     */
+    204: void;
+};
+
+export type RenameGroupResponse = RenameGroupResponses[keyof RenameGroupResponses];
+
+export type ArchiveGroupData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/groups/{groupId}/archive';
+};
+
+export type ArchiveGroupErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+};
+
+export type ArchiveGroupError = ArchiveGroupErrors[keyof ArchiveGroupErrors];
+
+export type ArchiveGroupResponses = {
+    /**
+     * Archived.
+     */
+    204: void;
+};
+
+export type ArchiveGroupResponse = ArchiveGroupResponses[keyof ArchiveGroupResponses];
+
+export type GetGigGroupsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organisation/gig-groups';
+};
+
+export type GetGigGroupsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type GetGigGroupsError = GetGigGroupsErrors[keyof GetGigGroupsErrors];
+
+export type GetGigGroupsResponses = {
+    /**
+     * The gig groups.
+     */
+    200: GigGroupList;
+};
+
+export type GetGigGroupsResponse = GetGigGroupsResponses[keyof GetGigGroupsResponses];
+
+export type CreateGigGroupData = {
+    body: GroupNameInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organisation/gig-groups';
+};
+
+export type CreateGigGroupErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+};
+
+export type CreateGigGroupError = CreateGigGroupErrors[keyof CreateGigGroupErrors];
+
+export type CreateGigGroupResponses = {
+    /**
+     * Created.
+     */
+    204: void;
+};
+
+export type CreateGigGroupResponse = CreateGigGroupResponses[keyof CreateGigGroupResponses];
+
+export type GetGigGroupData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/gig-groups/{groupId}';
+};
+
+export type GetGigGroupErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetGigGroupError = GetGigGroupErrors[keyof GetGigGroupErrors];
+
+export type GetGigGroupResponses = {
+    /**
+     * The gig group.
+     */
+    200: GigGroupDetail;
+};
+
+export type GetGigGroupResponse = GetGigGroupResponses[keyof GetGigGroupResponses];
+
+export type RefillGigGroupData = {
+    body: GigGroupRefill;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/gig-groups/{groupId}/refill';
+};
+
+export type RefillGigGroupErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+};
+
+export type RefillGigGroupError = RefillGigGroupErrors[keyof RefillGigGroupErrors];
+
+export type RefillGigGroupResponses = {
+    /**
+     * Changed.
+     */
+    204: void;
+};
+
+export type RefillGigGroupResponse = RefillGigGroupResponses[keyof RefillGigGroupResponses];
+
+export type GetGroupHistoryData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/groups/{groupId}/history';
+};
+
+export type GetGroupHistoryErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetGroupHistoryError = GetGroupHistoryErrors[keyof GetGroupHistoryErrors];
+
+export type GetGroupHistoryResponses = {
+    /**
+     * The history.
+     */
+    200: GroupHistory;
+};
+
+export type GetGroupHistoryResponse = GetGroupHistoryResponses[keyof GetGroupHistoryResponses];
+
+export type RecordMembershipData = {
+    body: MembershipRecord;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/groups/{groupId}/memberships';
+};
+
+export type RecordMembershipErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+};
+
+export type RecordMembershipError = RecordMembershipErrors[keyof RecordMembershipErrors];
+
+export type RecordMembershipResponses = {
+    /**
+     * Recorded.
+     */
+    204: void;
+};
+
+export type RecordMembershipResponse = RecordMembershipResponses[keyof RecordMembershipResponses];
+
+export type CorrectMembershipData = {
+    body: MembershipCorrection;
+    path: {
+        membershipId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/memberships/{membershipId}';
+};
+
+export type CorrectMembershipErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+};
+
+export type CorrectMembershipError = CorrectMembershipErrors[keyof CorrectMembershipErrors];
+
+export type CorrectMembershipResponses = {
+    /**
+     * Corrected.
+     */
+    204: void;
+};
+
+export type CorrectMembershipResponse = CorrectMembershipResponses[keyof CorrectMembershipResponses];
+
+export type RecordAppointmentData = {
+    body: TenureRecord;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organisation/appointments';
+};
+
+export type RecordAppointmentErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+};
+
+export type RecordAppointmentError = RecordAppointmentErrors[keyof RecordAppointmentErrors];
+
+export type RecordAppointmentResponses = {
+    /**
+     * Recorded.
+     */
+    204: void;
+};
+
+export type RecordAppointmentResponse = RecordAppointmentResponses[keyof RecordAppointmentResponses];
+
+export type CorrectAppointmentData = {
+    body: TenureCorrection;
+    path: {
+        appointmentId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/appointments/{appointmentId}';
+};
+
+export type CorrectAppointmentErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+};
+
+export type CorrectAppointmentError = CorrectAppointmentErrors[keyof CorrectAppointmentErrors];
+
+export type CorrectAppointmentResponses = {
+    /**
+     * Corrected.
+     */
+    204: void;
+};
+
+export type CorrectAppointmentResponse = CorrectAppointmentResponses[keyof CorrectAppointmentResponses];
 
 export type GetChoirsRosterData = {
     body?: never;

@@ -1,17 +1,20 @@
-import Link from "next/link"
-import { notFound } from "next/navigation"
-import { getTranslations } from "@/core/i18n/server"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { GroupType } from "@csk-hub/shared/core/org-structure"
+import type { GroupHistory } from "@csk-hub/shared/features/org-structure/model"
+import { committeePath, gigGroupPath } from "@csk-hub/shared/features/org-structure/ui/command-state"
+import { useSuspenseQuery } from "@tanstack/react-query"
+import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
-import { ROUTES } from "@/core/navigation/site"
-import { cskToday, GroupType } from "@/core/org-structure"
+import { usePageTitle } from "@/core/navigation/page-title"
+import { Link, useParam } from "@/core/navigation/router"
 import { Badge } from "@/shared/ui/base/badge"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
-import { committeePath, gigGroupPath } from "../command-state"
+import { useGroupLabel } from "../../group-label"
+import { groupHistoryQuery } from "../../queries"
 import { PeopleProvider } from "../PeopleContext"
 import { HistoryTabs } from "./HistoryTabs"
-import { type GroupHistory, getGroupHistory } from "./query"
 
 function managedOn({ id, type, organisationYear }: GroupHistory["group"]) {
   switch (type) {
@@ -32,25 +35,24 @@ function managedOn({ id, type, organisationYear }: GroupHistory["group"]) {
   }
 }
 
-export async function GroupHistoryScreen({ groupId }: { groupId: string }) {
-  const today = cskToday()
-  const [history, t, groups, routes] = await Promise.all([
-    getGroupHistory(groupId, today),
-    getTranslations("OrgAdmin.history"),
-    getTranslations("Groups"),
-    getTranslations("Navigation.routes")
-  ])
-  if (!history) notFound()
-  const { group, people, sectionVoice } = history
+export function GroupHistoryScreen() {
+  const history = useSuspenseQuery(groupHistoryQuery(useParam("groupId"))).data
+  const t = useTranslations("OrgAdmin.history")
+  const groups = useTranslations("Groups")
+  const routes = useTranslations("Navigation.routes")
+  const groupLabel = useGroupLabel()
+  const { group, people, sectionVoice, today } = history
+  const name = groupLabel(group.label)
+  usePageTitle(t("titleFor", { name }))
   const { route, href } = managedOn(group)
   return (
     <PeopleProvider people={people} today={today}>
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <PageBreadcrumb route={route} current={t("titleFor", { name: group.name })} />
+        <PageBreadcrumb route={route} current={t("titleFor", { name })} />
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="flex flex-wrap items-center gap-2 font-heading text-2xl font-semibold">
-              {t("titleFor", { name: group.name })}
+              {t("titleFor", { name })}
               {sectionVoice ? <Badge variant="outline">{sectionVoice}</Badge> : null}
               {group.active ? null : <Badge variant="secondary">{groups("archived")}</Badge>}
             </h1>
@@ -62,14 +64,15 @@ export async function GroupHistoryScreen({ groupId }: { groupId: string }) {
             {t("manage", { page: routes(route) })}
           </Link>
         </div>
-        <HistoryTabs history={history} />
+        {/* Which view and period are shown belongs to one Group. */}
+        <HistoryTabs key={group.id} history={history} />
       </main>
     </PeopleProvider>
   )
 }
 
-export async function GroupHistoryScreenSkeleton() {
-  const t = await getTranslations("OrgAdmin.history")
+export function GroupHistoryScreenSkeleton() {
+  const t = useTranslations("OrgAdmin.history")
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
       <span className="sr-only">{t("loading")}</span>

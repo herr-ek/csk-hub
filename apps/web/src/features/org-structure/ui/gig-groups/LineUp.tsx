@@ -1,11 +1,11 @@
-"use client"
-
+import type { GigGroup, Person, RosterMember } from "@csk-hub/shared/features/org-structure/model"
+import { tenureStatus, VOICE_FAMILIES } from "@csk-hub/shared/features/org-structure/roster"
+import { familyOf, VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
+import { IDLE } from "@csk-hub/shared/shared/forms/command-state"
 import { PlusIcon, Undo2Icon, XIcon } from "lucide-react"
-import Link from "next/link"
 import { type ReactNode, startTransition, useActionState, useEffect, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { familyOf, VOICE_DIVISIONS, type VoiceDivision } from "@/features/voice/model"
-import { IDLE } from "@/shared/forms/command-state"
+import { Link } from "@/core/navigation/router"
 import { DateField } from "@/shared/forms/fields"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
@@ -14,14 +14,12 @@ import { FieldError } from "@/shared/ui/base/field"
 import { NativeSelect, NativeSelectOption } from "@/shared/ui/base/native-select"
 import { toast } from "@/shared/ui/base/toast"
 import { cn } from "@/shared/utils"
-import { tenureStatus, VOICE_FAMILIES } from "../../roster"
-import type { GigGroup, Person, RosterMember } from "../../roster-reads"
+import { sendRefillGigGroup, useOrganisationAction } from "../commands"
 import { useCommandErrorMessage } from "../group-command-dialog"
 import { usePeople } from "../PeopleContext"
 import { PersonDetail, PersonPicker } from "../PersonPicker"
 import { Notice } from "../positions/PositionDialogs"
 import { useShortDate } from "../positions/SlotRow"
-import { refillGigGroupAction } from "./actions"
 
 type Join = { person: Person; voice: VoiceDivision }
 
@@ -67,7 +65,7 @@ function LineUpEditor({ gigGroup, onDone }: { gigGroup: GigGroup; onDone: () => 
   const [leaving, setLeaving] = useState<string[]>([])
   const [voices, setVoices] = useState<Record<string, VoiceDivision>>({})
   const [joins, setJoins] = useState<Join[]>([])
-  const [state, dispatch, pending] = useActionState(refillGigGroupAction, IDLE)
+  const [state, dispatch, pending] = useActionState(useOrganisationAction(sendRefillGigGroup), IDLE)
 
   useEffect(() => {
     if (state.status !== "success") return
@@ -90,15 +88,16 @@ function LineUpEditor({ gigGroup, onDone }: { gigGroup: GigGroup; onDone: () => 
   )
   const dirty = leaving.length > 0 || joins.length > 0 || changed.length > 0
 
-  const save = () => {
-    const formData = new FormData()
-    formData.set("groupId", gigGroup.id)
-    formData.set("date", date)
-    for (const id of leaving) formData.append("leave", id)
-    for (const member of changed) formData.append("voices", `${voices[member.membershipId]}:${member.membershipId}`)
-    for (const { person, voice } of joins) formData.append("join", `${voice}:${person.id}`)
-    startTransition(() => dispatch(formData))
-  }
+  const save = () =>
+    startTransition(() =>
+      dispatch({
+        groupId: gigGroup.id,
+        date,
+        leave: leaving,
+        voices: changed.map(({ membershipId }) => ({ membershipId, voice: voices[membershipId] as VoiceDivision })),
+        join: joins.map(({ person, voice }) => ({ userId: person.id, voice }))
+      })
+    )
 
   return (
     <section className="flex flex-col gap-4">

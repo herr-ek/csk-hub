@@ -1,7 +1,11 @@
 import type { IsoDate } from "@csk-hub/shared/core/org-structure"
 import type {
   ChoirStructure,
+  CommitteeOverview,
   DependentAppointment,
+  GigGroup,
+  GigGroupSummary,
+  GroupHistory,
   HelperNotices,
   Person,
   PositionSlot,
@@ -14,6 +18,10 @@ import {
   getBoardRoster,
   getChoirPositionsRoster,
   getChoirsRoster,
+  getCommitteesRoster,
+  getGigGroup,
+  getGigGroups,
+  getGroupHistory,
   type OrganisationPermissions
 } from "@/core/api-client/generated"
 import { read } from "@/core/api-client/result"
@@ -54,6 +62,20 @@ export type ChoirPositionsRoster = Permissions &
     nextHelpers: HelperNotices
   }
 
+export type CommitteesRoster = Permissions &
+  YearContext & {
+    people: Person[]
+    choirs: ChoirStructure[]
+    committees: CommitteeOverview[]
+    helpers: HelperNotices
+  }
+
+export type GigGroupList = Permissions & { gigGroups: GigGroupSummary[] }
+
+export type GigGroupDetail = Permissions & { today: IsoDate; gigGroup: GigGroup; people: Person[] }
+
+export type GroupHistoryDetail = Permissions & GroupHistory & { today: IsoDate }
+
 /** Every organisation read, so a change to the organisation refreshes them together. */
 export const organisationQueryKey = ["organisation"] as const
 
@@ -80,6 +102,33 @@ export const choirPositionsRosterQuery = queryOptions({
   queryKey: [...organisationQueryKey, "choir-positions"],
   queryFn: async () => asReadModel<ChoirPositionsRoster>(await read(getChoirPositionsRoster({ client })))
 })
+
+/** One year's committees and the ongoing Groups; without a year, or with one out of reach, the current year. */
+export function committeesRosterQuery(year?: string) {
+  return queryOptions({
+    queryKey: [...organisationQueryKey, "committees", year ?? null],
+    queryFn: async () => asReadModel<CommitteesRoster>(await read(getCommitteesRoster({ client, query: { year } })))
+  })
+}
+
+export const gigGroupsQuery = queryOptions({
+  queryKey: [...organisationQueryKey, "gig-groups"],
+  queryFn: async () => asReadModel<GigGroupList>(await read(getGigGroups({ client })))
+})
+
+export function gigGroupQuery(groupId: string) {
+  return queryOptions({
+    queryKey: [...organisationQueryKey, "gig-groups", groupId],
+    queryFn: async () => asReadModel<GigGroupDetail>(await read(getGigGroup({ client, path: { groupId } })))
+  })
+}
+
+export function groupHistoryQuery(groupId: string) {
+  return queryOptions({
+    queryKey: [...organisationQueryKey, "history", groupId],
+    queryFn: async () => asReadModel<GroupHistoryDetail>(await read(getGroupHistory({ client, path: { groupId } })))
+  })
+}
 
 /** The `?year=` of a year-by-year page. */
 export function yearSearch(search: Record<string, string | string[] | undefined>) {

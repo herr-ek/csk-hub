@@ -1,18 +1,17 @@
-"use client"
-
-import Link from "next/link"
+import { GROUP_POLICIES, type IsoDate, positionCodeKey, shiftDate } from "@csk-hub/shared/core/org-structure"
+import type { GroupHistory } from "@csk-hub/shared/features/org-structure/model"
+import { type TenureStatus, tenureStatus, yearLabel, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
+import { groupHistoryPath } from "@csk-hub/shared/features/org-structure/ui/command-state"
 import { type ReactNode, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { GROUP_POLICIES, type IsoDate, positionCodeKey, shiftDate } from "@/core/org-structure"
+import { Link } from "@/core/navigation/router"
 import { Badge } from "@/shared/ui/base/badge"
 import { Input } from "@/shared/ui/base/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/base/tabs"
-import { type TenureStatus, tenureStatus, yearLabel, yearPhase } from "../../roster"
-import { groupHistoryPath } from "../command-state"
+import { useGroupLabel } from "../../group-label"
 import { usePeople } from "../PeopleContext"
 import { useShortDate } from "../positions/SlotRow"
 import { CorrectMembershipDialog, RecordMembershipDialog } from "./MembershipDialogs"
-import type { GroupHistory } from "./query"
 import { CorrectTenureDialog, RecordTenureDialog } from "./TenureDialogs"
 
 export function HistoryTabs({ history }: { history: GroupHistory }) {
@@ -40,6 +39,7 @@ export function HistoryTabs({ history }: { history: GroupHistory }) {
 function Positions({ history }: { history: GroupHistory }) {
   const t = useTranslations("OrgAdmin.history")
   const labels = useTranslations("Groups.positionLabels")
+  const groupLabel = useGroupLabel()
   const { today } = usePeople()
   const { group, appointments, granted, positionCodes } = history
   // An archived Group keeps its finished tenures correctable, and takes no new ones.
@@ -97,7 +97,7 @@ function Positions({ history }: { history: GroupHistory }) {
                     href={groupHistoryPath(tenure.contextGroupId)}
                     className="shrink-0 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
                   >
-                    {tenure.contextName}
+                    {groupLabel(tenure.contextLabel)}
                   </Link>
                 }
               />
