@@ -67,7 +67,7 @@ const routes = {
   addGroupMembers: createRoute({
     method: "post",
     path: "/organisation/group-members",
-    operationId: "addGroupMembers",
+    operationId: "addOrganisationGroupMembers",
     summary: "Adds several people to a Group at once. All are added, or none.",
     description:
       "An annual committee is named by `type` and `organisationYear`, and the first person added to the current or next year sets up that year. Any other Group is named by `groupId`.",
@@ -216,19 +216,14 @@ const routes = {
 
 export function registerGroupRoutes(router: OrganisationRouter) {
   router.openapi(routes.getCommitteesRoster, async (c) =>
-    c.json(
-      { ...(await loadCommittees(c.var.database, c.req.valid("query").year)), permissions: permissionsOf(c) },
-      200
-    )
+    c.json({ ...(await loadCommittees(c.var.database, c.req.valid("query").year)), permissions: permissionsOf(c) }, 200)
   )
 
   router.openapi(routes.addGroupMembers, async (c) => {
     const { groupId, type, organisationYear, userIds, voiceFamily, startDate, lastDay } = c.req.valid("json")
     // The schema requires one of the two ways to name the Group.
     const target =
-      type !== undefined && organisationYear !== undefined
-        ? { type, organisationYear }
-        : { groupId: groupId as string }
+      type !== undefined && organisationYear !== undefined ? { type, organisationYear } : { groupId: groupId as string }
     return runCommand(c, (tx) =>
       addGroupMembers(tx, {
         target: target as Parameters<typeof addGroupMembers>[1]["target"],

@@ -1,53 +1,49 @@
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { GROUP_POLICIES, GroupType, groupTypeKey, positionCodeKey } from "@csk-hub/shared/core/org-structure"
+import type { CommitteeOverview } from "@csk-hub/shared/features/org-structure/model"
+import { yearLabel, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
+import { committeePath } from "@csk-hub/shared/features/org-structure/ui/command-state"
+import { useSuspenseQuery } from "@tanstack/react-query"
 import { ChevronLeftIcon, PlusIcon } from "lucide-react"
-import Link from "next/link"
-import { getTranslations } from "@/core/i18n/server"
+import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
-import { ROUTES } from "@/core/navigation/site"
-import { GROUP_POLICIES, GroupType, groupTypeKey, positionCodeKey } from "@/core/org-structure"
+import { usePageTitle } from "@/core/navigation/page-title"
+import { Link, useSearchParams } from "@/core/navigation/router"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
-import { yearLabel, yearPhase } from "../../roster"
-import { committeePath } from "../command-state"
+import { committeesRosterQuery } from "../../queries"
 import { HistoryLink } from "../HistoryLink"
 import { PeopleProvider } from "../PeopleContext"
 import { SlotRow } from "../positions/SlotRow"
-import { loadCommittees } from "../queries"
 import { YearBanner, YearStepper } from "../YearStepper"
 import { ChoirCoverage, RecruitmentRoster, Roster } from "./CommitteeRoster"
 import { CreateOtherGroupDialog, GroupNameActions } from "./GroupNameDialogs"
 import { AddMembersDialog } from "./MemberDialogs"
 
-type LoadedCommittee = Awaited<ReturnType<typeof loadCommittees>>["committees"][number]
-
 /**
  * Every committee of a year beside the roster of one. On a narrow screen it is either the list or,
  * once a committee is asked for, its roster.
  */
-export async function CommitteesScreen({
-  requestedCommittee,
-  requestedYear
-}: {
-  requestedCommittee?: string
-  requestedYear?: string
-}) {
-  const [data, t, types, labels] = await Promise.all([
-    loadCommittees(requestedYear),
-    getTranslations("OrgAdmin"),
-    getTranslations("Groups.types"),
-    getTranslations("Groups.positionLabels")
-  ])
+export function CommitteesScreen() {
+  const search = useSearchParams()
+  const requestedCommittee = search.get("committee") ?? undefined
+  const { data } = useSuspenseQuery(committeesRosterQuery(search.get("year") ?? undefined))
+  const t = useTranslations("OrgAdmin")
+  const types = useTranslations("Groups.types")
+  const labels = useTranslations("Groups.positionLabels")
+  usePageTitle(t("committees.title"))
   const { committees, choirs, helpers, people, today, year, years, setUp } = data
   const selected = committees.find(({ key }) => key === requestedCommittee) ?? committees[0]
   if (!selected) return null
-  const nameOf = (committee: LoadedCommittee) => committee.name ?? types(groupTypeKey(committee.type))
+  const nameOf = (committee: CommitteeOverview) => committee.name ?? types(groupTypeKey(committee.type))
   const annual = selected.organisationYear !== null
   const editable = annual ? yearPhase(year, today) !== "ended" : selected.groupId !== null
   const recruitment = selected.type === GroupType.RecruitmentCommittee
   const hasHelpers = GROUP_POLICIES[selected.type].directMembership === "helpers"
 
-  const item = (committee: LoadedCommittee) => {
+  const item = (committee: CommitteeOverview) => {
     const { vacant, families, choirs: missing } = committee.gaps
     const gaps = [
       ...(vacant > 0 ? [t("committees.vacant", { count: vacant })] : []),
@@ -196,8 +192,8 @@ export async function CommitteesScreen({
   )
 }
 
-export async function CommitteesScreenSkeleton() {
-  const t = await getTranslations("OrgAdmin.committees")
+export function CommitteesScreenSkeleton() {
+  const t = useTranslations("OrgAdmin.committees")
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
       <PageBreadcrumb route="adminCommittees" />

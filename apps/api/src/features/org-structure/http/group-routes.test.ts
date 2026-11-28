@@ -104,9 +104,9 @@ describe.skipIf(!database)("Committees and Other Groups over HTTP", () => {
     expect(
       (await post("/group-members", { type: GroupType.WebTeam, userIds: [userId], startDate: today })).status
     ).toBe(400)
-    expect(
-      (await post("/group-members", { groupId: crypto.randomUUID(), userIds: [], startDate: today })).status
-    ).toBe(400)
+    expect((await post("/group-members", { groupId: crypto.randomUUID(), userIds: [], startDate: today })).status).toBe(
+      400
+    )
     const tooFar = thisYear + 2
     await expectViolation(
       await post("/group-members", {

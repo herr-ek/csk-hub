@@ -10631,7 +10631,7 @@
     },
     "/api/v1/organisation/group-members": {
       "post": {
-        "operationId": "addGroupMembers",
+        "operationId": "addOrganisationGroupMembers",
         "summary": "Adds several people to a Group at once. All are added, or none.",
         "description": "An annual committee is named by `type` and `organisationYear`, and the first person added to the current or next year sets up that year. Any other Group is named by `groupId`.",
         "tags": [

@@ -1,20 +1,23 @@
-import { notFound } from "next/navigation"
-import { getTranslations } from "@/core/i18n/server"
+import { tenureStatus } from "@csk-hub/shared/features/org-structure/roster"
+import { useSuspenseQuery } from "@tanstack/react-query"
+import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
+import { usePageTitle } from "@/core/navigation/page-title"
+import { useParam } from "@/core/navigation/router"
 import { Badge } from "@/shared/ui/base/badge"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
-import { tenureStatus } from "../../roster"
+import { gigGroupQuery } from "../../queries"
 import { GroupNameActions } from "../committees/GroupNameDialogs"
 import { HistoryLink } from "../HistoryLink"
 import { PeopleProvider } from "../PeopleContext"
 import { SlotRow } from "../positions/SlotRow"
-import { loadGigGroup } from "../queries"
 import { LineUp } from "./LineUp"
 
-export async function GigGroupScreen({ groupId }: { groupId: string }) {
-  const [data, t] = await Promise.all([loadGigGroup(groupId), getTranslations("Groups")])
-  if (!data) notFound()
+export function GigGroupScreen() {
+  const { data } = useSuspenseQuery(gigGroupQuery(useParam("groupId")))
+  const t = useTranslations("Groups")
+  usePageTitle(data.gigGroup.name)
   const { gigGroup, people, today } = data
   const current = gigGroup.members.filter((member) => tenureStatus(member, today) === "current")
   return (
@@ -38,14 +41,15 @@ export async function GigGroupScreen({ groupId }: { groupId: string }) {
             </CardContent>
           </Card>
         ) : null}
-        <LineUp gigGroup={gigGroup} />
+        {/* A line-up being edited belongs to one gig group. */}
+        <LineUp key={gigGroup.id} gigGroup={gigGroup} />
       </main>
     </PeopleProvider>
   )
 }
 
-export async function GigGroupScreenSkeleton() {
-  const t = await getTranslations("OrgAdmin.gigGroups")
+export function GigGroupScreenSkeleton() {
+  const t = useTranslations("OrgAdmin.gigGroups")
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
       <PageBreadcrumb route="adminGigGroups" />

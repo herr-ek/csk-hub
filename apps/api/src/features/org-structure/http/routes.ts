@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi"
-import { errorResponses, jsonBody, jsonResponse } from "@/core/http"
+import { jsonBody, jsonResponse } from "@/core/http"
 import { cancelPreparedAppointment, endAppointment } from "../appointments"
 import { cskToday } from "../effective-reads"
 import { changeVoice, endMembership, placeSinger } from "../membership"

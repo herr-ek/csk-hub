@@ -1,22 +1,22 @@
-"use client"
-
+import { GroupType, organisationYearPeriod, shiftDate } from "@csk-hub/shared/core/org-structure"
+import type { GroupHistory } from "@csk-hub/shared/features/org-structure/model"
+import { VOICE_FAMILIES } from "@csk-hub/shared/features/org-structure/roster"
+import { VOICE_DIVISIONS } from "@csk-hub/shared/features/voice/model"
 import { useTranslations } from "@/core/i18n/translations"
-import { GroupType, organisationYearPeriod, shiftDate } from "@/core/org-structure"
-import { VOICE_DIVISIONS } from "@/features/voice/model"
 import { DateField, SelectField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
-import { VOICE_FAMILIES } from "../../roster"
+import { useGroupLabel } from "../../group-label"
+import { sendCorrectMembership, sendRecordMembership, useOrganisationAction } from "../commands"
 import { GroupCommandDialog } from "../group-command-dialog"
 import { usePeople } from "../PeopleContext"
 import { PersonPicker } from "../PersonPicker"
-import { correctMembershipAction, recordMembershipAction } from "./actions"
-import type { GroupHistory } from "./query"
 
 type Membership = GroupHistory["memberships"][number]
 
 export function RecordMembershipDialog({ history }: { history: GroupHistory }) {
   const t = useTranslations("OrgAdmin.history")
   const { people } = usePeople()
+  const action = useOrganisationAction(sendRecordMembership)
   return (
     <GroupCommandDialog
       trigger={
@@ -26,7 +26,7 @@ export function RecordMembershipDialog({ history }: { history: GroupHistory }) {
       }
       title={t("recordMember")}
       description={t("recordDescription")}
-      action={recordMembershipAction}
+      action={action}
       submitLabel={t("record")}
     >
       <PersonPicker label={t("person")} people={people} name="userId" />
@@ -37,6 +37,7 @@ export function RecordMembershipDialog({ history }: { history: GroupHistory }) {
 
 export function CorrectMembershipDialog({ history, membership }: { history: GroupHistory; membership: Membership }) {
   const t = useTranslations("OrgAdmin.history")
+  const action = useOrganisationAction(sendCorrectMembership)
   return (
     <GroupCommandDialog
       trigger={
@@ -46,7 +47,7 @@ export function CorrectMembershipDialog({ history, membership }: { history: Grou
       }
       title={t("correctFor", { name: membership.name })}
       description={t("correctDescription")}
-      action={correctMembershipAction}
+      action={action}
       submitLabel={t("save")}
     >
       <input type="hidden" name="membershipId" value={membership.id} />
@@ -57,20 +58,18 @@ export function CorrectMembershipDialog({ history, membership }: { history: Grou
 
 function MembershipFields({ history, membership }: { history: GroupHistory; membership?: Membership }) {
   const t = useTranslations("OrgAdmin.history")
+  const groupLabel = useGroupLabel()
   const { group, placementSections, sectionVoice } = history
   const bounds = group.organisationYear === null ? null : organisationYearPeriod(group.organisationYear)
   const lastDay = bounds ? shiftDate(bounds.endDate, -1) : undefined
-  const singsIn = placementSections.filter(({ active, id }) => active || id === group.id || membership?.endDate)
+  const singsIn = placementSections
+    .filter(({ active, id }) => active || id === group.id || membership?.endDate)
+    .map(({ id, label }) => ({ value: id, label: groupLabel(label) }))
+    .sort((a, b) => a.label.localeCompare(b.label, "sv"))
   return (
     <>
       {group.type === GroupType.Section ? (
-        <SelectField
-          label={t("section")}
-          name="groupId"
-          defaultValue={group.id}
-          required
-          options={singsIn.map(({ id, name }) => ({ value: id, label: name }))}
-        />
+        <SelectField label={t("section")} name="groupId" defaultValue={group.id} required options={singsIn} />
       ) : (
         <input type="hidden" name="groupId" value={group.id} />
       )}

@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test"
 import {
-  currentOrganisationYear,
   cskToday,
+  currentOrganisationYear,
   GroupType,
   organisationYearPeriod,
   PositionCode,
@@ -10,8 +10,18 @@ import {
 import { createApiHarness } from "@test/api"
 import { eq } from "drizzle-orm"
 import { directMembership } from "@/core/db/schema/org-structure"
-import { appointPosition, listAppointmentsForGroup, listAppointmentsOfUser, listEffectiveMembersAt } from "../appointments"
-import { addDirectMembership, endDirectMembership, listDirectMembersAt, listDirectMemberships } from "../direct-membership"
+import {
+  appointPosition,
+  listAppointmentsForGroup,
+  listAppointmentsOfUser,
+  listEffectiveMembersAt
+} from "../appointments"
+import {
+  addDirectMembership,
+  endDirectMembership,
+  listDirectMembersAt,
+  listDirectMemberships
+} from "../direct-membership"
 import { listOrganisationGroups, prepareOrganisationYear } from "../group-management"
 import { placeSinger } from "../membership"
 import { archiveGroup, createChoir } from "../structure"
@@ -153,9 +163,7 @@ describe.skipIf(!database)("Group history over HTTP", () => {
     const userId = await t.singer("B1")
     const sectionId = await t.groupId("KKB")
     const from = shiftDate(today, -60)
-    expectSuccess(
-      await placeSinger(t.db, { choirId: await t.groupId("KK"), userId, voice: "B2", startDate: from })
-    )
+    expectSuccess(await placeSinger(t.db, { choirId: await t.groupId("KK"), userId, voice: "B2", startDate: from }))
     const record = (body: Record<string, unknown>) =>
       send("POST", `/groups/${gigGroup}/memberships`, { userId, startDate: from, ...body })
     await expectViolation(await record({}), "INVALID_MEMBERSHIP_VOICE")
@@ -167,7 +175,10 @@ describe.skipIf(!database)("Group history over HTTP", () => {
 
   test("a past placement can be corrected into an archived sibling Section, a future one cannot", async () => {
     expectSuccess(
-      await createChoir(t.db, { name: "ArchivedChoir", sections: [{ voice: "S" }, { voice: "A" }, { voice: "T" }, { voice: "B" }] })
+      await createChoir(t.db, {
+        name: "ArchivedChoir",
+        sections: [{ voice: "S" }, { voice: "A" }, { voice: "T" }, { voice: "B" }]
+      })
     )
     const choirId = await t.groupId("ArchivedChoir")
     const source = await t.groupId("ArchivedChoirS")
@@ -199,10 +210,7 @@ describe.skipIf(!database)("Group history over HTTP", () => {
     expect((await correct("2020-01-01", "2020-06-30")).status).toBe(204)
     const corrected = { groupId: destination, voice: "B1", startDate: "2020-01-01", endDate: "2020-07-01" }
     expect(await listDirectMemberships(t.db, destination)).toMatchObject([corrected])
-    await expectViolation(
-      await correct(shiftDate(today, 30), shiftDate(today, 60)),
-      "GROUP_ARCHIVED"
-    )
+    await expectViolation(await correct(shiftDate(today, 30), shiftDate(today, 60)), "GROUP_ARCHIVED")
     expect(await listDirectMemberships(t.db, destination)).toMatchObject([corrected])
   })
 
@@ -271,7 +279,9 @@ describe.skipIf(!database)("Group history over HTTP", () => {
     )
     expect(await listAppointmentsForGroup(t.db, choir)).toMatchObject([librarian])
 
-    const [member] = await listDirectMemberships(t.db, choir).then((rows) => rows.filter((row) => row.userId === userId))
+    const [member] = await listDirectMemberships(t.db, choir).then((rows) =>
+      rows.filter((row) => row.userId === userId)
+    )
     expect(await endDirectMembership(t.db, { membershipId: member?.id as string, endDate: inPast("08-01") })).toEqual({
       success: false,
       error: "membership-dependency"

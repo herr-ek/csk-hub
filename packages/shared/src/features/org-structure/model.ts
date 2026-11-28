@@ -132,7 +132,13 @@ export type HistoryTenure = {
 
 /** One Group's past, present and planned participation, as the Group history page shows it. */
 export type GroupHistory = {
-  group: { id: string; label: Required<GroupLabelInput>; type: GroupType; active: boolean; organisationYear: number | null }
+  group: {
+    id: string
+    label: Required<GroupLabelInput>
+    type: GroupType
+    active: boolean
+    organisationYear: number | null
+  }
   /** Set for a Section. */
   sectionVoice: Voice | null
   memberships: HistoryMembership[]
