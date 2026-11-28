@@ -4112,14 +4112,14 @@ export type GetCommitteesRosterResponses = {
 
 export type GetCommitteesRosterResponse = GetCommitteesRosterResponses[keyof GetCommitteesRosterResponses];
 
-export type AddGroupMembers2Data = {
+export type AddOrganisationGroupMembersData = {
     body: GroupMembersInput;
     path?: never;
     query?: never;
     url: '/api/v1/organisation/group-members';
 };
 
-export type AddGroupMembers2Errors = {
+export type AddOrganisationGroupMembersErrors = {
     /**
      * The request failed validation.
      */
@@ -4138,16 +4138,16 @@ export type AddGroupMembers2Errors = {
     409: OrgStructureViolation;
 };
 
-export type AddGroupMembers2Error = AddGroupMembers2Errors[keyof AddGroupMembers2Errors];
+export type AddOrganisationGroupMembersError = AddOrganisationGroupMembersErrors[keyof AddOrganisationGroupMembersErrors];
 
-export type AddGroupMembers2Responses = {
+export type AddOrganisationGroupMembersResponses = {
     /**
      * Added.
      */
     204: void;
 };
 
-export type AddGroupMembers2Response = AddGroupMembers2Responses[keyof AddGroupMembers2Responses];
+export type AddOrganisationGroupMembersResponse = AddOrganisationGroupMembersResponses[keyof AddOrganisationGroupMembersResponses];
 
 export type RemoveGroupMemberData = {
     body: GroupMemberRemoval;

@@ -1,12 +1,15 @@
-"use client"
-
+import type {
+  ChoirStructure,
+  Committee,
+  PositionSlot,
+  RosterMember
+} from "@csk-hub/shared/features/org-structure/model"
+import { tenureStatus, VOICE_FAMILIES, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
 import { AlertCircleIcon, CheckIcon } from "lucide-react"
-import Link from "next/link"
 import { useTranslations } from "@/core/i18n/translations"
+import { Link } from "@/core/navigation/router"
 import { Badge } from "@/shared/ui/base/badge"
 import { cn } from "@/shared/utils"
-import { tenureStatus, VOICE_FAMILIES, yearPhase } from "../../roster"
-import type { ChoirStructure, Committee, PositionSlot, RosterMember } from "../../roster-reads"
 import { usePeople } from "../PeopleContext"
 import { useShortDate } from "../positions/SlotRow"
 import { AddMembersDialog, RemoveMemberDialog } from "./MemberDialogs"

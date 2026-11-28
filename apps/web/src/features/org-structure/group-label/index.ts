@@ -6,5 +6,5 @@ import { useTranslations } from "@/core/i18n/translations"
 export function useGroupLabel() {
   const t = useTranslations("Groups")
   // The contract spells the shared enums as their string values.
-  return (label: GroupLabel) => formatGroupLabel(label as GroupLabelInput, t)
+  return (label: GroupLabel | GroupLabelInput) => formatGroupLabel(label as GroupLabelInput, t)
 }

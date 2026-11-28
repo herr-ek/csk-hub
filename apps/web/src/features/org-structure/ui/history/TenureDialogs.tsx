@@ -1,22 +1,21 @@
-"use client"
-
-import { useState } from "react"
-import { useTranslations } from "@/core/i18n/translations"
 import {
   organisationYearPeriod,
   POSITION_DEFINITIONS,
   type PositionCode,
   positionCodeKey,
   shiftDate
-} from "@/core/org-structure"
+} from "@csk-hub/shared/core/org-structure"
+import type { GroupHistory } from "@csk-hub/shared/features/org-structure/model"
+import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
+import { useState } from "react"
+import { useTranslations } from "@/core/i18n/translations"
 import { DateField, SelectField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
-import { yearLabel } from "../../roster"
+import { useGroupLabel } from "../../group-label"
+import { sendCorrectTenure, sendRecordTenure, useOrganisationAction } from "../commands"
 import { GroupCommandDialog } from "../group-command-dialog"
 import { usePeople } from "../PeopleContext"
 import { PersonPicker } from "../PersonPicker"
-import { correctTenureAction, recordTenureAction } from "./actions"
-import type { GroupHistory } from "./query"
 
 type Tenure = GroupHistory["appointments"][number]
 
@@ -24,6 +23,7 @@ const isAnnual = (code: PositionCode) => POSITION_DEFINITIONS[code].endPolicy ==
 
 export function RecordTenureDialog({ history }: { history: GroupHistory }) {
   const t = useTranslations("OrgAdmin.history")
+  const action = useOrganisationAction(sendRecordTenure)
   return (
     <GroupCommandDialog
       trigger={
@@ -33,7 +33,7 @@ export function RecordTenureDialog({ history }: { history: GroupHistory }) {
       }
       title={t("recordHolder")}
       description={t("recordDescription")}
-      action={recordTenureAction}
+      action={action}
       submitLabel={t("record")}
     >
       <RecordFields history={history} />
@@ -66,6 +66,7 @@ function RecordFields({ history }: { history: GroupHistory }) {
 
 export function CorrectTenureDialog({ history, tenure }: { history: GroupHistory; tenure: Tenure }) {
   const t = useTranslations("OrgAdmin.history")
+  const action = useOrganisationAction(sendCorrectTenure)
   return (
     <GroupCommandDialog
       trigger={
@@ -75,7 +76,7 @@ export function CorrectTenureDialog({ history, tenure }: { history: GroupHistory
       }
       title={t("correctFor", { name: tenure.name })}
       description={t("correctDescription")}
-      action={correctTenureAction}
+      action={action}
       submitLabel={t("save")}
     >
       <input type="hidden" name="appointmentId" value={tenure.id} />
@@ -88,6 +89,7 @@ export function CorrectTenureDialog({ history, tenure }: { history: GroupHistory
 function CorrectionFields({ history, tenure }: { history: GroupHistory; tenure: Tenure }) {
   const t = useTranslations("OrgAdmin.history")
   const { people } = usePeople()
+  const groupLabel = useGroupLabel()
   const { group, contexts, years } = history
   const annual = isAnnual(tenure.positionCode)
   const annualGroup = group.organisationYear !== null
@@ -128,7 +130,7 @@ function CorrectionFields({ history, tenure }: { history: GroupHistory; tenure: 
               name="contextGroupId"
               value={contextId}
               onValueChange={setContextId}
-              options={contexts.map(({ id, name }) => ({ value: id, label: name }))}
+              options={contexts.map(({ id, label }) => ({ value: id, label: groupLabel(label) }))}
             />
           ) : (
             <input type="hidden" name="contextGroupId" value={contextId} />
