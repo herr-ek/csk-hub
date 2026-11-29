@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi"
-import { createRouter, errorResponses, jsonBody, jsonResponse } from "@/core/http"
+import { createRouter, errorResponses, jsonBody, jsonResponse, ValidationErrorSchema } from "@/core/http"
 
 const describeConsentRequest = createRoute({
   method: "post",
@@ -23,8 +23,12 @@ const describeConsentRequest = createRoute({
         .openapi("ConsentRequest")
     ),
     400: jsonResponse(
-      "`INVALID_CONSENT_REQUEST`: the signature does not verify, it expired, or the client is unknown.",
-      z.object({ code: z.enum(["INVALID_CONSENT_REQUEST"]) }).openapi("ConsentRequestError")
+      "`INVALID_CONSENT_REQUEST`: the signature does not verify, it expired, or the client is unknown. " +
+        "`VALIDATION_FAILED`: the request failed validation.",
+      z.union([
+        ValidationErrorSchema,
+        z.object({ code: z.enum(["INVALID_CONSENT_REQUEST"]) }).openapi("ConsentRequestError")
+      ])
     ),
     401: errorResponses[401]
   }

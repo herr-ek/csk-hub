@@ -2226,7 +2226,7 @@ export type RegisterPushSubscriptionErrors = {
     /**
      * Not a supported push subscription, or the request failed validation.
      */
-    400: PushSubscriptionError;
+    400: ValidationError | PushSubscriptionError;
     /**
      * No active signed-in User.
      */
@@ -2284,7 +2284,7 @@ export type RemovePushSubscriptionErrors = {
     /**
      * Not a supported push endpoint, or the request failed validation.
      */
-    400: PushSubscriptionError;
+    400: ValidationError | PushSubscriptionError;
     /**
      * No active signed-in User.
      */
@@ -2311,9 +2311,9 @@ export type ActivateAccountData = {
 
 export type ActivateAccountErrors = {
     /**
-     * The passwords break the password policy.
+     * The passwords break the password policy, or the request failed validation.
      */
-    400: ActivationError;
+    400: ValidationError | ActivationError;
     /**
      * `INVALID_LINK`: no valid magic-link session.
      */
@@ -2340,9 +2340,9 @@ export type DescribeConsentRequestData = {
 
 export type DescribeConsentRequestErrors = {
     /**
-     * `INVALID_CONSENT_REQUEST`: the signature does not verify, it expired, or the client is unknown.
+     * `INVALID_CONSENT_REQUEST`: the signature does not verify, it expired, or the client is unknown. `VALIDATION_FAILED`: the request failed validation.
      */
-    400: ConsentRequestError;
+    400: ValidationError | ConsentRequestError;
     /**
      * No active signed-in User.
      */
@@ -2608,9 +2608,9 @@ export type StartConversationData = {
 
 export type StartConversationErrors = {
     /**
-     * Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.
+     * `VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.
      */
-    400: MessagingError;
+    400: ValidationError | MessagingError;
     /**
      * No active signed-in User.
      */
@@ -2751,9 +2751,9 @@ export type SendMessageData = {
 
 export type SendMessageErrors = {
     /**
-     * Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.
+     * `VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.
      */
-    400: MessagingError;
+    400: ValidationError | MessagingError;
     /**
      * No active signed-in User.
      */
@@ -2797,9 +2797,9 @@ export type MarkConversationReadData = {
 
 export type MarkConversationReadErrors = {
     /**
-     * Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.
+     * `VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.
      */
-    400: MessagingError;
+    400: ValidationError | MessagingError;
     /**
      * No active signed-in User.
      */
@@ -2834,9 +2834,9 @@ export type AddGroupMembersData = {
 
 export type AddGroupMembersErrors = {
     /**
-     * Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.
+     * `VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.
      */
-    400: MessagingError;
+    400: ValidationError | MessagingError;
     /**
      * No active signed-in User.
      */
@@ -2879,9 +2879,9 @@ export type RenameGroupConversationData = {
 
 export type RenameGroupConversationErrors = {
     /**
-     * Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.
+     * `VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.
      */
-    400: MessagingError;
+    400: ValidationError | MessagingError;
     /**
      * No active signed-in User.
      */
@@ -4321,6 +4321,10 @@ export type GetCommitteesRosterData = {
 
 export type GetCommitteesRosterErrors = {
     /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
      * No active signed-in User.
      */
     401: ApiError;
@@ -4911,6 +4915,10 @@ export type GetBoardRosterData = {
 };
 
 export type GetBoardRosterErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
     /**
      * No active signed-in User.
      */

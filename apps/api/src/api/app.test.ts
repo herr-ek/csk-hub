@@ -59,6 +59,36 @@ describe("API assembly", () => {
     expect(JSON.parse(JSON.stringify(getApiContract(createApi(offlineDependencies))))).toEqual(committed)
   })
 
+  // The default validation hook answers any operation with a body or query 400 VALIDATION_FAILED.
+  test("documents the validation failure on every operation that validates a body or query", () => {
+    type Schema = { $ref?: string; anyOf?: Schema[]; oneOf?: Schema[] }
+    type Operation = {
+      operationId: string
+      requestBody?: unknown
+      parameters?: { in: string }[]
+      responses: Record<string, { content?: { "application/json"?: { schema: Schema } } }>
+    }
+    const names = (schema: Schema | undefined): string[] =>
+      schema ? [schema.$ref ?? "", ...[...(schema.anyOf ?? []), ...(schema.oneOf ?? [])].flatMap(names)] : []
+    const contract = getApiContract(createApi(offlineDependencies)) as unknown as {
+      paths: Record<string, Record<string, Operation>>
+    }
+    // Member ID's frozen contract answers its own INVALID_REQUEST instead.
+    const undocumented = Object.entries(contract.paths)
+      .filter(([path]) => !path.startsWith("/api/member-id/"))
+      .flatMap(([, operations]) => Object.values(operations))
+      .filter((operation) => operation.requestBody || operation.parameters?.some((p) => p.in === "query"))
+      .filter(
+        (operation) =>
+          !names(operation.responses["400"]?.content?.["application/json"]?.schema).includes(
+            "#/components/schemas/ValidationError"
+          )
+      )
+      .map((operation) => operation.operationId)
+
+    expect(undocumented).toEqual([])
+  })
+
   test("delegates every auth URL to Better Auth unchanged", async () => {
     const seen: string[] = []
     const api = apiWith({

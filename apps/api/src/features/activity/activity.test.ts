@@ -554,6 +554,11 @@ if (!process.env.CSK_ACTIVITY_TEST) {
             createdAt: new Date(0)
           }))
         )
+        // Due a moment ago: Docker's database clock can step back past the moment it was queued.
+        await testDatabase.db
+          .update(activityDelivery)
+          .set({ publishAfter: sql`now() - interval '1 minute'` })
+          .where(eq(activityDelivery.id, (await messageDelivery(recipient.userId)).id))
         await dispatchActivity(conversationActivityPolicy)
         expect((await messageDelivery(recipient.userId)).publishedAt).not.toBeNull()
         const rows = await testDatabase.db.select().from(activityDelivery)

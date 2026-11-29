@@ -1,5 +1,3 @@
-"use client"
-
 import { CalendarIcon } from "lucide-react"
 import { useId, useState } from "react"
 import { de, enGB, sv } from "react-day-picker/locale"

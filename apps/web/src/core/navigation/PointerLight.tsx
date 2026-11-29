@@ -1,5 +1,3 @@
-"use client"
-
 import { type MotionValue, motion, useMotionTemplate, useReducedMotion, useSpring } from "motion/react"
 import type { PointerEvent } from "react"
 import { cn } from "@/shared/utils"

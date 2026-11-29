@@ -1,5 +1,3 @@
-"use client"
-
 import { useState, useTransition } from "react"
 import { authClient } from "@/core/auth/auth-client"
 import { useTranslations } from "@/core/i18n/translations"

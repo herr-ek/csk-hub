@@ -34,14 +34,14 @@ Implemented User workflows include:
 - [Bun](https://bun.sh/) for scripts and tests
 - TypeScript, Tailwind CSS, and Biome
 
-## Migration in progress
+## Layout
 
-The Hub is moving from Next.js to a Hono API and a Vite app. The repository is a Bun workspace
-(`apps/api`, `apps/web`, `packages/shared`; see
-[codebase structure](docs/codebase-structure.md#workspace-packages)). The API runs on its own
-(`bun run --cwd apps/api dev`, port 3101); the Vite web app (port 3100) has its shell, sign-in
-and account recovery screens, and gains feature screens area by area. `bun run dev` starts both. [`deploy/`](deploy/README.md) holds the Compose stack, the
-release images and the Vercel notes.
+The repository is a Bun workspace: a [Hono](https://hono.dev/) API in `apps/api`, a Vite single-page
+app in `apps/web` and code both use in `packages/shared` (see
+[codebase structure](docs/codebase-structure.md#workspace-packages)). The API serves `/api/*` and
+`/.well-known/*`; the web app is static files served beside it under one origin. `bun run dev`
+starts the API on port 3101 and the web app on port 3100, which proxies the API's paths.
+[`deploy/`](deploy/README.md) holds the Compose stack, the release images and the Vercel notes.
 
 ## Local development
 
@@ -127,32 +127,42 @@ erases it, migrates it from scratch and creates that structure.
 
 | Route | Purpose | Access |
 | --- | --- | --- |
-| `/` | Authenticated home page | User |
-| `/admin` | Admin surface (currently a placeholder) | Admin |
+| `/` | Home: next Events and latest Posts | User |
+| `/news`, `/news/$postId` | News feed and one Post | Active User |
+| `/news/new`, `/news/$postId/edit` | Write and edit Posts | Active User |
+| `/events`, `/events/$eventId` | Calendar and one Event, with responses | Active User |
+| `/events/manage/...` | Events and Rehearsal schedules a User may manage | Event managers |
+| `/messages`, `/messages/$conversationId` | Conversations | Active User |
+| `/members` | Searchable directory of other members | Active User |
+| `/members/$memberId` | Shared profile of an active User | Active User |
+| `/me` | Own profile | Active User |
+| `/me/edit` | Edit own Voice capabilities | Active User |
+| `/me/settings` | Account settings | User |
+| `/admin` | Administration overview | Admin |
 | `/admin/choirs` | Choirs and Sections: placing singers, and the balance across CSK | Admin |
 | `/admin/board` | The Board's Positions by Organisational year | Admin |
 | `/admin/choir-positions` | Each Choir's Positions and Föräldramötet | Admin |
 | `/admin/committees` | Committees and other CSK-wide Groups, with their Helpers and members | Admin |
-| `/admin/gig-groups` | Gig groups, their line-ups and Gigledare | Admin |
-| `/admin/group-history/[groupId]` | One Group's past participation and corrections | Admin |
-| `/me` | Own profile | Active User |
-| `/me/edit` | Edit own Voice capabilities | Active User |
-| `/me/settings` | Account settings | User |
-| `/members` | Searchable directory of other members | Active User |
-| `/members/[memberId]` | Shared profile of an active User | Active User |
-| `/admin` | Administration overview | Admin |
+| `/admin/gig-groups`, `/admin/gig-groups/$groupId` | Gig groups, their line-ups and Gigledare | Admin |
+| `/admin/group-history/$groupId` | One Group's past participation and corrections | Admin |
+| `/admin/events/...` | All Events, Locations and absence reasons | Admin |
+| `/admin/users` | Users: invitations, imports, roles, deactivation and Erasure | Admin |
+| `/admin/notifications` | Broadcast push notifications | Admin |
+| `/admin/oidc-clients` | OIDC clients | Admin |
+| `/oauth/consent` | OIDC consent | User |
 | `/login` | Password or passkey sign-in | Public |
 | `/activate` | Set the password for an activated account | Activation session |
 | `/forgot-password` | Request a password reset | Public |
 | `/reset-password` | Choose a new password from a reset link | Public |
 | `/two-factor` | Complete two-factor verification | Public |
+| `/privacy`, `/support` | Privacy notice and support | Public |
 
 There is no public sign-up flow. Accounts are created by server-side or admin
 workflows.
 
 ## Database and auth schema changes
 
-Auth models live in `src/core/db/schema/auth.ts`. If the Better Auth
+Auth models live in `apps/api/src/core/db/schema/auth.ts`. If the Better Auth
 configuration changes, regenerate the auth schema, create a migration, and
 apply it:
 
@@ -195,7 +205,7 @@ bun run typecheck   # TypeScript checks
 bun run lint        # Biome checks
 bun run build       # production build
 bun --env-file=.env run e2e   # browser journeys (Playwright)
-bun run pr          # tests, lint, and build
+bun run pr          # tests, lint, typecheck and api:check
 bun run ops         # database status and guarded database operations
 ```
 
