@@ -378,7 +378,9 @@ describe.skipIf(!database)("Conversations and Messages over HTTP", () => {
       1
     )
     expect(
-      await scheduled(() => addGroupConversationMembers({ client: creator.client, path, body: { memberIds: [newcomer.id] } }))
+      await scheduled(() =>
+        addGroupConversationMembers({ client: creator.client, path, body: { memberIds: [newcomer.id] } })
+      )
     ).toBe(1)
     expect(await scheduled(() => leaveGroupConversation({ client: member.client, path }))).toBe(1)
     expect(
