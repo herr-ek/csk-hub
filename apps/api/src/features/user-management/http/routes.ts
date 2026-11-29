@@ -120,9 +120,7 @@ const routes = {
     description: "A read sent as POST so the emails stay out of URLs and logs.",
     tags: ["users"],
     request: jsonBody(
-      z
-        .object({ emails: z.array(z.string().max(320)).max(MAX_IMPORT_USERS * 2) })
-        .openapi("ExistingUserEmailsQuery")
+      z.object({ emails: z.array(z.string().max(320)).max(MAX_IMPORT_USERS * 2) }).openapi("ExistingUserEmailsQuery")
     ),
     responses: {
       200: jsonResponse(

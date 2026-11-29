@@ -6,5 +6,5 @@ export type BroadcastResult =
   | ({ success: true; delivery: "sent" } & NotificationDeliveryDiagnostics)
   | {
       success: false
-      error: "messageRequired" | "userRequired" | "noRecipients" | "noActiveSubscriptions" | "deliveryFailed"
+      error: "noRecipients" | "noActiveSubscriptions" | "deliveryFailed"
     }

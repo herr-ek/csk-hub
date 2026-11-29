@@ -181,8 +181,8 @@ export async function sendToUsers(
   return sendToSubscriptions(await listDeliverySubscriptions(database, userIds), notification, database)
 }
 
-export async function sendToAll(notification: PushNotification) {
-  return sendToSubscriptions(await listDeliverySubscriptions(db), notification, db)
+export async function sendToAll(notification: PushNotification, database: Database = db) {
+  return sendToSubscriptions(await listDeliverySubscriptions(database), notification, database)
 }
 
 function listDeliverySubscriptions(database: Database, userIds?: string[]) {

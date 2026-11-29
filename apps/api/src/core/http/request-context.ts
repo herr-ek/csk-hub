@@ -37,13 +37,25 @@ export type AuthHandlers = Readonly<{
 }>
 
 /**
- * Better Auth's administration operations that Hub's own routes run. Each is passed the calling
- * Admin's request headers, so Better Auth checks the caller's session and role again.
+ * Better Auth operations used by Hub administration routes. Pass the caller’s headers so
+ * Better Auth can check the caller’s session and role on protected operations.
  */
-export type AuthApi = Pick<
-  Auth["api"],
-  "createUser" | "signInMagicLink" | "banUser" | "unbanUser" | "removeUser" | "setRole"
->
+type AdministrationEndpoint =
+  | "createUser"
+  | "signInMagicLink"
+  | "banUser"
+  | "unbanUser"
+  | "removeUser"
+  | "setRole"
+  | "getOpenIdConfig"
+  | "getOAuthClients"
+  | "rotateClientSecret"
+  | "adminUpdateOAuthClient"
+  | "adminCreateOAuthClient"
+
+export type AuthApi = {
+  [Name in AdministrationEndpoint]: (...args: Parameters<Auth["api"][Name]>) => ReturnType<Auth["api"][Name]>
+}
 
 /**
  * What the API needs from its host. Assembly calls none of these, so tests and the contract

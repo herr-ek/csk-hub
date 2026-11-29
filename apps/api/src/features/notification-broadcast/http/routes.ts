@@ -1,0 +1,81 @@
+import { createRoute, z } from "@hono/zod-openapi"
+import { createMiddleware } from "hono/factory"
+import { type ApiEnv, createRouter, errorResponses, jsonBody, jsonResponse, ValidationErrorSchema } from "@/core/http"
+import { notifyUsers, searchNotificationRecipients } from "../service"
+
+const BroadcastResultSchema = z
+  .union([
+    z.object({ success: z.literal(true), delivery: z.literal("queued"), queued: z.int() }),
+    z.object({
+      success: z.literal(true),
+      delivery: z.literal("sent"),
+      accepted: z.int(),
+      failed: z.int(),
+      failureCategories: z.record(z.string(), z.int())
+    }),
+    z.object({ success: z.literal(false), error: z.enum(["noRecipients", "noActiveSubscriptions", "deliveryFailed"]) })
+  ])
+  .openapi("BroadcastResult")
+
+const BroadcastErrorSchema = z.object({ code: z.enum(["MESSAGE_REQUIRED", "USER_REQUIRED"]) }).openapi("BroadcastError")
+
+const sendBroadcast = createRoute({
+  method: "post",
+  path: "/broadcasts",
+  operationId: "sendBroadcast",
+  summary: "Sends an Admin broadcast to every active User or to the selected Users.",
+  description: "Push is sent immediately. When realtime is configured, in-app notifications are queued separately.",
+  tags: ["broadcasts"],
+  request: jsonBody(z.object({ message: z.string().max(500), userIds: z.array(z.string()).max(500).optional() })),
+  responses: {
+    200: jsonResponse("Queued for in-app delivery or accepted by a push provider.", BroadcastResultSchema),
+    400: jsonResponse("An invalid broadcast request.", z.union([ValidationErrorSchema, BroadcastErrorSchema])),
+    401: errorResponses[401],
+    403: errorResponses[403]
+  }
+})
+
+const searchBroadcastRecipients = createRoute({
+  method: "get",
+  path: "/broadcasts/recipients",
+  operationId: "searchBroadcastRecipients",
+  summary: "Finds up to 25 eligible Users by name or email.",
+  tags: ["broadcasts"],
+  request: { query: z.object({ search: z.string().max(200).optional() }) },
+  responses: {
+    200: jsonResponse(
+      "Recipients. Only Users with active push subscriptions are reachable when requiresPush is true.",
+      z
+        .object({
+          users: z.array(z.object({ id: z.string(), name: z.string(), email: z.string() })),
+          requiresPush: z.boolean()
+        })
+        .openapi("BroadcastRecipients")
+    ),
+    400: errorResponses[400],
+    401: errorResponses[401],
+    403: errorResponses[403]
+  }
+})
+
+const broadcaster = createMiddleware<ApiEnv>(async (c, next) => {
+  const { authorization } = await c.var.resolveRequest()
+  authorization.requirePermission({ action: "notification.broadcast" })
+  await next()
+})
+
+export const broadcastsRouter = createRouter()
+broadcastsRouter.use("/broadcasts/*", broadcaster)
+
+broadcastsRouter.openapi(sendBroadcast, async (c) => {
+  const body = c.req.valid("json")
+  const message = body.message.trim()
+  if (!message) return c.json({ code: "MESSAGE_REQUIRED" as const }, 400)
+  if (body.userIds?.length === 0) return c.json({ code: "USER_REQUIRED" as const }, 400)
+  const context = { database: c.var.database, scheduleDelivery: c.var.scheduleDelivery }
+  return c.json(await notifyUsers(context, message, body.userIds), 200)
+})
+
+broadcastsRouter.openapi(searchBroadcastRecipients, async (c) =>
+  c.json(await searchNotificationRecipients(c.var.database, c.req.valid("query").search ?? ""), 200)
+)

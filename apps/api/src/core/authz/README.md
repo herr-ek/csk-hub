@@ -25,17 +25,17 @@ Locations and Admin routes. See the adoption guide for the explicit policy list.
 | `app-policies.ts`, `post-policies.ts`, `group-policies.ts`, `event-policies.ts`, `member-policies.ts`, `member-id-policies.ts`, `admin-policies.ts` | The permission rules for each subject |
 | `policy-registry.ts` | Static registration and pure policy evaluation |
 | `authorization.ts` | Fresh actor resolution, operation snapshots and denial errors |
-| `index.ts` | Production wiring and the application entrypoint |
+| `index.ts` | Application entrypoint |
 | `policies.test.ts` | Examples of grants, denials and policy exceptions |
 
 ## Calling the module
 
 ```ts
-import { can, requirePermission } from "@/core/authz"
+const { authorization } = await c.var.resolveRequest()
 
-const mayCreate = await can({ action: "post.create" })
-const mayEdit = await can({ action: "post.update", context: { post } })
-const actor = await requirePermission({ action: "post.update", context: { post } }, tx)
+const mayCreate = authorization.can({ action: "post.create" })
+const mayEdit = authorization.can({ action: "post.update", context: { post } })
+const actor = authorization.requirePermission({ action: "post.update", context: { post } })
 ```
 
 `PermissionContext` in `model.ts` declares the facts for every action. `PermissionRequest` is
@@ -72,11 +72,13 @@ Messaging uses `app.access` for fresh active identity; Conversation access remai
 
 ## One server operation with multiple checks
 
-`forCurrentRequest(tx?)` resolves one immutable actor snapshot. Its `can` and `requirePermission`
+`createAuthorization({ database, readSession }).forCurrentRequest(tx?)` resolves one immutable actor snapshot. Its `can` and `requirePermission`
 methods are synchronous evaluations using that snapshot and the supplied facts:
 
 ```ts
-import { forCurrentRequest } from "@/core/authz"
+import { createAuthorization } from "@/core/authz"
+
+const { forCurrentRequest } = createAuthorization({ database: db, readSession })
 
 await db.transaction(async (tx) => {
   const access = await forCurrentRequest(tx)
@@ -95,8 +97,7 @@ write. Standalone `can`/`requirePermission` resolve a fresh actor on every invoc
 A transaction shares visibility but acquires no authorization locks by itself. The feature
 coordinates reads/checks/writes with resource updates, deactivation, Membership departure and
 other permission-changing commands. Keep existing lifecycle predicates and lock ordering.
-Neither a snapshot nor a successful `can` is a durable grant. Rendering callers still need
-Suspense and must keep actor resolution outside Next.js cache scopes.
+Neither a snapshot nor a successful `can` is a durable grant.
 
 ### Session validation and transaction connections
 
