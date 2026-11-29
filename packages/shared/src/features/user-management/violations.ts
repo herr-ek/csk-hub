@@ -1,0 +1,15 @@
+/**
+ * Why a User administration command refuses. The API answers each as a 409 code
+ * (`LAST_ADMIN`), which the web app translates.
+ */
+export const USER_COMMAND_VIOLATIONS = [
+  "already-active",
+  "already-inactive",
+  "already-activated",
+  "cannot-change-self",
+  "last-admin",
+  "deactivate-first",
+  "confirmation-mismatch"
+] as const
+
+export type UserCommandViolation = (typeof USER_COMMAND_VIOLATIONS)[number]

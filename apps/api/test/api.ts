@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm"
 import { createApi } from "@/api/app"
 import { createAuth } from "@/core/auth"
 import { user } from "@/core/db/schema/auth"
-import { createApiDependencies } from "@/core/http"
+import { type ApiDependencies, createApiDependencies } from "@/core/http"
 import { createClient } from "../../web/src/core/api-client/generated/client"
 import type { TestDatabase } from "./database"
 
@@ -17,7 +17,17 @@ export type TestMember = { id: string; email: string; name: string }
  * The real API over a disposable database, signed in through Better Auth like a browser. Requests
  * carry the Hub `Origin`, as the web app and native clients do.
  */
-export function createApiHarness(database: TestDatabase, { origin = testOrigin }: { origin?: string } = {}) {
+export function createApiHarness(
+  database: TestDatabase,
+  {
+    origin = testOrigin,
+    override = (dependencies) => dependencies
+  }: {
+    origin?: string
+    /** Replaces dependencies, to fail an outside service or to act in the middle of a request. */
+    override?: (dependencies: ApiDependencies) => ApiDependencies
+  } = {}
+) {
   const twoFactorCodes: string[] = []
   const auth = createAuth({
     database: database.db,
@@ -34,14 +44,16 @@ export function createApiHarness(database: TestDatabase, { origin = testOrigin }
   /** How many times routes scheduled post-commit delivery. */
   const delivery = { scheduled: 0 }
   const api = createApi(
-    createApiDependencies({
-      auth,
-      database: database.db,
-      secret,
-      scheduleDelivery: () => {
-        delivery.scheduled++
-      }
-    })
+    override(
+      createApiDependencies({
+        auth,
+        database: database.db,
+        secret,
+        scheduleDelivery: () => {
+          delivery.scheduled++
+        }
+      })
+    )
   )
 
   async function createMember({ role = "user", name = "Singer" }: { role?: "user" | "admin"; name?: string } = {}) {

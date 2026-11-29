@@ -17,6 +17,14 @@ export const offlineDependencies: ApiDependencies = {
     setPassword: unavailable,
     describeConsentRequest: unavailable
   },
+  authApi: {
+    createUser: unavailable,
+    signInMagicLink: unavailable,
+    banUser: unavailable,
+    unbanUser: unavailable,
+    removeUser: unavailable,
+    setRole: unavailable
+  } as unknown as ApiDependencies["authApi"],
   resolveRequest: unavailable,
   database: db,
   secret: "",
