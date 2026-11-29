@@ -1,5 +1,5 @@
 import { GroupType } from "@csk-hub/shared/core/org-structure"
-import { NAME_MAX_LENGTH } from "@csk-hub/shared/features/org-structure/ui/limits"
+import { NAME_MAX_LENGTH } from "@csk-hub/shared/features/org-structure/limits"
 import { createRoute, z } from "@hono/zod-openapi"
 import { commandResponses, errorResponses, jsonBody, jsonResponse } from "@/core/http"
 import { createOrganisationGroup } from "../appointments"

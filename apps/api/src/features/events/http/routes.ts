@@ -1,4 +1,11 @@
 import {
+  DETAIL_LABEL_MAX_LENGTH,
+  LONG_TEXT_MAX_LENGTH,
+  SHORT_TEXT_MAX_LENGTH,
+  TITLE_MAX_LENGTH,
+  URL_MAX_LENGTH
+} from "@csk-hub/shared/features/events/limits"
+import {
   EVENT_STATUSES,
   EVENT_TYPES,
   EVENT_VIOLATIONS,
@@ -11,13 +18,6 @@ import {
   REHEARSAL_KINDS,
   type Weekday
 } from "@csk-hub/shared/features/events/model"
-import {
-  DETAIL_LABEL_MAX_LENGTH,
-  LONG_TEXT_MAX_LENGTH,
-  SHORT_TEXT_MAX_LENGTH,
-  TITLE_MAX_LENGTH,
-  URL_MAX_LENGTH
-} from "@csk-hub/shared/features/events/ui/limits"
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { RSVP_ANSWER_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { createRoute, z } from "@hono/zod-openapi"

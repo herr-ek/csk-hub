@@ -2,6 +2,12 @@ import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { eventDocument } from "@csk-hub/shared/features/events/event-document"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import {
+  DETAIL_LABEL_MAX_LENGTH,
+  LONG_TEXT_MAX_LENGTH,
+  SHORT_TEXT_MAX_LENGTH,
+  TITLE_MAX_LENGTH
+} from "@csk-hub/shared/features/events/limits"
+import {
   collectsParticipation,
   DEFAULT_PARTICIPATION_MODE,
   EVENT_TYPES,
@@ -10,12 +16,6 @@ import {
   type ParticipationMode
 } from "@csk-hub/shared/features/events/model"
 import type { EventCommandState } from "@csk-hub/shared/features/events/ui/command-state"
-import {
-  DETAIL_LABEL_MAX_LENGTH,
-  LONG_TEXT_MAX_LENGTH,
-  SHORT_TEXT_MAX_LENGTH,
-  TITLE_MAX_LENGTH
-} from "@csk-hub/shared/features/events/ui/limits"
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { IDLE } from "@csk-hub/shared/shared/forms/command-state"
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react"
