@@ -34,7 +34,7 @@ export const developmentCommands: DevelopmentCommands = {
     "seed-events": seedCommand(runSeedEvents),
     "seed-demo": seedCommand(runSeedDemo)
   },
-  // The one subprocess: drizzle-kit is a program of its own, and `drizzle.config.ts` takes the
+  // The one subprocess: drizzle-kit is a program of its own, and its configuration takes the
   // database it should open from POSTGRES_URL.
   studio: async (target) => {
     const studio = spawnSync("bunx", ["drizzle-kit", "studio"], {

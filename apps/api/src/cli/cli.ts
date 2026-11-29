@@ -14,8 +14,8 @@ import { grantAdmin } from "./grant-admin"
 import { type MigrationStatus, statusOf } from "./migration-status"
 
 /**
- * The one database CLI. `bun run ops` runs it from a checkout with the development commands
- * (`scripts/dev/ops.ts`); the release image bundles `index.ts`, which has none.
+ * The one database CLI. `bun run ops` runs it from a checkout with the development commands; the
+ * release image bundles it without them.
  */
 
 const DIM = "\x1b[2m"

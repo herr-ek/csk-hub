@@ -14,7 +14,7 @@ export const E2E_OIDC_REDIRECT_URI = "https://oidc-client.example.test/callback"
 
 export type E2EUser = { id: string; email: string; name: string; username: string }
 
-/** Users and clients seeded by `e2e/run.ts` into the journey database. */
+/** Users and clients the runner seeds into the journey database. */
 export type E2EFixtures = {
   /** An ordinary member. */
   alto: E2EUser

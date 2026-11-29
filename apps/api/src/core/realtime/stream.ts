@@ -19,7 +19,7 @@ const STREAM_HEADERS = {
   "X-Content-Type-Options": "nosniff"
 }
 
-/** Serializes one documented frame; the schema in `events.ts` is the contract for each field. */
+/** Serializes one documented frame; the frame schemas are the contract for each field. */
 function formatFrame(frame: ActivityStreamFrame) {
   const lines = "retry" in frame ? [`retry: ${frame.retry}`] : []
   if ("id" in frame) lines.push(`id: ${frame.id}`)
