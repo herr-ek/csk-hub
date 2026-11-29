@@ -1,4 +1,3 @@
-import { readEventForm } from "@csk-hub/shared/features/events/form-input"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { browserApiClient as client } from "@/core/api-client/browser"
 import { type EventForm as EventFormBody, updateEvent } from "@/core/api-client/generated"
@@ -13,6 +12,7 @@ import { EventResponses } from "../responses/EventResponses"
 import { StatusBadge } from "../StatusBadge"
 import { EventForm } from "./EventForm"
 import { EventLifecycle } from "./EventLifecycle"
+import { readEventForm } from "./form-input"
 import { FormSkeleton } from "./NewEventScreen"
 
 /** An Event's management page: its lifecycle, its Responses for Admins, and the form. */

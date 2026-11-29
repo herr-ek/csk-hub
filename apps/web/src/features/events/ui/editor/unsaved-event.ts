@@ -1,11 +1,12 @@
 import { eventDocument } from "@csk-hub/shared/features/events/event-document"
-import { type EventFormValues, rows } from "@csk-hub/shared/features/events/form-input"
+import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import {
   EVENT_TYPES,
   type EventType,
   PARTICIPATION_MODES,
   type ParticipationMode
 } from "@csk-hub/shared/features/events/model"
+import { rows } from "./form-input"
 
 const TEXT_FIELDS = [
   "title",

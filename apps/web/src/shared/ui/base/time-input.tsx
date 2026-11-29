@@ -1,5 +1,5 @@
-import { completeTime, maskTime, overwriteTime, stepTime } from "@csk-hub/shared/shared/date-time"
 import { type ComponentProps, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
+import { completeTime, maskTime, overwriteTime, stepTime } from "@/shared/date-time"
 import { Input } from "@/shared/ui/base/input"
 import { cn } from "@/shared/utils"
 
