@@ -9,6 +9,7 @@ import {
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { useQueryClient } from "@tanstack/react-query"
 import { browserApiClient as client } from "@/core/api-client/browser"
+import { formText } from "@/core/api-client/form"
 import {
   createPost as createPostRequest,
   discardDraft as discardDraftRequest,
@@ -76,9 +77,9 @@ function publishRequested(formData: FormData): boolean {
 
 function readValues(formData: FormData): PostFormValues {
   return {
-    title: String(formData.get("title") ?? ""),
-    body: String(formData.get("body") ?? ""),
-    publisherGroupId: String(formData.get("publisherGroupId") ?? ""),
+    title: formText(formData, "title"),
+    body: formText(formData, "body"),
+    publisherGroupId: formText(formData, "publisherGroupId"),
     audienceAll: formData.get("audience") === "all",
     targets: parsePostTargets(String(formData.get("targets") ?? "[]")),
     revision: formData.has("revision") ? String(formData.get("revision")) : undefined

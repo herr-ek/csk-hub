@@ -1,5 +1,6 @@
 import { messagingErrorKinds } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { browserApiClient } from "@/core/api-client/browser"
+import { formText, formValues } from "@/core/api-client/form"
 import {
   addGroupConversationMembers,
   leaveGroupConversation,
@@ -40,20 +41,20 @@ async function command(
  * retries the same Message rather than sending a second one.
  */
 export async function sendMessageCommand(_state: MessageCommandState, formData: FormData) {
-  const text = String(formData.get("text") ?? "")
-  const conversationId = String(formData.get("conversationId") ?? "")
-  const idempotencyKey = String(formData.get("idempotencyKey") ?? "")
+  const text = formText(formData, "text")
+  const conversationId = formText(formData, "conversationId")
+  const idempotencyKey = formText(formData, "idempotencyKey")
   return command(() => sendMessage({ client, path: { conversationId }, body: { text, idempotencyKey } }), text)
 }
 
 /** The API picks the Conversation kind from the unique member count, as the form's labels do. */
 export async function startConversationCommand(_state: MessageCommandState, formData: FormData) {
-  const text = String(formData.get("text") ?? "")
+  const text = formText(formData, "text")
   const body = {
-    memberIds: formData.getAll("memberIds").map(String),
+    memberIds: formValues(formData, "memberIds"),
     text,
-    name: String(formData.get("name") ?? ""),
-    idempotencyKey: String(formData.get("idempotencyKey") ?? "")
+    name: formText(formData, "name"),
+    idempotencyKey: formText(formData, "idempotencyKey")
   }
   if (!body.memberIds.length) return { status: "error" as const, error: "recipient-required" as const, text }
   return command(() => startConversation({ client, body }), text)
@@ -61,14 +62,13 @@ export async function startConversationCommand(_state: MessageCommandState, form
 
 /** Renames, adds members to or leaves a Group Conversation, as the form's `operation` says. */
 export async function groupConversationCommand(_state: MessageCommandState, formData: FormData) {
-  const name = String(formData.get("name") ?? "")
-  const conversationId = String(formData.get("conversationId") ?? "")
+  const name = formText(formData, "name")
+  const conversationId = formText(formData, "conversationId")
   const path = { conversationId }
   switch (formData.get("operation")) {
     case "add":
       return command(
-        () =>
-          addGroupConversationMembers({ client, path, body: { memberIds: formData.getAll("memberIds").map(String) } }),
+        () => addGroupConversationMembers({ client, path, body: { memberIds: formValues(formData, "memberIds") } }),
         name
       )
     case "rename":

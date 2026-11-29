@@ -1,10 +1,8 @@
 import { type GroupType, ORG_STRUCTURE_VIOLATIONS, type PositionCode } from "@csk-hub/shared/core/org-structure"
-import type { GroupCommandState } from "@csk-hub/shared/features/org-structure/ui/command-state"
 import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
-import { useQueryClient } from "@tanstack/react-query"
-import { useCallback } from "react"
 import { browserApiClient as client } from "@/core/api-client/browser"
-import { runCommand } from "@/core/api-client/command"
+import { useCommandAction } from "@/core/api-client/command"
+import { formFlag, formText, formValue, formValues } from "@/core/api-client/form"
 import {
   addOrganisationGroupMembers,
   archiveGroup,
@@ -34,29 +32,18 @@ import { organisationQueryKey } from "../queries"
  * profiles, which show placements, refresh.
  */
 export function useOrganisationAction<Input = FormData>(send: (input: Input) => Promise<ApiResult<unknown>>) {
-  const queryClient = useQueryClient()
-  return useCallback(
-    async (_state: GroupCommandState, input: Input): Promise<GroupCommandState> => {
-      const state = await runCommand(send(input), ORG_STRUCTURE_VIOLATIONS)
-      if (state.status === "success") {
-        // Not awaited: the dialog reports its success before the refreshed reads replace it.
-        void queryClient.invalidateQueries({ queryKey: organisationQueryKey })
-        void queryClient.invalidateQueries({ queryKey: membersQueryKey })
-      }
-      return state
-    },
-    [send, queryClient]
-  )
+  return useCommandAction(send, { kinds: ORG_STRUCTURE_VIOLATIONS, invalidate: ORGANISATION_READS })
 }
+
+const ORGANISATION_READS = [organisationQueryKey, membersQueryKey]
 
 /** A field the command requires; a blank one travels empty, so the API refuses it as invalid. */
 function text(formData: FormData, name: string) {
-  const raw = formData.get(name)
-  return typeof raw === "string" ? raw.trim() : ""
+  return formText(formData, name).trim()
 }
 
 function optional(formData: FormData, name: string) {
-  return text(formData, name) || undefined
+  return formValue(formData, name)?.trim()
 }
 
 function optionalYear(formData: FormData) {
@@ -66,7 +53,7 @@ function optionalYear(formData: FormData) {
 
 /** Set only by a form that has told the Admin which Positions the change ends. */
 function endsAppointments(formData: FormData) {
-  return text(formData, "endAppointments") === "true"
+  return formFlag(formData, "endAppointments")
 }
 
 export const sendPlaceSinger = (formData: FormData) =>
@@ -127,7 +114,7 @@ export const sendAddMembers = (formData: FormData) =>
       groupId: optional(formData, "groupId"),
       type: optional(formData, "type") as GroupType | undefined,
       organisationYear: optionalYear(formData),
-      userIds: formData.getAll("userIds").map(String),
+      userIds: formValues(formData, "userIds"),
       voiceFamily: optional(formData, "voiceFamily") as VoiceFamily | undefined,
       startDate: text(formData, "startDate"),
       lastDay: optional(formData, "lastDay")
