@@ -179,6 +179,33 @@ test("a real-time event updates an open page without a reload", async ({ page })
     .toEqual({ acknowledged_at: expect.any(Date) })
 })
 
+test("a deactivated member whose session survives settles on sign-in from a deep link", async ({ page }) => {
+  const { stranded } = fixtures
+  await signIn(page, stranded)
+  await expect(page.getByRole("heading", { level: 1, name: `Hi ${stranded.name.split(" ")[0]}` })).toBeVisible()
+  // Deactivated without Better Auth ending the session, and with no account-status event.
+  await page.route(
+    (url) => url.pathname.startsWith("/api/realtime/"),
+    (route) => route.abort()
+  )
+  await sql(`update "user" set banned = true where id = $1`, [stranded.id])
+
+  const requests: string[] = []
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url())
+    if (pathname.startsWith("/api/")) requests.push(pathname)
+  })
+  await page.goto("/members")
+
+  await expect(page).toHaveURL(/\/login/)
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible()
+  const settled = requests.length
+  await page.waitForTimeout(3_000)
+  await expect(page).toHaveURL(/\/login/)
+  expect(requests.length).toBe(settled)
+  expect(requests.filter((path) => path === "/api/auth/get-session").length).toBeLessThanOrEqual(3)
+})
+
 test("a member deactivated while the app is open is signed out without a reload", async ({ page }) => {
   test.skip(!process.env.REDIS_URL && !process.env.E2E_STACK, "Real-time delivery needs Redis (REDIS_URL).")
   const { leaving } = fixtures

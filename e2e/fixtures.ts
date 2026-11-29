@@ -30,6 +30,8 @@ export type E2EFixtures = {
   forgetful: E2EUser
   /** A member whose journey deactivates them. Do not sign in as them elsewhere. */
   leaving: E2EUser
+  /** A member deactivated while their session survives. Do not sign in as them elsewhere. */
+  stranded: E2EUser
   /** A member whose settings journey saves their locale. Do not sign in as them elsewhere. */
   polyglot: E2EUser
   /** A member whose settings journeys change sign-in methods, sessions and push bindings. */
