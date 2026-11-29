@@ -24,7 +24,9 @@ function dated<T extends { startsAt: string; endsAt: string }>(item: T): Dated<T
   return { ...item, startsAt: new Date(item.startsAt), endsAt: new Date(item.endsAt) }
 }
 
-const dateOrNull = (value: string | null) => (value ? new Date(value) : null)
+function dateOrNull(value: string | null) {
+  return value ? new Date(value) : null
+}
 
 function one(search: Search, name: string) {
   const value = search[name]

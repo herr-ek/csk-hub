@@ -3,7 +3,9 @@
 const MINUTE = 60_000
 const DAY_MINUTES = 24 * 60
 
-const pad = (value: number) => String(value).padStart(2, "0")
+function pad(value: number) {
+  return String(value).padStart(2, "0")
+}
 
 function possibleTimeDigits(digits: string) {
   const hour = digits.slice(0, 2)

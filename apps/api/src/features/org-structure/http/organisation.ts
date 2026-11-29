@@ -68,4 +68,6 @@ export async function runCommand(
 }
 
 /** Admin forms name the inclusive last day; the module stores the day after as the exclusive end. */
-export const dayAfter = (lastDay: string) => shiftDate(lastDay, 1)
+export function dayAfter(lastDay: string) {
+  return shiftDate(lastDay, 1)
+}

@@ -42,8 +42,9 @@ const blurIn = {
   transition: spring
 }
 
-const isIncomplete = (target: PostAudienceTarget | undefined) =>
-  target !== undefined && target.groupId === null && target.voiceFamily === null
+function isIncomplete(target: PostAudienceTarget | undefined) {
+  return target !== undefined && target.groupId === null && target.voiceFamily === null
+}
 
 /**
  * A draft's publisher can stop being one the Member may represent. Keep it visible so the
