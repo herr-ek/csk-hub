@@ -1,7 +1,7 @@
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { NAME_MAX_LENGTH } from "@csk-hub/shared/features/org-structure/ui/limits"
 import { createRoute, z } from "@hono/zod-openapi"
-import { errorResponses, jsonBody, jsonResponse } from "@/core/http"
+import { commandResponses, errorResponses, jsonBody, jsonResponse } from "@/core/http"
 import { createOrganisationGroup } from "../appointments"
 import { removeDirectMembership } from "../direct-membership"
 import { cskToday } from "../effective-reads"
@@ -9,7 +9,6 @@ import { loadCommittees, loadGigGroup, loadGigGroups } from "../read-models/rost
 import { archiveGroup, renameGroup } from "../structure"
 import { addGroupMembers, refillGigGroup } from "../year-commands"
 import {
-  commandFailures,
   dayAfter,
   type OrganisationRouter,
   organisationYear,
@@ -28,6 +27,7 @@ import {
   GroupTypeSchema,
   HelperNoticesSchema,
   OrganisationPermissionsSchema,
+  organisationViolations,
   PersonSchema,
   VoiceDivisionSchema,
   VoiceFamilySchema,
@@ -93,7 +93,7 @@ const routes = {
           .openapi("GroupMembersInput")
       )
     },
-    responses: { 204: { description: "Added." }, ...commandFailures }
+    responses: { ...commandResponses("Added."), 409: organisationViolations }
   }),
   removeGroupMember: createRoute({
     method: "post",
@@ -113,7 +113,7 @@ const routes = {
           .openapi("GroupMemberRemoval")
       )
     },
-    responses: { 204: { description: "Removed." }, ...commandFailures }
+    responses: { ...commandResponses("Removed."), 409: organisationViolations }
   }),
   createOtherGroup: createRoute({
     method: "post",
@@ -122,7 +122,7 @@ const routes = {
     summary: "Creates an Other Group.",
     tags: ["org-structure"],
     request: jsonBody(GroupNameSchema),
-    responses: { 204: { description: "Created." }, ...commandFailures }
+    responses: { ...commandResponses("Created."), 409: organisationViolations }
   }),
   renameGroup: createRoute({
     method: "put",
@@ -131,7 +131,7 @@ const routes = {
     summary: "Renames a Group that carries a name of its own.",
     tags: ["org-structure"],
     request: { params: groupParams, ...jsonBody(GroupNameSchema) },
-    responses: { 204: { description: "Renamed." }, ...commandFailures }
+    responses: { ...commandResponses("Renamed."), 409: organisationViolations }
   }),
   archiveGroup: createRoute({
     method: "post",
@@ -140,7 +140,7 @@ const routes = {
     summary: "Archives a non-annual Group; a Choir takes its Sections with it. Its history stays.",
     tags: ["org-structure"],
     request: { params: groupParams },
-    responses: { 204: { description: "Archived." }, ...commandFailures }
+    responses: { ...commandResponses("Archived."), 409: organisationViolations }
   }),
   getGigGroups: createRoute({
     method: "get",
@@ -189,7 +189,7 @@ const routes = {
     summary: "Creates a gig group.",
     tags: ["org-structure"],
     request: jsonBody(GroupNameSchema),
-    responses: { 204: { description: "Created." }, ...commandFailures }
+    responses: { ...commandResponses("Created."), 409: organisationViolations }
   }),
   refillGigGroup: createRoute({
     method: "post",
@@ -211,7 +211,7 @@ const routes = {
           .openapi("GigGroupRefill")
       )
     },
-    responses: { 204: { description: "Changed." }, ...commandFailures }
+    responses: { ...commandResponses("Changed."), 409: organisationViolations }
   })
 }
 

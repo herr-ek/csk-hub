@@ -2,7 +2,15 @@ import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import { VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
-import { type ApiEnv, apiError, createRouter, errorResponses, jsonBody, jsonResponse } from "@/core/http"
+import {
+  type ApiEnv,
+  apiError,
+  createRouter,
+  errorResponses,
+  jsonBody,
+  jsonResponse,
+  validationFailure
+} from "@/core/http"
 import { findDirectConversation } from "@/features/messaging/reading"
 import { type GroupLabelParts, GroupLabelSchema, listGroupLabelParts } from "@/features/org-structure"
 import { getOwnVoiceCapabilities, saveOwnVoiceCapabilities } from "../edit-profile/service"
@@ -267,7 +275,7 @@ export const membersRouter = createRouter()
     if (result.status === "success") return c.json({ voices: result.voices }, 200)
     if (result.status === "error" && result.error === "inactive-user")
       return c.json({ code: "UNAUTHENTICATED" as const }, 401)
-    return c.json({ code: "VALIDATION_FAILED" as const, issues: [{ path: ["voices"], code: "invalid_value" }] }, 400)
+    return validationFailure(c, [{ path: ["voices"], code: "invalid_value" }])
   })
 
 membersRouter.onError((error, c) => {

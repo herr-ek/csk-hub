@@ -6,7 +6,6 @@ import { createAuthorization, type RequestAuthorization } from "@/core/authz/aut
 import type { AuthorizationActor } from "@/core/authz/model"
 import { type ApiEnv, commandDone, createRouter, domainError, errorResponses } from "@/core/http"
 import type { OrgStructureTransaction } from "../operation"
-import { organisationViolations } from "./schemas"
 
 /*
  * What every `/organisation/*` router shares: the Admin guard, the command runner and the inputs
@@ -27,12 +26,6 @@ export const yearQuery = z.object({
 })
 
 export const readFailures = { 401: errorResponses[401], 403: errorResponses[403] }
-export const commandFailures = {
-  400: errorResponses[400],
-  401: errorResponses[401],
-  403: errorResponses[403],
-  409: organisationViolations
-}
 
 /** A router whose operations all live below `/organisation`, behind `organisationManager`. */
 export function createOrganisationRouter() {

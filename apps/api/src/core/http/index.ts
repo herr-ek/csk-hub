@@ -8,7 +8,10 @@ export {
   domainErrorCode,
   domainErrorResponse,
   errorResponses,
-  ValidationErrorSchema
+  ValidationErrorSchema,
+  type ValidationIssue,
+  validationFailure,
+  zodIssues
 } from "./errors"
 export {
   CursorQuerySchema,

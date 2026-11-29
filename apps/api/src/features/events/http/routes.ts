@@ -26,13 +26,16 @@ import { createAuthorization } from "@/core/authz/authorization"
 import {
   type ApiEnv,
   commandDone,
+  commandResponses,
   createRouter,
   domainError,
   domainErrorResponse,
   errorResponses,
   instant,
   jsonBody,
-  jsonResponse
+  jsonResponse,
+  validationFailure,
+  zodIssues
 } from "@/core/http"
 import { GroupLabelSchema, NullableGroupLabelSchema } from "@/features/org-structure"
 import { type EventsAccess, getEventManagementCapabilities, withEventPermission } from "../access"
@@ -437,7 +440,7 @@ const routes = {
     summary: "Changes an active Location; every Event using it shows the change. Admin-only.",
     tags: ["events"],
     request: { params: locationIdParams, ...jsonBody(LocationBodySchema) },
-    responses: { 204: { description: "Saved." }, ...commandFailures }
+    responses: { ...commandResponses("Saved."), 409: violations }
   }),
   archiveLocation: createRoute({
     method: "post",
@@ -446,7 +449,7 @@ const routes = {
     summary: "Archives a Location: Events keep it, new ones cannot choose it. Admin-only.",
     tags: ["events"],
     request: { params: locationIdParams },
-    responses: { 204: { description: "Archived." }, ...commandFailures }
+    responses: { ...commandResponses("Archived."), 409: violations }
   }),
   listAbsenceReasons: createRoute({
     method: "get",
@@ -479,7 +482,7 @@ const routes = {
     summary: "Renames an active Absence reason; Responses giving it show the new label. Admin-only.",
     tags: ["events"],
     request: { params: reasonIdParams, ...jsonBody(labelBody) },
-    responses: { 204: { description: "Saved." }, ...commandFailures }
+    responses: { ...commandResponses("Saved."), 409: violations }
   }),
   archiveAbsenceReason: createRoute({
     method: "post",
@@ -488,7 +491,7 @@ const routes = {
     summary: "Archives an Absence reason: Responses keep it, it is no longer offered. Admin-only.",
     tags: ["events"],
     request: { params: reasonIdParams },
-    responses: { 204: { description: "Archived." }, ...commandFailures }
+    responses: { ...commandResponses("Archived."), 409: violations }
   }),
   getRehearsalSchedule: createRoute({
     method: "get",
@@ -619,7 +622,7 @@ const routes = {
     description: "The caller must manage the Event both as it is and as it would be after the change.",
     tags: ["events"],
     request: { params: commandEventIdParams, ...jsonBody(EventFormBodySchema) },
-    responses: { 204: { description: "Saved." }, ...commandFailures }
+    responses: { ...commandResponses("Saved."), 409: violations }
   }),
   changeEventStatus: createRoute({
     method: "post",
@@ -631,7 +634,7 @@ const routes = {
       params: commandEventIdParams,
       ...jsonBody(z.object({ status: EventStatusSchema }).openapi("EventStatusChange"))
     },
-    responses: { 204: { description: "Changed." }, ...commandFailures }
+    responses: { ...commandResponses("Changed."), 409: violations }
   }),
   deleteEvent: createRoute({
     method: "delete",
@@ -640,7 +643,7 @@ const routes = {
     summary: "Deletes an Event in any status with everything recorded for it; the editor's `impact` says what.",
     tags: ["events"],
     request: { params: commandEventIdParams },
-    responses: { 204: { description: "Deleted." }, ...commandFailures }
+    responses: { ...commandResponses("Deleted."), 409: violations }
   }),
   setEventLocation: createRoute({
     method: "put",
@@ -652,7 +655,7 @@ const routes = {
       params: commandEventIdParams,
       ...jsonBody(z.object({ locationId: z.uuid().nullable() }).openapi("EventLocationChange"))
     },
-    responses: { 204: { description: "Saved." }, ...commandFailures }
+    responses: { ...commandResponses("Saved."), 409: violations }
   }),
   respondToEvent: createRoute({
     method: "post",
@@ -715,18 +718,7 @@ function refused(c: Context, result: EventResult<unknown>) {
 function readForm(c: Context, body: z.infer<typeof EventFormBodySchema>) {
   const parsed = eventFormSchema.safeParse(body)
   if (parsed.success) return { input: parsed.data }
-  return {
-    failure: c.json(
-      {
-        code: "VALIDATION_FAILED" as const,
-        issues: parsed.error.issues.map((issue) => ({
-          path: issue.path.filter((segment) => typeof segment !== "symbol"),
-          code: issue.code
-        }))
-      },
-      400
-    )
-  }
+  return { failure: validationFailure(c, zodIssues(parsed.error)) }
 }
 
 /** Events, Responses, Locations, Absence reasons and the Rehearsal schedule, mounted under `/api/v1`. */
