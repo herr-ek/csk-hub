@@ -413,12 +413,12 @@ function readContent(c: Context, input: z.infer<typeof PostContentSchema>, audie
 }
 
 /** Answers a write's failure with a stable code; null when it succeeded. */
+/** The response for a write that did not succeed; a failed write, and anything unforeseen, is 500. */
 function writeFailure(c: Context, result: PostWriteResult<object>) {
   if (result.status === "unauthorized") return c.json({ code: "FORBIDDEN" as const }, 403)
   if (result.status === "unavailable") return c.json({ code: "NOT_FOUND" as const }, 404)
   if (result.status === "conflict") return domainError(c, "post-changed")
-  if (result.status === "failed") return c.json({ code: "INTERNAL" as const }, 500)
-  return null
+  return c.json({ code: "INTERNAL" as const }, 500)
 }
 
 /** The News feed, Posts and their lifecycle, and unread state, mounted under `/api/v1`. */
@@ -523,7 +523,7 @@ postsRouter.openapi(routes.createPost, async (c) => {
   const { content, failure } = readContent(c, input, input.publish)
   if (failure) return failure
   const result = await createPostCommand(content, input.publish, dependencies)
-  if (result.status !== "success") return writeFailure(c, result) ?? c.json({ code: "INTERNAL" as const }, 500)
+  if (result.status !== "success") return writeFailure(c, result)
   c.var.scheduleDelivery()
   return c.json({ id: result.postId, revision: result.revision }, 201)
 })
@@ -540,7 +540,7 @@ postsRouter.openapi(routes.saveDraft, async (c) => {
     input.revision,
     dependencies
   )
-  if (result.status !== "success") return writeFailure(c, result) ?? c.json({ code: "INTERNAL" as const }, 500)
+  if (result.status !== "success") return writeFailure(c, result)
   c.var.scheduleDelivery()
   return c.json({ id: result.postId, revision: result.revision }, 200)
 })
@@ -551,7 +551,7 @@ postsRouter.openapi(routes.editPublishedPost, async (c) => {
   const { content, failure } = readContent(c, input, true)
   if (failure) return failure
   const result = await editPublishedPostCommand(c.req.valid("param").postId, content, input.revision, dependencies)
-  if (result.status !== "success") return writeFailure(c, result) ?? c.json({ code: "INTERNAL" as const }, 500)
+  if (result.status !== "success") return writeFailure(c, result)
   c.var.scheduleDelivery()
   return c.json({ id: result.postId, revision: result.revision }, 200)
 })
@@ -559,7 +559,7 @@ postsRouter.openapi(routes.editPublishedPost, async (c) => {
 postsRouter.openapi(routes.unpublishPost, async (c) => {
   const { dependencies } = await caller(c)
   const result = await unpublishPostCommand(c.req.valid("param").postId, c.req.valid("json").revision, dependencies)
-  if (result.status !== "success") return writeFailure(c, result) ?? c.json({ code: "INTERNAL" as const }, 500)
+  if (result.status !== "success") return writeFailure(c, result)
   c.var.scheduleDelivery()
   return c.json({ id: result.postId, revision: result.revision, unpublishedTo: result.unpublishedTo }, 200)
 })
@@ -567,7 +567,7 @@ postsRouter.openapi(routes.unpublishPost, async (c) => {
 postsRouter.openapi(routes.discardDraft, async (c) => {
   const { dependencies } = await caller(c)
   const result = await discardDraftCommand(c.req.valid("param").postId, c.req.valid("json").revision, dependencies)
-  if (result.status !== "success") return writeFailure(c, result) ?? c.json({ code: "INTERNAL" as const }, 500)
+  if (result.status !== "success") return writeFailure(c, result)
   return commandDone(c)
 })
 
