@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { runCommand } from "./command"
+import { runCommand, sendCommand } from "./command"
 
-function answer(status: number, error?: unknown) {
-  return Promise.resolve({ error, response: new Response(null, { status: status === 204 ? 204 : status }) })
+function answer(status: number, error?: unknown, data?: unknown) {
+  return Promise.resolve({ data, error, response: new Response(null, { status: status === 204 ? 204 : status }) })
 }
 
 describe("runCommand", () => {
@@ -26,5 +26,24 @@ describe("runCommand", () => {
       error: "unexpected"
     })
     expect(await runCommand(Promise.reject(new TypeError("offline")))).toEqual({ status: "error", error: "unexpected" })
+  })
+})
+
+describe("sendCommand", () => {
+  test("keeps what a successful call answered", async () => {
+    const { state, data } = await sendCommand(answer(200, undefined, { id: "location-1" }))
+
+    expect(state).toMatchObject({ status: "success" })
+    expect(data).toEqual({ id: "location-1" })
+  })
+
+  test("reports a refusal as the kind the form names for it, if it names one", async () => {
+    const forbidden = () => answer(403, { code: "FORBIDDEN" })
+
+    expect((await sendCommand(forbidden(), { denied: "access-denied" })).state).toEqual({
+      status: "error",
+      error: "access-denied"
+    })
+    expect((await sendCommand(forbidden())).state).toEqual({ status: "error", error: "unexpected" })
   })
 })

@@ -7,7 +7,7 @@ import { listAppointmentsForGroup } from "../appointments"
 import { listDirectMemberships } from "../direct-membership"
 import type { OrgStructureDatabase } from "../operation"
 import { listPeople } from "../roster-reads"
-import { type GroupLabelParts, listGroupLabelParts } from "../ui/group-labels"
+import { type GroupLabelParts, listGroupLabelParts } from "./group-labels"
 
 /** One Group's past, present and planned participation. Null when the Group does not exist. */
 export async function getGroupHistory(

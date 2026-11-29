@@ -20,10 +20,7 @@ export type PageLoaderArgs = {
   search: Record<string, string | string[] | undefined>
 }
 
-/**
- * One page of the web app. Each area lists its pages in `app/routes/<area>.tsx`; `router.tsx`
- * mounts them under the signed-in or the public layout.
- */
+/** One page of the web app, listed by its area and mounted under the signed-in or the public layout. */
 export type Page = {
   /** TanStack Router path syntax: `/members/$memberId`. */
   path: string

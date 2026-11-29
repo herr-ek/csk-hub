@@ -4,6 +4,7 @@ import {
   postTargetValuesSchema
 } from "@csk-hub/shared/features/posts/compose/schemas"
 import { postDocument } from "@csk-hub/shared/features/posts/post-document"
+import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
@@ -11,6 +12,7 @@ import { createAuthorization } from "@/core/authz/authorization"
 import {
   type ApiEnv,
   CursorQuerySchema,
+  commandDone,
   createRouter,
   cursorPage,
   domainError,
@@ -18,7 +20,9 @@ import {
   errorResponses,
   instant,
   jsonBody,
-  jsonResponse
+  jsonResponse,
+  validationFailure,
+  zodIssues
 } from "@/core/http"
 import { GroupLabelSchema, NullableGroupLabelSchema } from "@/features/org-structure"
 import type { PostAccess } from "../access"
@@ -48,7 +52,7 @@ const RichTextDocumentSchema = z.record(z.string(), z.unknown()).openapi("RichTe
   description: "The editor's document (ProseMirror JSON), restricted to what a Post body may contain."
 })
 
-const VoiceFamilySchema = z.enum(["S", "A", "T", "B"])
+const VoiceFamilySchema = z.enum(VOICE_FAMILIES)
 
 const AudienceTargetSchema = z
   .object({ groupId: z.string().nullable(), voiceFamily: VoiceFamilySchema.nullable() })
@@ -303,10 +307,10 @@ const routes = {
     request: { params: postIdParams, ...jsonBody(PostContentSchema.extend({ revision })) },
     responses: { 200: jsonResponse("The saved Post.", SavedPostSchema), ...writeFailures }
   }),
-  recallPost: createRoute({
+  unpublishPost: createRoute({
     method: "post",
     path: "/posts/{postId}/recall",
-    operationId: "recallPost",
+    operationId: "unpublishPost",
     summary: "Unpublishes a Post: a personal Post goes back to its author's Drafts, a Group Post to its Group.",
     tags: ["posts"],
     request: { params: postIdParams, ...jsonBody(z.object({ revision })) },
@@ -384,10 +388,6 @@ async function caller(c: Context<ApiEnv>) {
   return { authorization, actor, dependencies: { database: c.var.database, withAccess } }
 }
 
-function invalid(c: Context, issues: { path: (string | number)[]; code: string }[]) {
-  return c.json({ code: "VALIDATION_FAILED" as const, issues }, 400)
-}
-
 /**
  * The validated content of a write, or the 400 explaining why there is none. A publish, and an
  * edit of a published Post, must name an audience; a Draft may have none.
@@ -397,16 +397,11 @@ function readContent(c: Context, input: z.infer<typeof PostContentSchema>, audie
   const targets = postTargetsSchema.safeParse(input.targets)
   const issues = [
     ...(body ? [] : [{ path: ["body"], code: "invalid_value" }]),
-    ...(targets.success
-      ? []
-      : targets.error.issues.map((issue) => ({
-          path: ["targets", ...issue.path.filter((segment) => typeof segment !== "symbol")],
-          code: issue.message
-        })))
+    ...(targets.success ? [] : zodIssues(targets.error, ["targets"]))
   ]
-  if (!body || !targets.success) return { failure: invalid(c, issues) }
+  if (!body || !targets.success) return { failure: validationFailure(c, issues) }
   if (audienceRequired && !input.audienceAll && targets.data.length === 0)
-    return { failure: invalid(c, [{ path: ["targets"], code: validationMessageIds.audienceRequired }]) }
+    return { failure: validationFailure(c, [{ path: ["targets"], code: validationMessageIds.audienceRequired }]) }
   const content: PostContent = {
     title: input.title,
     body,
@@ -418,12 +413,12 @@ function readContent(c: Context, input: z.infer<typeof PostContentSchema>, audie
 }
 
 /** Answers a write's failure with a stable code; null when it succeeded. */
+/** The response for a write that did not succeed; a failed write, and anything unforeseen, is 500. */
 function writeFailure(c: Context, result: PostWriteResult<object>) {
   if (result.status === "unauthorized") return c.json({ code: "FORBIDDEN" as const }, 403)
   if (result.status === "unavailable") return c.json({ code: "NOT_FOUND" as const }, 404)
   if (result.status === "conflict") return domainError(c, "post-changed")
-  if (result.status === "failed") return c.json({ code: "INTERNAL" as const }, 500)
-  return null
+  return c.json({ code: "INTERNAL" as const }, 500)
 }
 
 /** The News feed, Posts and their lifecycle, and unread state, mounted under `/api/v1`. */
@@ -433,7 +428,7 @@ postsRouter.openapi(routes.listNewsFeed, async (c) => {
   const { authorization, actor, dependencies } = await caller(c)
   const { cursor, limit, query } = c.req.valid("query")
   const after = cursor ? decodeNewsFeedCursor(cursor) : null
-  if (cursor && !after) return invalid(c, [{ path: ["cursor"], code: "invalid_value" }])
+  if (cursor && !after) return validationFailure(c, [{ path: ["cursor"], code: "invalid_value" }])
   const [page, unread] = await Promise.all([
     listNewsFeed({ query: query || undefined, after, limit }, dependencies.database, dependencies.withAccess),
     listUnreadPostIds(dependencies.database, actor.userId)
@@ -528,7 +523,7 @@ postsRouter.openapi(routes.createPost, async (c) => {
   const { content, failure } = readContent(c, input, input.publish)
   if (failure) return failure
   const result = await createPostCommand(content, input.publish, dependencies)
-  if (result.status !== "success") return writeFailure(c, result) ?? c.json({ code: "INTERNAL" as const }, 500)
+  if (result.status !== "success") return writeFailure(c, result)
   c.var.scheduleDelivery()
   return c.json({ id: result.postId, revision: result.revision }, 201)
 })
@@ -545,7 +540,7 @@ postsRouter.openapi(routes.saveDraft, async (c) => {
     input.revision,
     dependencies
   )
-  if (result.status !== "success") return writeFailure(c, result) ?? c.json({ code: "INTERNAL" as const }, 500)
+  if (result.status !== "success") return writeFailure(c, result)
   c.var.scheduleDelivery()
   return c.json({ id: result.postId, revision: result.revision }, 200)
 })
@@ -556,15 +551,15 @@ postsRouter.openapi(routes.editPublishedPost, async (c) => {
   const { content, failure } = readContent(c, input, true)
   if (failure) return failure
   const result = await editPublishedPostCommand(c.req.valid("param").postId, content, input.revision, dependencies)
-  if (result.status !== "success") return writeFailure(c, result) ?? c.json({ code: "INTERNAL" as const }, 500)
+  if (result.status !== "success") return writeFailure(c, result)
   c.var.scheduleDelivery()
   return c.json({ id: result.postId, revision: result.revision }, 200)
 })
 
-postsRouter.openapi(routes.recallPost, async (c) => {
+postsRouter.openapi(routes.unpublishPost, async (c) => {
   const { dependencies } = await caller(c)
   const result = await unpublishPostCommand(c.req.valid("param").postId, c.req.valid("json").revision, dependencies)
-  if (result.status !== "success") return writeFailure(c, result) ?? c.json({ code: "INTERNAL" as const }, 500)
+  if (result.status !== "success") return writeFailure(c, result)
   c.var.scheduleDelivery()
   return c.json({ id: result.postId, revision: result.revision, unpublishedTo: result.unpublishedTo }, 200)
 })
@@ -572,8 +567,8 @@ postsRouter.openapi(routes.recallPost, async (c) => {
 postsRouter.openapi(routes.discardDraft, async (c) => {
   const { dependencies } = await caller(c)
   const result = await discardDraftCommand(c.req.valid("param").postId, c.req.valid("json").revision, dependencies)
-  if (result.status !== "success") return writeFailure(c, result) ?? c.json({ code: "INTERNAL" as const }, 500)
-  return c.body(null, 204)
+  if (result.status !== "success") return writeFailure(c, result)
+  return commandDone(c)
 })
 
 postsRouter.openapi(routes.markPostRead, async (c) => {

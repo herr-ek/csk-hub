@@ -8,10 +8,10 @@ them.
 | File | Holds |
 | --- | --- |
 | `main.tsx` | Start-up: locale, query client, router, theme, service worker. |
-| `router.tsx` | The route tree: session and access guards, layouts, the "Page not found" catch-all. |
+| `AppRouter.tsx` | The route tree: session and access guards, layouts, the "Page not found" catch-all. |
 | `pages.ts` | `Page` (one page's path, lazy screen and loader) and the loader helpers `load`, `requireCapability`, `requireUuid`. |
-| `routes/<area>.ts(x)` | Each area's pages; `routes/index.ts` lists the areas. |
-| `layouts.tsx` | The signed-in shell (`AppLayout`), the sign-in layout (`PublicLayout`) and the error screens. |
+| `routes/<area>.ts` | Each area's pages; `routes/index.ts` lists the areas. |
+| `AppLayouts.tsx` | The signed-in shell (`AppLayout`), the sign-in layout (`PublicLayout`) and the error screens. |
 | `query-client.ts` | Cache defaults and the session reload on a 401. |
 | `screens/` | Public screens the shell owns itself. |
 
@@ -20,9 +20,10 @@ Run it with `bun run dev` (web on 3100, API on 3101; Vite proxies `/api` and `/.
 
 ## Session and access
 
-The Better Auth session loads once at start (`sessionQuery` in `core/auth/session.ts`) and is
-reused by every navigation. Only sign-in, sign-out, a 401 from a query or a command, and an
-account-status event reload it: call `useAppRouter().sessionChanged(href)` after signing in or
+The Better Auth session loads at start (`sessionQuery` in `core/auth/session.ts`) and is reused
+by every navigation. It is reloaded every hour while the app is open, which is how Better Auth
+extends a session in use: API reads never extend it. Otherwise only sign-in, sign-out, a 401 from
+a query or a command, and an account-status event reload it: call `useAppRouter().sessionChanged(href)` after signing in or
 out, `reauthenticate()` after a 401 you handle yourself. Reloading the session drops every other
 cached read, since they belonged to the previous identity.
 
@@ -43,7 +44,7 @@ Queries default to `staleTime: 0`, a 30-minute `gcTime` and no refetch on focus.
 renders its cached data at once and refreshes it in the background; the loading state shows only
 when nothing is cached. Links (`Link` from `core/navigation/router`) load the destination's code
 and data on hover, focus or touch. Real-time events invalidate the queries they affect: add a
-feature's query keys to `affectedReads` in `layouts.tsx` for the event kinds that change them
+feature's query keys to `affectedReads` in `AppLayouts.tsx` for the event kinds that change them
 (see `apps/api/src/core/realtime/README.md`).
 
 The instant-navigation journeys in `e2e/navigation.e2e.ts` cover this, including Home reusing
@@ -82,7 +83,7 @@ the upcoming Events read and the unfiltered News feed when available.
    `requireCapability` before loading it, and validate UUID IDs with `requireUuid` after that gate,
    so outsiders get the same answer for any ID. User IDs are Better Auth's own, not UUIDs.
 4. **Unread badge**, if the page has one: return the count from `useUnreadSources` in
-   `layouts.tsx` under the destination's ID.
+   `AppLayouts.tsx` under the destination's ID.
 5. **Journey.** Add a happy path and an invalid, expired or denied path to `e2e/` (see
    [`e2e/README.md`](../../../../e2e/README.md)), and extend the instant-navigation journeys when
    the page is a navigation destination.
@@ -91,8 +92,9 @@ the upcoming Events read and the unfiltered News feed when available.
 
 Call the generated client from the screen, with `browserApiClient`. For a command form, wrap the
 call in `runCommand` (`core/api-client/command.ts`), which returns the `CommandState` that
-`CommandDialog` and the feature forms show; read submitted fields with `formValue`, `formValues`
-and `formFlag` (`core/api-client/form.ts`). Map an API error code to copy with `errorKind`
+`CommandDialog` and the feature forms show; `sendCommand` also keeps what the call answered, and
+`useCommandAction` makes a form action that refreshes given reads after a success. Read submitted
+fields with `formText`, `formValue`, `formValues` and `formFlag` (`core/api-client/form.ts`). Map an API error code to copy with `errorKind`
 (`GROUP_NAME_TAKEN` is `errors.group-name-taken` in the feature's catalogue namespace). After a
 write, invalidate the queries it changed, or call `useAppRouter().refresh()`. A 401 from any
 command reloads the session by itself.

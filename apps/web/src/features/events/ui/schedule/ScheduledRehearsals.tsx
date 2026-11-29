@@ -3,16 +3,17 @@ import { eventManagementPath } from "@csk-hub/shared/features/events/ui/command-
 import { useQueryClient } from "@tanstack/react-query"
 import { useOptimistic, useTransition } from "react"
 import { browserApiClient as client } from "@/core/api-client/browser"
+import { sendCommand } from "@/core/api-client/command"
 import { setEventLocation } from "@/core/api-client/generated"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/router"
+import { Link } from "@/core/navigation/Routing"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import { Card } from "@/shared/ui/base/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/base/select"
 import { toast } from "@/shared/ui/base/toast"
 import { cn } from "@/shared/utils"
 import { eventsQueryKey } from "../../queries"
-import { eventCommand } from "../commands"
+import { EVENT_COMMAND } from "../commands"
 import { EventCommandDialog } from "../EventCommandDialog"
 import { useEventErrorMessage } from "../errors"
 import { useChangeEventStatus, useDeleteEvent, usePublishRehearsalDrafts } from "../event-commands"
@@ -97,8 +98,9 @@ function RehearsalRow({ row, locations }: { row: Row; locations: Location[] }) {
   const changeLocation = (next: string) => {
     startTransition(async () => {
       setLocationId(next)
-      const { state } = await eventCommand(
-        setEventLocation({ client, path: { eventId: row.id }, body: { locationId: next || null } })
+      const { state } = await sendCommand(
+        setEventLocation({ client, path: { eventId: row.id }, body: { locationId: next || null } }),
+        EVENT_COMMAND
       )
       if (state.status === "success") {
         // Refreshed inside the transition, so the optimistic choice holds until the saved one arrives.

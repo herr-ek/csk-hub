@@ -1,5 +1,5 @@
 import { GroupType, ORG_STRUCTURE_VIOLATIONS, PositionCode } from "@csk-hub/shared/core/org-structure"
-import { VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
+import { VOICE_DIVISIONS, VOICE_FAMILIES, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { VOICES } from "@csk-hub/shared/shared/enum-values"
 import { z } from "@hono/zod-openapi"
 import { domainErrorResponse } from "@/core/http"
@@ -14,7 +14,7 @@ export const GroupTypeSchema = z.enum(GroupType)
 export const PositionCodeSchema = z.enum(PositionCode)
 export const VoiceSchema = z.enum(VOICES)
 export const VoiceDivisionSchema = z.enum(VOICE_DIVISIONS as [VoiceDivision, ...VoiceDivision[]])
-export const VoiceFamilySchema = z.enum(["S", "A", "T", "B"])
+export const VoiceFamilySchema = z.enum(VOICE_FAMILIES)
 
 /** A calendar day, `YYYY-MM-DD`. */
 export function day() {

@@ -425,6 +425,7 @@
               "FORBIDDEN",
               "NOT_FOUND",
               "VALIDATION_FAILED",
+              "PAYLOAD_TOO_LARGE",
               "INTERNAL"
             ],
             "description": "Stable error code. Clients must tolerate unknown codes."
@@ -856,19 +857,25 @@
         "properties": {
           "credentials": {
             "type": "object",
+            "nullable": true,
             "properties": {
               "clientId": {
                 "type": "string"
               },
               "secret": {
-                "type": "string"
+                "type": "string",
+                "nullable": true
               }
             },
             "required": [
-              "clientId"
+              "clientId",
+              "secret"
             ]
           }
-        }
+        },
+        "required": [
+          "credentials"
+        ]
       },
       "OidcClientCommand": {
         "oneOf": [
@@ -3122,15 +3129,17 @@
                   "type": "string"
                 },
                 "email": {
-                  "type": "string"
+                  "type": "string",
+                  "nullable": true
                 }
               },
               "required": [
                 "id",
-                "name"
+                "name",
+                "email"
               ]
             },
-            "description": "Emails only for Admins."
+            "description": "Emails only for Admins; null for everyone else."
           }
         },
         "required": [
@@ -8606,7 +8615,7 @@
     },
     "/api/v1/conversations/{conversationId}/members": {
       "post": {
-        "operationId": "addGroupMembers",
+        "operationId": "addGroupConversationMembers",
         "summary": "Adds members to a Group Conversation the caller belongs to.",
         "tags": [
           "messaging"
@@ -9676,7 +9685,7 @@
     },
     "/api/v1/posts/{postId}/recall": {
       "post": {
-        "operationId": "recallPost",
+        "operationId": "unpublishPost",
         "summary": "Unpublishes a Post: a personal Post goes back to its author's Drafts, a Group Post to its Group.",
         "tags": [
           "posts"
@@ -13716,15 +13725,13 @@
                 "type": "object",
                 "properties": {
                   "message": {
-                    "type": "string",
-                    "maxLength": 500
+                    "type": "string"
                   },
                   "userIds": {
                     "type": "array",
                     "items": {
                       "type": "string"
-                    },
-                    "maxItems": 500
+                    }
                   }
                 },
                 "required": [

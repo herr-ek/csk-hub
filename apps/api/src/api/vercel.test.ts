@@ -5,7 +5,8 @@ import { join } from "node:path"
 
 const repository = new URL("../../../..", import.meta.url).pathname
 const config = await Bun.file(join(repository, "vercel.json")).json()
-const scripts = (await Bun.file(join(repository, "package.json")).json()).scripts
+const packageJson = await Bun.file(join(repository, "package.json")).json()
+const scripts = packageJson.scripts
 
 /** The destination Vercel rewrites `path` to; a static file, matched first, is not modelled. */
 function rewrite(path: string): string | undefined {
@@ -34,6 +35,12 @@ describe("vercel.json", () => {
     expect(config.buildCommand).toBe("bun run vercel-build && bun run --cwd apps/web build")
     expect(scripts["vercel-build"]).toContain("apps/api/src/api/vercel.ts")
     expect(config.outputDirectory).toBe("apps/web/dist")
+  })
+
+  test("lets the Function hold an event stream and a delivery run, and pins its Node.js", () => {
+    // The stream lasts four minutes, a delivery run 30 seconds after the response.
+    expect(config.functions["api/index.mjs"].maxDuration).toBe(300)
+    expect(packageJson.engines.node).toBe("24.x")
   })
 })
 

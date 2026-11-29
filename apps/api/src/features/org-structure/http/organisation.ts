@@ -6,7 +6,6 @@ import { createAuthorization, type RequestAuthorization } from "@/core/authz/aut
 import type { AuthorizationActor } from "@/core/authz/model"
 import { type ApiEnv, commandDone, createRouter, domainError, errorResponses } from "@/core/http"
 import type { OrgStructureTransaction } from "../operation"
-import { organisationViolations } from "./schemas"
 
 /*
  * What every `/organisation/*` router shares: the Admin guard, the command runner and the inputs
@@ -27,12 +26,6 @@ export const yearQuery = z.object({
 })
 
 export const readFailures = { 401: errorResponses[401], 403: errorResponses[403] }
-export const commandFailures = {
-  400: errorResponses[400],
-  401: errorResponses[401],
-  403: errorResponses[403],
-  409: organisationViolations
-}
 
 /** A router whose operations all live below `/organisation`, behind `organisationManager`. */
 export function createOrganisationRouter() {
@@ -42,8 +35,8 @@ export function createOrganisationRouter() {
 export type OrganisationRouter = ReturnType<typeof createOrganisationRouter>
 
 /**
- * Admits only those who may manage the organisation, before their input is read, as the Server
- * Actions did. Commands check again inside their transaction.
+ * Admits only those who may manage the organisation, before their input is read. Commands check
+ * again inside their transaction.
  */
 export const organisationManager = createMiddleware<OrganisationEnv>(async (c, next) => {
   const { authorization } = await c.var.resolveRequest()
@@ -75,4 +68,6 @@ export async function runCommand(
 }
 
 /** Admin forms name the inclusive last day; the module stores the day after as the exclusive end. */
-export const dayAfter = (lastDay: string) => shiftDate(lastDay, 1)
+export function dayAfter(lastDay: string) {
+  return shiftDate(lastDay, 1)
+}

@@ -8,8 +8,8 @@ registerDom()
 
 const push = mock((_path: string) => {})
 const router = { push }
-const navigation = await import("@/core/navigation/router")
-mock.module("@/core/navigation/router", () => ({ ...navigation, useAppRouter: () => router }))
+const navigation = await import("@/core/navigation/Routing")
+mock.module("@/core/navigation/Routing", () => ({ ...navigation, useAppRouter: () => router }))
 mock.module("@/core/i18n/translations", () => ({ useTranslations: () => (key: string) => key }))
 // The real command runs; only the network below the generated client is replaced.
 const startConversation = mock(async (_body: unknown) => Response.json({ conversationId: "group-1" }))

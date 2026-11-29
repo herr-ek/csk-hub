@@ -90,7 +90,9 @@ export function stockholmInstant(value: IsoDate | LocalDateTime): Date | null {
   return fromWallClock(year, month, day, hour, minute)
 }
 
-const pad = (value: number) => String(value).padStart(2, "0")
+function pad(value: number) {
+  return String(value).padStart(2, "0")
+}
 
 export function stockholmDate(instant: Date): IsoDate {
   const { year, month, day } = wallClockParts(instant)

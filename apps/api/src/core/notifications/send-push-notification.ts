@@ -1,12 +1,6 @@
 import https from "node:https"
 import { app } from "@csk-hub/shared/core/config/app"
 import { parseSafeInternalPath } from "@csk-hub/shared/core/navigation/navigation-utils"
-import type {
-  NotificationDeliveryDiagnostics,
-  NotificationDeliveryFailureCategory,
-  NotificationDeliveryResult,
-  PushNotification
-} from "@csk-hub/shared/core/notifications/types"
 import { and, eq, getTableColumns, inArray, isNull, or, sql } from "drizzle-orm"
 import webpush from "web-push"
 import { env } from "@/core/config/env"
@@ -14,6 +8,12 @@ import { type Database, db } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { pushSubscription } from "@/core/db/schema/notifications"
 import { InvalidNotificationSubscriptionError, parseNotificationSubscription } from "./subscription-validation"
+import type {
+  NotificationDeliveryDiagnostics,
+  NotificationDeliveryFailureCategory,
+  NotificationDeliveryResult,
+  PushNotification
+} from "./types"
 
 const DEFAULT_CONCURRENCY = 5
 const SOCKET_IDLE_TIMEOUT_MS = 7_000

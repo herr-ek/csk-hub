@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase } from "@test/database"
 import {
-  addGroupMembers,
+  addGroupConversationMembers,
   getConversation,
   getConversationUnread,
   leaveGroupConversation,
@@ -12,7 +12,7 @@ import {
   searchMessageRecipients,
   sendMessage,
   startConversation
-} from "../../../web/src/core/api-client/generated"
+} from "../../../../../web/src/core/api-client/generated"
 
 const database = await createTestDatabase()
 
@@ -246,7 +246,7 @@ describe.skipIf(!database)("Conversations and Messages over HTTP", () => {
       path: { conversationId },
       body: { name: "Altos 2" }
     })
-    const added = await addGroupMembers({
+    const added = await addGroupConversationMembers({
       client: creator.client,
       path: { conversationId },
       body: { memberIds: [newcomer.member.id] }
@@ -378,7 +378,9 @@ describe.skipIf(!database)("Conversations and Messages over HTTP", () => {
       1
     )
     expect(
-      await scheduled(() => addGroupMembers({ client: creator.client, path, body: { memberIds: [newcomer.id] } }))
+      await scheduled(() =>
+        addGroupConversationMembers({ client: creator.client, path, body: { memberIds: [newcomer.id] } })
+      )
     ).toBe(1)
     expect(await scheduled(() => leaveGroupConversation({ client: member.client, path }))).toBe(1)
     expect(

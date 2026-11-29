@@ -1,3 +1,4 @@
+import { bodyLimit } from "hono/body-limit"
 import { createMiddleware } from "hono/factory"
 import { type ApiDependencies, type ApiEnv, apiError, createRouter, handleApiError } from "@/core/http"
 import { createRealtimeRouter } from "@/core/realtime/http"
@@ -21,6 +22,14 @@ const openApiInfo = {
 }
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"])
+
+/** Next's default limit on a Server Action's body, which these requests replaced. */
+export const MAX_REQUEST_BODY_BYTES = 1024 * 1024
+
+const limitBody = bodyLimit({
+  maxSize: MAX_REQUEST_BODY_BYTES,
+  onError: (c) => apiError(c, 413, "PAYLOAD_TOO_LARGE")
+})
 
 function isHubOrigin(origin: string | undefined, url: string, publicOrigin: string | undefined) {
   if (!origin) return false
@@ -68,7 +77,7 @@ export function createApi(dependencies: ApiDependencies) {
     c.header("Cache-Control", "private, no-store")
   })
 
-  api.use("/api/v1/*", async (c, next) => {
+  api.use("/api/v1/*", limitBody, async (c, next) => {
     // Session cookies authenticate these requests, so state changes must come from Hub itself:
     // browsers send Origin on unsafe requests, and Hub's own servers and apps set it.
     if (!SAFE_METHODS.has(c.req.method) && !isHubOrigin(c.req.header("origin"), c.req.url, dependencies.publicOrigin)) {
@@ -89,6 +98,7 @@ export function createApi(dependencies: ApiDependencies) {
     if (required && !isHubOrigin(origin, c.req.url, dependencies.publicOrigin)) return c.body(null, 403)
     await next()
   })
+  api.use("/api/realtime/ack", limitBody)
   api.route("/api/realtime", createRealtimeRouter(conversationActivityPolicy, dependencies.shutdown))
 
   const v1 = createRouter()

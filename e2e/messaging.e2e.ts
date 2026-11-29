@@ -1,5 +1,5 @@
 import { type Browser, expect, type Locator, type Page, test } from "@playwright/test"
-import { chooseLocale, fixtures, primaryNavigation, signIn } from "./support"
+import { chooseLocale, fixtures, mark, marker, primaryNavigation, signIn } from "./support"
 
 const { writer, reader, alto } = fixtures
 
@@ -33,10 +33,6 @@ const timelineMessage = (page: Page, text: string) =>
   page.getByRole("region", { name: "Messages" }).getByText(text, { exact: true })
 
 const messagesLink = (page: Page) => primaryNavigation(page).getByRole("link", { name: /^Messages/ })
-
-/** Marks the document, so a later check can tell that the page never reloaded. */
-const mark = (page: Page) => page.evaluate(() => Object.assign(window, { journeyMarker: "same document" }))
-const marker = (page: Page) => page.evaluate(() => (window as unknown as { journeyMarker?: string }).journeyMarker)
 
 async function send(page: Page, text: string) {
   await page.getByLabel("Message", { exact: true }).fill(text)

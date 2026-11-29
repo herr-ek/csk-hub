@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { parseSearch, stringifySearch } from "./router"
+import { parseSearch, stringifySearch } from "./AppRouter"
 
 describe("the router's query strings", () => {
   test("keep plain string values, as bookmarks carry them", () => {

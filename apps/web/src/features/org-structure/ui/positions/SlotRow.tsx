@@ -2,7 +2,7 @@ import { type GroupType, positionCodeKey, shiftDate } from "@csk-hub/shared/core
 import type { PositionSlot, SlotHolder } from "@csk-hub/shared/features/org-structure/model"
 import { holdersByStatus, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/router"
+import { Link } from "@/core/navigation/Routing"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
 import { usePeople } from "../PeopleContext"

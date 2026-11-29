@@ -1,4 +1,10 @@
 import {
+  DETAIL_LABEL_MAX_LENGTH,
+  LONG_TEXT_MAX_LENGTH,
+  SHORT_TEXT_MAX_LENGTH,
+  TITLE_MAX_LENGTH
+} from "@csk-hub/shared/features/events/limits"
+import {
   EVENT_TYPES,
   type EventType,
   isIsoDate,
@@ -7,16 +13,9 @@ import {
   type ParticipationMode,
   stockholmInstant
 } from "@csk-hub/shared/features/events/model"
-import {
-  DETAIL_LABEL_MAX_LENGTH,
-  LONG_TEXT_MAX_LENGTH,
-  SHORT_TEXT_MAX_LENGTH,
-  TITLE_MAX_LENGTH
-} from "@csk-hub/shared/features/events/ui/limits"
+import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { z } from "zod"
 import type { EventInput } from "../events"
-
-const VOICE_FAMILIES = ["S", "A", "T", "B"] as const
 
 // A well-formed time Stockholm's clock skips, such as 02:30 when it springs forward, becomes an
 // invalid instant, which the module refuses as `invalid-date`.
@@ -25,14 +24,17 @@ const instant = z
   .refine(isLocalDateTime)
   .transform((local) => stockholmInstant(local) ?? new Date(Number.NaN))
 const date = z.string().refine(isIsoDate)
-const optionalText = (max: number) => z.string().max(max).optional()
+function optionalText(max: number) {
+  return z.string().max(max).optional()
+}
+
 const optionalId = z.string().min(1).max(SHORT_TEXT_MAX_LENGTH).optional()
 
 /** The module decides what of the document to keep; a client sends the editor's document or null. */
 const description = z.unknown().transform((document) => document ?? null)
 
 /**
- * The Event form's request body (`readEventForm` in the shared module) as the module's input.
+ * The Event form's request body, as the web app's `readEventForm` builds it, as the module's input.
  * Stockholm wall-clock times become instants here.
  */
 export const eventFormSchema = z

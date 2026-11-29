@@ -1,12 +1,11 @@
-import { OTHER_REASON } from "@csk-hub/shared/features/events/calendar/response-form"
+import { LONG_TEXT_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH } from "@csk-hub/shared/features/events/limits"
 import type { ParticipationMode, RsvpAnswer } from "@csk-hub/shared/features/events/model"
-import { LONG_TEXT_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH } from "@csk-hub/shared/features/events/ui/limits"
 import { IDLE } from "@csk-hub/shared/shared/forms/command-state"
 import { Check, CircleHelp, X } from "lucide-react"
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import { type ReactElement, startTransition, useActionState, useEffect, useId, useRef, useState } from "react"
 import { browserApiClient as client } from "@/core/api-client/browser"
-import { formValue } from "@/core/api-client/form"
+import { formText, formValue } from "@/core/api-client/form"
 import { respondToEvent } from "@/core/api-client/generated"
 import { useTranslations } from "@/core/i18n/translations"
 import { InputField, SelectField } from "@/shared/forms/fields"
@@ -16,9 +15,12 @@ import { Field, FieldError, FieldLabel } from "@/shared/ui/base/field"
 import { Textarea } from "@/shared/ui/base/textarea"
 import { toast } from "@/shared/ui/base/toast"
 import { cn } from "@/shared/utils"
-import { formText, useEventAction } from "../ui/commands"
+import { useEventAction } from "../ui/commands"
 import { EventCommandDialog } from "../ui/EventCommandDialog"
 import { useEventErrorMessage } from "../ui/errors"
+
+/** The reason picker's value for the User's own words. */
+const OTHER_REASON = "other"
 
 /**
  * The signed-in User's Response from the answer buttons or the dialog. The picker holds a preset

@@ -1,6 +1,6 @@
 import type { Page } from "../pages"
 
-const screens = () => import("../screens/public")
+const screens = () => import("../screens/PublicScreens")
 
 /** Sign-in, recovery and information pages, in the public layout. */
 export const publicPages: Page[] = [

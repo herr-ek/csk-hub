@@ -4,7 +4,7 @@ import { type TenureStatus, tenureStatus, yearLabel, yearPhase } from "@csk-hub/
 import { groupHistoryPath } from "@csk-hub/shared/features/org-structure/ui/command-state"
 import { type ReactNode, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/router"
+import { Link } from "@/core/navigation/Routing"
 import { Badge } from "@/shared/ui/base/badge"
 import { Input } from "@/shared/ui/base/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/base/tabs"

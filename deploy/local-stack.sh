@@ -53,7 +53,11 @@ env_value() {
 }
 
 write_env() {
-  [[ -f "$env_file" ]] && return
+  if [[ -f "$env_file" ]]; then
+    # Older files predate it: requests from inside the web container count as from a proxy.
+    grep -q '^TRUSTED_PROXIES=' "$env_file" || echo 'TRUSTED_PROXIES=127.0.0.1/32 ::1/128' >>"$env_file"
+    return
+  fi
   local keys app_port db_port
   keys="$(cd "$root/apps/api" && bun -e 'const k = require("web-push").generateVAPIDKeys(); console.log(`${k.publicKey} ${k.privateKey}`)')"
   app_port="$(free_port 8443)"
@@ -66,6 +70,7 @@ write_env() {
 APP_PORT=$app_port
 DB_PORT=$db_port
 SITE_ADDRESS=https://localhost:8443
+TRUSTED_PROXIES=127.0.0.1/32 ::1/128
 BETTER_AUTH_URL=https://localhost:$app_port
 POSTGRES_DB=$database
 POSTGRES_PASSWORD=$(openssl rand -hex 16)

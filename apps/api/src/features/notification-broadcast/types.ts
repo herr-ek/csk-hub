@@ -1,4 +1,4 @@
-import type { NotificationDeliveryDiagnostics } from "@csk-hub/shared/core/notifications/types"
+import type { NotificationDeliveryDiagnostics } from "@/core/notifications/types"
 
 /** A broadcast is queued for later delivery or accepted by push providers; neither guarantees reception. */
 export type BroadcastResult =

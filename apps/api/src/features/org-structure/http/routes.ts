@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi"
-import { errorResponses, jsonBody, jsonResponse } from "@/core/http"
+import { commandResponses, errorResponses, jsonBody, jsonResponse } from "@/core/http"
 import { cancelPreparedAppointment, endAppointment } from "../appointments"
 import { cskToday } from "../effective-reads"
 import { changeVoice, endMembership, placeSinger } from "../membership"
@@ -8,7 +8,6 @@ import { fillPosition } from "../year-commands"
 import { registerGroupRoutes } from "./group-routes"
 import { registerHistoryRoutes } from "./history-routes"
 import {
-  commandFailures,
   createOrganisationRouter,
   dayAfter,
   organisationManager,
@@ -25,6 +24,7 @@ import {
   day,
   HelperNoticesSchema,
   OrganisationPermissionsSchema,
+  organisationViolations,
   PersonSchema,
   PositionCodeSchema,
   PositionSlotSchema,
@@ -151,7 +151,7 @@ const routes = {
       params: choirParams,
       ...jsonBody(z.object({ userId, voice: VoiceDivisionSchema, startDate: day() }).openapi("SingerPlacementInput"))
     },
-    responses: { 204: { description: "Placed." }, ...commandFailures }
+    responses: { ...commandResponses("Placed."), 409: organisationViolations }
   }),
   changeSingerVoice: createRoute({
     method: "put",
@@ -165,7 +165,7 @@ const routes = {
         z.object({ voice: VoiceDivisionSchema, startDate: day(), endAppointments }).openapi("SingerVoiceChange")
       )
     },
-    responses: { 204: { description: "Changed." }, ...commandFailures }
+    responses: { ...commandResponses("Changed."), 409: organisationViolations }
   }),
   leaveChoir: createRoute({
     method: "post",
@@ -179,7 +179,7 @@ const routes = {
         z.object({ lastDay: day().openapi({ description: "Inclusive." }), endAppointments }).openapi("ChoirDeparture")
       )
     },
-    responses: { 204: { description: "Left." }, ...commandFailures }
+    responses: { ...commandResponses("Left."), 409: organisationViolations }
   }),
   fillPosition: createRoute({
     method: "post",
@@ -209,7 +209,7 @@ const routes = {
           .openapi("PositionFill")
       )
     },
-    responses: { 204: { description: "Filled." }, ...commandFailures }
+    responses: { ...commandResponses("Filled."), 409: organisationViolations }
   }),
   endAppointment: createRoute({
     method: "post",
@@ -229,7 +229,7 @@ const routes = {
           .openapi("AppointmentEnd")
       )
     },
-    responses: { 204: { description: "Ended." }, ...commandFailures }
+    responses: { ...commandResponses("Ended."), 409: organisationViolations }
   })
 }
 

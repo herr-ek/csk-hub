@@ -1,4 +1,4 @@
-import type { EventFormValues } from "@csk-hub/shared/features/events/form-input"
+import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { EVENT_STATUSES, EVENT_TYPES, type EventStatus, type EventType } from "@csk-hub/shared/features/events/model"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { queryOptions } from "@tanstack/react-query"
@@ -24,7 +24,9 @@ function dated<T extends { startsAt: string; endsAt: string }>(item: T): Dated<T
   return { ...item, startsAt: new Date(item.startsAt), endsAt: new Date(item.endsAt) }
 }
 
-const dateOrNull = (value: string | null) => (value ? new Date(value) : null)
+function dateOrNull(value: string | null) {
+  return value ? new Date(value) : null
+}
 
 function one(search: Search, name: string) {
   const value = search[name]

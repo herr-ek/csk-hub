@@ -1,6 +1,6 @@
-import type { EventFormValues } from "@csk-hub/shared/features/events/form-input"
+import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { addDays, type EventStatus, stockholmDate, stockholmLocalDateTime } from "@csk-hub/shared/features/events/model"
-import { type AnyColumn, asc, eq, inArray, isNull, or } from "drizzle-orm"
+import { type AnyColumn, asc, eq, inArray, isNull, or, sql } from "drizzle-orm"
 import { AuthorizationDeniedError } from "@/core/authz"
 import { user } from "@/core/db/schema/auth"
 import { event, eventDetail, eventTarget, gig, location, rehearsal, socialEvent } from "@/core/db/schema/events"
@@ -37,7 +37,11 @@ export async function getEventFormOptions(
       return label ? [{ id: group.id, active: group.active, label }] : []
     })
     const users = await database
-      .select({ id: user.id, name: user.name, ...(access.actor?.isAdmin ? { email: user.email } : {}) })
+      .select({
+        id: user.id,
+        name: user.name,
+        email: access.actor?.isAdmin ? user.email : sql<string | null>`null`
+      })
       .from(user)
       .where(or(isNull(user.banned), eq(user.banned, false), keep(user.id, kept.userIds)))
       .orderBy(asc(user.name))
@@ -50,7 +54,7 @@ export async function getEventFormOptions(
         .filter((group) => access.actor?.isAdmin || groupIds.includes(group.id) || group.id === kept.organiserGroupId)
         .map(({ id }) => id),
       groups,
-      users: users as { id: string; name: string; email?: string }[]
+      users
     }
   })
 }

@@ -14,7 +14,7 @@ import {
 import { isUnauthenticated, isUnavailable } from "@/core/api-client/result"
 import { getRouteAccessDecision } from "@/core/auth/route-access"
 import { reloadSession, sessionQuery } from "@/core/auth/session"
-import { AppLayout, FailedScreen, ForbiddenScreen, NotFoundScreen, PendingScreen, PublicLayout } from "./layouts"
+import { AppLayout, FailedScreen, ForbiddenScreen, NotFoundScreen, PendingScreen, PublicLayout } from "./AppLayouts"
 import type { Page, RouterContext } from "./pages"
 import { publicPages, signedInPages } from "./routes"
 
@@ -50,8 +50,7 @@ function RouteError({ error, reset }: ErrorComponentProps) {
 }
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
-  // The session loads once at app start and is reused; only sign-in, sign-out, a 401 or an
-  // account-status event reloads it. Signed-out callers of a protected page go to sign-in with
+  // Navigation reuses the cached session (see `sessionQuery` for when it reloads). Signed-out callers of a protected page go to sign-in with
   // the page as their return path; signed-in callers of a sign-in page go to their landing page.
   beforeLoad: async ({ context, location }) => {
     const session = await context.queryClient.ensureQueryData(sessionQuery)

@@ -9,18 +9,19 @@ import {
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { useQueryClient } from "@tanstack/react-query"
 import { browserApiClient as client } from "@/core/api-client/browser"
+import { formText } from "@/core/api-client/form"
 import {
   createPost as createPostRequest,
   discardDraft as discardDraftRequest,
   editPublishedPost as editPublishedPostRequest,
   type PostAudienceTarget,
   type RichTextDocument,
-  recallPost,
-  saveDraft as saveDraftRequest
+  saveDraft as saveDraftRequest,
+  unpublishPost as unpublishPostRequest
 } from "@/core/api-client/generated"
-import { type ApiResult, errorCode } from "@/core/api-client/result"
+import { type ApiResult, errorKind } from "@/core/api-client/result"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/router"
+import { useAppRouter } from "@/core/navigation/Routing"
 import { toast } from "@/shared/ui/base/toast"
 import { postsQueryKey } from "../queries"
 
@@ -76,9 +77,9 @@ function publishRequested(formData: FormData): boolean {
 
 function readValues(formData: FormData): PostFormValues {
   return {
-    title: String(formData.get("title") ?? ""),
-    body: String(formData.get("body") ?? ""),
-    publisherGroupId: String(formData.get("publisherGroupId") ?? ""),
+    title: formText(formData, "title"),
+    body: formText(formData, "body"),
+    publisherGroupId: formText(formData, "publisherGroupId"),
     audienceAll: formData.get("audience") === "all",
     targets: parsePostTargets(String(formData.get("targets") ?? "[]")),
     revision: formData.has("revision") ? String(formData.get("revision")) : undefined
@@ -126,7 +127,7 @@ export function postFormFailure(
       ? "writeUnauthorized"
       : status === 404
         ? "postUnavailable"
-        : status === 409 && errorCode(result.error) === "POST_CHANGED"
+        : status === 409 && errorKind(result.error) === "post-changed"
           ? "editConflict"
           : "saveFailed"
   return { status: "error", error, values }
@@ -289,7 +290,7 @@ export function usePostCommands() {
       confirm<Recalled>(
         "unpublish",
         formData,
-        (revision) => recallPost({ client, path: { postId }, body: { revision } }),
+        (revision) => unpublishPostRequest({ client, path: { postId }, body: { revision } }),
         ({ unpublishedTo }) =>
           toast.add({
             type: "success",

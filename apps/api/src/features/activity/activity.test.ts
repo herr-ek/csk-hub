@@ -1,12 +1,12 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test"
 import { AsyncLocalStorage } from "node:async_hooks"
-import type { NotificationDeliveryResult } from "@csk-hub/shared/core/notifications/types"
 import { createTestDatabase } from "@test/database"
 import { and, eq, inArray, sql } from "drizzle-orm"
 import { createClient } from "redis"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { session, user } from "@/core/db/schema/auth"
 import { conversation, conversationReadState, groupConversation } from "@/core/db/schema/messaging"
+import type { NotificationDeliveryResult } from "@/core/notifications/types"
 
 // Real PostgreSQL/Redis, with only request identity and the external Web Push boundary replaced.
 // Keep these mocks isolated from the existing action/command unit tests.

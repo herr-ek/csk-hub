@@ -66,7 +66,7 @@ describe.skipIf(!database)("Event delegation at protected reads and writes", () 
     const options = await getEventFormOptions(access)
     expect(options.organiserGroupIds).toEqual([organiser])
     expect(options.users.length).toBeGreaterThan(0)
-    expect(options.users.every((entry) => !("email" in entry))).toBe(true)
+    expect(options.users.every((entry) => entry.email === null)).toBe(true)
     await expect(listLocations(access)).rejects.toBeInstanceOf(AuthorizationDeniedError)
     viewer = stranger
     expect(await listManagedEvents({ when: "upcoming" }, new Date("2020-01-01"), access)).toEqual([])

@@ -284,6 +284,68 @@ const checks: Array<[string, () => Promise<void>]> = [
     }
   ],
   [
+    "sign-in is rate-limited per client address, which only a trusted proxy may pass on",
+    async () => {
+      check(
+        stackEnv.TRUSTED_PROXIES?.includes("127.0.0.1/32"),
+        `${envFile} sets no TRUSTED_PROXIES with 127.0.0.1/32: run deploy/local-stack.sh up`
+      )
+      const body = JSON.stringify({ email: `nobody-${randomBytes(4).toString("hex")}@example.test`, password: "x" })
+      // Better Auth allows three sign-in attempts per address in ten seconds.
+      const fromHost = async (forwardedFor: string) =>
+        (
+          await request("/api/auth/sign-in/email", {
+            method: "POST",
+            headers: { "content-type": "application/json", origin, "x-forwarded-for": forwardedFor },
+            body
+          })
+        ).status
+      // Inside the web container the peer is loopback, which the local stack trusts as a proxy.
+      const fromProxy = (forwardedFor: string) => {
+        const result = composeExec([
+          "web",
+          "wget",
+          "-S",
+          "-O",
+          "/dev/null",
+          "--no-check-certificate",
+          "--header",
+          "Content-Type: application/json",
+          "--header",
+          `Origin: ${origin}`,
+          "--header",
+          `X-Forwarded-For: ${forwardedFor}`,
+          "--post-data",
+          body,
+          "https://localhost:8443/api/auth/sign-in/email"
+        ])
+        return Number([...result.output.matchAll(/HTTP\/[\d.]+ (\d{3})/g)].at(-1)?.[1])
+      }
+
+      const spoofed = []
+      for (const address of ["203.0.113.1", "203.0.113.2", "203.0.113.3", "203.0.113.4"]) {
+        spoofed.push(await fromHost(address))
+      }
+      check(
+        spoofed.slice(0, 3).every((status) => status !== 429) && spoofed[3] === 429,
+        `a direct client claiming four addresses got ${spoofed.join(", ")}, not one shared limit`
+      )
+
+      const forwarded = ["198.51.100.1", "198.51.100.2", "198.51.100.3", "198.51.100.4"].map((address) =>
+        fromProxy(`203.0.113.9, ${address}`)
+      )
+      check(
+        forwarded.every((status) => status > 0 && status !== 429),
+        `four clients forwarded by a trusted proxy got ${forwarded.join(", ")}, not a limit each`
+      )
+      const repeated = [1, 2, 3, 4].map(() => fromProxy("198.51.100.5"))
+      check(repeated[3] === 429, `one client forwarded four times got ${repeated.join(", ")}`)
+
+      // Let the host's window pass, so later sign-ins are not refused.
+      await Bun.sleep(10_000)
+    }
+  ],
+  [
     "event streams pass the proxy unbuffered and uncompressed, and outlive the heartbeat interval",
     async () => {
       const stream = await openStream()

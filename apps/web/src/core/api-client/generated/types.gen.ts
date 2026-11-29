@@ -144,7 +144,7 @@ export type ApiError = {
     /**
      * Stable error code. Clients must tolerate unknown codes.
      */
-    code: 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION_FAILED' | 'INTERNAL';
+    code: 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION_FAILED' | 'PAYLOAD_TOO_LARGE' | 'INTERNAL';
 };
 
 export type CurrentCapabilities = {
@@ -280,10 +280,10 @@ export type OidcClient = {
 };
 
 export type OidcClientUpdate = {
-    credentials?: {
+    credentials: {
         clientId: string;
-        secret?: string;
-    };
+        secret: string | null;
+    } | null;
 };
 
 export type OidcClientCommand = {
@@ -883,12 +883,12 @@ export type EventFormOptions = {
      */
     organiserGroupIds: Array<string>;
     /**
-     * Emails only for Admins.
+     * Emails only for Admins; null for everyone else.
      */
     users: Array<{
         id: string;
         name: string;
-        email?: string;
+        email: string | null;
     }>;
 };
 
@@ -2821,7 +2821,7 @@ export type MarkConversationReadResponses = {
 
 export type MarkConversationReadResponse = MarkConversationReadResponses[keyof MarkConversationReadResponses];
 
-export type AddGroupMembersData = {
+export type AddGroupConversationMembersData = {
     body: {
         memberIds: Array<string>;
     };
@@ -2832,7 +2832,7 @@ export type AddGroupMembersData = {
     url: '/api/v1/conversations/{conversationId}/members';
 };
 
-export type AddGroupMembersErrors = {
+export type AddGroupConversationMembersErrors = {
     /**
      * `VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.
      */
@@ -2855,16 +2855,16 @@ export type AddGroupMembersErrors = {
     409: MessagingError;
 };
 
-export type AddGroupMembersError = AddGroupMembersErrors[keyof AddGroupMembersErrors];
+export type AddGroupConversationMembersError = AddGroupConversationMembersErrors[keyof AddGroupConversationMembersErrors];
 
-export type AddGroupMembersResponses = {
+export type AddGroupConversationMembersResponses = {
     /**
      * The Conversation.
      */
     200: ConversationRef;
 };
 
-export type AddGroupMembersResponse = AddGroupMembersResponses[keyof AddGroupMembersResponses];
+export type AddGroupConversationMembersResponse = AddGroupConversationMembersResponses[keyof AddGroupConversationMembersResponses];
 
 export type RenameGroupConversationData = {
     body: {
@@ -3331,7 +3331,7 @@ export type EditPublishedPostResponses = {
 
 export type EditPublishedPostResponse = EditPublishedPostResponses[keyof EditPublishedPostResponses];
 
-export type RecallPostData = {
+export type UnpublishPostData = {
     body: {
         /**
          * The revision the caller loaded.
@@ -3345,7 +3345,7 @@ export type RecallPostData = {
     url: '/api/v1/posts/{postId}/recall';
 };
 
-export type RecallPostErrors = {
+export type UnpublishPostErrors = {
     /**
      * The request failed validation.
      */
@@ -3372,16 +3372,16 @@ export type RecallPostErrors = {
     500: ApiError;
 };
 
-export type RecallPostError = RecallPostErrors[keyof RecallPostErrors];
+export type UnpublishPostError = UnpublishPostErrors[keyof UnpublishPostErrors];
 
-export type RecallPostResponses = {
+export type UnpublishPostResponses = {
     /**
      * Whose unpublished Posts received it.
      */
     200: RecalledPost;
 };
 
-export type RecallPostResponse = RecallPostResponses[keyof RecallPostResponses];
+export type UnpublishPostResponse = UnpublishPostResponses[keyof UnpublishPostResponses];
 
 export type DiscardDraftData = {
     body: {

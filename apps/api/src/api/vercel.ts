@@ -1,4 +1,4 @@
-// Vercel-only: bundled into apps/api/dist/vercel.mjs for api/index.mjs; the Docker stack runs server.ts.
+// The Vercel Function's API, bundled by `vercel-build`; the Docker stack runs the standalone server.
 import { waitUntil } from "@vercel/functions"
 import { createConfiguredAuth } from "@/core/auth"
 import { env } from "@/core/config/env"

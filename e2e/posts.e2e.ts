@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test"
-import { fixtures, primaryNavigation, signIn, sql } from "./support"
+import { fixtures, mark, marker, primaryNavigation, signIn, sql } from "./support"
 
 const { author, listener, admin, tenor } = fixtures
 
@@ -55,10 +55,6 @@ test.afterAll(async () => {
 })
 
 const newsLink = (page: Page) => primaryNavigation(page).getByRole("link", { name: /^News/ })
-
-/** Marks the document, so a later check can tell that the page never reloaded. */
-const mark = (page: Page) => page.evaluate(() => Object.assign(window, { journeyMarker: "same document" }))
-const marker = (page: Page) => page.evaluate(() => (window as unknown as { journeyMarker?: string }).journeyMarker)
 
 /** Opens the publisher and audience dialog, chooses them, and applies them. */
 async function address(page: Page, { publisher, audience }: { publisher?: string; audience: string }) {

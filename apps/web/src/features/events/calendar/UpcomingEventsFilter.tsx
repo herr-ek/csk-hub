@@ -1,6 +1,6 @@
 import type { EventType } from "@csk-hub/shared/features/events/model"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter, usePathname } from "@/core/navigation/router"
+import { useAppRouter, usePathname } from "@/core/navigation/Routing"
 import { SelectField } from "@/shared/forms/fields"
 
 /** The type filter lives in the address, so a filtered list can be linked and reloaded. */

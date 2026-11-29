@@ -117,6 +117,22 @@ describe.skipIf(!database)("API auth boundary over HTTP", () => {
     expect(stored?.expiresAt.getTime()).toBe(expiresAt.getTime())
   })
 
+  test("extends a session older than a day when the web app reloads it, and sends the renewed cookie", async () => {
+    const { member, cookie } = await hub.signedIn()
+    const day = 24 * 60 * 60 * 1000
+    // Last renewed just over a day ago: seven-day sessions, renewed once a day.
+    const expiresAt = new Date(Date.now() + 6 * day - 60_000)
+    await t.db.update(session).set({ expiresAt }).where(eq(session.userId, member.id))
+
+    const reload = await hub.request("/api/auth/get-session?disableCookieCache=true", { cookie })
+
+    expect(reload.status).toBe(200)
+    expect(await reload.json()).toMatchObject({ user: { id: member.id } })
+    expect(reload.headers.getSetCookie().some((value) => value.startsWith("better-auth.session_token="))).toBe(true)
+    const [stored] = await t.db.select().from(session).where(eq(session.userId, member.id))
+    expect(stored?.expiresAt.getTime()).toBeGreaterThan(Date.now() + 7 * day - 60 * 60 * 1000)
+  })
+
   test("refuses an Inactive User's existing session and new sign-ins", async () => {
     const { member, cookie } = await hub.signedIn()
 

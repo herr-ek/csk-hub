@@ -1,2 +1,2 @@
-export { LanguageSettings } from "./language-settings"
+export { LanguageSettings } from "./LanguageSettings"
 export { ProfileSettings } from "./profile-settings"

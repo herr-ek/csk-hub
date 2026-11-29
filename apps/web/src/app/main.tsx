@@ -8,13 +8,13 @@ import { lazy, StrictMode, Suspense } from "react"
 import { createRoot } from "react-dom/client"
 import { browserApiClient, reloadSessionOnUnauthenticatedCommand } from "@/core/api-client/browser"
 import { reloadSession } from "@/core/auth/session"
-import { applyDocumentLocale, I18nProvider, initialBrowserLocale, loadMessages } from "@/core/i18n/client"
+import { applyDocumentLocale, I18nProvider, initialBrowserLocale, loadMessages } from "@/core/i18n/I18nProvider"
 import { Toaster } from "@/shared/ui/base/toast"
+import { createAppRouter } from "./AppRouter"
 import { createQueryClient } from "./query-client"
-import { createAppRouter } from "./router"
 import { registerServiceWorker } from "./service-worker"
 
-// Vercel-only: Web Analytics page views, in Vercel builds only (see vite.config.ts).
+// Web Analytics page views, in Vercel builds only.
 const Analytics = import.meta.env.VERCEL_ANALYTICS
   ? lazy(() => import("@vercel/analytics/react").then((m) => ({ default: m.Analytics })))
   : () => null

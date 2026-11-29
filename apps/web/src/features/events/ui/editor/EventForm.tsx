@@ -1,6 +1,12 @@
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { eventDocument } from "@csk-hub/shared/features/events/event-document"
-import type { EventFormValues } from "@csk-hub/shared/features/events/form-input"
+import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
+import {
+  DETAIL_LABEL_MAX_LENGTH,
+  LONG_TEXT_MAX_LENGTH,
+  SHORT_TEXT_MAX_LENGTH,
+  TITLE_MAX_LENGTH
+} from "@csk-hub/shared/features/events/limits"
 import {
   collectsParticipation,
   DEFAULT_PARTICIPATION_MODE,
@@ -10,20 +16,15 @@ import {
   type ParticipationMode
 } from "@csk-hub/shared/features/events/model"
 import type { EventCommandState } from "@csk-hub/shared/features/events/ui/command-state"
-import {
-  DETAIL_LABEL_MAX_LENGTH,
-  LONG_TEXT_MAX_LENGTH,
-  SHORT_TEXT_MAX_LENGTH,
-  TITLE_MAX_LENGTH
-} from "@csk-hub/shared/features/events/ui/limits"
-import { followStart } from "@csk-hub/shared/shared/date-time"
+import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { IDLE } from "@csk-hub/shared/shared/forms/command-state"
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react"
 import { type FormEvent, startTransition, useActionState, useEffect, useId, useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/router"
+import { Link } from "@/core/navigation/Routing"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { RichTextEditor } from "@/features/rich-text"
+import { followStart } from "@/shared/date-time"
 import { DateField, DateTimeField, InputField, SelectField } from "@/shared/forms/fields"
 import { useUnsavedForm } from "@/shared/hooks/use-unsaved-form"
 import { Alert, AlertAction, AlertDescription } from "@/shared/ui/base/alert"
@@ -37,7 +38,6 @@ import type { EventFormOptions } from "../../queries"
 import { ERROR_FIELD, type EventFormField, useEventErrorMessage } from "../errors"
 import { eventFormVersion, parseStoredEvent, snapshotEventForm } from "./unsaved-event"
 
-const VOICE_FAMILIES = ["S", "A", "T", "B"]
 const DEFAULT_LENGTH_MINUTES = 120
 
 type EventFormProps = {

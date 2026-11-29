@@ -34,6 +34,7 @@ export { listOrganisationGroups, prepareOrganisationYear, updateOrganisationGrou
 export { GroupLabelSchema, NullableGroupLabelSchema } from "./http/group-label"
 export { changeVoice, endMembership, placeSinger, placeSingerInSection, startMembership } from "./membership"
 export type { OrgStructureDatabase, OrgStructureTransaction } from "./operation"
+export { type GroupLabelParts, listGroupLabelParts } from "./read-models/group-labels"
 export { getOrgAttention } from "./read-models/rosters"
 export {
   getCurrentPositionHolder,
@@ -58,5 +59,4 @@ export {
   createChoir,
   renameGroup
 } from "./structure"
-export { type GroupLabelParts, listGroupLabelParts } from "./ui/group-labels"
 export { addGroupMembers, fillPosition, refillGigGroup } from "./year-commands"

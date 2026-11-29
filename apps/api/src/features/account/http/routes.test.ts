@@ -13,7 +13,7 @@ import {
   removePushSubscription,
   sendTestPushNotification,
   updateLocalePreference
-} from "../../../web/src/core/api-client/generated"
+} from "../../../../../web/src/core/api-client/generated"
 
 const database = await createTestDatabase()
 afterAll(() => database?.drop())
@@ -118,8 +118,11 @@ function browserSubscription() {
 }
 
 /** The push provider is the one thing faked: no test may reach a real push service. */
+/** Another suite may have mocked web-push already; its calls are not this test's. */
 function fakePushProvider() {
-  return spyOn(webpush, "sendNotification").mockResolvedValue({ statusCode: 201, body: "", headers: {} })
+  const send = spyOn(webpush, "sendNotification")
+  send.mockClear()
+  return send.mockResolvedValue({ statusCode: 201, body: "", headers: {} })
 }
 
 describe.skipIf(!database)("Push subscriptions over HTTP", () => {

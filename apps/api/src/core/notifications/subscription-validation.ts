@@ -1,6 +1,6 @@
 import { ECDH } from "node:crypto"
-import type { NotificationSubscription } from "@csk-hub/shared/core/notifications/types"
 import { z } from "zod"
+import type { NotificationSubscription } from "./types"
 
 const MAX_ENDPOINT_LENGTH = 4096
 const MAX_USER_AGENT_LENGTH = 1024

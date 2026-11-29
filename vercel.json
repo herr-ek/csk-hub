@@ -4,6 +4,9 @@
   "installCommand": "bun install --frozen-lockfile",
   "buildCommand": "bun run vercel-build && bun run --cwd apps/web build",
   "outputDirectory": "apps/web/dist",
+  "functions": {
+    "api/index.mjs": { "maxDuration": 300 }
+  },
   "rewrites": [
     { "source": "/api", "destination": "/api/index" },
     { "source": "/api/(.*)", "destination": "/api/index" },

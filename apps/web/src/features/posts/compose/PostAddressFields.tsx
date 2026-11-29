@@ -1,3 +1,4 @@
+import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { PencilIcon } from "lucide-react"
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
@@ -41,8 +42,9 @@ const blurIn = {
   transition: spring
 }
 
-const isIncomplete = (target: PostAudienceTarget | undefined) =>
-  target !== undefined && target.groupId === null && target.voiceFamily === null
+function isIncomplete(target: PostAudienceTarget | undefined) {
+  return target !== undefined && target.groupId === null && target.voiceFamily === null
+}
 
 /**
  * A draft's publisher can stop being one the Member may represent. Keep it visible so the
@@ -276,7 +278,7 @@ function AddressEditor({
                           disabled={Boolean(unavailable)}
                           options={[
                             { value: "", label: t("anyVoice") },
-                            ...(["S", "A", "T", "B"] as const).map((voice) => ({ value: voice, label: voice }))
+                            ...VOICE_FAMILIES.map((voice) => ({ value: voice, label: voice }))
                           ]}
                           onValueChange={(voice) =>
                             changeRow(row.key, { voiceFamily: (voice || null) as PostAudienceTarget["voiceFamily"] })

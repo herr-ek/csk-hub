@@ -1,7 +1,6 @@
 import { GroupType, organisationYearPeriod, shiftDate } from "@csk-hub/shared/core/org-structure"
 import type { GroupHistory } from "@csk-hub/shared/features/org-structure/model"
-import { VOICE_FAMILIES } from "@csk-hub/shared/features/org-structure/roster"
-import { VOICE_DIVISIONS } from "@csk-hub/shared/features/voice/model"
+import { VOICE_DIVISIONS, VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { useTranslations } from "@/core/i18n/translations"
 import { DateField, SelectField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"

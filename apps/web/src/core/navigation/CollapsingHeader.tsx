@@ -1,6 +1,6 @@
 import { type ComponentProps, type FocusEvent, type PointerEvent, useState } from "react"
 import { NavigationFrame } from "./NavigationFrame"
-import { usePathname } from "./router"
+import { usePathname } from "./Routing"
 import { useCollapseOnScroll } from "./use-collapse-on-scroll"
 
 /** The header, collapsed from `md` up while the page scrolls down, unless the mouse or keyboard focus is in it. */

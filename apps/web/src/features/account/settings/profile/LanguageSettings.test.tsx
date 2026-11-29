@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test"
 import type { Locale } from "@csk-hub/shared/core/i18n/locales"
 import messages from "@messages/en.json"
 import { renderToStaticMarkup } from "react-dom/server"
-import { I18nProvider } from "@/core/i18n/client"
-import { LanguageSettings } from "./language-settings"
+import { I18nProvider } from "@/core/i18n/I18nProvider"
+import { LanguageSettings } from "./LanguageSettings"
 
 function markupIn(locale: string) {
   return renderToStaticMarkup(

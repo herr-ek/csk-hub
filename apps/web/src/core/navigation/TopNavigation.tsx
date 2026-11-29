@@ -7,7 +7,7 @@ import { cn } from "@/shared/utils"
 import { DESTINATIONS } from "./destinations"
 import type { NavLinkItem } from "./NavLinks"
 import { PointerLight, usePointerLight } from "./PointerLight"
-import { Link, usePathname } from "./router"
+import { Link, usePathname } from "./Routing"
 import { usePendingIndex } from "./use-pending-index"
 
 /** How far the mark stays inside its link's ends, a little short of the name. */

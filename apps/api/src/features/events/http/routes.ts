@@ -1,4 +1,11 @@
 import {
+  DETAIL_LABEL_MAX_LENGTH,
+  LONG_TEXT_MAX_LENGTH,
+  SHORT_TEXT_MAX_LENGTH,
+  TITLE_MAX_LENGTH,
+  URL_MAX_LENGTH
+} from "@csk-hub/shared/features/events/limits"
+import {
   EVENT_STATUSES,
   EVENT_TYPES,
   EVENT_VIOLATIONS,
@@ -8,15 +15,10 @@ import {
   MAX_SERIES_DATES,
   PARTICIPATION_MODES,
   type ParticipationMode,
+  REHEARSAL_KINDS,
   type Weekday
 } from "@csk-hub/shared/features/events/model"
-import {
-  DETAIL_LABEL_MAX_LENGTH,
-  LONG_TEXT_MAX_LENGTH,
-  SHORT_TEXT_MAX_LENGTH,
-  TITLE_MAX_LENGTH,
-  URL_MAX_LENGTH
-} from "@csk-hub/shared/features/events/ui/limits"
+import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { RSVP_ANSWER_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
@@ -24,13 +26,16 @@ import { createAuthorization } from "@/core/authz/authorization"
 import {
   type ApiEnv,
   commandDone,
+  commandResponses,
   createRouter,
   domainError,
   domainErrorResponse,
   errorResponses,
   instant,
   jsonBody,
-  jsonResponse
+  jsonResponse,
+  validationFailure,
+  zodIssues
 } from "@/core/http"
 import { GroupLabelSchema, NullableGroupLabelSchema } from "@/features/org-structure"
 import { type EventsAccess, getEventManagementCapabilities, withEventPermission } from "../access"
@@ -52,8 +57,8 @@ const EventTypeSchema = z.enum(EVENT_TYPES as [EventType, ...EventType[]])
 const EventStatusSchema = z.enum(EVENT_STATUSES as [EventStatus, ...EventStatus[]])
 const ParticipationModeSchema = z.enum(PARTICIPATION_MODES as [ParticipationMode, ...ParticipationMode[]])
 const AnswerSchema = z.enum(RSVP_ANSWER_VALUES)
-const VoiceFamilySchema = z.enum(["S", "A", "T", "B"])
-const RehearsalKindSchema = z.enum(["ChoirRehearsal", "ExtraRehearsal", "SectionalRehearsal", "Rehearsal"])
+const VoiceFamilySchema = z.enum(VOICE_FAMILIES)
+const RehearsalKindSchema = z.enum(REHEARSAL_KINDS)
 
 // Inline rather than a named component: OpenAPI 3.0 cannot mark a `$ref` nullable, and every use is.
 const NullableEventDocumentSchema = z.record(z.string(), z.unknown()).nullable().openapi({
@@ -182,8 +187,8 @@ const FormOptionsSchema = z
       .openapi({ description: "Every Group the form may name, unsorted: clients sort by their own label." }),
     organiserGroupIds: z.array(z.string()).openapi({ description: "The Groups offered as the Organiser group." }),
     users: z
-      .array(z.object({ id: z.string(), name: z.string(), email: z.string().optional() }))
-      .openapi({ description: "Emails only for Admins." })
+      .array(z.object({ id: z.string(), name: z.string(), email: z.string().nullable() }))
+      .openapi({ description: "Emails only for Admins; null for everyone else." })
   })
   .openapi("EventFormOptions", { description: "Presentation only; every write validates its choices again." })
 
@@ -252,7 +257,9 @@ const EventEditorSchema = z
   })
   .openapi("EventEditor")
 
-const optionalText = (max: number) => z.string().max(max).optional()
+function optionalText(max: number) {
+  return z.string().max(max).optional()
+}
 
 const EventFormBodySchema = z
   .object({
@@ -435,7 +442,7 @@ const routes = {
     summary: "Changes an active Location; every Event using it shows the change. Admin-only.",
     tags: ["events"],
     request: { params: locationIdParams, ...jsonBody(LocationBodySchema) },
-    responses: { 204: { description: "Saved." }, ...commandFailures }
+    responses: { ...commandResponses("Saved."), 409: violations }
   }),
   archiveLocation: createRoute({
     method: "post",
@@ -444,7 +451,7 @@ const routes = {
     summary: "Archives a Location: Events keep it, new ones cannot choose it. Admin-only.",
     tags: ["events"],
     request: { params: locationIdParams },
-    responses: { 204: { description: "Archived." }, ...commandFailures }
+    responses: { ...commandResponses("Archived."), 409: violations }
   }),
   listAbsenceReasons: createRoute({
     method: "get",
@@ -477,7 +484,7 @@ const routes = {
     summary: "Renames an active Absence reason; Responses giving it show the new label. Admin-only.",
     tags: ["events"],
     request: { params: reasonIdParams, ...jsonBody(labelBody) },
-    responses: { 204: { description: "Saved." }, ...commandFailures }
+    responses: { ...commandResponses("Saved."), 409: violations }
   }),
   archiveAbsenceReason: createRoute({
     method: "post",
@@ -486,7 +493,7 @@ const routes = {
     summary: "Archives an Absence reason: Responses keep it, it is no longer offered. Admin-only.",
     tags: ["events"],
     request: { params: reasonIdParams },
-    responses: { 204: { description: "Archived." }, ...commandFailures }
+    responses: { ...commandResponses("Archived."), 409: violations }
   }),
   getRehearsalSchedule: createRoute({
     method: "get",
@@ -617,7 +624,7 @@ const routes = {
     description: "The caller must manage the Event both as it is and as it would be after the change.",
     tags: ["events"],
     request: { params: commandEventIdParams, ...jsonBody(EventFormBodySchema) },
-    responses: { 204: { description: "Saved." }, ...commandFailures }
+    responses: { ...commandResponses("Saved."), 409: violations }
   }),
   changeEventStatus: createRoute({
     method: "post",
@@ -629,7 +636,7 @@ const routes = {
       params: commandEventIdParams,
       ...jsonBody(z.object({ status: EventStatusSchema }).openapi("EventStatusChange"))
     },
-    responses: { 204: { description: "Changed." }, ...commandFailures }
+    responses: { ...commandResponses("Changed."), 409: violations }
   }),
   deleteEvent: createRoute({
     method: "delete",
@@ -638,7 +645,7 @@ const routes = {
     summary: "Deletes an Event in any status with everything recorded for it; the editor's `impact` says what.",
     tags: ["events"],
     request: { params: commandEventIdParams },
-    responses: { 204: { description: "Deleted." }, ...commandFailures }
+    responses: { ...commandResponses("Deleted."), 409: violations }
   }),
   setEventLocation: createRoute({
     method: "put",
@@ -650,7 +657,7 @@ const routes = {
       params: commandEventIdParams,
       ...jsonBody(z.object({ locationId: z.uuid().nullable() }).openapi("EventLocationChange"))
     },
-    responses: { 204: { description: "Saved." }, ...commandFailures }
+    responses: { ...commandResponses("Saved."), 409: violations }
   }),
   respondToEvent: createRoute({
     method: "post",
@@ -669,9 +676,17 @@ const routes = {
   })
 }
 
-const iso = (date: Date) => date.toISOString()
-const isoOrNull = (date: Date | null) => (date ? date.toISOString() : null)
-const isUuid = (value: string) => z.uuid().safeParse(value).success
+function iso(date: Date) {
+  return date.toISOString()
+}
+
+function isoOrNull(date: Date | null) {
+  return date ? date.toISOString() : null
+}
+
+function isUuid(value: string) {
+  return z.uuid().safeParse(value).success
+}
 
 /**
  * The request's validated actor, and Events access that resolves the actor afresh inside each
@@ -697,13 +712,14 @@ async function administrator(c: Context<ApiEnv>) {
   return access
 }
 
-/** A refused command's 409, or null when it succeeded. */
+/** A refused command's 409, or 204 after waking delivery for the change it committed. */
 function eventChanged(c: Context<ApiEnv>, result: EventResult<unknown>) {
   if (!result.success) return domainError(c, result.error)
   c.var.scheduleDelivery()
   return commandDone(c)
 }
 
+/** A refused command's 409, or null when it succeeded. */
 function refused(c: Context, result: EventResult<unknown>) {
   return result.success ? null : domainError(c, result.error)
 }
@@ -712,18 +728,7 @@ function refused(c: Context, result: EventResult<unknown>) {
 function readForm(c: Context, body: z.infer<typeof EventFormBodySchema>) {
   const parsed = eventFormSchema.safeParse(body)
   if (parsed.success) return { input: parsed.data }
-  return {
-    failure: c.json(
-      {
-        code: "VALIDATION_FAILED" as const,
-        issues: parsed.error.issues.map((issue) => ({
-          path: issue.path.filter((segment) => typeof segment !== "symbol"),
-          code: issue.code
-        }))
-      },
-      400
-    )
-  }
+  return { failure: validationFailure(c, zodIssues(parsed.error)) }
 }
 
 /** Events, Responses, Locations, Absence reasons and the Rehearsal schedule, mounted under `/api/v1`. */

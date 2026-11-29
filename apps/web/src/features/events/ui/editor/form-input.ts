@@ -1,30 +1,5 @@
-import type { RichTextDocument } from "../rich-text/document"
-import type { EventType, IsoDate, LocalDateTime, ParticipationMode } from "./model"
-
-/** The Event form in its own terms: Stockholm wall-clock times and calendar dates. */
-export type EventFormValues = {
-  type: EventType
-  title: string
-  description: RichTextDocument | null
-  allDay: boolean
-  startsAt: LocalDateTime
-  endsAt: LocalDateTime
-  firstDay: IsoDate
-  lastDay: IsoDate
-  callTime: LocalDateTime
-  respondBy: LocalDateTime
-  participationMode: ParticipationMode
-  locationId: string
-  locationText: string
-  organiserGroupId: string
-  leaderUserId: string
-  responsibleUserId: string
-  contactName: string
-  contactDetails: string
-  costInfo: string
-  targets: { groupId: string; voiceFamily: string }[]
-  details: { label: string; value: string }[]
-}
+import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
+import { formText, formValue } from "@/core/api-client/form"
 
 export const EMPTY_EVENT_FORM: Omit<EventFormValues, "type" | "participationMode"> = {
   title: "",
@@ -52,11 +27,6 @@ export const EMPTY_EVENT_FORM: Omit<EventFormValues, "type" | "participationMode
 // form order. Rules the API enforces, such as a blank title or an end before the start, are left
 // to it, so its violation can name the field.
 
-function value(formData: FormData, name: string) {
-  const raw = formData.get(name)
-  return typeof raw === "string" && raw.trim() !== "" ? raw : undefined
-}
-
 export function rows(formData: FormData, prefix: string) {
   const found = new Map<string, Record<string, string>>()
   for (const [name, raw] of formData.entries()) {
@@ -70,7 +40,7 @@ export function rows(formData: FormData, prefix: string) {
 
 /** The description travels as the editor's JSON; the API decides what of the document to keep. */
 function description(formData: FormData): unknown {
-  const json = value(formData, "description")
+  const json = formValue(formData, "description")
   if (!json) return null
   try {
     return JSON.parse(json)
@@ -83,25 +53,25 @@ function description(formData: FormData): unknown {
 export function readEventForm(formData: FormData) {
   const allDay = formData.get("allDay") === "true"
   return {
-    type: value(formData, "type"),
-    title: String(formData.get("title") ?? ""),
+    type: formValue(formData, "type"),
+    title: formText(formData, "title"),
     description: description(formData),
     schedule: allDay
-      ? { allDay, firstDay: value(formData, "firstDay"), lastDay: value(formData, "lastDay") }
-      : { allDay, startsAt: value(formData, "startsAt"), endsAt: value(formData, "endsAt") },
-    callTime: value(formData, "callTime"),
-    respondBy: value(formData, "respondBy"),
-    participationMode: value(formData, "participationMode"),
-    locationId: value(formData, "locationId"),
-    locationText: value(formData, "locationText"),
-    organiserGroupId: value(formData, "organiserGroupId"),
-    rehearsal: { leaderUserId: value(formData, "leaderUserId") },
+      ? { allDay, firstDay: formValue(formData, "firstDay"), lastDay: formValue(formData, "lastDay") }
+      : { allDay, startsAt: formValue(formData, "startsAt"), endsAt: formValue(formData, "endsAt") },
+    callTime: formValue(formData, "callTime"),
+    respondBy: formValue(formData, "respondBy"),
+    participationMode: formValue(formData, "participationMode"),
+    locationId: formValue(formData, "locationId"),
+    locationText: formValue(formData, "locationText"),
+    organiserGroupId: formValue(formData, "organiserGroupId"),
+    rehearsal: { leaderUserId: formValue(formData, "leaderUserId") },
     gig: {
-      responsibleUserId: value(formData, "responsibleUserId"),
-      contactName: value(formData, "contactName"),
-      contactDetails: value(formData, "contactDetails")
+      responsibleUserId: formValue(formData, "responsibleUserId"),
+      contactName: formValue(formData, "contactName"),
+      contactDetails: formValue(formData, "contactDetails")
     },
-    social: { costInfo: value(formData, "costInfo") },
+    social: { costInfo: formValue(formData, "costInfo") },
     targets: rows(formData, "target").map((row) => ({
       groupId: row.groupId || undefined,
       voiceFamily: row.voiceFamily || undefined

@@ -19,7 +19,9 @@ import { PersonPicker } from "../PersonPicker"
 
 type Tenure = GroupHistory["appointments"][number]
 
-const isAnnual = (code: PositionCode) => POSITION_DEFINITIONS[code].endPolicy === "annual"
+function isAnnual(code: PositionCode) {
+  return POSITION_DEFINITIONS[code].endPolicy === "annual"
+}
 
 export function RecordTenureDialog({ history }: { history: GroupHistory }) {
   const t = useTranslations("OrgAdmin.history")

@@ -168,6 +168,23 @@ describe("API assembly", () => {
     expect((await write("https://attacker.example")).status).toBe(403)
   })
 
+  test("refuses request bodies over 1 MiB, as Server Actions did", async () => {
+    const api = createApi(offlineDependencies)
+    function write(path: string, bytes: number) {
+      return api.request(`http://hub.test${path}`, {
+        method: "POST",
+        headers: { origin: "http://hub.test", "content-type": "application/json" },
+        body: "x".repeat(bytes)
+      })
+    }
+
+    expect((await write("/api/v1/does-not-exist", 1024 * 1024)).status).toBe(404)
+    const tooLarge = await write("/api/v1/does-not-exist", 1024 * 1024 + 1)
+    expect(tooLarge.status).toBe(413)
+    expect(await tooLarge.json()).toEqual({ code: "PAYLOAD_TOO_LARGE" })
+    expect((await write("/api/realtime/ack", 1024 * 1024 + 1)).status).toBe(413)
+  })
+
   test("behind the proxy, accepts writes only from the configured public origin", async () => {
     // The web server reaches the API by service name and forwards the browser's public Origin.
     const api = apiWith({ publicOrigin: "https://hub.example" })

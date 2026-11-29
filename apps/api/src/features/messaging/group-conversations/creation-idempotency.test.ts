@@ -47,9 +47,8 @@ if (!process.env.CSK_GROUP_CREATION_TEST) {
       }
     }
   }))
-  const { addGroupMembers, createGroupConversation, leaveGroupConversation, renameGroupConversation } = await import(
-    "./commands"
-  )
+  const { addGroupConversationMembers, createGroupConversation, leaveGroupConversation, renameGroupConversation } =
+    await import("./commands")
   const messaging = {
     database: (await import("@/core/db")).db,
     authorize: requirePermission
@@ -129,7 +128,7 @@ if (!process.env.CSK_GROUP_CREATION_TEST) {
       const f = await fixture()
       const original = await f.create()
       await identity.run(f.creator, () => renameGroupConversation({ ...original, name: "Renamed" }, messaging))
-      await identity.run(f.creator, () => addGroupMembers({ ...original, memberIds: [f.extra] }, messaging))
+      await identity.run(f.creator, () => addGroupConversationMembers({ ...original, memberIds: [f.extra] }, messaging))
       await identity.run(f.creator, () => leaveGroupConversation(original.conversationId, messaging))
       await t.db.update(user).set({ banned: true }).where(eq(user.id, f.first))
       expect(await f.create()).toEqual(original)
@@ -165,7 +164,7 @@ if (!process.env.CSK_GROUP_CREATION_TEST) {
 
       const add = () =>
         identity.run(f.creator, () =>
-          addGroupMembers(
+          addGroupConversationMembers(
             {
               ...original,
               memberIds: [f.extra, f.second, f.first, f.second]
