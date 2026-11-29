@@ -8,8 +8,8 @@ import { conversationActivityPolicy } from "@/features/messaging/activity"
 import { createApi, MAX_REQUEST_BODY_BYTES } from "./app"
 
 /**
- * The standalone API process: Hono on Bun. Configuration is the application's
- * (`core/config/env.ts`) plus `PORT`. `BETTER_AUTH_URL` is the public origin browsers use; Hub's
+ * The standalone API process: Hono on Bun. Configuration is the application's plus `PORT`.
+ * `BETTER_AUTH_URL` is the public origin browsers use; Hub's
  * own servers call the API by service name and send that origin.
  */
 

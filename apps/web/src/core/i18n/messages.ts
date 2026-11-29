@@ -8,7 +8,7 @@ export type Messages = typeof en
 
 /**
  * Every catalogue at once, for tests. The app loads only the active locale's catalogue
- * (`loadMessages` in `client.tsx`), so this module must stay out of the browser bundle.
+ * (`loadMessages`), so this module must stay out of the browser bundle.
  */
 export function getMessages(locale: Locale): Messages {
   return { en, sv, de }[locale]

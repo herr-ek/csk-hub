@@ -42,8 +42,8 @@ export function createOrganisationRouter() {
 export type OrganisationRouter = ReturnType<typeof createOrganisationRouter>
 
 /**
- * Admits only those who may manage the organisation, before their input is read, as the Server
- * Actions did. Commands check again inside their transaction.
+ * Admits only those who may manage the organisation, before their input is read. Commands check
+ * again inside their transaction.
  */
 export const organisationManager = createMiddleware<OrganisationEnv>(async (c, next) => {
   const { authorization } = await c.var.resolveRequest()

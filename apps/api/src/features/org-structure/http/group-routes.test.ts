@@ -186,7 +186,7 @@ describe.skipIf(!database)("Committees and Other Groups over HTTP", () => {
     expect((await read()).gigGroup.members).toHaveLength(2)
     expect((await refill({ leave: [membershipId] })).status).toBe(204)
     expect(await listDirectMembersAt(t.db, groupId, today)).toMatchObject([{ userId: joiner, voice: "A1" }])
-    // Departure keeps the history (ADR 0006).
+    // Departure keeps the history.
     expect(await listDirectMembersAt(t.db, groupId, shiftDate(today, -1))).toHaveLength(2)
     expect((await refill({ join: [{ userId: "someone", voice: "B" }] })).status).toBe(400)
 

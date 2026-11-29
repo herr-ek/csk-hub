@@ -697,13 +697,14 @@ async function administrator(c: Context<ApiEnv>) {
   return access
 }
 
-/** A refused command's 409, or null when it succeeded. */
+/** A refused command's 409, or 204 after waking delivery for the change it committed. */
 function eventChanged(c: Context<ApiEnv>, result: EventResult<unknown>) {
   if (!result.success) return domainError(c, result.error)
   c.var.scheduleDelivery()
   return commandDone(c)
 }
 
+/** A refused command's 409, or null when it succeeded. */
 function refused(c: Context, result: EventResult<unknown>) {
   return result.success ? null : domainError(c, result.error)
 }

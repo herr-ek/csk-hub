@@ -18,9 +18,9 @@ type FieldChrome = {
 }
 
 /**
- * A key for an uncontrolled control, from its default. A new default, as after a Server Action
- * revalidates the page while a dialog closes, starts a fresh control instead of changing the
- * default of an initialised one, which Base UI warns about.
+ * A key for an uncontrolled control, from its default. A new default, as when a refetched read
+ * arrives while a dialog closes, starts a fresh control instead of changing the default of an
+ * initialised one, which Base UI warns about.
  */
 function defaultKey(defaultValue: unknown) {
   return defaultValue === undefined ? undefined : String(defaultValue)
