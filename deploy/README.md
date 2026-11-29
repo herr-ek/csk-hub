@@ -166,9 +166,10 @@ none of them:
 - `apps/api/src/api/vercel.ts`: assembles the API for the Function. A preview accepts writes from
   the host it was reached on, and Better Auth allows its deployment and branch hostnames.
 
-Select the **Vite** preset and **Node.js 24.x**, turn off dashboard overrides for the install and
-build commands and the output directory, and enable **Automatically expose System Environment
-Variables**.
+`vercel.json` also sets the framework preset, the output directory and the Function's 300-second
+limit, which the four-minute event stream and the delivery run after a write need. `engines` in the
+root `package.json` pins Node.js 24.x. Both take precedence over the dashboard, where only
+**Automatically expose System Environment Variables** needs enabling.
 
 | Variable | Value |
 | --- | --- |
