@@ -182,8 +182,8 @@ const FormOptionsSchema = z
       .openapi({ description: "Every Group the form may name, unsorted: clients sort by their own label." }),
     organiserGroupIds: z.array(z.string()).openapi({ description: "The Groups offered as the Organiser group." }),
     users: z
-      .array(z.object({ id: z.string(), name: z.string(), email: z.string().optional() }))
-      .openapi({ description: "Emails only for Admins." })
+      .array(z.object({ id: z.string(), name: z.string(), email: z.string().nullable() }))
+      .openapi({ description: "Emails only for Admins; null for everyone else." })
   })
   .openapi("EventFormOptions", { description: "Presentation only; every write validates its choices again." })
 
