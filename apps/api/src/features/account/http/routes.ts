@@ -1,6 +1,5 @@
 import { locales } from "@csk-hub/shared/core/i18n/locales"
 import { logger } from "@csk-hub/shared/core/logging"
-import { activationSchema } from "@csk-hub/shared/features/account/activation/schemas"
 import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { createRoute, z } from "@hono/zod-openapi"
@@ -17,6 +16,7 @@ import {
 import { hasActiveSubscription, sendToUser, subscribe, unsubscribe } from "@/core/notifications"
 import { InvalidNotificationSubscriptionError } from "@/core/notifications/subscription-validation"
 import { updateUserPreferences } from "@/core/preferences"
+import { activationSchema } from "./activation-schema"
 
 const ActivationErrorSchema = z
   .object({

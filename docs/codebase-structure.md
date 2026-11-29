@@ -43,7 +43,7 @@ The repository is a Bun workspace. Each package declares its own dependencies, t
 - `apps/web` (`@csk-hub/web`): browser code. Screens and components, browser-side services, the
   design system, translation catalogues (`messages/`) and static assets (`public/`).
 - `packages/shared` (`@csk-hub/shared`): code both applications run, with no server dependencies:
-  domain models, form schemas and validation message IDs, command states, the rich-text document
+  domain models, form schemas and validation message IDs, the rich-text document
   schema, roles, locales and the enum value lists (`src/shared/enum-values.ts`). It imports nothing
   from the apps and uses relative imports only.
 

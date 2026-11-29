@@ -1,5 +1,5 @@
-import type { GroupCommandError } from "@csk-hub/shared/features/org-structure/ui/command-state"
 import { useTranslations } from "@/core/i18n/translations"
+import type { GroupCommandError } from "@/features/org-structure/ui/command-state"
 import { CommandDialog, type CommandDialogProps } from "@/shared/forms/CommandDialog"
 
 type GroupCommandDialogProps = Omit<
