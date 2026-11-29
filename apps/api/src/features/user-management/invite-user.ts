@@ -30,11 +30,11 @@ export async function inviteUsers(inviter: Inviter, inputs: InviteUserInput[]): 
 }
 
 /** Creates a User without a password and sends the magic link that activates them. The caller authorizes. */
-export async function inviteUser({ authApi, headers }: Inviter, input: InviteUserInput): Promise<InviteUserResult> {
+export async function inviteUser(inviter: Inviter, input: InviteUserInput): Promise<InviteUserResult> {
   let id: string
   try {
-    const created = await authApi.createUser({
-      headers,
+    const created = await inviter.authApi.createUser({
+      headers: inviter.headers,
       body: { name: input.name, email: input.email, role: USER_ROLE }
     })
     id = created.user.id
@@ -49,6 +49,14 @@ export async function inviteUser({ authApi, headers }: Inviter, input: InviteUse
     return { kind: "creation-failed" }
   }
 
+  const sent = await sendActivationInvitation(inviter, input)
+  return { kind: sent ? "sent" : "email-failed", id }
+}
+
+export async function sendActivationInvitation(
+  { authApi, headers }: Inviter,
+  input: InviteUserInput
+): Promise<boolean> {
   try {
     await authApi.signInMagicLink({
       headers,
@@ -59,7 +67,7 @@ export async function inviteUser({ authApi, headers }: Inviter, input: InviteUse
         errorCallbackURL: ROUTES.activationFailed
       }
     })
-    return { kind: "sent", id }
+    return true
   } catch (error) {
     logger.error("admin.users.invite-dispatch-failed", {
       email: input.email,
@@ -67,7 +75,7 @@ export async function inviteUser({ authApi, headers }: Inviter, input: InviteUse
       errorName: getErrorName(error),
       status: getErrorStatus(error)
     })
-    return { kind: "email-failed", id }
+    return false
   }
 }
 

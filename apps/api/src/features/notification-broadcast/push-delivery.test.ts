@@ -176,3 +176,22 @@ test("invalid stored P-256 points are disabled without contacting a provider", a
     expect.objectContaining({ status: "disabled", disabledReason: "Stored push subscription failed validation" })
   )
 })
+
+test("a provider rejecting an expired subscription reports failure and disables the subscription", async () => {
+  subscriptions = [activeSubscription]
+  sendNotification.mockRejectedValueOnce(Object.assign(new Error("Gone"), { statusCode: 410 }))
+
+  expect(await delivery.sendToAll({ body: "Rehearsal moved" })).toEqual({
+    success: false,
+    error: "deliveryFailed",
+    accepted: 0,
+    failed: 1,
+    failureCategories: { subscriptionGone: 1 }
+  })
+  expect(set).toHaveBeenCalledWith(
+    expect.objectContaining({
+      status: "disabled",
+      disabledReason: "Push provider returned HTTP 404 or 410"
+    })
+  )
+})

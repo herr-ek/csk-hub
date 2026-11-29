@@ -120,8 +120,8 @@ if (!process.env.CSK_ACTIVITY_TEST) {
       push.mockReset().mockResolvedValue({ success: true, accepted: 1, failed: 0, failureCategories: {} })
     })
 
-    async function singer() {
-      const member = await harness.createMember()
+    async function singer(options?: Parameters<typeof harness.createMember>[0]) {
+      const member = await harness.createMember(options)
       fixtureUsers.push(member.id)
       const { cookie } = await harness.signIn(member)
       const [current] = await testDatabase.db
@@ -591,7 +591,13 @@ if (!process.env.CSK_ACTIVITY_TEST) {
       test("Admin broadcast push uses one immediate bulk call and never queues fallback push", async () => {
         const recipients = await Promise.all(Array.from({ length: 8 }, () => singer()))
         const ids = recipients.map(({ userId }) => userId)
-        expect(await notifyUsers(broadcast, "Rehearsal moved", ids)).toMatchObject({ success: true, delivery: "sent" })
+        const admin = await singer({ role: "admin" })
+        const response = await harness.request("/api/v1/broadcasts", {
+          cookie: admin.cookie,
+          body: { message: "  Rehearsal moved  ", userIds: ids }
+        })
+        expect(response.status).toBe(200)
+        expect(await response.json()).toMatchObject({ success: true, delivery: "sent" })
         expect(push).toHaveBeenCalledTimes(1)
         expect(push).toHaveBeenCalledWith(ids, { body: "Rehearsal moved" }, testDatabase.db)
         expect((await testDatabase.db.select().from(activityDelivery)).every((row) => row.pushAfter === null)).toBe(

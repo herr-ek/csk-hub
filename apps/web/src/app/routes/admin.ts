@@ -1,3 +1,5 @@
+import { broadcastRecipientsQuery } from "@/features/notification-broadcast/queries"
+import { oidcClientsQuery } from "@/features/oidc-clients/queries"
 import {
   adminOverviewQuery,
   boardRosterQuery,
@@ -9,12 +11,13 @@ import {
   groupHistoryQuery,
   yearSearch
 } from "@/features/org-structure/queries"
+import { usersQuery } from "@/features/user-management/queries"
 import { load, type Page, requireUuid } from "../pages"
 
 const organisation = () => import("@/features/org-structure")
 
 /**
- * The Admin overview and the organisation's Admin pages. The shell refuses non-Admins before these
+ * The Admin overview and its management pages. The shell refuses non-Admins before these
  * load; the API refuses them again.
  */
 export const adminPages: Page[] = [
@@ -23,6 +26,30 @@ export const adminPages: Page[] = [
     screen: () =>
       import("../screens/admin").then((m) => ({ component: m.AdminScreen, pending: m.AdminScreenSkeleton })),
     loader: ({ context, location }) => load(context, location, adminOverviewQuery)
+  },
+  {
+    path: "/admin/users",
+    screen: () =>
+      import("@/features/user-management").then((m) => ({
+        component: m.UsersScreen,
+        pending: m.UsersScreenSkeleton
+      })),
+    loader: ({ context, location }) => load(context, location, usersQuery)
+  },
+  {
+    path: "/admin/notifications",
+    screen: () =>
+      import("@/features/notification-broadcast").then((m) => ({ component: m.NotificationManagementScreen })),
+    loader: ({ context, location }) => load(context, location, broadcastRecipientsQuery())
+  },
+  {
+    path: "/admin/oidc-clients",
+    screen: () =>
+      import("@/features/oidc-clients").then((m) => ({
+        component: m.OidcClientsScreen,
+        pending: m.OidcClientsScreenSkeleton
+      })),
+    loader: ({ context, location }) => load(context, location, oidcClientsQuery)
   },
   {
     path: "/admin/choirs",

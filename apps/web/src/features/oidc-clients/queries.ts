@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query"
 import { browserApiClient } from "@/core/api-client/browser"
-import { describeConsentRequest } from "@/core/api-client/generated"
-import { ApiRequestError } from "@/core/api-client/result"
+import { describeConsentRequest, listOidcClients } from "@/core/api-client/generated"
+import { ApiRequestError, read } from "@/core/api-client/result"
 
 /**
  * The client and scopes a signed authorization request names, or null when it does not verify.
@@ -19,3 +19,8 @@ export function consentRequestQuery(query: string) {
     gcTime: 0
   })
 }
+
+export const oidcClientsQuery = queryOptions({
+  queryKey: ["oidc-clients"],
+  queryFn: () => read(listOidcClients({ client: browserApiClient }))
+})

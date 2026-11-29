@@ -1,5 +1,4 @@
 import { logger } from "@csk-hub/shared/core/logging"
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import type { UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
 import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { type AccessRole, ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
@@ -7,6 +6,7 @@ import { and, eq, exists, isNotNull, isNull, or } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { account, user } from "@/core/db/schema/auth"
 import type { AuthApi } from "@/core/http"
+import { sendActivationInvitation } from "./invite-user"
 
 /**
  * Who runs a User administration command and how. The caller has already established
@@ -105,21 +105,12 @@ export async function eraseUserCommand(context: UserAdministration, userId: stri
   return run("erase", () => context.authApi.removeUser({ headers: context.headers, body: { userId: target.id } }))
 }
 
-export async function resendInvitationCommand(context: UserAdministration, userId: string) {
+export async function resendInvitationCommand(context: UserAdministration, userId: string): Promise<UserCommandResult> {
   const target = await getUser(context.database, userId)
   if (!target) return refuse("user-not-found")
   if (target.hasPassword) return refuse("already-activated")
-  return run("resend-invitation", () =>
-    context.authApi.signInMagicLink({
-      headers: context.headers,
-      body: {
-        email: target.email,
-        name: target.name,
-        callbackURL: ROUTES.activate,
-        errorCallbackURL: ROUTES.activationFailed
-      }
-    })
-  )
+  const sent = await sendActivationInvitation(context, target)
+  return sent ? { ok: true } : refuse("unavailable")
 }
 
 export async function changeUserRoleCommand(context: UserAdministration, userId: string, requested: AccessRole[]) {
