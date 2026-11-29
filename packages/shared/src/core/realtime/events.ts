@@ -2,7 +2,14 @@ import { z } from "zod"
 import { activityToastTextSchema } from "./toast-text"
 
 export const activityChangeSchema = z.object({
-  kind: z.enum(["message.created", "conversation.changed", "unread.changed", "posts.changed", "notification.created"]),
+  kind: z.enum([
+    "message.created",
+    "conversation.changed",
+    "unread.changed",
+    "posts.changed",
+    "events.changed",
+    "notification.created"
+  ]),
   conversationId: z.uuid().optional(),
   sequence: z.number().int().positive().optional(),
   toast: z.object({ title: activityToastTextSchema, description: z.string().optional() }).optional()

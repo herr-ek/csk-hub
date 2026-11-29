@@ -20,6 +20,7 @@ import {
   runEventCommand,
   optionalText as text
 } from "./operation"
+import { eventRefreshRecipients, queueEventRefresh } from "./refresh"
 
 /**
  * When an Event happens. A timed Event takes its instants; an all-day Event takes calendar
@@ -103,6 +104,9 @@ export function updateEvent(database: EventsDatabase, eventId: string, input: Ev
       .where(eq(eventTarget.eventId, eventId))
 
     const values = await eventValues(tx, input, current)
+    const selection = eq(event.id, eventId)
+    // Former readers must refresh too when the date, organiser or Targets change.
+    const previousReaders = await eventRefreshRecipients(tx, selection)
     // The extension rows pin the Event's type through a foreign key, so they go before it changes.
     await deleteExtensions(tx, eventId)
     await tx.update(event).set(values).where(eq(event.id, eventId))
@@ -110,6 +114,7 @@ export function updateEvent(database: EventsDatabase, eventId: string, input: Ev
     await tx.delete(eventDetail).where(eq(eventDetail.eventId, eventId))
     const kept = new Set(currentTargets.flatMap(({ groupId }) => (groupId ? [groupId] : [])))
     await writeParts(tx, eventId, input, kept)
+    await queueEventRefresh(tx, [...previousReaders, ...(await eventRefreshRecipients(tx, selection))])
   })
 }
 
@@ -126,7 +131,9 @@ export function setEventLocation(database: EventsDatabase, eventId: string, loca
       .for("update")
     if (!current) throw new RuleViolation("event-not-found")
     if (locationId) await requireLocation(tx, locationId, locationId === current.locationId)
-    await tx.update(event).set({ locationId }).where(eq(event.id, eventId))
+    const selection = eq(event.id, eventId)
+    await tx.update(event).set({ locationId }).where(selection)
+    await queueEventRefresh(tx, await eventRefreshRecipients(tx, selection))
   })
 }
 

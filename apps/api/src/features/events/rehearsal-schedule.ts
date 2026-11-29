@@ -9,9 +9,9 @@ import { and, eq, inArray } from "drizzle-orm"
 import { event, eventTarget } from "@/core/db/schema/events"
 import type { EventsAccess } from "./access"
 import { withRehearsalSchedulePermission } from "./access"
-import { changeEventStatus } from "./lifecycle"
-import { RuleViolation, runEventCommand } from "./operation"
+import { runEventCommand } from "./operation"
 import { takenRehearsalDates } from "./read-models/schedule/query"
+import { eventRefreshRecipients, queueEventRefresh } from "./refresh"
 import { createRehearsalSeries, type RehearsalSeriesInput } from "./rehearsal-series"
 
 export type PreviewDate = { date: IsoDate; taken: boolean }
@@ -61,20 +61,22 @@ export function publishRehearsalDrafts(eventIds: readonly string[], access: Even
           .where(and(inArray(event.id, [...eventIds]), eq(event.status, "Draft")))
           .orderBy(event.id)
           .for("update")
+        if (drafts.length === 0) return 0
+        const draftIds = drafts.map(({ id }) => id)
+        const selection = inArray(event.id, draftIds)
         const targets = await tx
           .select({ eventId: eventTarget.eventId, groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
           .from(eventTarget)
-          .where(inArray(eventTarget.eventId, [...eventIds]))
+          .where(inArray(eventTarget.eventId, draftIds))
         for (const draft of drafts) {
           const context = schedule.eventContext({
             ...draft,
             targets: targets.filter(({ eventId }) => eventId === draft.id)
           })
           schedule.access.requirePermission({ action: "event.changeStatus", context })
-          const published = await changeEventStatus(tx, draft.id, "Published")
-          // Raised rather than returned, so the Drafts already published roll back with it.
-          if (!published.success) throw new RuleViolation(published.error)
         }
+        await tx.update(event).set({ status: "Published" }).where(selection)
+        await queueEventRefresh(tx, await eventRefreshRecipients(tx, selection))
         return drafts.length
       }),
     access
