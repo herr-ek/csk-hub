@@ -61,6 +61,7 @@ const routes = {
           })
           .openapi("CommitteesRoster")
       ),
+      400: errorResponses[400],
       ...readFailures
     }
   }),

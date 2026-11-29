@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi"
-import { jsonBody, jsonResponse } from "@/core/http"
+import { errorResponses, jsonBody, jsonResponse } from "@/core/http"
 import { cancelPreparedAppointment, endAppointment } from "../appointments"
 import { cskToday } from "../effective-reads"
 import { changeVoice, endMembership, placeSinger } from "../membership"
@@ -110,6 +110,7 @@ const routes = {
           })
           .openapi("BoardRoster")
       ),
+      400: errorResponses[400],
       ...readFailures
     }
   }),

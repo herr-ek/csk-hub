@@ -217,6 +217,19 @@ describe.skipIf(!database)("Conversations and Messages over HTTP", () => {
     expect(self.error).toEqual({ code: "SELF_RECIPIENT" })
   })
 
+  test("answers a request the schema refuses with the failing field, as the contract documents", async () => {
+    const viewer = await signedIn()
+
+    const started = await startConversation({
+      client: viewer.client,
+      body: { memberIds: [], text: "Hej", idempotencyKey: crypto.randomUUID() }
+    })
+
+    expect(started.response?.status).toBe(400)
+    const error = started.error
+    expect(error && "issues" in error ? error.issues.map((issue) => issue.path) : null).toEqual([["memberIds"]])
+  })
+
   test("lets Group members rename and add members, and refuses outsiders and signed-out callers", async () => {
     const creator = await signedIn()
     const member = await h.createMember()

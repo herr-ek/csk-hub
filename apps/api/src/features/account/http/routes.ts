@@ -5,7 +5,7 @@ import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shar
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
-import { type ApiEnv, createRouter, errorResponses, jsonBody, jsonResponse } from "@/core/http"
+import { type ApiEnv, createRouter, errorResponses, jsonBody, jsonResponse, ValidationErrorSchema } from "@/core/http"
 import { hasActiveSubscription, sendToUser, subscribe, unsubscribe } from "@/core/notifications"
 import { InvalidNotificationSubscriptionError } from "@/core/notifications/subscription-validation"
 import { updateUserPreferences } from "@/core/preferences"
@@ -99,7 +99,7 @@ const routes = {
       204: { description: "Bound." },
       400: jsonResponse(
         "Not a supported push subscription, or the request failed validation.",
-        SubscriptionErrorSchema
+        z.union([ValidationErrorSchema, SubscriptionErrorSchema])
       ),
       401: errorResponses[401]
     }
@@ -132,7 +132,10 @@ const routes = {
         "Whether a binding of the caller's was removed.",
         z.object({ removed: z.boolean() }).openapi("PushSubscriptionRemoval")
       ),
-      400: jsonResponse("Not a supported push endpoint, or the request failed validation.", SubscriptionErrorSchema),
+      400: jsonResponse(
+        "Not a supported push endpoint, or the request failed validation.",
+        z.union([ValidationErrorSchema, SubscriptionErrorSchema])
+      ),
       401: errorResponses[401]
     }
   }),
@@ -145,7 +148,10 @@ const routes = {
     request: jsonBody(z.object({ password: z.string(), confirmPassword: z.string() }).openapi("Activation")),
     responses: {
       204: { description: "Activated." },
-      400: jsonResponse("The passwords break the password policy.", ActivationErrorSchema),
+      400: jsonResponse(
+        "The passwords break the password policy, or the request failed validation.",
+        z.union([ValidationErrorSchema, ActivationErrorSchema])
+      ),
       401: jsonResponse("`INVALID_LINK`: no valid magic-link session.", ActivationErrorSchema)
     }
   })
