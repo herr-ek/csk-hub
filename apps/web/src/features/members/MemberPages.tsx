@@ -1,5 +1,5 @@
 import { useSession } from "@/core/auth/session"
-import { useParam } from "@/core/navigation/router"
+import { useParam } from "@/core/navigation/Routing"
 import { EditProfileScreen } from "./edit-profile/screen"
 import { MemberProfileScreen } from "./profile-screen"
 

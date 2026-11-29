@@ -2,7 +2,7 @@ import { app } from "@csk-hub/shared/core/config/app"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import type { ComponentProps, ReactNode } from "react"
 import { cn } from "@/shared/utils"
-import { Link } from "./router"
+import { Link } from "./Routing"
 
 type NavigationFrameProps = Omit<ComponentProps<"header">, "children"> & {
   links?: ReactNode

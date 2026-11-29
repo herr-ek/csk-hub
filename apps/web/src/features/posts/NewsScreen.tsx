@@ -4,7 +4,7 @@ import { useSuspenseInfiniteQuery, useSuspenseQuery } from "@tanstack/react-quer
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { Link, useSearchParams } from "@/core/navigation/router"
+import { Link, useSearchParams } from "@/core/navigation/Routing"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Badge } from "@/shared/ui/base/badge"

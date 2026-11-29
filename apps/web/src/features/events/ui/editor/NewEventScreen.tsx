@@ -8,7 +8,7 @@ import { createEvent, type EventForm as EventFormBody } from "@/core/api-client/
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { useAppRouter } from "@/core/navigation/router"
+import { useAppRouter } from "@/core/navigation/Routing"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { eventFormOptionsQuery } from "../../queries"
 import { useEventAction } from "../commands"

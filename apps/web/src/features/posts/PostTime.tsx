@@ -1,4 +1,4 @@
-import { useLocale } from "@/core/i18n/client"
+import { useLocale } from "@/core/i18n/I18nProvider"
 
 const CHOIR_TIME_ZONE = "Europe/Stockholm"
 

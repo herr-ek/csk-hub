@@ -4,7 +4,7 @@ import { LoaderCircle, Search } from "lucide-react"
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import type { FormEvent, ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/router"
+import { useAppRouter } from "@/core/navigation/Routing"
 import { Button } from "@/shared/ui/base/button"
 
 const swap = {

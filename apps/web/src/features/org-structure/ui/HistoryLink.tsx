@@ -1,7 +1,7 @@
 import { groupHistoryPath } from "@csk-hub/shared/features/org-structure/ui/command-state"
 import { HistoryIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/router"
+import { Link } from "@/core/navigation/Routing"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { cn } from "@/shared/utils"
 

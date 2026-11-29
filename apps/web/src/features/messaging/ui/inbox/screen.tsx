@@ -2,7 +2,7 @@ import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-uti
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { UserRoundIcon, UsersRoundIcon } from "lucide-react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/router"
+import { Link } from "@/core/navigation/Routing"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { inboxQuery } from "../../queries"

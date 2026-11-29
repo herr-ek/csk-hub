@@ -3,7 +3,7 @@ import { useRouterState } from "@tanstack/react-router"
 import { LoaderCircle, Search } from "lucide-react"
 import type { FormEvent, ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/router"
+import { useAppRouter } from "@/core/navigation/Routing"
 import { Button } from "@/shared/ui/base/button"
 
 /** Searching navigates to the directory with the query in the address, so a search can be bookmarked. */

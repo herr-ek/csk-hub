@@ -20,7 +20,7 @@ import {
 } from "@/core/api-client/generated"
 import { type ApiResult, errorCode } from "@/core/api-client/result"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/router"
+import { useAppRouter } from "@/core/navigation/Routing"
 import { toast } from "@/shared/ui/base/toast"
 import { postsQueryKey } from "../queries"
 

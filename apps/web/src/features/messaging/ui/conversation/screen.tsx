@@ -4,7 +4,7 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { Fragment } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
-import { Link } from "@/core/navigation/router"
+import { Link } from "@/core/navigation/Routing"
 import { Message, MessageContent, MessageGroup } from "@/shared/ui/base/message"
 import {
   MessageScroller,
@@ -20,7 +20,7 @@ import { conversationQuery } from "../../queries"
 import { formatMessageSentAt } from "../message-timestamp"
 import { GroupControls } from "./group-controls"
 import { MessageComposer } from "./message-composer"
-import { ReadMarker } from "./read-marker"
+import { ReadMarker } from "./ReadMarker"
 import { getMessageLayout } from "./timeline-layout"
 import { createMessageCalendarDayKey, formatMessageDay, formatMessageTime } from "./timestamp"
 

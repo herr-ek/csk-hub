@@ -24,7 +24,7 @@ export const adminPages: Page[] = [
   {
     path: "/admin",
     screen: () =>
-      import("../screens/admin").then((m) => ({ component: m.AdminScreen, pending: m.AdminScreenSkeleton })),
+      import("../screens/AdminScreen").then((m) => ({ component: m.AdminScreen, pending: m.AdminScreenSkeleton })),
     loader: ({ context, location }) => load(context, location, adminOverviewQuery)
   },
   {

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/router"
+import { useAppRouter } from "@/core/navigation/Routing"
 import { disableTwoFactor, enableTwoFactor, verifyTwoFactorSetup } from "./two-factor-service"
 
 type Step = { kind: "idle" } | { kind: "confirm"; enable: boolean } | { kind: "verify"; totpUri: string }

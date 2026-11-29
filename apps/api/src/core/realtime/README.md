@@ -152,7 +152,7 @@ can still refresh the view.
 `apps/web/src/core/realtime`: `ActivitySubscription` opens one EventSource per own,
 non-impersonated session from the signed-in layout; `listenToActivity` reads its frames against
 the shared schemas and drops replayed duplicates. Each change invalidates the TanStack Query reads
-the app's `affectedReads` names for its kind (`apps/web/src/app/layouts.tsx`), so pages on screen
+the app's `affectedReads` names for its kind (`apps/web/src/app/AppLayouts.tsx`), so pages on screen
 refetch and cached ones refresh when next shown. A `reset` refreshes every cached read except the
 session. `unauthorized` reloads the session and rechecks the current page (`reauthenticate()`).
 

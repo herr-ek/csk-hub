@@ -5,7 +5,7 @@ import { Bell, CalendarDays, Contact, KeyRound, Landmark, Mic, Music, User, User
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { Link } from "@/core/navigation/router"
+import { Link } from "@/core/navigation/Routing"
 import { adminOverviewQuery } from "@/features/org-structure/queries"
 import { Badge } from "@/shared/ui/base/badge"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
