@@ -76,3 +76,13 @@ export async function storeEmailToken(identifier: (token: string) => string, val
   ])
   return token
 }
+
+/** Marks the document, so a later check can tell that the page never reloaded. */
+export function mark(page: Page) {
+  return page.evaluate(() => Object.assign(window, { journeyMarker: "same document" }))
+}
+
+/** The mark `mark` left, if the page has not reloaded since. */
+export function marker(page: Page) {
+  return page.evaluate(() => (window as unknown as { journeyMarker?: string }).journeyMarker)
+}
