@@ -14,6 +14,7 @@ import type { UnreadSources } from "@/core/navigation/unread-sources"
 import type { AffectedReads } from "@/core/realtime/ActivityConnection"
 import { ActivitySubscription } from "@/core/realtime/ActivitySubscription"
 import { ThemeSwitch } from "@/core/theme/ThemeSwitch"
+import { eventsQueryKey } from "@/features/events/queries"
 import { conversationsQueryKey, useConversationUnreadCount } from "@/features/messaging/queries"
 import { newsFeedQueryKey, postsQueryKey, postUnreadQueryKey, usePostUnreadCount } from "@/features/posts/queries"
 import { CenteredPage } from "@/shared/layouts/centered-page"
@@ -45,6 +46,7 @@ const affectedReads: AffectedReads = ({ kind }) => {
   if (kind === "message.created" || kind === "conversation.changed") return [conversationsQueryKey]
   if (kind === "unread.changed") return [conversationsQueryKey, postUnreadQueryKey, newsFeedQueryKey]
   if (kind === "posts.changed") return [postsQueryKey]
+  if (kind === "events.changed") return [eventsQueryKey]
   return []
 }
 

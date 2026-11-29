@@ -231,7 +231,7 @@ export async function lockGroupForReference(tx: OrgStructureTransaction, groupId
  * Complete Group relationship facts for authorization, without deciding permissions.
  * Unlike summary reads, these retain User IDs and both period boundaries.
  */
-export async function getGroupAuthorizationFacts(database: OrgStructureDatabase, userId: string) {
+export async function getGroupAuthorizationFacts(database: OrgStructureDatabase, userId?: string) {
   const groups = await database.select({ id: group.id, type: group.type, active: group.active }).from(group)
   const positionAppointments = await listPositionAppointments(database, userId)
   return { groups, positionAppointments }
@@ -339,8 +339,11 @@ async function getPostRelationshipFacts(database: OrgStructureDatabase, userId: 
   return { today, memberships, positionAppointments }
 }
 
-function listPositionAppointments(database: OrgStructureDatabase, userId: string) {
-  return database.select().from(positionAppointment).where(eq(positionAppointment.userId, userId))
+function listPositionAppointments(database: OrgStructureDatabase, userId?: string) {
+  return database
+    .select()
+    .from(positionAppointment)
+    .where(userId === undefined ? undefined : eq(positionAppointment.userId, userId))
 }
 
 const postGroupColumns = {

@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm"
-import { location } from "@/core/db/schema/events"
+import { event, location } from "@/core/db/schema/events"
 import {
   type EventsDatabase,
   type EventsTransaction,
@@ -7,6 +7,7 @@ import {
   runEventCommand,
   optionalText as text
 } from "./operation"
+import { eventRefreshRecipients, queueEventRefresh } from "./refresh"
 
 /** Blank is absent. */
 export type LocationInput = { name: string; address?: string | null; mapUrl?: string | null }
@@ -24,6 +25,7 @@ export function updateLocation(database: EventsDatabase, locationId: string, inp
   return runEventCommand(database, async (tx) => {
     await requireActiveLocation(tx, locationId)
     await tx.update(location).set(locationValues(input)).where(eq(location.id, locationId))
+    await queueEventRefresh(tx, await eventRefreshRecipients(tx, eq(event.locationId, locationId)))
   })
 }
 

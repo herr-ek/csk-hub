@@ -2,6 +2,7 @@ import { type EventStatus, statusChangesFrom } from "@csk-hub/shared/features/ev
 import { eq } from "drizzle-orm"
 import { event, eventAttendance, eventRegistration, eventResponse } from "@/core/db/schema/events"
 import { type EventsDatabase, RuleViolation, runEventCommand } from "./operation"
+import { eventRefreshRecipients, queueEventRefresh } from "./refresh"
 
 /** Cancelling keeps the Event and everything recorded for it. */
 export function changeEventStatus(database: EventsDatabase, eventId: string, status: EventStatus) {
@@ -9,7 +10,9 @@ export function changeEventStatus(database: EventsDatabase, eventId: string, sta
     const [row] = await tx.select({ status: event.status }).from(event).where(eq(event.id, eventId)).for("update")
     if (!row) throw new RuleViolation("event-not-found")
     if (!statusChangesFrom(row.status).includes(status)) throw new RuleViolation("status-change-not-allowed")
-    await tx.update(event).set({ status }).where(eq(event.id, eventId))
+    const selection = eq(event.id, eventId)
+    await tx.update(event).set({ status }).where(selection)
+    await queueEventRefresh(tx, await eventRefreshRecipients(tx, selection))
   })
 }
 
@@ -20,8 +23,12 @@ export function changeEventStatus(database: EventsDatabase, eventId: string, sta
  */
 export function deleteEvent(database: EventsDatabase, eventId: string) {
   return runEventCommand(database, async (tx) => {
-    const deleted = await tx.delete(event).where(eq(event.id, eventId)).returning({ id: event.id })
-    if (deleted.length === 0) throw new RuleViolation("event-not-found")
+    const selection = eq(event.id, eventId)
+    const [locked] = await tx.select({ id: event.id }).from(event).where(selection).for("update")
+    if (!locked) throw new RuleViolation("event-not-found")
+    const recipients = await eventRefreshRecipients(tx, selection)
+    await tx.delete(event).where(selection)
+    await queueEventRefresh(tx, recipients)
   })
 }
 

@@ -206,6 +206,7 @@
                       "conversation.changed",
                       "unread.changed",
                       "posts.changed",
+                      "events.changed",
                       "notification.created"
                     ]
                   },
