@@ -34,7 +34,7 @@ test("a member changes language in settings, and it stays after signing out and 
     password: "Lösenord",
     submit: "Logga in"
   })
-  await expect(page.getByRole("heading", { level: 1, name: `Hallo ${polyglot.name}` })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: `Hallo ${polyglot.name.split(" ")[0]}` })).toBeVisible()
 })
 
 /** A browser authenticator that confirms the User's presence by itself. */

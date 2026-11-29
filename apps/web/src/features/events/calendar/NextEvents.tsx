@@ -1,39 +1,40 @@
-import { io } from "next/cache"
-import Link from "next/link"
-import { cache } from "react"
-import { getFormatter, getTranslations } from "@/core/i18n/server"
-import { eventPath } from "@/core/navigation/navigation-utils"
-import { ROUTES } from "@/core/navigation/site"
-import { OverviewCard, OverviewList, overviewRowClassName } from "@/shared/layouts/overview-card"
+import { eventPath } from "@csk-hub/shared/core/navigation/navigation-utils"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { addDays, stockholmDate } from "@csk-hub/shared/features/events/model"
+import { useSuspenseQuery } from "@tanstack/react-query"
+import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { Link } from "@/core/navigation/router"
+import { OverviewCard, OverviewList, overviewLinkClassName, overviewRowClassName } from "@/shared/layouts/overview-card"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { cn } from "@/shared/utils"
-import { addDays, stockholmDate } from "../model"
+import { type UpcomingEvent, upcomingEventsQuery } from "../queries"
 import { StatusBadge } from "../ui/StatusBadge"
 import { happensOn } from "./days"
 import { EventKind } from "./EventKind"
-import { listCurrentUpcomingEvents, type UpcomingEvent } from "./query"
 
 const COMING_UP = 4
 
-/** Read once per render however many cards ask. */
-const upcomingForHome = cache(async () => {
-  await io()
-  const now = new Date()
-  const { events } = await listCurrentUpcomingEvents(now)
-  return { events, today: stockholmDate(now) }
-})
+function useUpcomingForHome() {
+  const { events } = useSuspenseQuery(upcomingEventsQuery).data
+  return { events, today: stockholmDate(new Date()) }
+}
 
-/** Large, so a rehearsal tonight (or its cancellation) can't be missed. */
-export async function NextEventCard({ className }: { className?: string }) {
-  const [{ events, today }, t, format] = await Promise.all([
-    upcomingForHome(),
-    getTranslations("HomePage.events"),
-    getFormatter()
-  ])
+export function NextEventCard({ className }: { className?: string }) {
+  const { events, today } = useUpcomingForHome()
+  const t = useTranslations("HomePage.events")
+  const format = useFormatter()
   const next = events[0]
   if (!next) {
     return (
-      <OverviewCard title={t("title")} link={{ href: ROUTES.events, label: t("seeAll") }} className={className}>
+      <OverviewCard
+        title={t("title")}
+        action={
+          <Link href={ROUTES.events} className={overviewLinkClassName}>
+            {t("seeAll")}
+          </Link>
+        }
+        className={className}
+      >
         <p className="text-sm text-muted-foreground">{t("empty")}</p>
       </OverviewCard>
     )
@@ -79,12 +80,20 @@ export async function NextEventCard({ className }: { className?: string }) {
   )
 }
 
-export async function ComingUpCard({ className }: { className?: string }) {
-  const [{ events, today }, t] = await Promise.all([upcomingForHome(), getTranslations("HomePage.events")])
+export function ComingUpCard() {
+  const { events, today } = useUpcomingForHome()
+  const t = useTranslations("HomePage.events")
   const later = events.slice(1, 1 + COMING_UP)
 
   return (
-    <OverviewCard title={t("comingUp")} link={{ href: ROUTES.events, label: t("seeAll") }} className={className}>
+    <OverviewCard
+      title={t("comingUp")}
+      action={
+        <Link href={ROUTES.events} className={overviewLinkClassName}>
+          {t("seeAll")}
+        </Link>
+      }
+    >
       {later.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("comingUpEmpty")}</p>
       ) : (
@@ -100,8 +109,9 @@ export async function ComingUpCard({ className }: { className?: string }) {
   )
 }
 
-async function ComingUpRow({ event, today }: { event: UpcomingEvent; today: boolean }) {
-  const [t, format] = await Promise.all([getTranslations("HomePage.events"), getFormatter()])
+function ComingUpRow({ event, today }: { event: UpcomingEvent; today: boolean }) {
+  const t = useTranslations("HomePage.events")
+  const format = useFormatter()
   const cancelled = event.status === "Cancelled"
   const time = event.allDay ? t("allDay") : format.dateTime(event.startsAt, { timeStyle: "short" })
   const day = today ? t("today") : format.dateTime(event.startsAt, { weekday: "short", day: "numeric", month: "short" })

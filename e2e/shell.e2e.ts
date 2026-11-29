@@ -31,7 +31,7 @@ test("a signed-in member opening the login page goes to their start page", async
   await page.goto("/login")
 
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole("heading", { level: 1, name: `Hi ${alto.name}` })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: `Hi ${alto.name.split(" ")[0]}` })).toBeVisible()
 })
 
 test("an ordinary member has no administration link and is refused administration in the app", async ({ page }) => {

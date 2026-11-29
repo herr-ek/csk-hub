@@ -698,6 +698,12 @@ async function administrator(c: Context<ApiEnv>) {
 }
 
 /** A refused command's 409, or null when it succeeded. */
+function eventChanged(c: Context<ApiEnv>, result: EventResult<unknown>) {
+  if (!result.success) return domainError(c, result.error)
+  c.var.scheduleDelivery()
+  return commandDone(c)
+}
+
 function refused(c: Context, result: EventResult<unknown>) {
   return result.success ? null : domainError(c, result.error)
 }
@@ -790,7 +796,7 @@ eventsRouter.openapi(routes.createLocation, async (c) => {
 eventsRouter.openapi(routes.updateLocation, async (c) => {
   const { database } = await administrator(c)
   const result = await updateLocation(database, c.req.valid("param").locationId, c.req.valid("json"))
-  return refused(c, result) ?? commandDone(c)
+  return eventChanged(c, result)
 })
 
 eventsRouter.openapi(routes.archiveLocation, async (c) => {
@@ -853,6 +859,7 @@ eventsRouter.openapi(routes.publishRehearsalDrafts, async (c) => {
   const { access } = await caller(c)
   const result = await publishRehearsalDrafts(c.req.valid("json").eventIds, access)
   if (!result.success) return domainError(c, result.error)
+  if (result.data > 0) c.var.scheduleDelivery()
   return c.json({ published: result.data }, 200)
 })
 
@@ -927,7 +934,7 @@ eventsRouter.openapi(routes.updateEvent, async (c) => {
     (database) => updateEvent(database, eventId, input),
     access
   )
-  return refused(c, result) ?? commandDone(c)
+  return eventChanged(c, result)
 })
 
 eventsRouter.openapi(routes.changeEventStatus, async (c) => {
@@ -941,7 +948,7 @@ eventsRouter.openapi(routes.changeEventStatus, async (c) => {
     (database) => changeEventStatus(database, eventId, status),
     access
   )
-  return refused(c, result) ?? commandDone(c)
+  return eventChanged(c, result)
 })
 
 eventsRouter.openapi(routes.deleteEvent, async (c) => {
@@ -954,7 +961,7 @@ eventsRouter.openapi(routes.deleteEvent, async (c) => {
     (database) => deleteEvent(database, eventId),
     access
   )
-  return refused(c, result) ?? commandDone(c)
+  return eventChanged(c, result)
 })
 
 eventsRouter.openapi(routes.setEventLocation, async (c) => {
@@ -968,7 +975,7 @@ eventsRouter.openapi(routes.setEventLocation, async (c) => {
     (database) => setEventLocation(database, eventId, locationId),
     access
   )
-  return refused(c, result) ?? commandDone(c)
+  return eventChanged(c, result)
 })
 
 eventsRouter.openapi(routes.respondToEvent, async (c) => {

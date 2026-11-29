@@ -2,6 +2,7 @@ import { type Browser, expect, type Page, test } from "@playwright/test"
 import { fixtures, signIn, sql } from "./support"
 
 const { organiser, singer, admin } = fixtures
+const realtime = Boolean(process.env.REDIS_URL || process.env.E2E_STACK)
 
 // Sign-in is rate limited in the stack, so the journeys share each member's one signed-in page.
 test.describe.configure({ mode: "serial" })
@@ -89,13 +90,29 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await singing.goto(managementPath.replace("/manage", ""))
   await expect(singing.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible()
 
+  await singing.goto("/")
+  const home = singing.getByRole("main")
+  await expect(home.getByRole("heading", { name: "Next up" })).toBeVisible()
+  await expect(home.getByText("Nothing coming up for you right now.")).toBeVisible()
+  await expect(home.getByRole("heading", { name: "Coming up" })).toBeVisible()
+  await expect(home.getByText("No more upcoming events.")).toBeVisible()
+  await expect(home.getByText("Nothing has been published yet.")).toBeVisible()
+  await singing.evaluate(() => {
+    document.documentElement.dataset.homeJourney = "same document"
+  })
+
   await organising.getByRole("button", { name: "Publish", exact: true }).click()
   await organising.getByRole("dialog").getByRole("button", { name: "Publish", exact: true }).click()
   await expect(organising.getByText("Event published.").first()).toBeVisible()
   await expect(organising.getByRole("heading", { level: 1, name: new RegExp(title) })).toContainText("Published")
 
-  await singing.goto("/events")
-  await singing.getByRole("link", { name: new RegExp(title) }).click()
+  if (!realtime) await singing.reload()
+  const nextEvent = home.getByRole("link", { name: new RegExp(`Next up.*${title}`) })
+  await expect(nextEvent).toBeVisible({ timeout: 20_000 })
+  await expect(home.getByText("No more upcoming events.")).toBeVisible()
+  await expect(nextEvent).toHaveAttribute("href", managementPath.replace("/manage", ""))
+  if (realtime) await expect(singing.locator("html")).toHaveAttribute("data-home-journey", "same document")
+  await nextEvent.click()
   await expect(singing.getByRole("heading", { level: 1, name: title })).toBeVisible()
   await expect(singing.getByText(`${choirName}`).first()).toBeVisible()
 
@@ -146,6 +163,9 @@ test("a Rehearsal series is created from the schedule and published", async () =
 
   const list = administering.getByRole("region", { name: "Rehearsals in a series" })
   await expect(list.getByText(new RegExp(`${choirName} · ${choirName} rehearsals`)).first()).toBeVisible()
+  await singing.goto("/")
+  const home = singing.getByRole("main")
+  await expect(home.getByText("No more upcoming events.")).toBeVisible()
   await list.getByRole("button", { name: /^Publish \d+ Drafts?$/ }).click()
   await administering
     .getByRole("dialog")
@@ -153,6 +173,9 @@ test("a Rehearsal series is created from the schedule and published", async () =
     .click()
   await expect(administering.getByText("The Drafts were published.").first()).toBeVisible()
 
+  if (!realtime) await singing.reload()
+  await expect(home.getByText("Choir rehearsal", { exact: true }).first()).toBeVisible({ timeout: 20_000 })
+  await expect(home.getByText("No more upcoming events.")).toHaveCount(0)
   await singing.goto("/events")
   await expect(singing.getByText("Choir rehearsal").first()).toBeVisible()
 })

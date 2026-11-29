@@ -1,8 +1,8 @@
-import Link from "next/link"
-import { Suspense } from "react"
-import { getRequestSession } from "@/core/auth/session.server"
-import { getFormatter, getTranslations } from "@/core/i18n/server"
-import { ROUTES } from "@/core/navigation/site"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { useSession } from "@/core/auth/session"
+import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { usePageTitle } from "@/core/navigation/page-title"
+import { Link } from "@/core/navigation/router"
 import { ComingUpCard, NextEventCard } from "@/features/events"
 import { LatestPostsCard } from "@/features/posts"
 import { ContentPage } from "@/shared/layouts/content-page"
@@ -11,25 +11,17 @@ import { Skeleton } from "@/shared/ui/base/skeleton"
 
 const WIDE = "md:col-span-2"
 
-/** Every card loads under its own boundary, so a slow read never holds up the rest. */
-export async function HomeScreen() {
-  const info = await getTranslations("Public.info")
+export function HomeScreen() {
+  const info = useTranslations("Public.info")
+  usePageTitle()
 
   return (
     <ContentPage>
-      <Suspense fallback={<GreetingSkeleton />}>
-        <Greeting />
-      </Suspense>
+      <Greeting />
       <div className="grid gap-4 md:grid-cols-2">
-        <Suspense fallback={<OverviewCardSkeleton rows={1} className={WIDE} />}>
-          <NextEventCard className={WIDE} />
-        </Suspense>
-        <Suspense fallback={<OverviewCardSkeleton rows={4} />}>
-          <ComingUpCard />
-        </Suspense>
-        <Suspense fallback={<OverviewCardSkeleton />}>
-          <LatestPostsCard />
-        </Suspense>
+        <NextEventCard className={WIDE} />
+        <ComingUpCard />
+        <LatestPostsCard />
       </div>
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
         <Link href={ROUTES.privacy} className="underline underline-offset-4">
@@ -43,8 +35,10 @@ export async function HomeScreen() {
   )
 }
 
-async function Greeting() {
-  const [session, t, format] = await Promise.all([getRequestSession(), getTranslations("HomePage"), getFormatter()])
+function Greeting() {
+  const session = useSession()
+  const t = useTranslations("HomePage")
+  const format = useFormatter()
   const firstName = session?.user.name.trim().split(/\s+/)[0]
 
   return (
@@ -59,11 +53,18 @@ async function Greeting() {
   )
 }
 
-function GreetingSkeleton() {
+export function HomeScreenSkeleton() {
   return (
-    <div className="flex flex-col gap-2">
-      <Skeleton className="h-8 w-48" />
-      <Skeleton className="h-4 w-32" />
-    </div>
+    <ContentPage busy>
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-4 w-32" />
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <OverviewCardSkeleton rows={1} className={WIDE} />
+        <OverviewCardSkeleton rows={4} />
+        <OverviewCardSkeleton />
+      </div>
+    </ContentPage>
   )
 }

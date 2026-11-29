@@ -13,7 +13,7 @@ them.
 | `routes/<area>.ts(x)` | Each area's pages; `routes/index.ts` lists the areas. |
 | `layouts.tsx` | The signed-in shell (`AppLayout`), the sign-in layout (`PublicLayout`) and the error screens. |
 | `query-client.ts` | Cache defaults and the session reload on a 401. |
-| `screens/` | Screens the shell owns itself: the public pages and the placeholder start page. |
+| `screens/` | Public screens the shell owns itself. |
 
 Run it with `bun run dev` (web on 3100, API on 3101; Vite proxies `/api` and `/.well-known`).
 `bun run --cwd apps/web build` builds `dist/` without the API.
@@ -46,7 +46,8 @@ and data on hover, focus or touch. Real-time events invalidate the queries they 
 feature's query keys to `affectedReads` in `layouts.tsx` for the event kinds that change them
 (see `apps/api/src/core/realtime/README.md`).
 
-The four instant-navigation journeys in `e2e/navigation.e2e.ts` guard this.
+The instant-navigation journeys in `e2e/navigation.e2e.ts` cover this, including Home reusing
+the upcoming Events read and the unfiltered News feed when available.
 
 ## Adding a page
 

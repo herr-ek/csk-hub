@@ -1,0 +1,77 @@
+import { stockholmDate } from "@csk-hub/shared/features/events/model"
+import { hasAdminRole } from "@csk-hub/shared/shared/roles"
+import { and, eq, inArray, isNull, ne, or, type SQL } from "drizzle-orm"
+import { evaluatePermission } from "@/core/authz/policy-registry"
+import { env } from "@/core/config/env"
+import { user } from "@/core/db/schema/auth"
+import { event, eventTarget } from "@/core/db/schema/events"
+import { queueActivity } from "@/core/realtime/outbox"
+import { getGroupAuthorizationFacts, listMembershipsOnDate } from "@/features/org-structure"
+import { eventGroupContext, targetFacts } from "./access"
+import type { EventsTransaction } from "./operation"
+
+export async function eventRefreshRecipients(tx: EventsTransaction, selection: SQL) {
+  if (!env.REDIS_URL) return []
+  const events = await tx
+    .select({
+      id: event.id,
+      startsAt: event.startsAt,
+      status: event.status,
+      organiserGroupId: event.organiserGroupId,
+      type: event.type,
+      seriesId: event.seriesId
+    })
+    .from(event)
+    .where(and(selection, ne(event.status, "Draft")))
+  if (events.length === 0) return []
+
+  const activeUsers = await tx
+    .select({ id: user.id, role: user.role })
+    .from(user)
+    .where(or(eq(user.banned, false), isNull(user.banned)))
+  const targets = Map.groupBy(
+    await tx
+      .select({ eventId: eventTarget.eventId, groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+      .from(eventTarget)
+      .where(
+        inArray(
+          eventTarget.eventId,
+          events.map(({ id }) => id)
+        )
+      ),
+    ({ eventId }) => eventId
+  )
+  if (events.some(({ id }) => !targets.has(id))) return activeUsers.map(({ id }) => id)
+
+  const { groups, positionAppointments } = await getGroupAuthorizationFacts(tx)
+  const appointmentsByUser = Map.groupBy(positionAppointments, ({ userId }) => userId)
+  const eventsByDay = Map.groupBy(events, ({ startsAt }) => stockholmDate(startsAt))
+  const recipients = new Set<string>()
+  const now = new Date()
+  for (const [day, dailyEvents] of eventsByDay) {
+    const memberships = Map.groupBy(await listMembershipsOnDate(tx, day, null), ({ userId }) => userId)
+    for (const row of dailyEvents) {
+      const audienceTargets = targetFacts({ groups, positionAppointments }, targets.get(row.id) ?? [])
+      for (const { id, role } of activeUsers) {
+        if (recipients.has(id)) continue
+        const actor = { userId: id, isAdmin: hasAdminRole(role) }
+        const context = {
+          ...eventGroupContext(
+            { groups, positionAppointments: appointmentsByUser.get(id) ?? [] },
+            row.organiserGroupId
+          ),
+          event: row,
+          targets: audienceTargets,
+          audienceMemberships: memberships.get(id) ?? [],
+          now
+        }
+        if (evaluatePermission(actor, { action: "event.view", context })) recipients.add(id)
+      }
+    }
+  }
+  return [...recipients]
+}
+
+export function queueEventRefresh(tx: EventsTransaction, recipients: string[]) {
+  return queueActivity(tx, recipients, { kind: "events.changed" })
+}
