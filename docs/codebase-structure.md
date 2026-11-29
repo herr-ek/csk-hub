@@ -71,12 +71,9 @@ Server Actions, `*.server.ts` session helpers, and the screens and tests that de
 API modules. It is excluded from typecheck, lint and tests. Port a module out of it with `git mv`;
 do not import it or add to it.
 
-One API module stands where Next.js supplied request state for feature services that are not
-yet served over HTTP. It throws, and tests replace it: `getRequestSession` and
-`getFreshRequestSession` in `core/auth/request-session.ts` (the ambient request's session, behind
-`@/core/authz`'s `can`, `requirePermission` and `forCurrentRequest`). A feature's HTTP slice
-replaces it with the resolved request its route passes down. Work that outlives the response, outbox delivery, starts through the route's
-`c.var.scheduleDelivery()` after the write commits.
+HTTP routes pass resolved request authority to feature operations. Work that outlives the
+response, such as outbox delivery, starts through the route's `c.var.scheduleDelivery()` after
+the write commits.
 
 ## HTTP API
 

@@ -1,13 +1,20 @@
-"use client"
-
-import { useState, useTransition } from "react"
 import {
   type ClaimGroupId,
   claimGroups,
   oauthCatalogue,
   signInScope,
   standardLoginScopes
-} from "@/core/auth/oauth/catalogue"
+} from "@csk-hub/shared/core/auth/oauth/catalogue"
+import { useQueryClient } from "@tanstack/react-query"
+import { useState, useTransition } from "react"
+import { browserApiClient } from "@/core/api-client/browser"
+import {
+  type OidcClient,
+  type OidcClientCommand,
+  type OidcClientUpdate,
+  updateOidcClient
+} from "@/core/api-client/generated"
+import { read } from "@/core/api-client/result"
 import { useTranslations } from "@/core/i18n/translations"
 import { InputField } from "@/shared/forms/fields"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
@@ -17,8 +24,7 @@ import { Checkbox } from "@/shared/ui/base/checkbox"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/shared/ui/base/field"
 import { Textarea } from "@/shared/ui/base/textarea"
-import { updateOidcClient } from "./actions"
-import type { ClientCommand, OidcClient } from "./clients.server"
+import { oidcClientsQuery } from "./queries"
 
 type ClientDetails = {
   name: string
@@ -31,24 +37,22 @@ type ClientDetails = {
 
 export function OidcClients({ clients }: { clients: OidcClient[] }) {
   const t = useTranslations("OidcClients")
+  const queryClient = useQueryClient()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<"error" | "accessRequired" | null>(null)
   const [editor, setEditor] = useState<OidcClient | "create">()
   const [rotation, setRotation] = useState<OidcClient>()
-  const [credentials, setCredentials] = useState<{ clientId: string; secret?: string }>()
+  const [credentials, setCredentials] = useState<OidcClientUpdate["credentials"]>()
 
-  function run(command: ClientCommand) {
+  function run(command: OidcClientCommand) {
     setError(null)
     startTransition(async () => {
       try {
-        const result = await updateOidcClient(command)
-        if (!result.success) {
-          setError("error")
-          return
-        }
+        const { credentials } = await read(updateOidcClient({ client: browserApiClient, body: command }))
         setEditor(undefined)
         setRotation(undefined)
-        setCredentials(result.credentials)
+        setCredentials(credentials)
+        await queryClient.invalidateQueries({ queryKey: oidcClientsQuery.queryKey })
       } catch {
         setError("error")
       }
@@ -220,12 +224,14 @@ function ClientForm({
         onSubmit({
           name: String(new FormData(event.currentTarget).get("name")),
           signIn,
-          redirectUrls: redirectUrls
-            .split(/\r?\n/)
-            .map((url) => url.trim())
-            .filter(Boolean),
-          scopes: loginScopes,
-          claimGroups: enabledClaimGroups,
+          redirectUrls: signIn
+            ? redirectUrls
+                .split(/\r?\n/)
+                .map((url) => url.trim())
+                .filter(Boolean)
+            : [],
+          scopes: signIn ? loginScopes : [],
+          claimGroups: signIn ? enabledClaimGroups : [],
           clientCredentialsScopes: apiScopes
         })
       }}

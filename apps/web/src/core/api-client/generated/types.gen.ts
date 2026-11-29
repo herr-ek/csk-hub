@@ -263,6 +263,55 @@ export type ConsentRequestQuery = {
     query: string;
 };
 
+export type OidcClients = {
+    items: Array<OidcClient>;
+    discoveryUrl: string;
+};
+
+export type OidcClient = {
+    id: string;
+    name: string;
+    redirectUrls: Array<string>;
+    disabled: boolean;
+    signIn: boolean;
+    scopes: Array<string>;
+    claimGroups: Array<'website-access' | 'bookie-access'>;
+    clientCredentialsScopes: Array<string>;
+};
+
+export type OidcClientUpdate = {
+    credentials?: {
+        clientId: string;
+        secret?: string;
+    };
+};
+
+export type OidcClientCommand = {
+    name: string;
+    signIn: boolean;
+    redirectUrls: Array<string>;
+    scopes: Array<string>;
+    claimGroups: Array<'website-access' | 'bookie-access'>;
+    clientCredentialsScopes: Array<string>;
+    action: 'create';
+} | {
+    name: string;
+    signIn: boolean;
+    redirectUrls: Array<string>;
+    scopes: Array<string>;
+    claimGroups: Array<'website-access' | 'bookie-access'>;
+    clientCredentialsScopes: Array<string>;
+    action: 'edit';
+    clientId: string;
+} | {
+    action: 'rotate';
+    clientId: string;
+} | {
+    action: 'disable';
+    clientId: string;
+    disabled: boolean;
+};
+
 export type MemberDirectory = {
     /**
      * The trimmed search that was applied.
@@ -1763,6 +1812,120 @@ export type AppointmentEnd = {
     lastDay?: string;
 };
 
+export type AdministeredUsers = {
+    items: Array<AdministeredUser>;
+};
+
+export type AdministeredUser = {
+    id: string;
+    name: string;
+    username: string | null;
+    email: string;
+    emailVerified: boolean;
+    /**
+     * False until the User completes activation.
+     */
+    hasPassword: boolean;
+    role: string | null;
+    inactive: boolean | null;
+    createdAt: string;
+};
+
+export type InvitedUser = {
+    id: string;
+    delivery: 'sent' | 'email-failed';
+};
+
+export type EmailExists = {
+    code: 'EMAIL_EXISTS';
+};
+
+export type UserAdministrationUnavailable = {
+    code: 'UNAVAILABLE';
+};
+
+export type UserInvitation = {
+    name: string;
+    email: string;
+};
+
+export type ExistingUserEmails = {
+    emails: Array<string>;
+};
+
+export type ExistingUserEmailsQuery = {
+    emails: Array<string>;
+};
+
+export type UserImportResult = {
+    created: Array<ImportedUserRow>;
+    emailFailed: Array<ImportedUserRow>;
+    failed: Array<{
+        row: number;
+        error: 'EMAIL_EXISTS' | 'UNAVAILABLE';
+    }>;
+};
+
+export type ImportedUserRow = {
+    row: number;
+    name: string;
+    email: string;
+};
+
+export type UserImport = {
+    users: Array<{
+        name: string;
+        email: string;
+        row: number;
+    }>;
+};
+
+export type UserNotFound = {
+    code: 'USER_NOT_FOUND';
+};
+
+export type UserCommandViolation = {
+    code: 'ALREADY_ACTIVE' | 'ALREADY_INACTIVE' | 'ALREADY_ACTIVATED' | 'CANNOT_CHANGE_SELF' | 'LAST_ADMIN' | 'DEACTIVATE_FIRST' | 'CONFIRMATION_MISMATCH';
+};
+
+export type UserErasure = {
+    confirmation?: string;
+};
+
+export type UserRoles = {
+    roles: Array<'user' | 'admin'>;
+};
+
+export type BroadcastResult = {
+    success: true;
+    delivery: 'queued';
+    queued: number;
+} | {
+    success: true;
+    delivery: 'sent';
+    accepted: number;
+    failed: number;
+    failureCategories: {
+        [key: string]: number;
+    };
+} | {
+    success: false;
+    error: 'noRecipients' | 'noActiveSubscriptions' | 'deliveryFailed';
+};
+
+export type BroadcastError = {
+    code: 'MESSAGE_REQUIRED' | 'USER_REQUIRED';
+};
+
+export type BroadcastRecipients = {
+    users: Array<{
+        id: string;
+        name: string;
+        email: string;
+    }>;
+    requiresPush: boolean;
+};
+
 export type GetMemberIdSessionData = {
     body?: never;
     path?: never;
@@ -2196,6 +2359,72 @@ export type DescribeConsentRequestResponses = {
 };
 
 export type DescribeConsentRequestResponse = DescribeConsentRequestResponses[keyof DescribeConsentRequestResponses];
+
+export type ListOidcClientsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/oidc-clients';
+};
+
+export type ListOidcClientsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type ListOidcClientsError = ListOidcClientsErrors[keyof ListOidcClientsErrors];
+
+export type ListOidcClientsResponses = {
+    /**
+     * Login Clients without credentials.
+     */
+    200: OidcClients;
+};
+
+export type ListOidcClientsResponse = ListOidcClientsResponses[keyof ListOidcClientsResponses];
+
+export type UpdateOidcClientData = {
+    body: OidcClientCommand;
+    path?: never;
+    query?: never;
+    url: '/api/v1/oidc-clients';
+};
+
+export type UpdateOidcClientErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type UpdateOidcClientError = UpdateOidcClientErrors[keyof UpdateOidcClientErrors];
+
+export type UpdateOidcClientResponses = {
+    /**
+     * Credentials are returned only when creating a client or rotating its secret.
+     */
+    200: OidcClientUpdate;
+};
+
+export type UpdateOidcClientResponse = UpdateOidcClientResponses[keyof UpdateOidcClientResponses];
 
 export type ListMembersData = {
     body?: never;
@@ -4926,3 +5155,445 @@ export type EndAppointmentResponses = {
 };
 
 export type EndAppointmentResponse = EndAppointmentResponses[keyof EndAppointmentResponses];
+
+export type ListUsersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users';
+};
+
+export type ListUsersErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type ListUsersError = ListUsersErrors[keyof ListUsersErrors];
+
+export type ListUsersResponses = {
+    /**
+     * Users.
+     */
+    200: AdministeredUsers;
+};
+
+export type ListUsersResponse = ListUsersResponses[keyof ListUsersResponses];
+
+export type InviteUserData = {
+    body: UserInvitation;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users';
+};
+
+export type InviteUserErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * A User already has this email.
+     */
+    409: EmailExists;
+    /**
+     * The change could not be made; nothing says whether trying again will help.
+     */
+    500: UserAdministrationUnavailable;
+};
+
+export type InviteUserError = InviteUserErrors[keyof InviteUserErrors];
+
+export type InviteUserResponses = {
+    /**
+     * Created. `email-failed` means the User exists but the invitation email could not be sent.
+     */
+    201: InvitedUser;
+};
+
+export type InviteUserResponse = InviteUserResponses[keyof InviteUserResponses];
+
+export type FindExistingUserEmailsData = {
+    body: ExistingUserEmailsQuery;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/existing-emails';
+};
+
+export type FindExistingUserEmailsErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type FindExistingUserEmailsError = FindExistingUserEmailsErrors[keyof FindExistingUserEmailsErrors];
+
+export type FindExistingUserEmailsResponses = {
+    /**
+     * The taken emails, in lower case.
+     */
+    200: ExistingUserEmails;
+};
+
+export type FindExistingUserEmailsResponse = FindExistingUserEmailsResponses[keyof FindExistingUserEmailsResponses];
+
+export type ImportUsersData = {
+    body: UserImport;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/import';
+};
+
+export type ImportUsersErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type ImportUsersError = ImportUsersErrors[keyof ImportUsersErrors];
+
+export type ImportUsersResponses = {
+    /**
+     * Each row's outcome.
+     */
+    200: UserImportResult;
+};
+
+export type ImportUsersResponse = ImportUsersResponses[keyof ImportUsersResponses];
+
+export type ActivateUserData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/activate';
+};
+
+export type ActivateUserErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * No such User.
+     */
+    404: UserNotFound;
+    /**
+     * A domain rule refused the operation.
+     */
+    409: UserCommandViolation;
+    /**
+     * The change could not be made; nothing says whether trying again will help.
+     */
+    500: UserAdministrationUnavailable;
+};
+
+export type ActivateUserError = ActivateUserErrors[keyof ActivateUserErrors];
+
+export type ActivateUserResponses = {
+    /**
+     * Done.
+     */
+    204: void;
+};
+
+export type ActivateUserResponse = ActivateUserResponses[keyof ActivateUserResponses];
+
+export type DeactivateUserData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/deactivate';
+};
+
+export type DeactivateUserErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * No such User.
+     */
+    404: UserNotFound;
+    /**
+     * A domain rule refused the operation.
+     */
+    409: UserCommandViolation;
+    /**
+     * The change could not be made; nothing says whether trying again will help.
+     */
+    500: UserAdministrationUnavailable;
+};
+
+export type DeactivateUserError = DeactivateUserErrors[keyof DeactivateUserErrors];
+
+export type DeactivateUserResponses = {
+    /**
+     * Done.
+     */
+    204: void;
+};
+
+export type DeactivateUserResponse = DeactivateUserResponses[keyof DeactivateUserResponses];
+
+export type EraseUserData = {
+    body: UserErasure;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/erase';
+};
+
+export type EraseUserErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * No such User.
+     */
+    404: UserNotFound;
+    /**
+     * A domain rule refused the operation.
+     */
+    409: UserCommandViolation;
+    /**
+     * The change could not be made; nothing says whether trying again will help.
+     */
+    500: UserAdministrationUnavailable;
+};
+
+export type EraseUserError = EraseUserErrors[keyof EraseUserErrors];
+
+export type EraseUserResponses = {
+    /**
+     * Done.
+     */
+    204: void;
+};
+
+export type EraseUserResponse = EraseUserResponses[keyof EraseUserResponses];
+
+export type ResendInvitationData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/invitation';
+};
+
+export type ResendInvitationErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * No such User.
+     */
+    404: UserNotFound;
+    /**
+     * A domain rule refused the operation.
+     */
+    409: UserCommandViolation;
+    /**
+     * The change could not be made; nothing says whether trying again will help.
+     */
+    500: UserAdministrationUnavailable;
+};
+
+export type ResendInvitationError = ResendInvitationErrors[keyof ResendInvitationErrors];
+
+export type ResendInvitationResponses = {
+    /**
+     * Done.
+     */
+    204: void;
+};
+
+export type ResendInvitationResponse = ResendInvitationResponses[keyof ResendInvitationResponses];
+
+export type ChangeUserRolesData = {
+    body: UserRoles;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/roles';
+};
+
+export type ChangeUserRolesErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * No such User.
+     */
+    404: UserNotFound;
+    /**
+     * A domain rule refused the operation.
+     */
+    409: UserCommandViolation;
+    /**
+     * The change could not be made; nothing says whether trying again will help.
+     */
+    500: UserAdministrationUnavailable;
+};
+
+export type ChangeUserRolesError = ChangeUserRolesErrors[keyof ChangeUserRolesErrors];
+
+export type ChangeUserRolesResponses = {
+    /**
+     * Done.
+     */
+    204: void;
+};
+
+export type ChangeUserRolesResponse = ChangeUserRolesResponses[keyof ChangeUserRolesResponses];
+
+export type SendBroadcastData = {
+    body: {
+        message: string;
+        userIds?: Array<string>;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/broadcasts';
+};
+
+export type SendBroadcastErrors = {
+    /**
+     * An invalid broadcast request.
+     */
+    400: ValidationError | BroadcastError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type SendBroadcastError = SendBroadcastErrors[keyof SendBroadcastErrors];
+
+export type SendBroadcastResponses = {
+    /**
+     * Queued for in-app delivery or accepted by a push provider.
+     */
+    200: BroadcastResult;
+};
+
+export type SendBroadcastResponse = SendBroadcastResponses[keyof SendBroadcastResponses];
+
+export type SearchBroadcastRecipientsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        search?: string;
+    };
+    url: '/api/v1/broadcasts/recipients';
+};
+
+export type SearchBroadcastRecipientsErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type SearchBroadcastRecipientsError = SearchBroadcastRecipientsErrors[keyof SearchBroadcastRecipientsErrors];
+
+export type SearchBroadcastRecipientsResponses = {
+    /**
+     * Recipients. Only Users with active push subscriptions are reachable when requiresPush is true.
+     */
+    200: BroadcastRecipients;
+};
+
+export type SearchBroadcastRecipientsResponse = SearchBroadcastRecipientsResponses[keyof SearchBroadcastRecipientsResponses];

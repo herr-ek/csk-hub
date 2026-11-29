@@ -17,6 +17,19 @@ export const offlineDependencies: ApiDependencies = {
     setPassword: unavailable,
     describeConsentRequest: unavailable
   },
+  authApi: {
+    createUser: unavailable,
+    signInMagicLink: unavailable,
+    banUser: unavailable,
+    unbanUser: unavailable,
+    removeUser: unavailable,
+    setRole: unavailable,
+    getOpenIdConfig: unavailable,
+    getOAuthClients: unavailable,
+    rotateClientSecret: unavailable,
+    adminUpdateOAuthClient: unavailable,
+    adminCreateOAuthClient: unavailable
+  },
   resolveRequest: unavailable,
   database: db,
   secret: "",

@@ -36,6 +36,7 @@ export function createApiDependencies({
       },
       describeConsentRequest: (oauthQuery, headers) => describeConsentRequest(auth, oauthQuery, headers)
     },
+    authApi: auth.api,
     database,
     secret,
     publicOrigin,

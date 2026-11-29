@@ -1,10 +1,9 @@
-"use client"
-
+import { app } from "@csk-hub/shared/core/config/app"
+import { ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { MoreHorizontalIcon } from "lucide-react"
-import { useCallback, useEffect, useState, useTransition } from "react"
-import { app } from "@/core/config/app"
+import { useState, useTransition } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@/shared/roles"
+import { useAppRouter } from "@/core/navigation/router"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,16 +24,8 @@ import {
 } from "@/shared/ui/base/dropdown-menu"
 import { Input } from "@/shared/ui/base/input"
 import { toast } from "@/shared/ui/base/toast"
-import {
-  activateUser,
-  changeUserRole,
-  deactivateUser,
-  eraseUser,
-  resendInvitation,
-  type UserCommandState
-} from "./actions"
+import { type UserAction, userCommand } from "./user-commands"
 
-type UserAction = "activate" | "deactivate" | "delete" | "invite" | "role"
 const destructiveMenuItemClassName =
   "!text-destructive hover:!bg-destructive/20 focus:!bg-destructive/20 data-highlighted:!bg-destructive/20 focus:!text-destructive"
 const activateButtonClassName =
@@ -49,13 +40,15 @@ type DialogCopy = {
   submitClassName?: string
 }
 
-type UserCommand = (state: UserCommandState, formData: FormData) => Promise<UserCommandState>
 type UserActionConfig = DialogCopy & {
-  command: UserCommand
-  success: (userName: string) => { title: string; description: string }
+  success: () => { title: string; description: string }
 }
 
-function getUserActionConfig(t: ReturnType<typeof useTranslations<"Members">>): Record<UserAction, UserActionConfig> {
+function getUserActionConfig(
+  t: ReturnType<typeof useTranslations<"Members">>,
+  userName: string,
+  email: string
+): Record<UserAction, UserActionConfig> {
   return {
     activate: {
       title: t("activate"),
@@ -64,8 +57,7 @@ function getUserActionConfig(t: ReturnType<typeof useTranslations<"Members">>): 
       submitVariant: "default",
       requiresConfirmation: false,
       submitClassName: activateButtonClassName,
-      command: activateUser,
-      success: (userName) => ({
+      success: () => ({
         title: t("memberActivated"),
         description: t("memberCanSignIn", { memberName: userName })
       })
@@ -76,8 +68,7 @@ function getUserActionConfig(t: ReturnType<typeof useTranslations<"Members">>): 
       submitLabel: t("deactivate"),
       submitVariant: "destructive",
       requiresConfirmation: false,
-      command: deactivateUser,
-      success: (userName) => ({
+      success: () => ({
         title: t("memberDeactivated"),
         description: t("memberNoLongerHasAccess", { memberName: userName })
       })
@@ -88,8 +79,7 @@ function getUserActionConfig(t: ReturnType<typeof useTranslations<"Members">>): 
       submitLabel: t("delete"),
       submitVariant: "destructive",
       requiresConfirmation: true,
-      command: eraseUser,
-      success: (userName) => ({
+      success: () => ({
         title: t("memberDeleted"),
         description: t("memberPermanentlyDeleted", { memberName: userName })
       })
@@ -100,10 +90,9 @@ function getUserActionConfig(t: ReturnType<typeof useTranslations<"Members">>): 
       submitLabel: t("sendInvitation"),
       submitVariant: "default",
       requiresConfirmation: false,
-      command: resendInvitation,
-      success: (userName) => ({
+      success: () => ({
         title: t("invitationSent"),
-        description: t("inviteSentDescription", { email: userName })
+        description: t("inviteSentDescription", { email })
       })
     },
     role: {
@@ -112,8 +101,7 @@ function getUserActionConfig(t: ReturnType<typeof useTranslations<"Members">>): 
       submitLabel: t("saveRoles"),
       submitVariant: "default",
       requiresConfirmation: false,
-      command: changeUserRole,
-      success: (userName) => ({
+      success: () => ({
         title: t("roleUpdated"),
         description: t("roleUpdatedDescription", { memberName: userName })
       })
@@ -124,20 +112,22 @@ function getUserActionConfig(t: ReturnType<typeof useTranslations<"Members">>): 
 export function UserActions({
   userId,
   userName,
+  email,
   inactive,
   hasPassword,
   role
 }: {
   userId: string
   userName: string
+  email: string
   inactive: boolean
   hasPassword: boolean
   role: string
 }) {
   const t = useTranslations("Members")
   const common = useTranslations("Common")
-  const userActionConfig = getUserActionConfig(t)
-  const [state, setState] = useState<UserCommandState>({ status: "idle" })
+  const userActionConfig = getUserActionConfig(t, userName, email)
+  const router = useAppRouter()
   const [pending, startTransition] = useTransition()
   const [dialogAction, setDialogAction] = useState<UserAction | null>(null)
   const [deleteConfirmation, setDeleteConfirmation] = useState("")
@@ -145,42 +135,34 @@ export function UserActions({
   const requiredDeleteConfirmation = `delete ${userName}`
   const formId = `user-action-${userId}`
 
-  const closeDialog = useCallback(() => {
+  function closeDialog() {
     setDialogAction(null)
     setDeleteConfirmation("")
-  }, [])
-
-  useEffect(() => {
-    if (state.status === "success") {
-      closeDialog()
-      const { title, description } = userActionConfig[state.action].success(userName)
-
-      toast.add({
-        type: "success",
-        title,
-        description
-      })
-      setState({ status: "idle" })
-    }
-    if (state.status === "error") {
-      toast.add({ type: "error", title: t("memberActionFailed"), description: state.error })
-      setState({ status: "idle" })
-    }
-  }, [closeDialog, userActionConfig, userName, state, t])
+  }
 
   const dialogCopy = userActionConfig[dialogAction ?? "activate"]
 
   function submit(formData: FormData) {
     if (!dialogAction) return
-    const { command } = userActionConfig[dialogAction]
-    startTransition(() => void command({ status: "idle" }, formData).then(setState))
+    startTransition(async () => {
+      const result = await userCommand(dialogAction, userId, formData)
+      if (result.status === "error") {
+        toast.add({
+          type: "error",
+          title: t("memberActionFailed"),
+          description: t(`memberActionErrors.${result.error}`)
+        })
+        return
+      }
+      closeDialog()
+      toast.add({ type: "success", ...dialogCopy.success() })
+      await router.refresh()
+    })
   }
 
   return (
     <>
       <form id={formId} action={submit}>
-        <input type="hidden" name="userId" value={userId} />
-        <input type="hidden" name="action" value={dialogAction ?? "deactivate"} />
         <input type="hidden" name="roles" value={USER_ROLE} />
         {isAdmin ? <input type="hidden" name="roles" value={ADMIN_ROLE} /> : null}
       </form>

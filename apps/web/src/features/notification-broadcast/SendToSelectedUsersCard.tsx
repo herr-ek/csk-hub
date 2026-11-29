@@ -1,6 +1,7 @@
-"use client"
-
-import { useEffect, useState, useTransition } from "react"
+import { useDebouncedValue } from "@tanstack/react-pacer/debouncer"
+import { useQuery } from "@tanstack/react-query"
+import { useState, useTransition } from "react"
+import type { BroadcastRecipients } from "@/core/api-client/generated"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
@@ -16,48 +17,33 @@ import {
   ComboboxValue
 } from "@/shared/ui/base/combobox"
 import { Textarea } from "@/shared/ui/base/textarea"
-import { searchNotificationUsers, sendTestNotificationToUsers } from "./actions"
+import { sendTestNotificationToUsers } from "./broadcasts"
 import { type NotificationFeedback, NotificationFeedbackMessage } from "./notification-feedback"
+import { broadcastRecipientsQuery } from "./queries"
 
-type NotificationRecipient = Awaited<ReturnType<typeof searchNotificationUsers>>["users"][number]
+type NotificationRecipient = BroadcastRecipients["users"][number]
 
 export function SendToSelectedUsersCard() {
   const t = useTranslations("PushNotifications")
   const [message, setMessage] = useState("")
   const [feedback, setFeedback] = useState<NotificationFeedback | null>(null)
   const [search, setSearch] = useState("")
-  const [users, setUsers] = useState<NotificationRecipient[]>([])
-  const [knownUsers, setKnownUsers] = useState<NotificationRecipient[]>([])
-  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([])
-  const [isSearching, setIsSearching] = useState(false)
-  const [requiresPush, setRequiresPush] = useState(false)
+  const [searchQuery] = useDebouncedValue(search, { wait: 250 })
+  const recipients = useQuery(broadcastRecipientsQuery(searchQuery))
+  const users = recipients.data?.users ?? []
+  const requiresPush = recipients.data?.requiresPush ?? false
+  const [selectedUsers, setSelectedUsers] = useState<NotificationRecipient[]>([])
+  const selectedUserIds = selectedUsers.map((user) => user.id)
   const [isPending, startTransition] = useTransition()
 
-  useEffect(() => {
-    let cancelled = false
-    const timer = setTimeout(async () => {
-      setIsSearching(true)
-      try {
-        const result = await searchNotificationUsers(search)
-        if (!cancelled) {
-          setRequiresPush(result.requiresPush)
-          setUsers(result.users)
-          setKnownUsers((current) => {
-            const usersById = new Map(current.map((user) => [user.id, user]))
-            for (const user of result.users) usersById.set(user.id, user)
-            return [...usersById.values()]
-          })
-        }
-      } finally {
-        if (!cancelled) setIsSearching(false)
-      }
-    }, 250)
-
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
-  }, [search])
+  function changeSelection(ids: string[]) {
+    setSelectedUsers(
+      ids.flatMap((id) => {
+        const user = users.find((item) => item.id === id) ?? selectedUsers.find((item) => item.id === id)
+        return user ? [user] : []
+      })
+    )
+  }
 
   function sendToSelectedUsers() {
     if (selectedUserIds.length === 0) return
@@ -94,34 +80,36 @@ export function SendToSelectedUsersCard() {
         <Combobox
           multiple
           value={selectedUserIds}
-          onValueChange={(value) => setSelectedUserIds(value as string[])}
+          onValueChange={changeSelection}
           inputValue={search}
           onInputValueChange={setSearch}
           filter={null}
         >
           <ComboboxChips>
             <ComboboxValue>
-              {(value: string[]) =>
-                value.map((userId) => {
-                  const user = knownUsers.find((candidate) => candidate.id === userId)
-                  return (
-                    <ComboboxChip key={userId} showRemove>
-                      {user?.name ?? userId}
-                    </ComboboxChip>
-                  )
-                })
+              {() =>
+                selectedUsers.map((user) => (
+                  <ComboboxChip key={user.id} showRemove>
+                    {user.name}
+                  </ComboboxChip>
+                ))
               }
             </ComboboxValue>
             <ComboboxChipsInput
               placeholder={t("searchPlaceholder")}
               aria-label={t("searchLabel")}
+              maxLength={200}
               disabled={isPending}
             />
           </ComboboxChips>
           <ComboboxContent>
             <ComboboxList>
               <ComboboxEmpty>
-                {isSearching ? t("searching") : t(requiresPush ? "noPushRecipients" : "noRecipientsFound")}
+                {recipients.isFetching || search !== searchQuery
+                  ? t("searching")
+                  : recipients.isError
+                    ? t("searchFailed")
+                    : t(requiresPush ? "noPushRecipients" : "noRecipientsFound")}
               </ComboboxEmpty>
               {users.map((user) => (
                 <ComboboxItem key={user.id} value={user.id}>
@@ -136,6 +124,8 @@ export function SendToSelectedUsersCard() {
           value={message}
           onChange={(event) => setMessage(event.target.value)}
           placeholder={t("messagePlaceholder")}
+          aria-label={t("messagePlaceholder")}
+          maxLength={500}
           disabled={isPending}
         />
         <Button

@@ -1,3 +1,4 @@
+import type { Auth } from "@/core/auth/create-auth"
 import type { RequestAuthorization } from "@/core/authz/authorization"
 import type { Database } from "@/core/db"
 
@@ -36,11 +37,33 @@ export type AuthHandlers = Readonly<{
 }>
 
 /**
+ * Better Auth operations used by Hub administration routes. Pass the caller’s headers so
+ * Better Auth can check the caller’s session and role on protected operations.
+ */
+type AdministrationEndpoint =
+  | "createUser"
+  | "signInMagicLink"
+  | "banUser"
+  | "unbanUser"
+  | "removeUser"
+  | "setRole"
+  | "getOpenIdConfig"
+  | "getOAuthClients"
+  | "rotateClientSecret"
+  | "adminUpdateOAuthClient"
+  | "adminCreateOAuthClient"
+
+export type AuthApi = {
+  [Name in AdministrationEndpoint]: (...args: Parameters<Auth["api"][Name]>) => ReturnType<Auth["api"][Name]>
+}
+
+/**
  * What the API needs from its host. Assembly calls none of these, so tests and the contract
  * export can build the app without a database or listener.
  */
 export type ApiDependencies = Readonly<{
   auth: AuthHandlers
+  authApi: AuthApi
   /**
    * Resolves fresh authority from request headers. Call it once per protected operation. Cookies
    * the session read sets, such as deleting a revoked session's, are appended to `responseHeaders`
@@ -76,6 +99,7 @@ export type ApiEnv = {
     resolveRequest: () => Promise<ResolvedRequest>
     database: Database
     auth: AuthHandlers
+    authApi: AuthApi
     secret: string
     /** See `ApiDependencies.scheduleDelivery`: call it after a write that queued activity commits. */
     scheduleDelivery: () => void

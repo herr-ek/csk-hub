@@ -1,8 +1,14 @@
-"use client"
-
+import {
+  type ImportUserRow,
+  MAX_IMPORT_FILE_SIZE_BYTES,
+  parseUserCsv,
+  validateImportUser
+} from "@csk-hub/shared/features/user-management/import/schemas"
+import { normalizedEmailSchema } from "@csk-hub/shared/shared/schemas"
 import { useRef, useState, useTransition } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useValidationMessage } from "@/core/i18n/validation-errors"
+import { useAppRouter } from "@/core/navigation/router"
 import { InputField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
 import {
@@ -17,8 +23,7 @@ import { FieldError, FieldGroup } from "@/shared/ui/base/field"
 import { Input } from "@/shared/ui/base/input"
 import { Spinner } from "@/shared/ui/base/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/base/table"
-import { findExistingUserEmails, type ImportUsersState, importUsers } from "./actions"
-import { type ImportUserRow, MAX_IMPORT_FILE_SIZE_BYTES, parseUserCsv, validateImportUser } from "./schemas"
+import { findExistingUserEmails, type ImportUsersState, importUsers } from "../user-commands"
 
 const initialState: ImportUsersState = { status: "idle" }
 type PreviewRow = ImportUserRow & { discarded: boolean; error?: string }
@@ -36,21 +41,24 @@ export function ImportUsersDialog() {
   const [existingEmails, setExistingEmails] = useState<Set<string>>(new Set())
   const [pending, startTransition] = useTransition()
   const formRef = useRef<HTMLFormElement>(null)
+  const fileRequest = useRef(0)
+  const router = useAppRouter()
 
   function validateRows(rows: PreviewRow[], existingEmails: Set<string>): PreviewRow[] {
     const emails = new Set<string>()
     return rows.map((row) => {
       if (row.discarded) return { ...row, error: undefined }
       const result = validateImportUser(row)
-      if (!result.success) return { ...row, name: result.name, email: result.email, error: result.error }
-      if (existingEmails.has(result.user.email)) return { ...row, ...result.user, error: t("emailExists") }
-      if (emails.has(result.user.email)) return { ...row, ...result.user, error: t("emailRepeated") }
+      if (!result.success) return { ...row, error: result.error }
+      if (existingEmails.has(result.user.email)) return { ...row, error: "email-exists" }
+      if (emails.has(result.user.email)) return { ...row, error: "email-repeated" }
       emails.add(result.user.email)
-      return { ...row, ...result.user, error: undefined }
+      return { ...row, error: undefined }
     })
   }
 
   async function chooseFile(file: File | undefined) {
+    const request = ++fileRequest.current
     setState(initialState)
     setRows(null)
     setParseError(undefined)
@@ -58,49 +66,49 @@ export function ImportUsersDialog() {
     if (!file) return
     if (!file.name.toLowerCase().endsWith(".csv")) return setParseError(t("csvExtensionRequired"))
     if (file.size > MAX_IMPORT_FILE_SIZE_BYTES) return setParseError(t("csvTooLarge"))
-    const parsed = parseUserCsv(await file.text())
-    if ("error" in parsed) return setParseError(t(`csvParseErrors.${parsed.error}`))
-    const sourceRows = [...parsed.rows, ...parsed.skipped].sort((left, right) => left.row - right.row)
-    const existing = new Set(await findExistingUserEmails(sourceRows.map((row) => row.email)))
-    setExistingEmails(existing)
-    setRows(
-      validateRows(
-        sourceRows.map((row) => ({ ...row, discarded: false })),
-        existing
-      )
-    )
+    try {
+      const parsed = parseUserCsv(await file.text())
+      if (request !== fileRequest.current) return
+      if ("error" in parsed) return setParseError(t(`csvParseErrors.${parsed.error}`))
+      const sourceRows = [...parsed.rows, ...parsed.skipped].sort((left, right) => left.row - right.row)
+      const emails = sourceRows
+        .map((row) => row.email)
+        .filter((email) => normalizedEmailSchema.safeParse(email).success)
+      const existing = new Set(await findExistingUserEmails(emails))
+      if (request !== fileRequest.current) return
+      setExistingEmails(existing)
+      setRows(sourceRows.map(({ row, name, email }) => ({ row, name, email, discarded: false })))
+    } catch {
+      if (request === fileRequest.current) setParseError(t("importActionErrors.invalid-preview"))
+    }
   }
 
   function updateRow(rowNumber: number, change: Partial<Pick<PreviewRow, "name" | "email" | "discarded">>) {
-    setRows(
-      (current) =>
-        current &&
-        validateRows(
-          current.map((row) => (row.row === rowNumber ? { ...row, ...change } : row)),
-          existingEmails
-        )
-    )
-    if (change.email) {
+    setRows((current) => current?.map((row) => (row.row === rowNumber ? { ...row, ...change } : row)) ?? null)
+    if (change.email && normalizedEmailSchema.safeParse(change.email).success) {
+      const request = fileRequest.current
       void findExistingUserEmails([change.email])
         .then((matches) => {
-          if (matches.length === 0) return
-          setExistingEmails((current) => {
-            const next = new Set([...current, ...matches])
-            setRows((currentRows) => currentRows && validateRows(currentRows, next))
-            return next
-          })
+          if (matches.length === 0 || request !== fileRequest.current) return
+          setExistingEmails((current) => new Set([...current, ...matches]))
         })
         .catch(() => undefined)
     }
   }
 
-  function submit(formData: FormData) {
-    startTransition(() => void importUsers(initialState, formData).then(setState))
+  function submit() {
+    startTransition(async () => {
+      const next = await importUsers(readyRows.map(({ row, name, email }) => ({ row, name, email })))
+      setState(next)
+      if (next.status === "success") await router.refresh()
+    })
   }
 
   function changeOpen(nextOpen: boolean) {
+    if (pending && state.status !== "success") return
     setOpen(nextOpen)
     if (nextOpen) return setState(initialState)
+    fileRequest.current++
     formRef.current?.reset()
     setFileName("")
     setRows(null)
@@ -108,14 +116,9 @@ export function ImportUsersDialog() {
     setExistingEmails(new Set())
   }
 
-  const submissionError =
-    state.status === "error"
-      ? state.error.kind === "csv-parse"
-        ? t(`csvParseErrors.${state.error.code}`)
-        : t(`importActionErrors.${state.error.kind}`)
-      : undefined
-  const error = submissionError ?? parseError
-  const readyRows = rows?.filter((row) => !row.discarded && !row.error) ?? []
+  const error = state.status === "error" ? t("importActionErrors.invalid-preview") : parseError
+  const previewRows = rows && validateRows(rows, existingEmails)
+  const readyRows = previewRows?.filter((row) => !row.discarded && !row.error) ?? []
   const canConfirm = readyRows.length > 0 && !pending && state.status !== "success"
 
   return (
@@ -139,14 +142,14 @@ export function ImportUsersDialog() {
               name="file"
               type="file"
               accept=".csv,text/csv"
+              disabled={pending}
               required
               onChange={(event) => void chooseFile(event.target.files?.[0])}
               description={fileName || t("csvColumns")}
             />
             <FieldError>{error}</FieldError>
           </FieldGroup>
-          {rows ? <input type="hidden" name="users" value={JSON.stringify(readyRows)} /> : null}
-          {rows ? (
+          {previewRows ? (
             <div className="space-y-3 text-sm">
               <div>
                 {state.status === "success" ? (
@@ -179,7 +182,7 @@ export function ImportUsersDialog() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {rows.map((user) => {
+                    {previewRows.map((user) => {
                       const failure =
                         state.status === "success" ? state.failed.find((item) => item.row === user.row) : undefined
                       const result =
@@ -205,14 +208,14 @@ export function ImportUsersDialog() {
                           <TableCell>
                             <Input
                               value={user.name}
-                              disabled={user.discarded || state.status === "success"}
+                              disabled={pending || user.discarded || state.status === "success"}
                               onChange={(event) => updateRow(user.row, { name: event.target.value })}
                             />
                           </TableCell>
                           <TableCell>
                             <Input
                               value={user.email}
-                              disabled={user.discarded || state.status === "success"}
+                              disabled={pending || user.discarded || state.status === "success"}
                               onChange={(event) => updateRow(user.row, { email: event.target.value })}
                             />
                           </TableCell>
@@ -231,9 +234,11 @@ export function ImportUsersDialog() {
                               ? t("discarded")
                               : (result?.label ??
                                 (user.error
-                                  ? user.error === "email-repeated"
-                                    ? t("emailRepeated")
-                                    : validationMessage(user.error)
+                                  ? user.error === "email-exists"
+                                    ? t("emailExists")
+                                    : user.error === "email-repeated"
+                                      ? t("emailRepeated")
+                                      : validationMessage(user.error)
                                   : t("ready")))}
                           </TableCell>
                           <TableCell className="text-right">

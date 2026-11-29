@@ -1,11 +1,9 @@
-"use client"
-
 import { useState, useTransition } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Textarea } from "@/shared/ui/base/textarea"
-import { sendTestNotificationToAll } from "./actions"
+import { sendTestNotificationToAll } from "./broadcasts"
 import { type NotificationFeedback, NotificationFeedbackMessage } from "./notification-feedback"
 
 export function BroadcastToAllCard() {
@@ -49,6 +47,8 @@ export function BroadcastToAllCard() {
           value={message}
           onChange={(event) => setMessage(event.target.value)}
           placeholder={t("messagePlaceholder")}
+          aria-label={t("messagePlaceholder")}
+          maxLength={500}
           disabled={isPending}
         />
         <Button type="button" className="w-fit" onClick={sendBroadcast} disabled={isPending || !message.trim()}>
