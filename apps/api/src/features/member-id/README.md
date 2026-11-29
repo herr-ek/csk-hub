@@ -63,7 +63,7 @@ may record endpoint requests, but code values travel only in POST bodies.
 ## Verification
 
 From `apps/api`,
-`bun test src/api/member-id.test.ts src/features/member-id/token.test.ts src/core/authz/policies.test.ts test/authz.test.ts`
+`bun test src/features/member-id/http/routes.test.ts src/features/member-id/token.test.ts src/core/authz/policies.test.ts test/authz.test.ts`
 checks the HTTP contract (with the iPhone's request shapes and the generated TypeScript client),
 expiry boundaries, overlapping codes, tampering, encryption and role/impersonation policies.
 The HTTP and authz suites require disposable local PostgreSQL databases. Also run typecheck and lint. Native
