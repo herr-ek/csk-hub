@@ -109,9 +109,26 @@ test("an Admin reviews a CSV with an existing email and invites the remaining Us
   })
   await expect(dialog.getByText("A member with that email already exists.")).toBeVisible()
   await expect(dialog.getByText("1 invite(s) ready to send")).toBeVisible()
-  await dialog.getByRole("button", { name: "Confirm and send invites" }).click()
-  await expect(dialog.getByText("1 sent, 0 created but not sent, 0 failed.")).toBeVisible()
-  await page.keyboard.press("Escape")
+  const refresh = Promise.withResolvers<void>()
+  await page.route(
+    (url) => url.pathname === "/api/v1/users",
+    async (route) => {
+      if (route.request().method() === "GET") await refresh.promise
+      await route.continue()
+    }
+  )
+  const refreshing = page.waitForRequest(
+    (request) => request.method() === "GET" && new URL(request.url()).pathname === "/api/v1/users"
+  )
+  try {
+    await dialog.getByRole("button", { name: "Confirm and send invites" }).click()
+    await expect(dialog.getByText("1 sent, 0 created but not sent, 0 failed.")).toBeVisible()
+    await refreshing
+    await page.keyboard.press("Escape")
+    await expect(dialog).toBeHidden({ timeout: 3_000 })
+  } finally {
+    refresh.resolve()
+  }
   await expect(page.getByRole("button", { name: `Actions for ${name}` }).filter({ visible: true })).toBeVisible()
 })
 

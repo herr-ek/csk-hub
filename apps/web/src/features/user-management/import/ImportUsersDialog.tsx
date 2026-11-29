@@ -105,7 +105,7 @@ export function ImportUsersDialog() {
   }
 
   function changeOpen(nextOpen: boolean) {
-    if (pending) return
+    if (pending && state.status !== "success") return
     setOpen(nextOpen)
     if (nextOpen) return setState(initialState)
     fileRequest.current++
