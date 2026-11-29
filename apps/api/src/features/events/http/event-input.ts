@@ -24,7 +24,10 @@ const instant = z
   .refine(isLocalDateTime)
   .transform((local) => stockholmInstant(local) ?? new Date(Number.NaN))
 const date = z.string().refine(isIsoDate)
-const optionalText = (max: number) => z.string().max(max).optional()
+function optionalText(max: number) {
+  return z.string().max(max).optional()
+}
+
 const optionalId = z.string().min(1).max(SHORT_TEXT_MAX_LENGTH).optional()
 
 /** The module decides what of the document to keep; a client sends the editor's document or null. */

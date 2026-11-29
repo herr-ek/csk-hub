@@ -257,7 +257,9 @@ const EventEditorSchema = z
   })
   .openapi("EventEditor")
 
-const optionalText = (max: number) => z.string().max(max).optional()
+function optionalText(max: number) {
+  return z.string().max(max).optional()
+}
 
 const EventFormBodySchema = z
   .object({
@@ -674,9 +676,17 @@ const routes = {
   })
 }
 
-const iso = (date: Date) => date.toISOString()
-const isoOrNull = (date: Date | null) => (date ? date.toISOString() : null)
-const isUuid = (value: string) => z.uuid().safeParse(value).success
+function iso(date: Date) {
+  return date.toISOString()
+}
+
+function isoOrNull(date: Date | null) {
+  return date ? date.toISOString() : null
+}
+
+function isUuid(value: string) {
+  return z.uuid().safeParse(value).success
+}
 
 /**
  * The request's validated actor, and Events access that resolves the actor afresh inside each
