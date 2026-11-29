@@ -15,8 +15,8 @@ import {
   editPublishedPost as editPublishedPostRequest,
   type PostAudienceTarget,
   type RichTextDocument,
-  recallPost,
-  saveDraft as saveDraftRequest
+  saveDraft as saveDraftRequest,
+  unpublishPost as unpublishPostRequest
 } from "@/core/api-client/generated"
 import { type ApiResult, errorCode } from "@/core/api-client/result"
 import { useTranslations } from "@/core/i18n/translations"
@@ -289,7 +289,7 @@ export function usePostCommands() {
       confirm<Recalled>(
         "unpublish",
         formData,
-        (revision) => recallPost({ client, path: { postId }, body: { revision } }),
+        (revision) => unpublishPostRequest({ client, path: { postId }, body: { revision } }),
         ({ unpublishedTo }) =>
           toast.add({
             type: "success",

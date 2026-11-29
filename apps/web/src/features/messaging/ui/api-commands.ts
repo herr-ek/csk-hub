@@ -1,7 +1,7 @@
 import { messagingErrorKinds } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { browserApiClient } from "@/core/api-client/browser"
 import {
-  addGroupMembers,
+  addGroupConversationMembers,
   leaveGroupConversation,
   renameGroupConversation,
   searchMessageRecipients,
@@ -67,7 +67,7 @@ export async function groupConversationCommand(_state: MessageCommandState, form
   switch (formData.get("operation")) {
     case "add":
       return command(
-        () => addGroupMembers({ client, path, body: { memberIds: formData.getAll("memberIds").map(String) } }),
+        () => addGroupConversationMembers({ client, path, body: { memberIds: formData.getAll("memberIds").map(String) } }),
         name
       )
     case "rename":

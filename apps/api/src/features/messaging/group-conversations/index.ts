@@ -1,2 +1,2 @@
 export { requireActiveGroupMember } from "./access"
-export { addGroupMembers, createGroupConversation, leaveGroupConversation, renameGroupConversation } from "./commands"
+export { addGroupConversationMembers, createGroupConversation, leaveGroupConversation, renameGroupConversation } from "./commands"
