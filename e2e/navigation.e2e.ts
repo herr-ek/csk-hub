@@ -1,12 +1,6 @@
 import { expect, type Page, test } from "@playwright/test"
 import { fixtures, primaryNavigation, signIn, skeletons, sql } from "./support"
 
-/**
- * The four instant-navigation journeys. The cache, session and preload journeys move between the
- * member directory and a profile; the real-time journey uses the start page. Feature tickets add
- * their own pages and reads to these journeys.
- */
-
 const { admin, alto, tenor } = fixtures
 
 /** Long enough that a page waiting for the response would still show its loading state. */
@@ -49,6 +43,37 @@ test("revisiting a page while its API response is slow shows the cached page and
   await expect(profileLink(page)).toBeVisible({ timeout: 1_000 })
   await expect(skeletons(page)).toHaveCount(0)
   await expect.poll(() => refreshes.count).toBeGreaterThan(0)
+})
+
+test("Home opens instantly from News while the Home reads refresh", async ({ page }) => {
+  await signIn(page, alto)
+  const latestNews = page.getByRole("heading", { name: "Latest news", exact: true })
+  const comingUp = page.getByRole("heading", { name: "Coming up", exact: true })
+  const newsHeading = page.getByRole("heading", { level: 1, name: "News", exact: true })
+  await expect(latestNews).toBeVisible()
+  await page.getByRole("main").getByRole("link", { name: "All news" }).click()
+  await expect(newsHeading).toBeVisible()
+
+  const latestReads = await slowDown(page, "/api/v1/posts/latest")
+  const eventsReads = await slowDown(page, "/api/v1/events")
+  await startPage(page).click()
+  await expect(latestNews).toBeVisible({ timeout: 1_000 })
+  await expect(comingUp).toBeVisible({ timeout: 1_000 })
+  await expect(skeletons(page)).toHaveCount(0)
+  await expect.poll(() => latestReads.count).toBeGreaterThan(0)
+  await expect.poll(() => eventsReads.count).toBeGreaterThan(0)
+})
+
+test("Home uses the cached News feed on its first visit", async ({ page }) => {
+  await signIn(page, alto)
+  // A fresh document has the News feed cached and has never loaded Home.
+  await page.goto("/news")
+  await expect(page.getByRole("heading", { level: 1, name: "News", exact: true })).toBeVisible()
+  await slowDown(page, "/api/v1/posts/latest")
+  await startPage(page).click()
+
+  await expect(page.getByRole("heading", { name: "Latest news", exact: true })).toBeVisible({ timeout: 1_000 })
+  await expect(skeletons(page)).toHaveCount(0)
 })
 
 test("an Admin returning to the member list sees cached Users while a fresh read runs", async ({ page }) => {
