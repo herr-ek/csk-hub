@@ -509,7 +509,10 @@ describe.skipIf(!database)("Events over HTTP", () => {
     })
     expect(cancelled.status).toBe(204)
     expect((await h.request(`/api/v1/events/${two.id}`, { method: "DELETE", cookie: board.cookie })).status).toBe(204)
-    const left = await t.db.select().from(event).where(inArray(event.id, [one.id, two.id]))
+    const left = await t.db
+      .select()
+      .from(event)
+      .where(inArray(event.id, [one.id, two.id]))
     expect(left.map(({ id, status }) => [id, status])).toEqual([[one.id, "Cancelled"]])
   })
 
