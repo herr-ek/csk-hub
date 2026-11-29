@@ -4,6 +4,7 @@ import {
   postTargetValuesSchema
 } from "@csk-hub/shared/features/posts/compose/schemas"
 import { postDocument } from "@csk-hub/shared/features/posts/post-document"
+import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
@@ -48,7 +49,7 @@ const RichTextDocumentSchema = z.record(z.string(), z.unknown()).openapi("RichTe
   description: "The editor's document (ProseMirror JSON), restricted to what a Post body may contain."
 })
 
-const VoiceFamilySchema = z.enum(["S", "A", "T", "B"])
+const VoiceFamilySchema = z.enum(VOICE_FAMILIES)
 
 const AudienceTargetSchema = z
   .object({ groupId: z.string().nullable(), voiceFamily: VoiceFamilySchema.nullable() })

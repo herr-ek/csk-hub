@@ -2,7 +2,9 @@ import type { GroupType } from "../../../core/org-structure"
 import type { VoiceFamily } from "../../voice/model"
 
 /** How a Rehearsal is labelled, derived from its Targets and Series, never stored. */
-export type RehearsalKind = "ChoirRehearsal" | "ExtraRehearsal" | "SectionalRehearsal" | "Rehearsal"
+export const REHEARSAL_KINDS = ["ChoirRehearsal", "ExtraRehearsal", "SectionalRehearsal", "Rehearsal"] as const
+
+export type RehearsalKind = (typeof REHEARSAL_KINDS)[number]
 
 type KindTarget = { groupType: GroupType | null; voiceFamily: VoiceFamily | null }
 

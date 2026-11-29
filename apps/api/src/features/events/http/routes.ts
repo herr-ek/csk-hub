@@ -8,6 +8,7 @@ import {
   MAX_SERIES_DATES,
   PARTICIPATION_MODES,
   type ParticipationMode,
+  REHEARSAL_KINDS,
   type Weekday
 } from "@csk-hub/shared/features/events/model"
 import {
@@ -17,6 +18,7 @@ import {
   TITLE_MAX_LENGTH,
   URL_MAX_LENGTH
 } from "@csk-hub/shared/features/events/ui/limits"
+import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { RSVP_ANSWER_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
@@ -52,8 +54,8 @@ const EventTypeSchema = z.enum(EVENT_TYPES as [EventType, ...EventType[]])
 const EventStatusSchema = z.enum(EVENT_STATUSES as [EventStatus, ...EventStatus[]])
 const ParticipationModeSchema = z.enum(PARTICIPATION_MODES as [ParticipationMode, ...ParticipationMode[]])
 const AnswerSchema = z.enum(RSVP_ANSWER_VALUES)
-const VoiceFamilySchema = z.enum(["S", "A", "T", "B"])
-const RehearsalKindSchema = z.enum(["ChoirRehearsal", "ExtraRehearsal", "SectionalRehearsal", "Rehearsal"])
+const VoiceFamilySchema = z.enum(VOICE_FAMILIES)
+const RehearsalKindSchema = z.enum(REHEARSAL_KINDS)
 
 // Inline rather than a named component: OpenAPI 3.0 cannot mark a `$ref` nullable, and every use is.
 const NullableEventDocumentSchema = z.record(z.string(), z.unknown()).nullable().openapi({

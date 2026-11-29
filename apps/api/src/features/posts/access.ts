@@ -1,3 +1,4 @@
+import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { and, eq, exists, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
 import type { AuthorizationDatabase, AuthorizationTransaction, RequestAuthorization } from "@/core/authz"
 import type { AuthorizationActor, PostAddress, PostRelationships } from "@/core/authz/model"
@@ -62,7 +63,7 @@ export function publishedPostVisibility(
   relationships: PostRelationships
 ) {
   const memberIds = currentPostMemberships(actor, relationships).map((m) => m.groupId)
-  const voiceMatches = (["S", "A", "T", "B"] as const).map((voiceFamily) => {
+  const voiceMatches = VOICE_FAMILIES.map((voiceFamily) => {
     const scopes = relationships.groups
       .filter((g) => matchesPostTarget(actor, { groupId: g.id, voiceFamily }, relationships))
       .map((g) => g.id)
