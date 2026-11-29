@@ -73,3 +73,19 @@ describe("shared package architecture rules", () => {
     expect(violations).toEqual([])
   })
 })
+
+// A clean install links only a project's direct dependencies where TypeScript looks, so a type
+// library reached through another package (bun-types through @types/bun) is missing there.
+test("every type library the shared TypeScript config names is a direct dependency of each project", () => {
+  const workspace = resolve(root, "../..")
+  const { compilerOptions } = JSON.parse(readFileSync(join(workspace, "tsconfig.base.json"), "utf8"))
+  const missing = [".", "apps/api", "apps/web", "packages/shared"].flatMap((project) => {
+    const manifest = JSON.parse(readFileSync(join(workspace, project, "package.json"), "utf8"))
+    const dependencies = { ...manifest.dependencies, ...manifest.devDependencies }
+    return (compilerOptions.types as string[])
+      .filter((library) => !(library in dependencies) && !(`@types/${library}` in dependencies))
+      .map((library) => `${project}: ${library}`)
+  })
+
+  expect(missing).toEqual([])
+})
