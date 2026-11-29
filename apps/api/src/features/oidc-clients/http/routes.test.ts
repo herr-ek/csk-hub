@@ -1,14 +1,13 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
 import { createApiHarness, testOrigin } from "@test/api"
-import { createTestDatabase } from "@test/database"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { withReleasedClaims } from "@/core/auth/oauth/client-claims"
 import { describeConsentRequest } from "../../../../../web/src/core/api-client/generated"
 
 const database = await createTestDatabase()
 afterAll(() => database?.drop())
 
-describe.skipIf(!database)("The OIDC consent request over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("The OIDC consent request over HTTP", database, (t) => {
   const hub = createApiHarness(t)
   const redirectUri = "http://localhost:8787/callback"
 

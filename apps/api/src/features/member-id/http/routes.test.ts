@@ -1,7 +1,7 @@
 import { afterAll, afterEach, describe, expect, type Mock, setSystemTime, test } from "bun:test"
 import { logger } from "@csk-hub/shared/core/logging"
 import { clearedCookies, sessionCookieNames } from "@test/api"
-import { createTestDatabase } from "@test/database"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { eq } from "drizzle-orm"
 import { createApi } from "@/api/app"
 import { createAuth } from "@/core/auth/create-auth"
@@ -16,8 +16,7 @@ const origin = "http://localhost:3000"
 const password = "member-id-test-password"
 const secret = "member-id-disposable-test-secret"
 
-describe.skipIf(!database)("Member ID over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Member ID over HTTP", database, (t) => {
   afterAll(() => t.drop())
   afterEach(() => setSystemTime())
 

@@ -1,15 +1,14 @@
-import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test"
+import { afterAll, afterEach, beforeEach, expect, spyOn, test } from "bun:test"
 import { eq } from "drizzle-orm"
 import { createAuth } from "@/core/auth/create-auth"
 import { account, user } from "@/core/db/schema/auth"
-import { createTestDatabase } from "../../test/database"
+import { createTestDatabase, describeWithDatabase } from "../../test/database"
 import { bootstrapAdmin, recoverAdmin } from "./admin"
 
 const database = await createTestDatabase()
 const origin = "http://localhost:3000"
 
-describe.skipIf(!database)("admin bootstrap and recovery", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("admin bootstrap and recovery", database, (t) => {
   afterAll(() => t.drop())
 
   const auth = createAuth({

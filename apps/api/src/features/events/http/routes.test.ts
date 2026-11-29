@@ -1,6 +1,7 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
 import { addDays, stockholmDate } from "@csk-hub/shared/features/events/model"
 import { createApiHarness } from "@test/api"
+import { describeWithDatabase } from "@test/database"
 import { eq, inArray } from "drizzle-orm"
 import { env } from "@/core/config/env"
 import { activityDelivery } from "@/core/db/schema/activity"
@@ -17,8 +18,7 @@ const firstDay = addDays(today, 7)
 const lastDay = addDays(today, 27)
 const inAWeek = `${firstDay}T18:00`
 
-describe.skipIf(!database)("Events over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Events over HTTP", database, (t) => {
   afterAll(() => t.drop())
   const h = createApiHarness(t)
 

@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
 import {
   cskToday,
   currentOrganisationYear,
@@ -8,6 +8,7 @@ import {
   shiftDate
 } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
+import { describeWithDatabase } from "@test/database"
 import { appointPosition, createOrganisationGroup, listAppointmentsOfUser } from "../appointments"
 import { addDirectMembership, listDirectMembersAt } from "../direct-membership"
 import { createOrgStructureTestDatabase, expectSuccess } from "../test-support"
@@ -17,8 +18,7 @@ const database = await createOrgStructureTestDatabase()
 const today = cskToday()
 const thisYear = currentOrganisationYear(today)
 
-describe.skipIf(!database)("Organisation admin over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Organisation admin over HTTP", database, (t) => {
   afterAll(() => t.drop())
   const h = createApiHarness(t)
 

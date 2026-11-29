@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test"
 import { logger } from "@csk-hub/shared/core/logging"
 import { createApiHarness } from "@test/api"
-import { createTestDatabase } from "@test/database"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { eq, ne } from "drizzle-orm"
 import { user, verification } from "@/core/db/schema/auth"
 import {
@@ -23,8 +23,7 @@ function invitee(name = "Invited Ines") {
   return { name, email: `${crypto.randomUUID()}@example.test` }
 }
 
-describe.skipIf(!database)("User administration over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("User administration over HTTP", database, (t) => {
   afterAll(() => t.drop())
   const h = createApiHarness(t)
 

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { afterAll, beforeAll, expect, test } from "bun:test"
 import {
   cskToday,
   currentOrganisationYear,
@@ -7,7 +7,7 @@ import {
   PositionCode
 } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
-import { createTestDatabase } from "@test/database"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import {
   createPost,
@@ -31,8 +31,7 @@ const organisationYear = currentOrganisationYear(today)
 
 const body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Rehearsal moved" }] }] }
 
-describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
   afterAll(() => t.drop())
   const h = createApiHarness(t)
   let kk: string, mk: string, board: string

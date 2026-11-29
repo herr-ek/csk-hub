@@ -1,5 +1,5 @@
-import { afterAll, beforeEach, describe, expect, test } from "bun:test"
-import { createTestDatabase } from "@test/database"
+import { afterAll, beforeEach, expect, test } from "bun:test"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { user } from "@/core/db/schema/auth"
 import { post } from "@/core/db/schema/posts"
 import { countUnreadPosts, listUnreadPostIds, markPostRead } from "./service"
@@ -12,8 +12,7 @@ function daysAgo(days: number) {
   return new Date(Date.now() - days * DAY)
 }
 
-describe.skipIf(!database)("unread Posts", () => {
-  const { db, drop } = database as NonNullable<typeof database>
+describeWithDatabase("unread Posts", database, ({ db, drop }) => {
   afterAll(() => drop())
 
   beforeEach(async () => {

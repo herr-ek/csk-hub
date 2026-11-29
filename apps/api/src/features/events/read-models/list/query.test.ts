@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { afterAll, beforeAll, expect, test } from "bun:test"
+import { describeWithDatabase } from "@test/database"
 import { createAuthorization } from "@/core/authz/authorization"
 import { user } from "@/core/db/schema/auth"
 import type { EventsAccess } from "../../access"
@@ -8,8 +9,7 @@ import { listManagedEvents } from "./query"
 
 const database = await createEventsTestDatabase()
 
-describe.skipIf(!database)("the admin Events list", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("the admin Events list", database, (t) => {
   afterAll(() => t.drop())
   const access: EventsAccess = {
     database: t.db,

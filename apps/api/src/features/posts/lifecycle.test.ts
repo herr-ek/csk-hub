@@ -1,9 +1,9 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
 import { eq, sql } from "drizzle-orm"
 import { createAuthorization } from "@/core/authz/authorization"
 import { user } from "@/core/db/schema/auth"
 import { post } from "@/core/db/schema/posts"
-import { createTestDatabase } from "../../../test/database"
+import { createTestDatabase, describeWithDatabase } from "../../../test/database"
 import { createPost, discardDraft, editPublishedPost, type PostContent, saveDraft, unpublishPost } from "./lifecycle"
 import * as reads from "./service"
 
@@ -19,8 +19,7 @@ function content(title: string, text = "Vi sjunger i Vasakyrkan."): PostContent 
   }
 }
 
-describe.skipIf(!database)("a Post's lifecycle", () => {
-  const { db, drop } = database as NonNullable<typeof database>
+describeWithDatabase("a Post's lifecycle", database, ({ db, drop }) => {
   afterAll(() => drop())
 
   let viewerId: string
