@@ -1,5 +1,5 @@
+import { LONG_TEXT_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH } from "@csk-hub/shared/features/events/limits"
 import type { ParticipationMode, RsvpAnswer } from "@csk-hub/shared/features/events/model"
-import { LONG_TEXT_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH } from "@csk-hub/shared/features/events/ui/limits"
 import { IDLE } from "@csk-hub/shared/shared/forms/command-state"
 import { Check, CircleHelp, X } from "lucide-react"
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
