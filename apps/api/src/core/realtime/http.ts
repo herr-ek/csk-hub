@@ -2,7 +2,7 @@ import { activityStreamFrameSchema } from "@csk-hub/shared/core/realtime/events"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
 import { env } from "@/core/config/env"
-import { type ApiEnv, createRouter, ValidationErrorSchema } from "@/core/http"
+import { type ApiEnv, commandDone, createRouter, ValidationErrorSchema } from "@/core/http"
 import { type ActivitySession, isActivitySessionActive } from "./access"
 import { acknowledgeActivity } from "./acknowledge"
 import type { ActivityDeliveryPolicy } from "./delivery-access"
@@ -88,9 +88,9 @@ async function resolveActivitySession(c: Context<ApiEnv>): Promise<ActivitySessi
 export function createRealtimeRouter(policy: ActivityDeliveryPolicy, shutdown?: AbortSignal) {
   return createRouter()
     .openapi(streamActivityRoute, async (c) => {
-      if (!env.REDIS_URL) return c.body(null, 204)
+      if (!env.REDIS_URL) return commandDone(c)
       const identity = await resolveActivitySession(c)
-      if (!identity) return c.body(null, 204)
+      if (!identity) return commandDone(c)
       return streamActivity(policy, {
         database: c.var.database,
         identity,

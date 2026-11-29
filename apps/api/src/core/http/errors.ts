@@ -1,3 +1,4 @@
+import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { z } from "@hono/zod-openapi"
 import type { Context } from "hono"
 
@@ -33,6 +34,26 @@ export const ValidationErrorSchema = z
     )
   })
   .openapi("ValidationError")
+
+export type ValidationIssue = z.infer<typeof ValidationErrorSchema>["issues"][number]
+
+const messageIds = new Set<string>(Object.values(validationMessageIds))
+
+/**
+ * A Zod error's issues as the contract names them: the validation message ID a shared schema
+ * gives, otherwise Zod's issue code. `path` prefixes each issue's path.
+ */
+export function zodIssues(error: z.ZodError, path: (string | number)[] = []): ValidationIssue[] {
+  return error.issues.map((issue) => ({
+    path: [...path, ...issue.path.filter((segment) => typeof segment !== "symbol")],
+    code: messageIds.has(issue.message) ? issue.message : issue.code
+  }))
+}
+
+/** The one 400 for input that failed validation. */
+export function validationFailure(c: Context, issues: ValidationIssue[]) {
+  return c.json({ code: "VALIDATION_FAILED" as const, issues }, 400)
+}
 
 function errorResponse(description: string) {
   return { description, content: { "application/json": { schema: ApiErrorSchema } } }

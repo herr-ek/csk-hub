@@ -1,12 +1,11 @@
 import { POSITION_DEFINITIONS } from "@csk-hub/shared/core/org-structure"
 import { createRoute, z } from "@hono/zod-openapi"
-import { errorResponses, jsonBody, jsonResponse } from "@/core/http"
+import { commandResponses, errorResponses, jsonBody, jsonResponse } from "@/core/http"
 import { appointPosition, correctAnnualAppointment, correctFluidAppointment } from "../appointments"
 import { addDirectMembership, correctDirectMembership } from "../direct-membership"
 import { cskToday } from "../effective-reads"
 import { getGroupHistory } from "../read-models/group-history"
 import {
-  commandFailures,
   dayAfter,
   type OrganisationRouter,
   organisationYear,
@@ -19,6 +18,7 @@ import {
   day,
   GroupHistoryFields,
   OrganisationPermissionsSchema,
+  organisationViolations,
   PositionCodeSchema,
   VoiceDivisionSchema,
   VoiceFamilySchema
@@ -74,7 +74,7 @@ const routes = {
       params: groupParams,
       ...jsonBody(z.object({ userId, ...membershipFields }).openapi("MembershipRecord"))
     },
-    responses: { 204: { description: "Recorded." }, ...commandFailures }
+    responses: { ...commandResponses("Recorded."), 409: organisationViolations }
   }),
   correctMembership: createRoute({
     method: "put",
@@ -87,7 +87,7 @@ const routes = {
       params: z.object({ membershipId: z.uuid() }),
       ...jsonBody(z.object({ groupId: z.uuid(), ...membershipFields }).openapi("MembershipCorrection"))
     },
-    responses: { 204: { description: "Corrected." }, ...commandFailures }
+    responses: { ...commandResponses("Corrected."), 409: organisationViolations }
   }),
   recordAppointment: createRoute({
     method: "post",
@@ -97,7 +97,7 @@ const routes = {
     description: "The year is read only for an annual Position.",
     tags: ["org-structure"],
     request: jsonBody(z.object(tenureFields).openapi("TenureRecord")),
-    responses: { 204: { description: "Recorded." }, ...commandFailures }
+    responses: { ...commandResponses("Recorded."), 409: organisationViolations }
   }),
   correctAppointment: createRoute({
     method: "put",
@@ -110,7 +110,7 @@ const routes = {
       params: z.object({ appointmentId: z.uuid() }),
       ...jsonBody(z.object(tenureFields).openapi("TenureCorrection"))
     },
-    responses: { 204: { description: "Corrected." }, ...commandFailures }
+    responses: { ...commandResponses("Corrected."), 409: organisationViolations }
   })
 }
 
