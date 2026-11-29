@@ -55,8 +55,8 @@ caller warns first.
 
 `@/features/events` is the API's own. The universal parts live in `@csk-hub/shared/features/events`:
 `model` holds the Event types, `DEFAULT_PARTICIPATION_MODE`, `statusChangesFrom`, the Stockholm
-time helpers, the result types and `EVENT_VIOLATIONS`; `form-input` holds the Event form's values
-and `readEventForm`, which turns the web form into the create and update request body.
+time helpers, the result types and `EVENT_VIOLATIONS`; `form-values` holds the Event form's values.
+The web app's own `readEventForm` turns its form into the create and update request body.
 `@/features/events/http` serves everything below under `/api/v1/events`.
 
 Every command takes the database client or a transaction as its first argument, so a caller
