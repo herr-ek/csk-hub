@@ -61,7 +61,7 @@ describe("Compose stack", () => {
   })
 
   test("the web server holds no application secrets", () => {
-    expect(Object.keys(web?.environment ?? {})).toEqual(["SITE_ADDRESS"])
+    expect(Object.keys(web?.environment ?? {})).toEqual(["SITE_ADDRESS", "TRUSTED_PROXIES"])
   })
 
   test("services reach each other by service name", () => {
@@ -88,6 +88,13 @@ describe("web server routes", () => {
     // A missing asset or file answers 404 rather than the page.
     expect(caddyfile).toMatch(/@file path_regexp [^\n]*\\\.\[/)
     expect(caddyfile).not.toMatch(/\bencode\b/)
+  })
+
+  test("the API learns the client's address only from configured proxies, none by default", () => {
+    expect(caddyfile).toMatch(/servers \{\s*trusted_proxies static \{\$TRUSTED_PROXIES\}\s*trusted_proxies_strict/)
+    expect(web?.environment?.TRUSTED_PROXIES).toMatch(/^\$\{TRUSTED_PROXIES:-\}$/)
+    expect(caddyfile.match(/reverse_proxy api:3000/g)?.length).toBe(2)
+    expect(caddyfile.match(/header_up X-Forwarded-For \{client_ip\}/g)?.length).toBe(2)
   })
 
   test("event streams reach the API unbuffered, with a read timeout above the 15-second keep-alive", () => {

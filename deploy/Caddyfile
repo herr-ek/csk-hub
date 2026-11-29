@@ -10,6 +10,13 @@
 	# Locally Caddy issues its own certificate for localhost; installing its root into the
 	# container's trust store is pointless, so it is skipped.
 	skip_install_trust
+	# Only the proxies named in TRUSTED_PROXIES may say who the client is, and the client is the
+	# nearest address they did not add. Unset, no peer is trusted, so a client cannot claim
+	# another address and the client is whoever connected.
+	servers {
+		trusted_proxies static {$TRUSTED_PROXIES}
+		trusted_proxies_strict
+	}
 }
 
 {$SITE_ADDRESS} {
@@ -22,6 +29,7 @@
 	handle /api/realtime/* {
 		reverse_proxy api:3000 {
 			flush_interval -1
+			header_up X-Forwarded-For {client_ip}
 			# Longer than the event stream's 15-second keep-alive, so idle streams are not cut, yet a
 			# stream whose upstream went silent is closed and EventSource reconnects.
 			transport http {
@@ -34,6 +42,8 @@
 	handle @api {
 		reverse_proxy api:3000 {
 			flush_interval -1
+			# Better Auth rate-limits and records sessions by this one address.
+			header_up X-Forwarded-For {client_ip}
 		}
 	}
 
