@@ -1,6 +1,9 @@
 import { afterAll, describe, expect, test } from "bun:test"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase } from "@test/database"
+import { eq } from "drizzle-orm"
+import { env } from "@/core/config/env"
+import { activityDelivery } from "@/core/db/schema/activity"
 import { registerPushSubscription } from "../../../../../web/src/core/api-client/generated"
 
 const database = await createTestDatabase()
@@ -48,8 +51,7 @@ describe.skipIf(!database)("Admin broadcasts over HTTP", () => {
     const { cookie } = await h.signedIn({ role: "admin" })
     for (const [body, code] of [
       [{ message: "   " }, "MESSAGE_REQUIRED"],
-      [{ message: "Announcements", userIds: [] }, "USER_REQUIRED"],
-      [{ message: "x".repeat(501) }, "VALIDATION_FAILED"]
+      [{ message: "Announcements", userIds: [] }, "USER_REQUIRED"]
     ] as const) {
       const response = await h.request(path, { cookie, body })
       expect(response.status).toBe(400)
@@ -69,5 +71,24 @@ describe.skipIf(!database)("Admin broadcasts over HTTP", () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ success: false, error: "noActiveSubscriptions" })
     expect(h.delivery.scheduled).toBe(0)
+  })
+
+  test("sends the message trimmed, however long, as master did", async () => {
+    const { cookie } = await h.signedIn({ role: "admin" })
+    const selected = await h.createMember()
+    const message = `Rehearsal moved ${"to the big hall ".repeat(40)}`.trim()
+    const redisUrl = env.REDIS_URL
+    // In-app delivery queues an outbox row with the message; the harness only records the wake-up.
+    env.REDIS_URL = "redis://localhost:6379"
+    try {
+      const response = await h.request(path, { cookie, body: { message: `  ${message}\n`, userIds: [selected.id] } })
+
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({ success: true, delivery: "queued", queued: 1 })
+      const queued = await t.db.select().from(activityDelivery).where(eq(activityDelivery.userId, selected.id))
+      expect(queued.map((row) => row.body)).toEqual([message])
+    } finally {
+      env.REDIS_URL = redisUrl
+    }
   })
 })

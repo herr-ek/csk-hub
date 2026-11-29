@@ -48,7 +48,6 @@ export function BroadcastToAllCard() {
           onChange={(event) => setMessage(event.target.value)}
           placeholder={t("messagePlaceholder")}
           aria-label={t("messagePlaceholder")}
-          maxLength={500}
           disabled={isPending}
         />
         <Button type="button" className="w-fit" onClick={sendBroadcast} disabled={isPending || !message.trim()}>
