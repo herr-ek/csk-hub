@@ -247,9 +247,11 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
     const author = await kkSinger()
     const singer = await kkSinger()
     const word = uniqueWord()
+    // Counted before publication: a read straight after it can, rarely, start at a database time
+    // before the Post's publishedAt when the database host's clock steps back.
+    const unreadBefore = (await getPostUnread({ client: singer.client })).data?.count ?? 0
     const { id } = await write(author, word)
     expect(await feedIds(singer, word)).toEqual([id])
-    const unreadBefore = (await getPostUnread({ client: singer.client })).data?.count ?? 0
 
     expect(
       (await recallPost({ client: singer.client, path: { postId: id }, body: { revision: 0 } })).response?.status
@@ -263,7 +265,7 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
     expect(await feedIds(singer, word)).toEqual([])
     expect(await feedIds(author, word)).toEqual([])
     expect((await getPost({ client: singer.client, path: { postId: id } })).response?.status).toBe(404)
-    expect((await getPostUnread({ client: singer.client })).data?.count).toBe(unreadBefore - 1)
+    expect((await getPostUnread({ client: singer.client })).data?.count).toBe(unreadBefore)
     expect((await listOwnDrafts({ client: author.client })).data?.items).toContainEqual(
       expect.objectContaining({ id, recalled: false })
     )
