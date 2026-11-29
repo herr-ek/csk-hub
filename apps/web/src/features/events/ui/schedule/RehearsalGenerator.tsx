@@ -5,6 +5,7 @@ import { Plus } from "lucide-react"
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import { useId, useState, useTransition } from "react"
 import { browserApiClient as client } from "@/core/api-client/browser"
+import { sendCommand } from "@/core/api-client/command"
 import { createRehearsalSeries, previewRehearsalSeries } from "@/core/api-client/generated"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { DateField, InputField, SelectField } from "@/shared/forms/fields"
@@ -16,7 +17,7 @@ import { Field, FieldLabel } from "@/shared/ui/base/field"
 import { TimeInput } from "@/shared/ui/base/time-input"
 import { toast } from "@/shared/ui/base/toast"
 import { eventsQueryKey } from "../../queries"
-import { eventCommand } from "../commands"
+import { EVENT_COMMAND } from "../commands"
 import { useEventErrorMessage } from "../errors"
 
 type Choice = { id: string; name: string }
@@ -131,8 +132,9 @@ function SeriesForm({ choirs, locations, today, onCreated }: GeneratorProps & { 
   const showPreview = () => {
     startTransition(async () => {
       setError(null)
-      const { state, data } = await eventCommand(
-        previewRehearsalSeries({ client, body: { choirGroupId, weekday, firstDay, lastDay } })
+      const { state, data } = await sendCommand(
+        previewRehearsalSeries({ client, body: { choirGroupId, weekday, firstDay, lastDay } }),
+        EVENT_COMMAND
       )
       if (state.status === "error") return setError(state.error)
       const dates = data?.dates ?? []
@@ -144,7 +146,7 @@ function SeriesForm({ choirs, locations, today, onCreated }: GeneratorProps & { 
   const create = () => {
     startTransition(async () => {
       setError(null)
-      const { state } = await eventCommand(
+      const { state } = await sendCommand(
         createRehearsalSeries({
           client,
           body: {
@@ -156,7 +158,8 @@ function SeriesForm({ choirs, locations, today, onCreated }: GeneratorProps & { 
             endTime,
             locationId: locationId || null
           }
-        })
+        }),
+        EVENT_COMMAND
       )
       if (state.status === "error") return setError(state.error)
       await queryClient.invalidateQueries({ queryKey: eventsQueryKey })

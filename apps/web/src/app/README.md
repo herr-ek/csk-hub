@@ -92,8 +92,9 @@ the upcoming Events read and the unfiltered News feed when available.
 
 Call the generated client from the screen, with `browserApiClient`. For a command form, wrap the
 call in `runCommand` (`core/api-client/command.ts`), which returns the `CommandState` that
-`CommandDialog` and the feature forms show; read submitted fields with `formValue`, `formValues`
-and `formFlag` (`core/api-client/form.ts`). Map an API error code to copy with `errorKind`
+`CommandDialog` and the feature forms show; `sendCommand` also keeps what the call answered, and
+`useCommandAction` makes a form action that refreshes given reads after a success. Read submitted
+fields with `formText`, `formValue`, `formValues` and `formFlag` (`core/api-client/form.ts`). Map an API error code to copy with `errorKind`
 (`GROUP_NAME_TAKEN` is `errors.group-name-taken` in the feature's catalogue namespace). After a
 write, invalidate the queries it changed, or call `useAppRouter().refresh()`. A 401 from any
 command reloads the session by itself.

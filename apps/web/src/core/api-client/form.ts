@@ -9,6 +9,12 @@ export function formValue(formData: FormData, name: string): string | undefined 
   return typeof raw === "string" && raw.trim() !== "" ? raw : undefined
 }
 
+/** A field's text, or "" when it is missing: for a field the API requires, which refuses a blank one. */
+export function formText(formData: FormData, name: string): string {
+  const raw = formData.get(name)
+  return typeof raw === "string" ? raw : ""
+}
+
 /** Every non-blank value of a repeated field, such as a multi-select. */
 export function formValues(formData: FormData, name: string): string[] {
   return formData.getAll(name).filter((raw): raw is string => typeof raw === "string" && raw.trim() !== "")

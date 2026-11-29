@@ -1,6 +1,6 @@
 import type { EventStatus } from "@csk-hub/shared/features/events/model"
 import { browserApiClient as client } from "@/core/api-client/browser"
-import { formValue, formValues } from "@/core/api-client/form"
+import { formText, formValue, formValues } from "@/core/api-client/form"
 import {
   archiveAbsenceReason,
   archiveLocation,
@@ -12,7 +12,7 @@ import {
   renameAbsenceReason,
   updateLocation
 } from "@/core/api-client/generated"
-import { formText, useEventAction } from "./commands"
+import { useEventAction } from "./commands"
 
 // The command dialogs' actions. Each reads the dialog's hidden fields, sends one request, and
 // refreshes every Events read once it succeeded.
