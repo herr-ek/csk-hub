@@ -1,4 +1,4 @@
-import type { EventFormValues } from "@csk-hub/shared/features/events/form-input"
+import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { addDays, type EventStatus, stockholmDate, stockholmLocalDateTime } from "@csk-hub/shared/features/events/model"
 import { type AnyColumn, asc, eq, inArray, isNull, or, sql } from "drizzle-orm"
 import { AuthorizationDeniedError } from "@/core/authz"

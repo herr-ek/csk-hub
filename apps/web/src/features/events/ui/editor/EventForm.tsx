@@ -1,6 +1,6 @@
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { eventDocument } from "@csk-hub/shared/features/events/event-document"
-import type { EventFormValues } from "@csk-hub/shared/features/events/form-input"
+import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import {
   collectsParticipation,
   DEFAULT_PARTICIPATION_MODE,
@@ -16,7 +16,6 @@ import {
   SHORT_TEXT_MAX_LENGTH,
   TITLE_MAX_LENGTH
 } from "@csk-hub/shared/features/events/ui/limits"
-import { followStart } from "@csk-hub/shared/shared/date-time"
 import { IDLE } from "@csk-hub/shared/shared/forms/command-state"
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react"
 import { type FormEvent, startTransition, useActionState, useEffect, useId, useRef, useState } from "react"
@@ -24,6 +23,7 @@ import { useTranslations } from "@/core/i18n/translations"
 import { Link } from "@/core/navigation/Routing"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { RichTextEditor } from "@/features/rich-text"
+import { followStart } from "@/shared/date-time"
 import { DateField, DateTimeField, InputField, SelectField } from "@/shared/forms/fields"
 import { useUnsavedForm } from "@/shared/hooks/use-unsaved-form"
 import { Alert, AlertAction, AlertDescription } from "@/shared/ui/base/alert"

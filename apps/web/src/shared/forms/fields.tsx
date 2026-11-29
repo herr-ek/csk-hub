@@ -1,5 +1,5 @@
-import { joinDateTime, splitDateTime } from "@csk-hub/shared/shared/date-time"
 import { type ComponentProps, type ReactNode, useId, useState } from "react"
+import { joinDateTime, splitDateTime } from "@/shared/date-time"
 import { DatePicker } from "@/shared/ui/base/date-picker"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/shared/ui/base/field"
 import { Input } from "@/shared/ui/base/input"
