@@ -187,6 +187,7 @@ session. `unauthorized` reloads the session and rechecks the current page (`reau
 
 Unread state propagates across tabs/devices, including sending a Message. Post publication,
 editing and unpublication refresh the feed and badges without exposing Draft content.
+Calendar changes refresh Home and Events for affected readers. The activity carries no Event details.
 A one-shot timer handles the 30-day unread horizon and future publication timestamps.
 Refreshing an older Message-history page preserves that window, composer and scroll;
 new activity offers a link to the current Conversation.

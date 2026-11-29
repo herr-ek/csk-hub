@@ -50,10 +50,10 @@ invalid, expired or denied path, and localized navigation or direct links where 
   journey database. Compare times with the database clock (`now()`), not the test machine's.
 - Assert what a member sees through roles and names (`getByRole`, `getByLabel`), and the API's
   answers only where the journey is about them.
-- Extend `navigation.e2e.ts` when the area is a navigation destination: the four
-  instant-navigation journeys move between the member directory and a profile (`GET
-  /api/v1/members`, `GET /api/v1/members/{memberId}`). The real-time journeys queue outbox rows with `sql`, which the API's worker
-  delivers without a request; they need Redis (`REDIS_URL`) in dev mode and skip without it. A
-  feature whose events change a page adds it to the real-time journey.
+- Extend `navigation.e2e.ts` when the area is a navigation destination. Journeys cover
+  cached visits between the member directory and a profile and between Home and News.
+  Real-time journeys need Redis (`REDIS_URL`) in dev mode. In the Posts and Events journeys,
+  publishing refreshes Home. The independent delivery journey queues an outbox row with `sql`,
+  so the API's worker must find it without a request.
 
 `e2e/.results` keeps traces of failed journeys (`bunx playwright show-trace <trace.zip>`).
