@@ -33,10 +33,18 @@ describe("standalone API", () => {
       stderr: "pipe"
     })
     try {
-      const reader = server.stdout.getReader()
-      const { value } = await reader.read()
-      reader.releaseLock()
-      const started = JSON.parse(new TextDecoder().decode(value).split("\n")[0] ?? "")
+      const reader = server.stdout.pipeThrough(new TextDecoderStream()).getReader()
+      let line = ""
+      try {
+        while (!line.includes("\n")) {
+          const { value, done } = await reader.read()
+          if (done) throw new Error(`API exited before startup: ${await new Response(server.stderr).text()}`)
+          line += value
+        }
+      } finally {
+        reader.releaseLock()
+      }
+      const started = JSON.parse(line.split("\n", 1)[0] ?? "")
       expect(started).toMatchObject({ event: "api.started" })
       const base = `http://127.0.0.1:${started.context.port}`
 
