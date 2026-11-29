@@ -51,29 +51,6 @@ if (!process.env.CSK_ACTIVITY_TEST) {
     const fixtureConversations: string[] = []
     const identity = new AsyncLocalStorage<{ userId: string; sessionId: string }>()
     mock.module("@/core/db", () => ({ db: testDatabase.db }))
-    // Feature services not yet over HTTP read the request's identity from these stand-ins; the API
-    // harness reads real sessions through the rest of the module.
-    const requestSession = { ...(await import("@/core/auth/request-session")) }
-    mock.module("@/core/auth/request-session", () => ({
-      ...requestSession,
-      requireAuthenticatedUser: async () => {
-        const current = identity.getStore()
-        if (!current) throw new Error("Authentication required")
-        return current.userId
-      },
-      getFreshRequestSession: async () => {
-        const current = identity.getStore()
-        return current
-          ? { user: { id: current.userId }, session: { id: current.sessionId, impersonatedBy: null } }
-          : null
-      },
-      getRequestSession: async () => {
-        const current = identity.getStore()
-        return current
-          ? { user: { id: current.userId }, session: { id: current.sessionId, impersonatedBy: null } }
-          : null
-      }
-    }))
     const push = mock(
       async (): Promise<NotificationDeliveryResult> => ({
         success: true,
@@ -97,8 +74,14 @@ if (!process.env.CSK_ACTIVITY_TEST) {
     const groups = await import("@/features/messaging/group-conversations")
     const reading = await import("@/features/messaging/read-models/conversation/read")
     const { createReadToken } = await import("@/features/messaging/read-models/conversation/read-token")
-    const { requirePermission } = await import("@/core/authz")
-    // Messaging commands act as the identity bound above, as the HTTP routes pass their request's own.
+    const { createAuthorization } = await import("@/core/authz")
+    const { requirePermission } = createAuthorization({
+      database: testDatabase.db,
+      readSession: async () => {
+        const current = identity.getStore()
+        return current ? { user: { id: current.userId } } : null
+      }
+    })
     const messaging = { database: testDatabase.db, authorize: requirePermission }
     const startDirectConversation = (input: Parameters<typeof sending.startDirectConversation>[0]) =>
       sending.startDirectConversation(input, messaging)
@@ -115,7 +98,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
     // Streams and acknowledgements go through the real API, signed in through Better Auth.
     const { createApiHarness, testOrigin } = await import("@test/api")
     const harness = createApiHarness(testDatabase)
-    const broadcast = { scheduleDelivery: () => {} }
+    const broadcast = { database: testDatabase.db, scheduleDelivery: () => {} }
     const { notifyUsers, searchNotificationRecipients } = await import("@/features/notification-broadcast/service")
     const { createPost, saveDraft, unpublishPost } = await import("@/features/posts/lifecycle")
     const { markPostRead, nextUnreadPostChangeAt } = await import("@/features/posts/unread/service")
@@ -610,7 +593,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         const ids = recipients.map(({ userId }) => userId)
         expect(await notifyUsers(broadcast, "Rehearsal moved", ids)).toMatchObject({ success: true, delivery: "sent" })
         expect(push).toHaveBeenCalledTimes(1)
-        expect(push).toHaveBeenCalledWith(ids, { body: "Rehearsal moved" })
+        expect(push).toHaveBeenCalledWith(ids, { body: "Rehearsal moved" }, testDatabase.db)
         expect((await testDatabase.db.select().from(activityDelivery)).every((row) => row.pushAfter === null)).toBe(
           true
         )
@@ -673,12 +656,12 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         await testDatabase.db.update(user).set({ name: "Singer %_\\" }).where(eq(user.id, literal.userId))
         await testDatabase.db.update(user).set({ name: "Singer ordinary" }).where(eq(user.id, other.userId))
         for (const search of ["%", "_", "\\"]) {
-          const result = await searchNotificationRecipients(search)
+          const result = await searchNotificationRecipients(testDatabase.db, search)
           expect(result.requiresPush).toBe(false)
           expect(result.users.map(({ id }) => id)).toEqual([literal.userId])
         }
         await testDatabase.db.update(user).set({ banned: true }).where(eq(user.id, literal.userId))
-        expect((await searchNotificationRecipients("%")).users).toEqual([])
+        expect((await searchNotificationRecipients(testDatabase.db, "%")).users).toEqual([])
       })
 
       test("notifications include active Users without push subscriptions", async () => {

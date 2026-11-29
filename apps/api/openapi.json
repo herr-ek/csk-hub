@@ -777,6 +777,265 @@
           "query"
         ]
       },
+      "OidcClients": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OidcClient"
+            }
+          },
+          "discoveryUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "discoveryUrl"
+        ]
+      },
+      "OidcClient": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "redirectUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "signIn": {
+            "type": "boolean"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "claimGroups": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "website-access",
+                "bookie-access"
+              ]
+            }
+          },
+          "clientCredentialsScopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "redirectUrls",
+          "disabled",
+          "signIn",
+          "scopes",
+          "claimGroups",
+          "clientCredentialsScopes"
+        ]
+      },
+      "OidcClientUpdate": {
+        "type": "object",
+        "properties": {
+          "credentials": {
+            "type": "object",
+            "properties": {
+              "clientId": {
+                "type": "string"
+              },
+              "secret": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "clientId"
+            ]
+          }
+        }
+      },
+      "OidcClientCommand": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "signIn": {
+                "type": "boolean"
+              },
+              "redirectUrls": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "maxItems": 20
+              },
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "claimGroups": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "website-access",
+                    "bookie-access"
+                  ]
+                }
+              },
+              "clientCredentialsScopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "create"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "signIn",
+              "redirectUrls",
+              "scopes",
+              "claimGroups",
+              "clientCredentialsScopes",
+              "action"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "signIn": {
+                "type": "boolean"
+              },
+              "redirectUrls": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "maxItems": 20
+              },
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "claimGroups": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "website-access",
+                    "bookie-access"
+                  ]
+                }
+              },
+              "clientCredentialsScopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "edit"
+                ]
+              },
+              "clientId": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "name",
+              "signIn",
+              "redirectUrls",
+              "scopes",
+              "claimGroups",
+              "clientCredentialsScopes",
+              "action",
+              "clientId"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "rotate"
+                ]
+              },
+              "clientId": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "action",
+              "clientId"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "disable"
+                ]
+              },
+              "clientId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "disabled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "action",
+              "clientId",
+              "disabled"
+            ]
+          }
+        ]
+      },
       "MemberDirectory": {
         "type": "object",
         "properties": {
@@ -6625,6 +6884,143 @@
         "required": [
           "roles"
         ]
+      },
+      "BroadcastResult": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "success": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "delivery": {
+                "type": "string",
+                "enum": [
+                  "queued"
+                ]
+              },
+              "queued": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "success",
+              "delivery",
+              "queued"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "success": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "delivery": {
+                "type": "string",
+                "enum": [
+                  "sent"
+                ]
+              },
+              "accepted": {
+                "type": "integer"
+              },
+              "failed": {
+                "type": "integer"
+              },
+              "failureCategories": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                }
+              }
+            },
+            "required": [
+              "success",
+              "delivery",
+              "accepted",
+              "failed",
+              "failureCategories"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "success": {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              },
+              "error": {
+                "type": "string",
+                "enum": [
+                  "noRecipients",
+                  "noActiveSubscriptions",
+                  "deliveryFailed"
+                ]
+              }
+            },
+            "required": [
+              "success",
+              "error"
+            ]
+          }
+        ]
+      },
+      "BroadcastError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "MESSAGE_REQUIRED",
+              "USER_REQUIRED"
+            ]
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "BroadcastRecipients": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "email"
+              ]
+            }
+          },
+          "requiresPush": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "users",
+          "requiresPush"
+        ]
       }
     },
     "parameters": {}
@@ -7299,6 +7695,116 @@
           },
           "401": {
             "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oidc-clients": {
+      "get": {
+        "operationId": "listOidcClients",
+        "summary": "Lists the Hub’s Login Clients and OpenID discovery URL.",
+        "tags": [
+          "oidc-clients"
+        ],
+        "responses": {
+          "200": {
+            "description": "Login Clients without credentials.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcClients"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "updateOidcClient",
+        "summary": "Creates, edits, enables or disables a Login Client, or rotates its secret.",
+        "tags": [
+          "oidc-clients"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OidcClientCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Credentials are returned only when creating a client or rotating its secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcClientUpdate"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13103,6 +13609,153 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserAdministrationUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/broadcasts": {
+      "post": {
+        "operationId": "sendBroadcast",
+        "summary": "Sends an Admin broadcast to every active User or to the selected Users.",
+        "description": "Push is sent immediately. When realtime is configured, in-app notifications are queued separately.",
+        "tags": [
+          "broadcasts"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "userIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 500
+                  }
+                },
+                "required": [
+                  "message"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Queued for in-app delivery or accepted by a push provider.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BroadcastResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An invalid broadcast request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BroadcastError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/broadcasts/recipients": {
+      "get": {
+        "operationId": "searchBroadcastRecipients",
+        "summary": "Finds up to 25 eligible Users by name or email.",
+        "tags": [
+          "broadcasts"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "search",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recipients. Only Users with active push subscriptions are reachable when requiresPush is true.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BroadcastRecipients"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }

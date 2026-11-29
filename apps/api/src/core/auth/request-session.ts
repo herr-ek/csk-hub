@@ -27,18 +27,3 @@ export async function readFreshSession(
 function lastPerName(setCookies: string[]) {
   return [...new Map(setCookies.map((value) => [value.split("=")[0], value])).values()]
 }
-
-// Feature services not yet served over HTTP still read the session from an ambient request, as
-// Next.js supplied it. HTTP routes pass the resolved request explicitly instead, so these stay
-// unbound and only tests that replace this module can call them.
-function unbound(): never {
-  throw new Error("No request is bound to read a session from.")
-}
-
-export async function getRequestSession(): Promise<RequestSession | null> {
-  return unbound()
-}
-
-export async function getFreshRequestSession(): Promise<RequestSession | null> {
-  return unbound()
-}

@@ -98,22 +98,7 @@ const everyone = await sendToAll({
 });
 ```
 
-Call these only from server-side feature code, after the feature has authorized the actor and validated its input. For example, a broadcast action must require `notification.broadcast` before delivery.
-
-```ts
-"use server";
-
-import { requirePermission } from "@/core/authz"
-import { sendToUsers } from "@/core/notifications"
-
-export async function notifySelectedUsers(userIds: string[], message: string) {
-  await requirePermission({ action: "notification.broadcast" })
-  const text = message.trim()
-  if (!text) return { success: false as const, error: "messageRequired" as const }
-
-  return sendToUsers(userIds, { body: text });
-}
-```
+Call these only from server-side feature code, after the feature has authorized the actor and validated its input. The broadcast routes require `notification.broadcast` before selecting recipients or sending notifications.
 
 ## Delivery result
 

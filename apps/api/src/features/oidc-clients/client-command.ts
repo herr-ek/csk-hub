@@ -1,4 +1,9 @@
-import { claimGroupIds, type OAuthCatalogue, standardLoginScopes } from "@csk-hub/shared/core/auth/oauth/catalogue"
+import {
+  claimGroupIds,
+  type OAuthCatalogue,
+  oauthCatalogue,
+  standardLoginScopes
+} from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { z } from "zod"
 
 const clientId = z.string().min(1)
@@ -45,3 +50,6 @@ export function createClientCommandSchema(catalogue: OAuthCatalogue) {
       }
     })
 }
+
+export const oidcClientCommand = createClientCommandSchema(oauthCatalogue)
+export type ClientCommand = z.infer<typeof oidcClientCommand>

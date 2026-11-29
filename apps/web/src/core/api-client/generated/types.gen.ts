@@ -263,6 +263,55 @@ export type ConsentRequestQuery = {
     query: string;
 };
 
+export type OidcClients = {
+    items: Array<OidcClient>;
+    discoveryUrl: string;
+};
+
+export type OidcClient = {
+    id: string;
+    name: string;
+    redirectUrls: Array<string>;
+    disabled: boolean;
+    signIn: boolean;
+    scopes: Array<string>;
+    claimGroups: Array<'website-access' | 'bookie-access'>;
+    clientCredentialsScopes: Array<string>;
+};
+
+export type OidcClientUpdate = {
+    credentials?: {
+        clientId: string;
+        secret?: string;
+    };
+};
+
+export type OidcClientCommand = {
+    name: string;
+    signIn: boolean;
+    redirectUrls: Array<string>;
+    scopes: Array<string>;
+    claimGroups: Array<'website-access' | 'bookie-access'>;
+    clientCredentialsScopes: Array<string>;
+    action: 'create';
+} | {
+    name: string;
+    signIn: boolean;
+    redirectUrls: Array<string>;
+    scopes: Array<string>;
+    claimGroups: Array<'website-access' | 'bookie-access'>;
+    clientCredentialsScopes: Array<string>;
+    action: 'edit';
+    clientId: string;
+} | {
+    action: 'rotate';
+    clientId: string;
+} | {
+    action: 'disable';
+    clientId: string;
+    disabled: boolean;
+};
+
 export type MemberDirectory = {
     /**
      * The trimmed search that was applied.
@@ -1847,6 +1896,36 @@ export type UserRoles = {
     roles: Array<'user' | 'admin'>;
 };
 
+export type BroadcastResult = {
+    success: true;
+    delivery: 'queued';
+    queued: number;
+} | {
+    success: true;
+    delivery: 'sent';
+    accepted: number;
+    failed: number;
+    failureCategories: {
+        [key: string]: number;
+    };
+} | {
+    success: false;
+    error: 'noRecipients' | 'noActiveSubscriptions' | 'deliveryFailed';
+};
+
+export type BroadcastError = {
+    code: 'MESSAGE_REQUIRED' | 'USER_REQUIRED';
+};
+
+export type BroadcastRecipients = {
+    users: Array<{
+        id: string;
+        name: string;
+        email: string;
+    }>;
+    requiresPush: boolean;
+};
+
 export type GetMemberIdSessionData = {
     body?: never;
     path?: never;
@@ -2280,6 +2359,72 @@ export type DescribeConsentRequestResponses = {
 };
 
 export type DescribeConsentRequestResponse = DescribeConsentRequestResponses[keyof DescribeConsentRequestResponses];
+
+export type ListOidcClientsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/oidc-clients';
+};
+
+export type ListOidcClientsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type ListOidcClientsError = ListOidcClientsErrors[keyof ListOidcClientsErrors];
+
+export type ListOidcClientsResponses = {
+    /**
+     * Login Clients without credentials.
+     */
+    200: OidcClients;
+};
+
+export type ListOidcClientsResponse = ListOidcClientsResponses[keyof ListOidcClientsResponses];
+
+export type UpdateOidcClientData = {
+    body: OidcClientCommand;
+    path?: never;
+    query?: never;
+    url: '/api/v1/oidc-clients';
+};
+
+export type UpdateOidcClientErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type UpdateOidcClientError = UpdateOidcClientErrors[keyof UpdateOidcClientErrors];
+
+export type UpdateOidcClientResponses = {
+    /**
+     * Credentials are returned only when creating a client or rotating its secret.
+     */
+    200: OidcClientUpdate;
+};
+
+export type UpdateOidcClientResponse = UpdateOidcClientResponses[keyof UpdateOidcClientResponses];
 
 export type ListMembersData = {
     body?: never;
@@ -5381,3 +5526,74 @@ export type ChangeUserRolesResponses = {
 };
 
 export type ChangeUserRolesResponse = ChangeUserRolesResponses[keyof ChangeUserRolesResponses];
+
+export type SendBroadcastData = {
+    body: {
+        message: string;
+        userIds?: Array<string>;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/broadcasts';
+};
+
+export type SendBroadcastErrors = {
+    /**
+     * An invalid broadcast request.
+     */
+    400: ValidationError | BroadcastError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type SendBroadcastError = SendBroadcastErrors[keyof SendBroadcastErrors];
+
+export type SendBroadcastResponses = {
+    /**
+     * Queued for in-app delivery or accepted by a push provider.
+     */
+    200: BroadcastResult;
+};
+
+export type SendBroadcastResponse = SendBroadcastResponses[keyof SendBroadcastResponses];
+
+export type SearchBroadcastRecipientsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        search?: string;
+    };
+    url: '/api/v1/broadcasts/recipients';
+};
+
+export type SearchBroadcastRecipientsErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type SearchBroadcastRecipientsError = SearchBroadcastRecipientsErrors[keyof SearchBroadcastRecipientsErrors];
+
+export type SearchBroadcastRecipientsResponses = {
+    /**
+     * Recipients. Only Users with active push subscriptions are reachable when requiresPush is true.
+     */
+    200: BroadcastRecipients;
+};
+
+export type SearchBroadcastRecipientsResponse = SearchBroadcastRecipientsResponses[keyof SearchBroadcastRecipientsResponses];

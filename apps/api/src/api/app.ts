@@ -7,7 +7,8 @@ import { memberIdRouter } from "@/features/member-id"
 import { membersRouter } from "@/features/members/http"
 import { conversationActivityPolicy } from "@/features/messaging/activity"
 import { messagingRouter } from "@/features/messaging/http"
-import { oauthConsentRouter } from "@/features/oidc-clients/http"
+import { broadcastsRouter } from "@/features/notification-broadcast/http"
+import { oauthConsentRouter, oidcClientAdministrationRouter } from "@/features/oidc-clients/http"
 import { orgStructureRouter } from "@/features/org-structure/http"
 import { postsRouter } from "@/features/posts/http"
 import { usersRouter } from "@/features/user-management/http"
@@ -94,12 +95,14 @@ export function createApi(dependencies: ApiDependencies) {
     .route("/", currentActorRouter)
     .route("/", accountRouter)
     .route("/", oauthConsentRouter)
+    .route("/", oidcClientAdministrationRouter)
     .route("/", membersRouter)
     .route("/", messagingRouter)
     .route("/", postsRouter)
     .route("/", eventsRouter)
     .route("/", orgStructureRouter)
     .route("/", usersRouter)
+    .route("/", broadcastsRouter)
   api.route("/api/v1", v1)
 
   api.notFound((c) => apiError(c, 404, "NOT_FOUND"))

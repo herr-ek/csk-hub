@@ -33,8 +33,8 @@ unchanged; no database migration is required. Authorization actors contain only 
 
 ## Responsibility and interface
 
-Features import `@/core/authz`; authorization imports `core/auth`, `core/db` and generic shared
-helpers, never features. Authorization declares minimal attribute types derived from database
+HTTP routes resolve request authority through `c.var.resolveRequest()`. Authorization uses
+`core/db` and generic shared helpers. Authorization declares minimal attribute types derived from database
 schemas, resolves a fresh session and reloads the current User's role/status. It does not load
 Posts, Groups or Position appointments. Features load those facts through trusted server
 reads and supply them as context. Organisational reads use org-structure's read helpers and writes
@@ -42,22 +42,16 @@ still go through its commands. Document validation, lifecycle predicates and Con
 history remain feature-owned.
 
 ```ts
-import { can, requirePermission } from "@/core/authz"
-
-const mayEdit = await can({ action: "post.update", context: { post } }) // UI hint only
-
-await db.transaction(async (tx) => {
-  const post = await loadPostForUpdate(tx, postId) // Feature-owned trusted read and lock.
-  const actor = await requirePermission({ action: "post.update", context: { post } }, tx)
-  // Persist with the feature's lifecycle predicates, attributing to actor.userId.
-})
+const { authorization } = await c.var.resolveRequest()
+const mayEdit = authorization.can({ action: "post.update", context: { post } })
+const actor = authorization.requirePermission({ action: "post.update", context: { post } })
 ```
 
 `requirePermission` returns `{ userId, isAdmin }` or throws
 `AuthorizationDeniedError`. Never accept actor identity or ownership claims from browser input.
 `can` uses the same policy but returns false for expected denials. Unexpected session/database
 failures propagate. Map denials to localized feature errors or 404s without exposing the error's
-server-side actor/resource diagnostics. Rendering guards require Suspense and stay outside caches.
+server-side actor/resource diagnostics.
 
 `app.access` establishes fresh active identity for shared application workflows, including
 Messaging. It does not grant Conversation access. Group policies accept Group and contextual Position appointment attributes from trusted feature reads. The policies determine relationship scope and
@@ -87,7 +81,7 @@ not a universal bypass. Unknown actions and invalid/missing resources fail close
 | `group.publishPost` | Admin or current Position appointee in the exact active non-Choir Group |
 | `group.manageContent`, `group.manageEvents` | Admin for an active Group, or current Position appointee in the exact active non-Choir Group |
 | `group.manageMemberships`, `group.managePositions` | Admin, for an existing active Group |
-| `org.manage`, `user.administer`, `notification.broadcast`, `admin.access` | Explicit Admin grants; feature-specific safeguards still apply |
+| `org.manage`, `user.administer`, `notification.broadcast`, `oidcClient.manage`, `admin.access` | Explicit Admin grants; feature-specific safeguards still apply |
 | `memberId.issue` | Active Users may present their own temporary ID |
 | `memberId.verify` | Active Admins may verify a temporary ID |
 | `event.*` | Exact organiser management and explicit Admin grants; see Events below |
@@ -107,9 +101,8 @@ protected operation, and a response carries Better Auth's deletion of a revoked 
 session's cookies. Authz reloads the authenticated
 User's roles and `banned` status.
 
-`requirePermission(request, tx)` shares transaction visibility but acquires no authorization
-locks. `forCurrentRequest(tx?)` resolves one actor snapshot for synchronous checks within one
-operation; never cache or reuse it across operations. Fresh checks reject already revoked
+`createAuthorization(...).forCurrentRequest(tx?)` resolves one actor snapshot for synchronous
+checks within one operation. It shares transaction visibility and acquires no authorization locks. never cache or reuse it across operations. Fresh checks reject already revoked
 sessions or deactivated Users, but do not serialize a later revocation/deactivation with a write.
 Features must coordinate any stronger guarantees with their permission-changing writers.
 
@@ -181,14 +174,15 @@ Existing results, savepoints, advisory locks and invariant tests remain intact.
 
 ## User management and broadcast: implemented boundaries
 
-`user-management/service.ts/listUsers`, invitation entrypoints, sensitive import lookup and all
-administration actions require `user.administer`. Native Better Auth User/Session permissions,
+The user administration routes require `user.administer` for listing Users, invitation, import
+lookup and every command. Native Better Auth User/Session permissions,
 self/final-Admin checks, inactive-before-Erasure and literal confirmation remain. Central policy
 never bypasses them.
 
-The three `notification-broadcast/actions.ts` entrypoints require `notification.broadcast`,
-including subscription search. Notification infrastructure still owns delivery and subscriptions,
-not feature authority or recipient selection.
+The broadcast routes require `notification.broadcast` for delivery and recipient search. The
+broadcast feature selects recipients. Notification infrastructure handles delivery and
+subscriptions. OIDC client administration requires `oidcClient.manage` and uses Better Auth’s
+caller-authorized client commands.
 
 ## Messaging: implemented boundaries
 
