@@ -425,6 +425,7 @@
               "FORBIDDEN",
               "NOT_FOUND",
               "VALIDATION_FAILED",
+              "PAYLOAD_TOO_LARGE",
               "INTERNAL"
             ],
             "description": "Stable error code. Clients must tolerate unknown codes."
