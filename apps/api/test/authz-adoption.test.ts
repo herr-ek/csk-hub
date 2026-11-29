@@ -1,16 +1,15 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
 import { eq, sql } from "drizzle-orm"
 import { type AuthorizationDatabase, AuthorizationDeniedError, createAuthorization } from "@/core/authz/authorization"
 import { session, user } from "@/core/db/schema/auth"
 import { post } from "@/core/db/schema/posts"
 import { createPost } from "@/features/posts/lifecycle"
 import { getEditablePost, getPublishedPost, listNewsFeed, listOwnDrafts } from "@/features/posts/service"
-import { createTestDatabase } from "./database"
+import { createTestDatabase, describeWithDatabase } from "./database"
 
 const database = await createTestDatabase()
 
-describe.skipIf(!database)("adopted Post authorization", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("adopted Post authorization", database, (t) => {
   afterAll(t.drop)
 
   async function actor(role = "user") {

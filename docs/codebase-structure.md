@@ -58,8 +58,8 @@ in all three, for example its operations in `apps/api/src/features/<name>`, its 
 paths below are relative to whichever package holds the module.
 
 Run `bun run tst`, `bun lint`, `bun typecheck` and `bun run format` from the repository root.
-`bun run tst` runs each package's own tests; to run one package's tests, run `bun test` from its
-folder.
+`bun run tst` runs each package's own tests. To run one package's tests, use `bun run test` from
+its folder. The API test script loads the repository's `.env`.
 
 ## Request Flow
 

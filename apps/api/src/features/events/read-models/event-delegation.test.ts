@@ -1,4 +1,5 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
+import { describeWithDatabase } from "@test/database"
 import { eq, sql } from "drizzle-orm"
 import { AuthorizationDeniedError, createAuthorization } from "@/core/authz/authorization"
 import { user } from "@/core/db/schema/auth"
@@ -15,8 +16,7 @@ import { listLocations } from "./locations/query"
 const database = await createEventsTestDatabase()
 let viewer: string | null = null
 
-describe.skipIf(!database)("Event delegation at protected reads and writes", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Event delegation at protected reads and writes", database, (t) => {
   afterAll(t.drop)
   const access: EventsAccess = {
     database: t.db,

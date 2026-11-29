@@ -1,3 +1,4 @@
+import { describe, test } from "bun:test"
 import { Client } from "pg"
 import type { db as applicationDb } from "@/core/db"
 import { createDb } from "@/core/db/client"
@@ -10,6 +11,19 @@ export type TestDatabase = {
   /** For code that connects on its own, such as the ops commands. */
   url: string
   drop: () => Promise<void>
+}
+
+/** A skipped describe still calls its registration callback, which may need the database. */
+export function describeWithDatabase<T extends TestDatabase>(
+  name: string,
+  database: T | undefined,
+  register: (db: T) => void
+) {
+  if (database) {
+    describe(name, () => register(database))
+  } else {
+    describe(name, () => test.skip("requires local PostgreSQL", () => {}))
+  }
 }
 
 /**

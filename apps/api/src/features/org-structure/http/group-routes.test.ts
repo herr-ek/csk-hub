@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
 import {
   cskToday,
   currentOrganisationYear,
@@ -7,6 +7,7 @@ import {
   shiftDate
 } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
+import { describeWithDatabase } from "@test/database"
 import { and, eq } from "drizzle-orm"
 import { group } from "@/core/db/schema/org-structure"
 import { listDirectMembersAt, listDirectMemberships } from "../direct-membership"
@@ -17,8 +18,7 @@ const database = await createOrgStructureTestDatabase()
 const today = cskToday()
 const thisYear = currentOrganisationYear(today)
 
-describe.skipIf(!database)("Committees and Other Groups over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Committees and Other Groups over HTTP", database, (t) => {
   afterAll(() => t.drop())
   const h = createApiHarness(t)
 

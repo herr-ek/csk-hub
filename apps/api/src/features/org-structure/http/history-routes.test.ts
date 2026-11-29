@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
 import {
   cskToday,
   currentOrganisationYear,
@@ -8,6 +8,7 @@ import {
   shiftDate
 } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
+import { describeWithDatabase } from "@test/database"
 import { eq } from "drizzle-orm"
 import { directMembership } from "@/core/db/schema/org-structure"
 import {
@@ -36,8 +37,7 @@ const pastYear = thisYear - 2
 const past = organisationYearPeriod(pastYear)
 const inPast = (monthDay: string, offset = 0) => `${pastYear + offset}-${monthDay}`
 
-describe.skipIf(!database)("Group history over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Group history over HTTP", database, (t) => {
   afterAll(() => t.drop())
   const h = createApiHarness(t)
 
