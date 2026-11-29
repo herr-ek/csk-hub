@@ -178,7 +178,8 @@ export const rootRoute = createRootRouteWithContext<RouterContext>()({
   beforeLoad: async ({ context, location }) => {
     const pathname = canonicalPathname(location.pathname)
     if (pathname !== location.pathname) {
-      throw redirect({ href: pathname + location.href.slice(location.pathname.length), replace: true })
+      const suffix = location.href.match(/[?#].*$/)?.[0] ?? ""
+      throw redirect({ href: pathname + suffix, replace: true })
     }
     const session = await context.queryClient.ensureQueryData(sessionQuery)
     const access = await getRouteAccessDecision(pathname, session, location.href)
