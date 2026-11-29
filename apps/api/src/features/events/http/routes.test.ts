@@ -122,7 +122,7 @@ describe.skipIf(!database)("Events over HTTP", () => {
       const updated = await h.request(path, {
         method: "PUT",
         cookie: organiser.cookie,
-        body: form({ organiserGroupId, targets: [{ groupId: newChoir, voiceFamily: null }] })
+        body: form({ organiserGroupId, targets: [{ groupId: newChoir }] })
       })
       expect(updated.status).toBe(204)
       await expectRefreshes([...managers, originalReader.id, newReader.id])
