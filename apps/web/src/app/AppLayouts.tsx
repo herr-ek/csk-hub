@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Outlet } from "@tanstack/react-router"
 import { useEffect } from "react"
 import { capabilitiesQuery } from "@/core/api-client/capabilities"
-import { useSession } from "@/core/auth/session"
+import { sessionScope, useSession } from "@/core/auth/session"
 import { useLocaleControl } from "@/core/i18n/I18nProvider"
 import { saveLocalePreference } from "@/core/i18n/locale-preference"
 import { LocaleSwitcher } from "@/core/i18n/locale-switcher"
@@ -52,6 +52,12 @@ const affectedReads: AffectedReads = ({ kind }) => {
 
 /** The signed-in shell: navigation with unread badges, live updates, then the page. */
 export function AppLayout() {
+  const session = useSession()
+  if (!session) return null
+  return <SignedInLayout key={sessionScope(session)} />
+}
+
+function SignedInLayout() {
   return (
     <>
       <SavedLocale />

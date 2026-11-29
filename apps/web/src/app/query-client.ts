@@ -1,20 +1,24 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query"
-import { ApiRequestError, isUnauthenticated } from "@/core/api-client/result"
+import { ApiRequestError, isUnauthenticated, isUnavailable } from "@/core/api-client/result"
 
-/**
- * The browser cache behind instant navigation. A visited page renders its cached data at once and
- * refetches it in the background (stale immediately); real-time events invalidate what they affect,
- * so nothing refetches on focus or on a timer. Cached data outlives typical back-and-forth
- * navigation.
- *
- * `onUnauthenticated` runs when a read on screen or a mutation fails with 401: the session ended
- * or the account changed status. (A page's own loader handles a 401 while navigating, and commands
- * sent outside a mutation reach it through `reloadSessionOnUnauthenticatedCommand`.)
- */
-export function createQueryClient(onUnauthenticated: () => void) {
-  return new QueryClient({
+import { sessionQuery, sessionScope } from "@/core/auth/session"
+
+export function createQueryClient(onUnauthenticated: () => void, onSessionChange = () => {}) {
+  let scope: ReturnType<typeof sessionScope>
+  const client = new QueryClient({
     queryCache: new QueryCache({
+      onSuccess: (_, query) => {
+        if (query.queryKey[0] !== sessionQuery.queryKey[0]) return
+        const previous = scope
+        scope = sessionScope(client.getQueryData(sessionQuery.queryKey))
+        if (previous !== undefined && previous !== scope) {
+          client.removeQueries({ predicate: (read) => read !== query })
+          onSessionChange()
+        }
+      },
       onError: (error, query) => {
+        // Suspense keeps serving cached data after a failed refresh unless the data is cleared.
+        if (isUnavailable(error) || isUnauthenticated(error)) query.setState({ data: undefined })
         if (isUnauthenticated(error) && query.getObserversCount() > 0) onUnauthenticated()
       }
     }),
@@ -34,4 +38,5 @@ export function createQueryClient(onUnauthenticated: () => void) {
       }
     }
   })
+  return client
 }

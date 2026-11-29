@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
-import { fixtures, primaryNavigation, signIn, skeletons, sql } from "./support"
+import { chooseLocale, fixtures, primaryNavigation, signIn, skeletons, sql } from "./support"
 
 const { admin, alto, tenor } = fixtures
 
@@ -43,6 +43,59 @@ test("revisiting a page while its API response is slow shows the cached page and
   await expect(profileLink(page)).toBeVisible({ timeout: 1_000 })
   await expect(skeletons(page)).toHaveCount(0)
   await expect.poll(() => refreshes.count).toBeGreaterThan(0)
+})
+
+test("a cached page switches to not found after its background refresh confirms it is gone", async ({ page }) => {
+  await signIn(page, alto)
+  await page.goto("/members")
+  await profileLink(page).click()
+  await expect(profile(page)).toBeVisible()
+  await page.goBack()
+  await expect(directory(page)).toBeVisible()
+  await page.waitForTimeout(1_500)
+
+  let answer: () => void = () => {}
+  const refresh = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+  try {
+    await page.route(
+      (url) => url.pathname === `/api/v1/members/${tenor.id}`,
+      async (route) => {
+        await refresh
+        await route.fulfill({ status: 404, json: { code: "NOT_FOUND" } })
+      }
+    )
+    await profileLink(page).click()
+    await expect(profile(page)).toBeVisible()
+  } finally {
+    answer()
+  }
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible()
+  await expect(profile(page)).toHaveCount(0)
+})
+
+test("a legacy public URL keeps its query and fragment when canonicalized", async ({ page }) => {
+  await chooseLocale(page, "en")
+  await page.goto("/en/privacy/?from=old-link#privacy")
+  await expect(page).toHaveURL(/\/privacy\?from=old-link#privacy$/)
+  await expect(page).toHaveTitle(/Privacy/)
+})
+
+test("a session refreshed after another tab signs in shows the new account", async ({ page, context }) => {
+  await page.clock.install()
+  await signIn(page, alto)
+  await page.goto("/me")
+  await expect(page.getByRole("heading", { name: alto.name, exact: true })).toBeVisible()
+
+  const otherTab = await context.newPage()
+  await context.clearCookies()
+  await signIn(otherTab, tenor)
+  await page.clock.fastForward(60 * 60 * 1000)
+
+  await expect(page.getByRole("heading", { name: tenor.name, exact: true })).toBeVisible()
+  await expect(page.getByRole("heading", { name: alto.name, exact: true })).toHaveCount(0)
+  await otherTab.close()
 })
 
 test("Home opens instantly from News while the Home reads refresh", async ({ page }) => {

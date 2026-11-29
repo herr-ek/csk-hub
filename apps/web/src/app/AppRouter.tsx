@@ -11,9 +11,9 @@ import {
   redirect,
   useRouter
 } from "@tanstack/react-router"
-import { isUnauthenticated, isUnavailable } from "@/core/api-client/result"
-import { getRouteAccessDecision } from "@/core/auth/route-access"
-import { reloadSession, sessionQuery } from "@/core/auth/session"
+import { isUnavailable } from "@/core/api-client/result"
+import { canonicalPathname, getRouteAccessDecision } from "@/core/auth/route-access"
+import { reloadSession, sessionQuery, sessionScope } from "@/core/auth/session"
 import { AppLayout, FailedScreen, ForbiddenScreen, NotFoundScreen, PendingScreen, PublicLayout } from "./AppLayouts"
 import type { Page, RouterContext } from "./pages"
 import { publicPages, signedInPages } from "./routes"
@@ -33,11 +33,6 @@ function RouteError({ error, reset }: ErrorComponentProps) {
   const router = useRouter()
   const queries = useQueryErrorResetBoundary()
   if (isUnavailable(error)) return <NotFoundScreen />
-  if (isUnauthenticated(error)) {
-    // A read failed with 401 after the page rendered: re-establish who is signed in.
-    void reloadSession(router.options.context.queryClient).then(() => router.invalidate())
-    return null
-  }
   return (
     <FailedScreen
       retry={() => {
@@ -50,12 +45,15 @@ function RouteError({ error, reset }: ErrorComponentProps) {
 }
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
-  // Navigation reuses the cached session (see `sessionQuery` for when it reloads). Signed-out callers of a protected page go to sign-in with
-  // the page as their return path; signed-in callers of a sign-in page go to their landing page.
   beforeLoad: async ({ context, location }) => {
+    const pathname = canonicalPathname(location.pathname)
+    if (pathname !== location.pathname) {
+      throw redirect({ href: pathname + location.href.slice(location.pathname.length), replace: true })
+    }
     const session = await context.queryClient.ensureQueryData(sessionQuery)
-    const decision = await getRouteAccessDecision(location.pathname, session, location.href)
-    if (decision.kind === "redirect") throw redirect({ href: decision.location })
+    const access = await getRouteAccessDecision(pathname, session, location.href)
+    if (access.kind === "redirect") throw redirect({ href: access.location })
+    return { access }
   },
   notFoundComponent: NotFoundScreen,
   errorComponent: RouteError
@@ -71,10 +69,8 @@ const publicLayout = createRoute({ getParentRoute: () => rootRoute, id: "public"
 const appPages = createRoute({
   getParentRoute: () => appLayout,
   id: "pages",
-  beforeLoad: async ({ context, location }) => {
-    const session = await context.queryClient.ensureQueryData(sessionQuery)
-    const decision = await getRouteAccessDecision(location.pathname, session, location.href)
-    if (decision.kind === "forbidden") throw notFound({ data: FORBIDDEN })
+  beforeLoad: ({ context }) => {
+    if (context.access.kind === "forbidden") throw notFound({ data: FORBIDDEN })
   },
   // A refused role, and a page's loader answering 403 or 404 with notFound(), render here, inside the shell.
   notFoundComponent: MissingOrForbidden,
@@ -131,9 +127,10 @@ export function stringifySearch(search: Record<string, unknown>): string {
  * cached data decides freshness, so the router keeps no separate preload cache.
  */
 export function createAppRouter(queryClient: QueryClient) {
-  return createRouter({
+  let recovery: Promise<void> | undefined
+  const router = createRouter({
     routeTree,
-    context: { queryClient },
+    context: { queryClient, reauthenticate },
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
     defaultPendingMs: 150,
@@ -144,6 +141,22 @@ export function createAppRouter(queryClient: QueryClient) {
     parseSearch,
     stringifySearch
   })
+
+  function reauthenticate() {
+    recovery ??= recover().finally(() => {
+      recovery = undefined
+    })
+    return recovery
+  }
+
+  async function recover() {
+    const previous = sessionScope(queryClient.getQueryData(sessionQuery.queryKey))
+    const session = await reloadSession(queryClient)
+    // A changed scope already rechecks routing when the session query succeeds.
+    if (previous === sessionScope(session)) await router.invalidate()
+  }
+
+  return router
 }
 
 declare module "@tanstack/react-router" {
