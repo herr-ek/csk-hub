@@ -50,8 +50,7 @@ function RouteError({ error, reset }: ErrorComponentProps) {
 }
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
-  // The session loads once at app start and is reused; only sign-in, sign-out, a 401 or an
-  // account-status event reloads it. Signed-out callers of a protected page go to sign-in with
+  // Navigation reuses the cached session (see `sessionQuery` for when it reloads). Signed-out callers of a protected page go to sign-in with
   // the page as their return path; signed-in callers of a sign-in page go to their landing page.
   beforeLoad: async ({ context, location }) => {
     const session = await context.queryClient.ensureQueryData(sessionQuery)
