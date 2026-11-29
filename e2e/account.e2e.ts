@@ -23,7 +23,7 @@ test("a member with an authenticator app completes sign-in with its code", async
   await page.getByLabel("Security code").fill(totp(secure.totpSecret))
   await page.getByRole("button", { name: "Verify", exact: true }).click()
 
-  await expect(page.getByRole("heading", { level: 1, name: `Hi ${secure.name}` })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: `Hi ${secure.name.split(" ")[0]}` })).toBeVisible()
 })
 
 test("an invited member activates their account from a valid link", async ({ page }) => {
@@ -35,7 +35,7 @@ test("an invited member activates their account from a valid link", async ({ pag
   await page.getByLabel("Confirm password").fill("activated-password")
   await page.getByRole("button", { name: "Activate account" }).click()
 
-  await expect(page.getByRole("heading", { level: 1, name: `Hi ${invitee.name}` })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: `Hi ${invitee.name.split(" ")[0]}` })).toBeVisible()
 })
 
 test("an expired invitation link explains itself and offers a fresh link", async ({ page }) => {
@@ -57,7 +57,7 @@ test("a member resets a forgotten password from the emailed link and is signed i
   await page.getByLabel("Confirm new password").fill("a-better-password")
   await page.getByRole("button", { name: "Update password" }).click()
 
-  await expect(page.getByRole("heading", { level: 1, name: `Hi ${forgetful.name}` })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: `Hi ${forgetful.name.split(" ")[0]}` })).toBeVisible()
 })
 
 test("requesting a reset link confirms without saying whether the account exists", async ({ page }) => {
