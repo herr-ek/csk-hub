@@ -6,7 +6,7 @@ import {
   type PositionCode,
   shiftDate
 } from "../../core/org-structure"
-import { familyOf, type VoiceDivision, type VoiceFamily } from "../voice/model"
+import { familyOf, VOICE_FAMILIES, type VoiceDivision, type VoiceFamily } from "../voice/model"
 
 export type Tenure = { startDate: IsoDate; endDate: IsoDate | null }
 export type TenureStatus = "ended" | "current" | "planned"
@@ -59,8 +59,6 @@ export function slotsGranting<S extends { positionCode: PositionCode }>(slots: S
     (POSITION_DEFINITIONS[positionCode].grants as readonly GroupType[]).includes(type)
   )
 }
-
-export const VOICE_FAMILIES: readonly VoiceFamily[] = ["S", "A", "T", "B"]
 
 export function missingFamilies(members: { voiceFamily: VoiceFamily | null }[]) {
   return VOICE_FAMILIES.filter((family) => !members.some((member) => member.voiceFamily === family))

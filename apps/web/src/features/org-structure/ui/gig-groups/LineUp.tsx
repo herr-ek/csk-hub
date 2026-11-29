@@ -1,6 +1,6 @@
 import type { GigGroup, Person, RosterMember } from "@csk-hub/shared/features/org-structure/model"
-import { tenureStatus, VOICE_FAMILIES } from "@csk-hub/shared/features/org-structure/roster"
-import { familyOf, VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
+import { tenureStatus } from "@csk-hub/shared/features/org-structure/roster"
+import { familyOf, VOICE_DIVISIONS, VOICE_FAMILIES, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { IDLE } from "@csk-hub/shared/shared/forms/command-state"
 import { PlusIcon, Undo2Icon, XIcon } from "lucide-react"
 import { type ReactNode, startTransition, useActionState, useEffect, useState } from "react"

@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { validationMessageIds } from "../../../shared/schemas"
+import { VOICE_FAMILIES } from "../../voice/model"
 import { postDocument } from "../post-document"
 
 export const POST_TITLE_MAX_LENGTH = 200
@@ -18,7 +19,7 @@ export const postTargetValuesSchema = z
   .array(
     z.object({
       groupId: z.uuid().nullable(),
-      voiceFamily: z.enum(["S", "A", "T", "B"]).nullable()
+      voiceFamily: z.enum(VOICE_FAMILIES).nullable()
     })
   )
   .max(100)

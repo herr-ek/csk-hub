@@ -6,7 +6,7 @@ import type {
 } from "../../../shared/enum-values"
 
 export { MAX_SERIES_DATES, WEEKDAYS, type Weekday, weekdayOf, weeklyDates } from "./rehearsal-dates"
-export { type RehearsalKind, rehearsalKind } from "./rehearsal-kind"
+export { REHEARSAL_KINDS, type RehearsalKind, rehearsalKind } from "./rehearsal-kind"
 export { EVENT_VIOLATIONS, type EventResult, type EventViolation } from "./result"
 export {
   addDays,

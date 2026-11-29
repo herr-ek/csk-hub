@@ -13,10 +13,9 @@ import {
   SHORT_TEXT_MAX_LENGTH,
   TITLE_MAX_LENGTH
 } from "@csk-hub/shared/features/events/ui/limits"
+import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { z } from "zod"
 import type { EventInput } from "../events"
-
-const VOICE_FAMILIES = ["S", "A", "T", "B"] as const
 
 // A well-formed time Stockholm's clock skips, such as 02:30 when it springs forward, becomes an
 // invalid instant, which the module refuses as `invalid-date`.

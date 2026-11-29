@@ -1,3 +1,4 @@
+import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { PencilIcon } from "lucide-react"
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
@@ -276,7 +277,7 @@ function AddressEditor({
                           disabled={Boolean(unavailable)}
                           options={[
                             { value: "", label: t("anyVoice") },
-                            ...(["S", "A", "T", "B"] as const).map((voice) => ({ value: voice, label: voice }))
+                            ...VOICE_FAMILIES.map((voice) => ({ value: voice, label: voice }))
                           ]}
                           onValueChange={(voice) =>
                             changeRow(row.key, { voiceFamily: (voice || null) as PostAudienceTarget["voiceFamily"] })

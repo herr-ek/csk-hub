@@ -16,6 +16,7 @@ import {
   SHORT_TEXT_MAX_LENGTH,
   TITLE_MAX_LENGTH
 } from "@csk-hub/shared/features/events/ui/limits"
+import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { IDLE } from "@csk-hub/shared/shared/forms/command-state"
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react"
 import { type FormEvent, startTransition, useActionState, useEffect, useId, useRef, useState } from "react"
@@ -37,7 +38,6 @@ import type { EventFormOptions } from "../../queries"
 import { ERROR_FIELD, type EventFormField, useEventErrorMessage } from "../errors"
 import { eventFormVersion, parseStoredEvent, snapshotEventForm } from "./unsaved-event"
 
-const VOICE_FAMILIES = ["S", "A", "T", "B"]
 const DEFAULT_LENGTH_MINUTES = 120
 
 type EventFormProps = {

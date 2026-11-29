@@ -10,6 +10,8 @@ export type VoiceDivision = Extract<Voice, `${string}${1 | 2}`>
 
 export type VoiceFamily = Exclude<Voice, VoiceDivision>
 
+export const VOICE_FAMILIES = ["S", "A", "T", "B"] as const satisfies readonly VoiceFamily[]
+
 const DIVISIONS_OF_FAMILY: Record<VoiceFamily, VoiceDivision[]> = {
   S: ["S1", "S2"],
   A: ["A1", "A2"],
