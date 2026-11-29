@@ -95,6 +95,18 @@ describe("API assembly", () => {
     expect(undocumented).toEqual([])
   })
 
+  test("documents the shared body limit on application writes and realtime acknowledgements", () => {
+    const { paths } = getApiContract(createApi())
+    const operations = Object.entries(paths)
+      .filter(([path]) => path.startsWith("/api/v1/") || path === "/api/realtime/ack")
+      .flatMap(([, path]) => [path.post, path.put, path.patch, path.delete])
+      .filter((operation) => operation !== undefined)
+    expect(operations.length).toBeGreaterThan(0)
+    expect(
+      operations.filter((operation) => !operation.responses[413]).map((operation) => operation.operationId)
+    ).toEqual([])
+  })
+
   test("delegates every auth URL to Better Auth unchanged", async () => {
     const seen: string[] = []
     const api = createApi({ auth, database: db, secret }, (dependencies) => ({

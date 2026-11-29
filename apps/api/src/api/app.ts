@@ -29,6 +29,8 @@ const openApiInfo = {
   description: "Authentication endpoints under /api/auth belong to Better Auth and are used through its client."
 }
 
+const APPLICATION_API_PREFIX = "/api/v1"
+const REALTIME_ACK_PATH = "/api/realtime/ack"
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"])
 
 /** Next's default limit on a Server Action's body, which these requests replaced. */
@@ -71,13 +73,13 @@ export function createApi(host?: ApiHost, configure = (dependencies: ApiDependen
     for (const cookie of sessionCookies.getSetCookie()) c.header("Set-Cookie", cookie, { append: true })
   })
 
-  api.use("/api/v1/*", bindRequest, async (c, next) => {
+  api.use(`${APPLICATION_API_PREFIX}/*`, bindRequest, async (c, next) => {
     await next()
     // Every operation is personalised by the caller's session; nothing may be shared-cached.
     c.header("Cache-Control", "private, no-store")
   })
 
-  api.use("/api/v1/*", limitBody, async (c, next) => {
+  api.use(`${APPLICATION_API_PREFIX}/*`, limitBody, async (c, next) => {
     // Session cookies authenticate these requests, so state changes must come from Hub itself:
     // browsers send Origin on unsafe requests, and Hub's own servers and apps set it.
     if (!SAFE_METHODS.has(c.req.method) && !isHubOrigin(c.req.header("origin"), c.req.url, host?.publicOrigin)) {
@@ -98,7 +100,7 @@ export function createApi(host?: ApiHost, configure = (dependencies: ApiDependen
     if (required && !isHubOrigin(origin, c.req.url, host?.publicOrigin)) return c.body(null, 403)
     await next()
   })
-  api.use("/api/realtime/ack", limitBody)
+  api.use(REALTIME_ACK_PATH, limitBody)
   api.route("/api/realtime", createRealtimeRouter(conversationActivityPolicy, host?.shutdown))
 
   const applicationRoutes = createRouter()
@@ -113,7 +115,7 @@ export function createApi(host?: ApiHost, configure = (dependencies: ApiDependen
     .route("/", orgStructureRouter)
     .route("/", usersRouter)
     .route("/", broadcastsRouter)
-  api.route("/api/v1", applicationRoutes)
+  api.route(APPLICATION_API_PREFIX, applicationRoutes)
 
   api.notFound((c) => apiError(c, 404, "NOT_FOUND"))
   api.onError(handleApiError)
@@ -123,7 +125,18 @@ export function createApi(host?: ApiHost, configure = (dependencies: ApiDependen
 
 export type Api = ReturnType<typeof createApi>
 
-/** The OpenAPI 3.0.3 contract generated from the routes' schemas. */
 export function getApiContract(api: Api) {
-  return api.getOpenAPIDocument({ openapi: "3.0.3", info: openApiInfo })
+  const document = api.getOpenAPIDocument({ openapi: "3.0.3", info: openApiInfo })
+  for (const [path, operations] of Object.entries(document.paths)) {
+    if (!path.startsWith(`${APPLICATION_API_PREFIX}/`) && path !== REALTIME_ACK_PATH) continue
+    for (const operation of [operations.post, operations.put, operations.patch, operations.delete]) {
+      if (operation) {
+        operation.responses[413] ??= {
+          description: "The request body exceeds 1 MiB.",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/ApiError" } } }
+        }
+      }
+    }
+  }
+  return document
 }

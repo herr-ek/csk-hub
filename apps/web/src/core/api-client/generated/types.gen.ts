@@ -2094,6 +2094,10 @@ export type AcknowledgeActivityErrors = {
      * No such delivery for this User, or it is no longer deliverable.
      */
     404: unknown;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type AcknowledgeActivityError = AcknowledgeActivityErrors[keyof AcknowledgeActivityErrors];
@@ -2173,6 +2177,10 @@ export type UpdateLocalePreferenceErrors = {
      * No active signed-in User.
      */
     401: ApiError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type UpdateLocalePreferenceError = UpdateLocalePreferenceErrors[keyof UpdateLocalePreferenceErrors];
@@ -2202,6 +2210,10 @@ export type GetPushSubscriptionStatusErrors = {
      * No active signed-in User.
      */
     401: ApiError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type GetPushSubscriptionStatusError = GetPushSubscriptionStatusErrors[keyof GetPushSubscriptionStatusErrors];
@@ -2231,6 +2243,10 @@ export type RegisterPushSubscriptionErrors = {
      * No active signed-in User.
      */
     401: ApiError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type RegisterPushSubscriptionError = RegisterPushSubscriptionErrors[keyof RegisterPushSubscriptionErrors];
@@ -2260,6 +2276,10 @@ export type SendTestPushNotificationErrors = {
      * No active signed-in User.
      */
     401: ApiError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type SendTestPushNotificationError = SendTestPushNotificationErrors[keyof SendTestPushNotificationErrors];
@@ -2289,6 +2309,10 @@ export type RemovePushSubscriptionErrors = {
      * No active signed-in User.
      */
     401: ApiError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type RemovePushSubscriptionError = RemovePushSubscriptionErrors[keyof RemovePushSubscriptionErrors];
@@ -2318,6 +2342,10 @@ export type ActivateAccountErrors = {
      * `INVALID_LINK`: no valid magic-link session.
      */
     401: ActivationError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type ActivateAccountError = ActivateAccountErrors[keyof ActivateAccountErrors];
@@ -2347,6 +2375,10 @@ export type DescribeConsentRequestErrors = {
      * No active signed-in User.
      */
     401: ApiError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type DescribeConsentRequestError = DescribeConsentRequestErrors[keyof DescribeConsentRequestErrors];
@@ -2413,6 +2445,10 @@ export type UpdateOidcClientErrors = {
      * The resource does not exist or is not visible to the current User.
      */
     404: ApiError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type UpdateOidcClientError = UpdateOidcClientErrors[keyof UpdateOidcClientErrors];
@@ -2550,6 +2586,10 @@ export type UpdateProfileErrors = {
      * The resource does not exist or is not visible to the current User.
      */
     404: ApiError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type UpdateProfileError = UpdateProfileErrors[keyof UpdateProfileErrors];
@@ -2627,6 +2667,10 @@ export type StartConversationErrors = {
      * Messaging codes: `RECIPIENT_INACTIVE`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_INACTIVE`.
      */
     409: MessagingError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type StartConversationError = StartConversationErrors[keyof StartConversationErrors];
@@ -2770,6 +2814,10 @@ export type SendMessageErrors = {
      * Messaging codes: `RECIPIENT_INACTIVE`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_INACTIVE`.
      */
     409: MessagingError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type SendMessageError = SendMessageErrors[keyof SendMessageErrors];
@@ -2808,6 +2856,10 @@ export type MarkConversationReadErrors = {
      * Messaging codes: `CONVERSATION_SEND_FORBIDDEN`, `GROUP_MANAGEMENT_FORBIDDEN`, `CONVERSATION_VIEW_FORBIDDEN`.
      */
     403: MessagingError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type MarkConversationReadError = MarkConversationReadErrors[keyof MarkConversationReadErrors];
@@ -2853,6 +2905,10 @@ export type AddGroupConversationMembersErrors = {
      * Messaging codes: `RECIPIENT_INACTIVE`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_INACTIVE`.
      */
     409: MessagingError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type AddGroupConversationMembersError = AddGroupConversationMembersErrors[keyof AddGroupConversationMembersErrors];
@@ -2894,6 +2950,10 @@ export type RenameGroupConversationErrors = {
      * Messaging codes: `CONVERSATION_UNAVAILABLE`, `CONVERSATION_NOT_FOUND`.
      */
     404: MessagingError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type RenameGroupConversationError = RenameGroupConversationErrors[keyof RenameGroupConversationErrors];
@@ -2929,6 +2989,10 @@ export type LeaveGroupConversationErrors = {
      * Messaging codes: `CONVERSATION_UNAVAILABLE`, `CONVERSATION_NOT_FOUND`.
      */
     404: MessagingError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type LeaveGroupConversationError = LeaveGroupConversationErrors[keyof LeaveGroupConversationErrors];
@@ -3019,6 +3083,10 @@ export type CreatePostErrors = {
      * `POST_CHANGED`: the Post changed since the caller loaded `revision`; nothing was saved.
      */
     409: PostConflict;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
     /**
      * `INTERNAL`: the write failed and nothing was saved.
      */
@@ -3252,6 +3320,10 @@ export type SaveDraftErrors = {
      */
     409: PostConflict;
     /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
+    /**
      * `INTERNAL`: the write failed and nothing was saved.
      */
     500: ApiError;
@@ -3315,6 +3387,10 @@ export type EditPublishedPostErrors = {
      */
     409: PostConflict;
     /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
+    /**
      * `INTERNAL`: the write failed and nothing was saved.
      */
     500: ApiError;
@@ -3366,6 +3442,10 @@ export type UnpublishPostErrors = {
      * `POST_CHANGED`: the Post changed since the caller loaded `revision`; nothing was saved.
      */
     409: PostConflict;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
     /**
      * `INTERNAL`: the write failed and nothing was saved.
      */
@@ -3419,6 +3499,10 @@ export type DiscardDraftErrors = {
      */
     409: PostConflict;
     /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
+    /**
      * `INTERNAL`: the write failed and nothing was saved.
      */
     500: ApiError;
@@ -3449,6 +3533,10 @@ export type MarkPostReadErrors = {
      * No active signed-in User.
      */
     401: ApiError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type MarkPostReadError = MarkPostReadErrors[keyof MarkPostReadErrors];
@@ -3511,6 +3599,10 @@ export type CreateEventErrors = {
      * An Events rule refused the operation; nothing was saved.
      */
     409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type CreateEventError = CreateEventErrors[keyof CreateEventErrors];
@@ -3639,6 +3731,10 @@ export type CreateLocationErrors = {
      * An Events rule refused the operation; nothing was saved.
      */
     409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type CreateLocationError = CreateLocationErrors[keyof CreateLocationErrors];
@@ -3678,6 +3774,10 @@ export type UpdateLocationErrors = {
      * An Events rule refused the operation; nothing was saved.
      */
     409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type UpdateLocationError = UpdateLocationErrors[keyof UpdateLocationErrors];
@@ -3717,6 +3817,10 @@ export type ArchiveLocationErrors = {
      * An Events rule refused the operation; nothing was saved.
      */
     409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type ArchiveLocationError = ArchiveLocationErrors[keyof ArchiveLocationErrors];
@@ -3783,6 +3887,10 @@ export type CreateAbsenceReasonErrors = {
      * An Events rule refused the operation; nothing was saved.
      */
     409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type CreateAbsenceReasonError = CreateAbsenceReasonErrors[keyof CreateAbsenceReasonErrors];
@@ -3822,6 +3930,10 @@ export type RenameAbsenceReasonErrors = {
      * An Events rule refused the operation; nothing was saved.
      */
     409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type RenameAbsenceReasonError = RenameAbsenceReasonErrors[keyof RenameAbsenceReasonErrors];
@@ -3861,6 +3973,10 @@ export type ArchiveAbsenceReasonErrors = {
      * An Events rule refused the operation; nothing was saved.
      */
     409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type ArchiveAbsenceReasonError = ArchiveAbsenceReasonErrors[keyof ArchiveAbsenceReasonErrors];
@@ -3934,6 +4050,10 @@ export type PreviewRehearsalSeriesErrors = {
      * An Events rule refused the operation; nothing was saved.
      */
     409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type PreviewRehearsalSeriesError = PreviewRehearsalSeriesErrors[keyof PreviewRehearsalSeriesErrors];
@@ -3971,6 +4091,10 @@ export type CreateRehearsalSeriesErrors = {
      * An Events rule refused the operation; nothing was saved.
      */
     409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type CreateRehearsalSeriesError = CreateRehearsalSeriesErrors[keyof CreateRehearsalSeriesErrors];
@@ -4008,6 +4132,10 @@ export type PublishRehearsalDraftsErrors = {
      * An Events rule refused the operation; nothing was saved.
      */
     409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type PublishRehearsalDraftsError = PublishRehearsalDraftsErrors[keyof PublishRehearsalDraftsErrors];
@@ -4047,6 +4175,10 @@ export type DeleteEventErrors = {
      * An Events rule refused the operation; nothing was saved.
      */
     409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type DeleteEventError = DeleteEventErrors[keyof DeleteEventErrors];
@@ -4117,6 +4249,10 @@ export type UpdateEventErrors = {
      * An Events rule refused the operation; nothing was saved.
      */
     409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type UpdateEventError = UpdateEventErrors[keyof UpdateEventErrors];
@@ -4187,6 +4323,10 @@ export type ChangeEventStatusErrors = {
      * An Events rule refused the operation; nothing was saved.
      */
     409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type ChangeEventStatusError = ChangeEventStatusErrors[keyof ChangeEventStatusErrors];
@@ -4226,6 +4366,10 @@ export type SetEventLocationErrors = {
      * An Events rule refused the operation; nothing was saved.
      */
     409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type SetEventLocationError = SetEventLocationErrors[keyof SetEventLocationErrors];
@@ -4265,6 +4409,10 @@ export type RespondToEventErrors = {
      * An Events rule refused the operation; nothing was saved.
      */
     409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type RespondToEventError = RespondToEventErrors[keyof RespondToEventErrors];
@@ -4369,6 +4517,10 @@ export type AddOrganisationGroupMembersErrors = {
      * An organisation rule refused the change; nothing was saved.
      */
     409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type AddOrganisationGroupMembersError = AddOrganisationGroupMembersErrors[keyof AddOrganisationGroupMembersErrors];
@@ -4408,6 +4560,10 @@ export type RemoveGroupMemberErrors = {
      * An organisation rule refused the change; nothing was saved.
      */
     409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type RemoveGroupMemberError = RemoveGroupMemberErrors[keyof RemoveGroupMemberErrors];
@@ -4445,6 +4601,10 @@ export type CreateOtherGroupErrors = {
      * An organisation rule refused the change; nothing was saved.
      */
     409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type CreateOtherGroupError = CreateOtherGroupErrors[keyof CreateOtherGroupErrors];
@@ -4484,6 +4644,10 @@ export type RenameGroupErrors = {
      * An organisation rule refused the change; nothing was saved.
      */
     409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type RenameGroupError = RenameGroupErrors[keyof RenameGroupErrors];
@@ -4523,6 +4687,10 @@ export type ArchiveGroupErrors = {
      * An organisation rule refused the change; nothing was saved.
      */
     409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type ArchiveGroupError = ArchiveGroupErrors[keyof ArchiveGroupErrors];
@@ -4589,6 +4757,10 @@ export type CreateGigGroupErrors = {
      * An organisation rule refused the change; nothing was saved.
      */
     409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type CreateGigGroupError = CreateGigGroupErrors[keyof CreateGigGroupErrors];
@@ -4667,6 +4839,10 @@ export type RefillGigGroupErrors = {
      * An organisation rule refused the change; nothing was saved.
      */
     409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type RefillGigGroupError = RefillGigGroupErrors[keyof RefillGigGroupErrors];
@@ -4745,6 +4921,10 @@ export type RecordMembershipErrors = {
      * An organisation rule refused the change; nothing was saved.
      */
     409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type RecordMembershipError = RecordMembershipErrors[keyof RecordMembershipErrors];
@@ -4784,6 +4964,10 @@ export type CorrectMembershipErrors = {
      * An organisation rule refused the change; nothing was saved.
      */
     409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type CorrectMembershipError = CorrectMembershipErrors[keyof CorrectMembershipErrors];
@@ -4821,6 +5005,10 @@ export type RecordAppointmentErrors = {
      * An organisation rule refused the change; nothing was saved.
      */
     409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type RecordAppointmentError = RecordAppointmentErrors[keyof RecordAppointmentErrors];
@@ -4860,6 +5048,10 @@ export type CorrectAppointmentErrors = {
      * An organisation rule refused the change; nothing was saved.
      */
     409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type CorrectAppointmentError = CorrectAppointmentErrors[keyof CorrectAppointmentErrors];
@@ -4995,6 +5187,10 @@ export type PlaceSingerErrors = {
      * An organisation rule refused the change; nothing was saved.
      */
     409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type PlaceSingerError = PlaceSingerErrors[keyof PlaceSingerErrors];
@@ -5035,6 +5231,10 @@ export type ChangeSingerVoiceErrors = {
      * An organisation rule refused the change; nothing was saved.
      */
     409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type ChangeSingerVoiceError = ChangeSingerVoiceErrors[keyof ChangeSingerVoiceErrors];
@@ -5075,6 +5275,10 @@ export type LeaveChoirErrors = {
      * An organisation rule refused the change; nothing was saved.
      */
     409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type LeaveChoirError = LeaveChoirErrors[keyof LeaveChoirErrors];
@@ -5112,6 +5316,10 @@ export type FillPositionErrors = {
      * An organisation rule refused the change; nothing was saved.
      */
     409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type FillPositionError = FillPositionErrors[keyof FillPositionErrors];
@@ -5151,6 +5359,10 @@ export type EndAppointmentErrors = {
      * An organisation rule refused the change; nothing was saved.
      */
     409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type EndAppointmentError = EndAppointmentErrors[keyof EndAppointmentErrors];
@@ -5218,6 +5430,10 @@ export type InviteUserErrors = {
      */
     409: EmailExists;
     /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
+    /**
      * The change could not be made; nothing says whether trying again will help.
      */
     500: UserAdministrationUnavailable;
@@ -5254,6 +5470,10 @@ export type FindExistingUserEmailsErrors = {
      * The current User may not perform this operation.
      */
     403: ApiError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type FindExistingUserEmailsError = FindExistingUserEmailsErrors[keyof FindExistingUserEmailsErrors];
@@ -5287,6 +5507,10 @@ export type ImportUsersErrors = {
      * The current User may not perform this operation.
      */
     403: ApiError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type ImportUsersError = ImportUsersErrors[keyof ImportUsersErrors];
@@ -5330,6 +5554,10 @@ export type ActivateUserErrors = {
      * A domain rule refused the operation.
      */
     409: UserCommandViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
     /**
      * The change could not be made; nothing says whether trying again will help.
      */
@@ -5378,6 +5606,10 @@ export type DeactivateUserErrors = {
      */
     409: UserCommandViolation;
     /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
+    /**
      * The change could not be made; nothing says whether trying again will help.
      */
     500: UserAdministrationUnavailable;
@@ -5424,6 +5656,10 @@ export type EraseUserErrors = {
      * A domain rule refused the operation.
      */
     409: UserCommandViolation;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
     /**
      * The change could not be made; nothing says whether trying again will help.
      */
@@ -5472,6 +5708,10 @@ export type ResendInvitationErrors = {
      */
     409: UserCommandViolation;
     /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
+    /**
      * The change could not be made; nothing says whether trying again will help.
      */
     500: UserAdministrationUnavailable;
@@ -5519,6 +5759,10 @@ export type ChangeUserRolesErrors = {
      */
     409: UserCommandViolation;
     /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
+    /**
      * The change could not be made; nothing says whether trying again will help.
      */
     500: UserAdministrationUnavailable;
@@ -5558,6 +5802,10 @@ export type SendBroadcastErrors = {
      * The current User may not perform this operation.
      */
     403: ApiError;
+    /**
+     * The request body exceeds 1 MiB.
+     */
+    413: ApiError;
 };
 
 export type SendBroadcastError = SendBroadcastErrors[keyof SendBroadcastErrors];
