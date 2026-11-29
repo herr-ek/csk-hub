@@ -144,7 +144,7 @@ export type ApiError = {
     /**
      * Stable error code. Clients must tolerate unknown codes.
      */
-    code: 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION_FAILED' | 'INTERNAL';
+    code: 'UNAUTHENTICATED' | 'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION_FAILED' | 'PAYLOAD_TOO_LARGE' | 'INTERNAL';
 };
 
 export type CurrentCapabilities = {

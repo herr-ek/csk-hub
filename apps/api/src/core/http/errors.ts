@@ -5,7 +5,14 @@ import type { Context } from "hono"
  * Stable, machine-readable failure codes. Clients branch and translate on `code`; messages are
  * never part of the contract. Add codes freely; never rename or repurpose one.
  */
-export const apiErrorCodes = ["UNAUTHENTICATED", "FORBIDDEN", "NOT_FOUND", "VALIDATION_FAILED", "INTERNAL"] as const
+export const apiErrorCodes = [
+  "UNAUTHENTICATED",
+  "FORBIDDEN",
+  "NOT_FOUND",
+  "VALIDATION_FAILED",
+  "PAYLOAD_TOO_LARGE",
+  "INTERNAL"
+] as const
 
 export type ApiErrorCode = (typeof apiErrorCodes)[number]
 
@@ -46,7 +53,7 @@ export const errorResponses = {
 }
 
 /** Answers with a stable error code; messages never cross the API boundary. */
-export function apiError(c: Context, status: 400 | 401 | 403 | 404 | 500, code: ApiErrorCode) {
+export function apiError(c: Context, status: 400 | 401 | 403 | 404 | 413 | 500, code: ApiErrorCode) {
   return c.json({ code }, status)
 }
 
