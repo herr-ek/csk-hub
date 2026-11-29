@@ -7311,6 +7311,16 @@
           },
           "404": {
             "description": "No such delivery for this User, or it is no longer deliverable."
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -7417,6 +7427,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -7462,6 +7482,16 @@
           },
           "401": {
             "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7520,6 +7550,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -7564,6 +7604,16 @@
           },
           "401": {
             "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7630,6 +7680,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -7678,6 +7738,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ActivationError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -7733,6 +7803,16 @@
           },
           "401": {
             "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7843,6 +7923,16 @@
           },
           "404": {
             "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8102,6 +8192,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -8242,6 +8342,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -8519,6 +8629,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -8606,6 +8726,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -8719,6 +8849,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -8815,6 +8955,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -8873,6 +9023,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -9087,6 +9247,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PostConflict"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -9508,6 +9678,16 @@
               }
             }
           },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "500": {
             "description": "`INTERNAL`: the write failed and nothing was saved.",
             "content": {
@@ -9670,6 +9850,16 @@
               }
             }
           },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "500": {
             "description": "`INTERNAL`: the write failed and nothing was saved.",
             "content": {
@@ -9781,6 +9971,16 @@
               }
             }
           },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "500": {
             "description": "`INTERNAL`: the write failed and nothing was saved.",
             "content": {
@@ -9885,6 +10085,16 @@
               }
             }
           },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "500": {
             "description": "`INTERNAL`: the write failed and nothing was saved.",
             "content": {
@@ -9928,6 +10138,16 @@
           },
           "401": {
             "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10032,6 +10252,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -10274,6 +10504,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -10349,6 +10589,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -10411,6 +10661,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -10524,6 +10784,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -10599,6 +10869,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -10661,6 +10941,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -10811,6 +11101,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -10882,6 +11182,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -10950,6 +11260,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -11079,6 +11399,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       },
@@ -11139,6 +11469,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -11269,6 +11609,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -11341,6 +11691,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -11423,6 +11783,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -11595,6 +11965,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -11670,6 +12050,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -11731,6 +12121,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -11809,6 +12209,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -11871,6 +12281,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -11974,6 +12394,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -12125,6 +12555,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -12272,6 +12712,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -12348,6 +12798,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -12410,6 +12870,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -12486,6 +12956,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -12709,6 +13189,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -12790,6 +13280,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -12877,6 +13377,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -12939,6 +13449,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -13014,6 +13534,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -13128,6 +13658,16 @@
               }
             }
           },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "500": {
             "description": "The change could not be made; nothing says whether trying again will help.",
             "content": {
@@ -13199,6 +13739,16 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -13253,6 +13803,16 @@
           },
           "403": {
             "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13332,6 +13892,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserCommandViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -13417,6 +13987,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserCommandViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -13516,6 +14096,16 @@
               }
             }
           },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "500": {
             "description": "The change could not be made; nothing says whether trying again will help.",
             "content": {
@@ -13597,6 +14187,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserCommandViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -13696,6 +14296,16 @@
               }
             }
           },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "500": {
             "description": "The change could not be made; nothing says whether trying again will help.",
             "content": {
@@ -13781,6 +14391,16 @@
           },
           "403": {
             "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB.",
             "content": {
               "application/json": {
                 "schema": {
