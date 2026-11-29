@@ -99,6 +99,7 @@ services:
     restart: unless-stopped
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-http://:8443}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
     volumes:
       - caddy_data:/data
     ports:
