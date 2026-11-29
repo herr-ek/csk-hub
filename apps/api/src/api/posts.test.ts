@@ -256,9 +256,11 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
     expect(
       (await unpublishPost({ client: singer.client, path: { postId: id }, body: { revision: 0 } })).response?.status
     ).toBe(403)
-    expect((await unpublishPost({ client: author.client, path: { postId: id }, body: { revision: 7 } })).error).toEqual({
-      code: "POST_CHANGED"
-    })
+    expect((await unpublishPost({ client: author.client, path: { postId: id }, body: { revision: 7 } })).error).toEqual(
+      {
+        code: "POST_CHANGED"
+      }
+    )
     const recalled = await unpublishPost({ client: author.client, path: { postId: id }, body: { revision: 0 } })
     expect(recalled.data).toEqual({ id, revision: 1, unpublishedTo: "own" })
 

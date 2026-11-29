@@ -47,9 +47,8 @@ if (!process.env.CSK_GROUP_CREATION_TEST) {
       }
     }
   }))
-  const { addGroupConversationMembers, createGroupConversation, leaveGroupConversation, renameGroupConversation } = await import(
-    "./commands"
-  )
+  const { addGroupConversationMembers, createGroupConversation, leaveGroupConversation, renameGroupConversation } =
+    await import("./commands")
   const messaging = {
     database: (await import("@/core/db")).db,
     authorize: requirePermission

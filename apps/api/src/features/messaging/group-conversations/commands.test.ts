@@ -35,9 +35,8 @@ const tx = {
 const db = { transaction: mock(async (callback: (transaction: typeof tx) => unknown) => callback(tx)) }
 const requirePermission = mock(async () => ({ userId: "creator", isAdmin: false }))
 mock.module("@/core/db", () => ({ db }))
-const { addGroupConversationMembers, createGroupConversation, leaveGroupConversation, renameGroupConversation } = await import(
-  "./commands"
-)
+const { addGroupConversationMembers, createGroupConversation, leaveGroupConversation, renameGroupConversation } =
+  await import("./commands")
 const messaging = {
   database: (await import("@/core/db")).db,
   authorize: requirePermission
@@ -62,7 +61,10 @@ describe("Group Conversation commands", () => {
     }))
     selects.push([{ nextMessageSequence: 7 }], [{ leftAt: null }], members)
     returningRows.push(members.map(({ id }) => ({ userId: id })))
-    await addGroupConversationMembers({ conversationId: "group-1", memberIds: members.map(({ id }) => id).reverse() }, messaging)
+    await addGroupConversationMembers(
+      { conversationId: "group-1", memberIds: members.map(({ id }) => id).reverse() },
+      messaging
+    )
     expect(tx.select).toHaveBeenCalledTimes(3)
     expect(tx.insert).toHaveBeenCalledTimes(2)
   })
@@ -205,7 +207,10 @@ describe("Group Conversation commands", () => {
       ["active", "new", "rejoined"].map((id) => ({ id, banned: false }))
     )
     returningRows.push([{ userId: "new" }, { userId: "rejoined" }])
-    await addGroupConversationMembers({ conversationId: "group-1", memberIds: ["rejoined", "active", "new", "active"] }, messaging)
+    await addGroupConversationMembers(
+      { conversationId: "group-1", memberIds: ["rejoined", "active", "new", "active"] },
+      messaging
+    )
     expect(inserts).toEqual([
       ["active", "new", "rejoined"].map((userId) => ({ conversationId: "group-1", userId })),
       ["new", "rejoined"].map((userId) => ({ conversationId: "group-1", userId, lastReadSequence: 6 }))
