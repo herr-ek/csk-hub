@@ -77,9 +77,11 @@ test("a cached page switches to not found after its background refresh confirms 
 
 test("a legacy public URL keeps its query and fragment when canonicalized", async ({ page }) => {
   await chooseLocale(page, "en")
-  await page.goto("/en/privacy/?from=old-link#privacy")
-  await expect(page).toHaveURL(/\/privacy\?from=old-link#privacy$/)
-  await expect(page).toHaveTitle(/Privacy/)
+  for (const path of ["/en/privacy/", "/en/%70rivacy/"]) {
+    await page.goto(`${path}?from=old-link#privacy`)
+    await expect(page).toHaveURL(/\/privacy\?from=old-link#privacy$/)
+    await expect(page).toHaveTitle(/Privacy/)
+  }
 })
 
 test("a session refreshed after another tab signs in shows the new account", async ({ page, context }) => {
