@@ -51,7 +51,7 @@ const update = createRoute({
     200: jsonResponse(
       "Credentials are returned only when creating a client or rotating its secret.",
       z
-        .object({ credentials: z.object({ clientId: z.string(), secret: z.string().optional() }).optional() })
+        .object({ credentials: z.object({ clientId: z.string(), secret: z.string().nullable() }).nullable() })
         .openapi("OidcClientUpdate")
     ),
     400: errorResponses[400],
@@ -85,7 +85,7 @@ oidcClientAdministrationRouter.openapi(update, async (c) => {
   try {
     const credentials = await manageOidcClient({ authApi, database, headers: c.req.raw.headers }, c.req.valid("json"))
     if (credentials === null) return c.json({ code: "NOT_FOUND" as const }, 404)
-    return c.json({ credentials }, 200)
+    return c.json({ credentials: credentials ? { ...credentials, secret: credentials.secret ?? null } : null }, 200)
   } catch (error) {
     if (!isAPIError(error)) throw error
     if (error.statusCode === 400) {

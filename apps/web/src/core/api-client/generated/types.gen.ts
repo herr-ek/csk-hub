@@ -280,10 +280,10 @@ export type OidcClient = {
 };
 
 export type OidcClientUpdate = {
-    credentials?: {
+    credentials: {
         clientId: string;
-        secret?: string;
-    };
+        secret: string | null;
+    } | null;
 };
 
 export type OidcClientCommand = {
@@ -883,12 +883,12 @@ export type EventFormOptions = {
      */
     organiserGroupIds: Array<string>;
     /**
-     * Emails only for Admins.
+     * Emails only for Admins; null for everyone else.
      */
     users: Array<{
         id: string;
         name: string;
-        email?: string;
+        email: string | null;
     }>;
 };
 

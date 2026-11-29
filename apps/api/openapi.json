@@ -857,19 +857,25 @@
         "properties": {
           "credentials": {
             "type": "object",
+            "nullable": true,
             "properties": {
               "clientId": {
                 "type": "string"
               },
               "secret": {
-                "type": "string"
+                "type": "string",
+                "nullable": true
               }
             },
             "required": [
-              "clientId"
+              "clientId",
+              "secret"
             ]
           }
-        }
+        },
+        "required": [
+          "credentials"
+        ]
       },
       "OidcClientCommand": {
         "oneOf": [
@@ -3123,15 +3129,17 @@
                   "type": "string"
                 },
                 "email": {
-                  "type": "string"
+                  "type": "string",
+                  "nullable": true
                 }
               },
               "required": [
                 "id",
-                "name"
+                "name",
+                "email"
               ]
             },
-            "description": "Emails only for Admins."
+            "description": "Emails only for Admins; null for everyone else."
           }
         },
         "required": [

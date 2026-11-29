@@ -279,7 +279,7 @@ describe.skipIf(!database)("Events over HTTP", () => {
     expect((await h.request("/api/v1/events/form-options", { cookie: member.cookie })).status).toBe(403)
     const options = await json(await h.request("/api/v1/events/form-options", { cookie: organiser.cookie }))
     expect(options.organiserGroupIds).toEqual([gigGroup])
-    expect((options.users as object[]).every((entry) => !("email" in entry))).toBe(true)
+    expect((options.users as { email: unknown }[]).every((entry) => entry.email === null)).toBe(true)
 
     const denied = await h.request("/api/v1/events", {
       cookie: organiser.cookie,

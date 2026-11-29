@@ -37,7 +37,7 @@ describe.skipIf(!database)("OIDC client administration over HTTP", () => {
       }
     })
     expect(edit.status).toBe(200)
-    expect(await edit.json()).toEqual({})
+    expect(await edit.json()).toEqual({ credentials: null })
 
     const listed = await h.request(path, { cookie })
     expect(listed.status).toBe(200)
@@ -103,7 +103,7 @@ describe.skipIf(!database)("OIDC client administration over HTTP", () => {
     for (const disabled of [true, false]) {
       const change = await h.request(path, { cookie, body: { action: "disable", clientId, disabled } })
       expect(change.status).toBe(200)
-      expect(await change.json()).toEqual({})
+      expect(await change.json()).toEqual({ credentials: null })
       const response = await h.request(path, { cookie })
       expect((await response.json()).items.find(({ id }: { id: string }) => id === clientId)).toEqual({
         ...details,
