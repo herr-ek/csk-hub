@@ -1,6 +1,6 @@
-import type { CommandState } from "@csk-hub/shared/shared/forms/command-state"
 import { type QueryKey, useQueryClient } from "@tanstack/react-query"
 import { useCallback } from "react"
+import type { CommandState } from "@/shared/forms/command-state"
 import { type ApiResult, errorKind } from "./result"
 
 /** Failures every command can report besides its own domain kinds. */

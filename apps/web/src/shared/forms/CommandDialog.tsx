@@ -1,4 +1,3 @@
-import { type CommandState, IDLE } from "@csk-hub/shared/shared/forms/command-state"
 import {
   type FormEvent,
   type ReactElement,
@@ -9,6 +8,7 @@ import {
   useRef,
   useState
 } from "react"
+import { type CommandState, IDLE } from "@/shared/forms/command-state"
 import { Button } from "@/shared/ui/base/button"
 import {
   Dialog,

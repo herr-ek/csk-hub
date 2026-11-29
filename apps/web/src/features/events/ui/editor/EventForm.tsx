@@ -15,16 +15,16 @@ import {
   PARTICIPATION_MODES,
   type ParticipationMode
 } from "@csk-hub/shared/features/events/model"
-import type { EventCommandState } from "@csk-hub/shared/features/events/ui/command-state"
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
-import { IDLE } from "@csk-hub/shared/shared/forms/command-state"
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react"
 import { type FormEvent, startTransition, useActionState, useEffect, useId, useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Link } from "@/core/navigation/Routing"
+import type { EventCommandState } from "@/features/events/ui/command-state"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { RichTextEditor } from "@/features/rich-text"
 import { followStart } from "@/shared/date-time"
+import { IDLE } from "@/shared/forms/command-state"
 import { DateField, DateTimeField, InputField, SelectField } from "@/shared/forms/fields"
 import { useUnsavedForm } from "@/shared/hooks/use-unsaved-form"
 import { Alert, AlertAction, AlertDescription } from "@/shared/ui/base/alert"
