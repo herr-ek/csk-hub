@@ -339,15 +339,38 @@ describe.skipIf(!database)("User administration over HTTP", () => {
     })
   })
 
+  test("does not report a User as created when Better Auth refuses to create them", async () => {
+    const failing = createApiHarness(t, {
+      override: (dependencies) => ({
+        ...dependencies,
+        authApi: {
+          ...dependencies.authApi,
+          createUser: async () => {
+            throw new Error("account creation unavailable")
+          }
+        }
+      })
+    })
+    const { cookie } = await failing.signedIn({ role: "admin" })
+    const client = failing.client(cookie)
+    const input = invitee()
+
+    const invited = await inviteUser({ client, body: input })
+    expect(invited.response?.status).toBe(500)
+    expect(invited.error).toEqual({ code: "UNAVAILABLE" })
+    expect((await listUsers({ client })).data?.items.some(({ email }) => email === input.email)).toBe(false)
+    expect(await activationLinks(input.email)).toBe(0)
+  })
+
   describe("when the invitation email cannot be sent", () => {
     const failing = createApiHarness(t, {
       override: (dependencies) => ({
         ...dependencies,
         authApi: {
           ...dependencies.authApi,
-          signInMagicLink: (async () => {
+          signInMagicLink: async () => {
             throw new Error("smtp unavailable")
-          }) as never
+          }
         }
       })
     })
@@ -381,14 +404,19 @@ describe.skipIf(!database)("User administration over HTTP", () => {
       expect(imported.data).toEqual({ created: [], emailFailed: [row], failed: [] })
     })
 
-    test("answers a resend with UNAVAILABLE", async () => {
+    test("answers a resend with UNAVAILABLE and logs the invitee’s email", async () => {
       const client = await failingAdmin()
-      const userId = (await inviteUser({ client, body: invitee() })).data?.id ?? ""
+      const input = invitee()
+      const userId = (await inviteUser({ client, body: input })).data?.id ?? ""
 
       const resent = await resendInvitation({ client, path: { userId } })
 
       expect(resent.response?.status).toBe(500)
       expect(resent.error).toEqual({ code: "UNAVAILABLE" })
+      expect(logger.error).toHaveBeenLastCalledWith(
+        "admin.users.invite-dispatch-failed",
+        expect.objectContaining({ email: input.email })
+      )
     })
   })
 })

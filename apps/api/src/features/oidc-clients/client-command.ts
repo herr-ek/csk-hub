@@ -4,7 +4,7 @@ import {
   oauthCatalogue,
   standardLoginScopes
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
-import { z } from "zod"
+import { z } from "@hono/zod-openapi"
 
 const clientId = z.string().min(1)
 
@@ -16,7 +16,7 @@ const clientId = z.string().min(1)
 export function createClientCommandSchema(catalogue: OAuthCatalogue) {
   const loginScopes = [...standardLoginScopes, ...catalogue.userScopes.map((entry) => entry.scope)]
   const apiScopes = catalogue.apiScopes.map((entry) => entry.scope)
-  const oneOf = (allowed: readonly string[]) => z.string().refine((value) => allowed.includes(value))
+  const oneOf = (allowed: readonly string[]) => z.string().refine((value) => allowed.includes(value), "invalid-scope")
 
   const details = z.object({
     name: z.string().trim().min(1).max(200),
@@ -37,16 +37,16 @@ export function createClientCommandSchema(catalogue: OAuthCatalogue) {
     .superRefine((command, ctx) => {
       if (command.action !== "create" && command.action !== "edit") return
       if (command.signIn && command.redirectUrls.length === 0) {
-        ctx.addIssue({ code: "custom", path: ["redirectUrls"], message: "redirectUrls required" })
+        ctx.addIssue({ code: "custom", path: ["redirectUrls"], message: "redirect-urls-required" })
       }
       if (!command.signIn && command.scopes.length > 0) {
-        ctx.addIssue({ code: "custom", path: ["scopes"], message: "login scopes need sign-in" })
+        ctx.addIssue({ code: "custom", path: ["scopes"], message: "login-scopes-require-sign-in" })
       }
       if (!command.signIn && command.claimGroups.length > 0) {
-        ctx.addIssue({ code: "custom", path: ["claimGroups"], message: "claim groups need sign-in" })
+        ctx.addIssue({ code: "custom", path: ["claimGroups"], message: "claim-groups-require-sign-in" })
       }
       if (!command.signIn && command.clientCredentialsScopes.length === 0) {
-        ctx.addIssue({ code: "custom", path: ["clientCredentialsScopes"], message: "access required" })
+        ctx.addIssue({ code: "custom", path: ["clientCredentialsScopes"], message: "access-required" })
       }
     })
 }

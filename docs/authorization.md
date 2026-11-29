@@ -102,7 +102,7 @@ session's cookies. Authz reloads the authenticated
 User's roles and `banned` status.
 
 `createAuthorization(...).forCurrentRequest(tx?)` resolves one actor snapshot for synchronous
-checks within one operation. It shares transaction visibility and acquires no authorization locks. never cache or reuse it across operations. Fresh checks reject already revoked
+checks within one operation. It shares transaction visibility and acquires no authorization locks. Never cache or reuse it across operations. Fresh checks reject already revoked
 sessions or deactivated Users, but do not serialize a later revocation/deactivation with a write.
 Features must coordinate any stronger guarantees with their permission-changing writers.
 

@@ -1,18 +1,19 @@
-"use client"
-
+import { app } from "@csk-hub/shared/core/config/app"
+import { parseRoles, USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { CheckIcon, TriangleAlertIcon } from "lucide-react"
 import { useMemo, useState } from "react"
-import { app } from "@/core/config/app"
+import type { AdministeredUser } from "@/core/api-client/generated"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { parseRoles, USER_ROLE } from "@/shared/roles"
 import { Badge } from "@/shared/ui/base/badge"
 import { Input } from "@/shared/ui/base/input"
 import { NativeSelect, NativeSelectOption } from "@/shared/ui/base/native-select"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/base/table"
-import type { UserListItem } from "./service"
-import { UserActions } from "./user-actions"
+import { UserActions } from "./UserActions"
 
 type UserStatusFilter = "active" | "inactive" | "all"
+
+/** A row of the user list: an administered User with their join date parsed. */
+export type UserListItem = Omit<AdministeredUser, "createdAt"> & { createdAt: Date }
 
 function roleLabel(role: UserListItem["role"]) {
   return parseRoles(role)
@@ -113,6 +114,7 @@ export function UserList({ users }: { users: UserListItem[] }) {
                       <UserActions
                         userId={user.id}
                         userName={user.name}
+                        email={user.email}
                         inactive={user.inactive ?? false}
                         hasPassword={hasPassword}
                         role={user.role ?? USER_ROLE}

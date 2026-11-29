@@ -1,5 +1,3 @@
-"use client"
-
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
@@ -11,7 +9,7 @@ import {
   DialogTitle,
   DialogTrigger
 } from "@/shared/ui/base/dialog"
-import { AddUserForm } from "./add-user-form"
+import { AddUserForm } from "./AddUserForm"
 
 export function AddUserDialog() {
   const t = useTranslations("Members")

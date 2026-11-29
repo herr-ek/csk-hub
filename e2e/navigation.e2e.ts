@@ -7,7 +7,7 @@ import { fixtures, primaryNavigation, signIn, skeletons, sql } from "./support"
  * their own pages and reads to these journeys.
  */
 
-const { alto, tenor } = fixtures
+const { admin, alto, tenor } = fixtures
 
 /** Long enough that a page waiting for the response would still show its loading state. */
 const SLOW_API_MS = 5_000
@@ -47,6 +47,24 @@ test("revisiting a page while its API response is slow shows the cached page and
 
   await expect(directory(page)).toBeVisible({ timeout: 1_000 })
   await expect(profileLink(page)).toBeVisible({ timeout: 1_000 })
+  await expect(skeletons(page)).toHaveCount(0)
+  await expect.poll(() => refreshes.count).toBeGreaterThan(0)
+})
+
+test("an Admin returning to the member list sees cached Users while a fresh read runs", async ({ page }) => {
+  await signIn(page, admin)
+  await page.goto("/admin")
+  const membersLink = page.getByRole("main").getByRole("link", { name: /^Members/ })
+  const member = page.getByText(tenor.email, { exact: true })
+  await membersLink.click()
+  await expect(member).toBeVisible()
+  await page.goBack()
+  await expect(membersLink).toBeVisible()
+  await page.waitForTimeout(1_500)
+  const refreshes = await slowDown(page, "/api/v1/users")
+  await membersLink.click()
+
+  await expect(member).toBeVisible({ timeout: 1_000 })
   await expect(skeletons(page)).toHaveCount(0)
   await expect.poll(() => refreshes.count).toBeGreaterThan(0)
 })
