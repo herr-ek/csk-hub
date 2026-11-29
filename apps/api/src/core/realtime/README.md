@@ -35,8 +35,8 @@ the write commits. Notification broadcast owns recipient search, delivery-mode s
 queued-versus-sent results. The policy is passed explicitly, with no global registration or
 permissive default for protected deliveries.
 
-The integration suite stays in `features/activity` because it verifies the composed
-Messaging/Post workflows. Transport and scheduling tests live beside their core modules.
+The integration suite in `apps/api/test/activity.test.ts` verifies delivery across Messaging,
+Posts and notification broadcasts. Transport and scheduling tests live beside their core modules.
 
 ## Setup
 
@@ -194,7 +194,7 @@ new activity offers a link to the current Conversation.
 
 ## Verification
 
-`bun run tst` includes a process-isolated integration suite (`features/activity`) against a newly
+`bun run tst` includes the process-isolated activity integration suite against a newly
 created local throwaway Postgres database and a unique Redis key prefix, with Web Push replaced by
 a controlled mock. Start both local services to run those tests; they skip when either is
 unavailable. Streams and acknowledgements go through the API with Better Auth sessions. Tests
