@@ -8,7 +8,7 @@ import type { CurrentCapabilities } from "@/core/api-client/generated"
 import { isUnauthenticated, isUnavailable } from "@/core/api-client/result"
 import { reloadSession } from "@/core/auth/session"
 
-export type RouterContext = { queryClient: QueryClient }
+export type RouterContext = { queryClient: QueryClient; reauthenticate: () => Promise<void> }
 
 /** A page's screen and loading state, loaded with its area's code chunk. */
 export type Screen = { component: () => ReactNode; pending?: () => ReactNode }
@@ -81,5 +81,7 @@ const uuid = z.uuid()
 
 /** Rejects a malformed ID in the address before asking the API. */
 export function requireUuid(value: string | undefined) {
-  if (!uuid.safeParse(value).success) throw notFound()
+  const result = uuid.safeParse(value)
+  if (!result.success) throw notFound()
+  return result.data
 }

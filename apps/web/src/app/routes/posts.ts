@@ -26,16 +26,16 @@ export const postPages: Page[] = [
     path: "/news/$postId",
     screen: () => posts().then((m) => ({ component: m.PostScreen, pending: m.PostScreenSkeleton })),
     loader: ({ context, location, params }) => {
-      requireUuid(params.postId)
-      return load(context, location, postQuery(params.postId ?? ""))
+      const postId = requireUuid(params.postId)
+      return load(context, location, postQuery(postId))
     }
   },
   {
     path: "/news/$postId/edit",
     screen: () => posts().then((m) => ({ component: m.EditPostScreen, pending: m.EditPostScreenSkeleton })),
     loader: ({ context, location, params }) => {
-      requireUuid(params.postId)
-      return load(context, location, editablePostQuery(params.postId ?? ""))
+      const postId = requireUuid(params.postId)
+      return load(context, location, editablePostQuery(postId))
     }
   }
 ]

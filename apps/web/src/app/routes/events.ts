@@ -28,8 +28,8 @@ const newEvent: Pick<Page, "screen" | "loader"> = {
 const editor: Pick<Page, "screen" | "loader"> = {
   screen: () => events().then((m) => ({ component: m.EventScreen, pending: m.EventScreenSkeleton })),
   loader: ({ context, location, params }) => {
-    requireUuid(params.eventId)
-    return load(context, location, eventEditorQuery(params.eventId ?? ""))
+    const eventId = requireUuid(params.eventId)
+    return load(context, location, eventEditorQuery(eventId))
   }
 }
 
@@ -64,8 +64,8 @@ export const eventPages: Page[] = [
     path: "/events/$eventId",
     screen: () => events().then((m) => ({ component: m.EventPageScreen, pending: m.EventPageScreenSkeleton })),
     loader: ({ context, location, params }) => {
-      requireUuid(params.eventId)
-      return load(context, location, eventPageQuery(params.eventId ?? ""))
+      const eventId = requireUuid(params.eventId)
+      return load(context, location, eventPageQuery(eventId))
     }
   },
   { path: "/admin/events", ...administered(list) },

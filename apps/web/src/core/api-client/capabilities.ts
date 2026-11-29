@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from "@tanstack/react-query"
 import { browserApiClient } from "./browser"
-import { type CurrentCapabilities, getCurrentActor, getCurrentCapabilities } from "./generated"
+import { type CurrentCapabilities, getCurrentCapabilities } from "./generated"
 import { read } from "./result"
 
 /**
@@ -10,12 +10,6 @@ import { read } from "./result"
 export const capabilitiesQuery = queryOptions({
   queryKey: ["capabilities"],
   queryFn: () => read(getCurrentCapabilities({ client: browserApiClient }))
-})
-
-/** The active User behind the session, freshly resolved, and whether an Admin is impersonating them. */
-export const currentActorQuery = queryOptions({
-  queryKey: ["current-actor"],
-  queryFn: () => read(getCurrentActor({ client: browserApiClient }))
 })
 
 /** The current capabilities, or undefined while they load or when signed out. */
