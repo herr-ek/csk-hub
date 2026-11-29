@@ -23,7 +23,7 @@ import {
   markPostRead,
   saveDraft,
   unpublishPost
-} from "../../../web/src/core/api-client/generated"
+} from "../../../../../web/src/core/api-client/generated"
 
 const database = await createTestDatabase()
 const today = cskToday()

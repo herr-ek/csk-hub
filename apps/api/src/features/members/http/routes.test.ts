@@ -15,7 +15,7 @@ import {
   getProfileEditor,
   listMembers,
   updateProfile
-} from "../../../web/src/core/api-client/generated"
+} from "../../../../../web/src/core/api-client/generated"
 
 const database = await createTestDatabase()
 afterAll(() => database?.drop())
