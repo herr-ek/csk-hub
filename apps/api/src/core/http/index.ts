@@ -15,7 +15,6 @@ export {
 } from "./errors"
 export {
   CursorQuerySchema,
-  commandDone,
   commandResponses,
   cursorPage,
   instant,
