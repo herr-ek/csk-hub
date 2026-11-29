@@ -125,7 +125,6 @@ export function SendToSelectedUsersCard() {
           onChange={(event) => setMessage(event.target.value)}
           placeholder={t("messagePlaceholder")}
           aria-label={t("messagePlaceholder")}
-          maxLength={500}
           disabled={isPending}
         />
         <Button

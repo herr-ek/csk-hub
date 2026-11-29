@@ -13717,15 +13717,13 @@
                 "type": "object",
                 "properties": {
                   "message": {
-                    "type": "string",
-                    "maxLength": 500
+                    "type": "string"
                   },
                   "userIds": {
                     "type": "array",
                     "items": {
                       "type": "string"
-                    },
-                    "maxItems": 500
+                    }
                   }
                 },
                 "required": [

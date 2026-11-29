@@ -26,7 +26,7 @@ const sendBroadcast = createRoute({
   summary: "Sends an Admin broadcast to every active User or to the selected Users.",
   description: "Push is sent immediately. When realtime is configured, in-app notifications are queued separately.",
   tags: ["broadcasts"],
-  request: jsonBody(z.object({ message: z.string().max(500), userIds: z.array(z.string()).max(500).optional() })),
+  request: jsonBody(z.object({ message: z.string(), userIds: z.array(z.string()).optional() })),
   responses: {
     200: jsonResponse("Queued for in-app delivery or accepted by a push provider.", BroadcastResultSchema),
     400: jsonResponse("An invalid broadcast request.", z.union([ValidationErrorSchema, BroadcastErrorSchema])),
