@@ -30,7 +30,7 @@ describe("production guard", () => {
       ["with --prod", ["--prod"], { POSTGRES_URL: "", POSTGRES_URL_PROD: fakeRemoteUrl }],
       ["as POSTGRES_URL, without --prod", [], { POSTGRES_URL: fakeRemoteUrl, POSTGRES_URL_PROD: "" }]
     ])("refuses a non-local database %s when nobody can confirm", async (_, flags, environment) => {
-      const { code, output } = await runCli([...command, ...flags], environment)
+      const { code, output } = await runCli([...command, ...flags], { ...cliEnvironment.auth, ...environment })
 
       expect(code).toBe(1)
       expect(output).toContain("PRODUCTION DATABASE")
