@@ -8,7 +8,7 @@ For naming, function style, and comments, see [code-style.md](code-style.md). Us
 
 - [Design vocabulary](#design-vocabulary)
 - [Workspace packages](#workspace-packages)
-- [Migration state](#migration-state)
+- [Request flow](#request-flow)
 - [HTTP API](#http-api)
 - [Web app](#web-app)
 - [Feature modules](#feature-modules)
@@ -61,15 +61,7 @@ Run `bun run tst`, `bun lint`, `bun typecheck` and `bun run format` from the rep
 `bun run tst` runs each package's own tests; to run one package's tests, run `bun test` from its
 folder.
 
-## Migration State
-
-The Hub is moving from Next.js to a Hono API and a Vite app. The API runs (see [HTTP API](#http-api)),
-and so does the Vite app's shell: routing, session, translations, navigation and the sign-in
-screens (see [Web app](#web-app)). Feature screens arrive area by area.
-`apps/web/legacy-next/` holds the code that only runs under Next.js, at its former paths: routes,
-Server Actions, `*.server.ts` session helpers, and the screens and tests that depend on them or on
-API modules. It is excluded from typecheck, lint and tests. Port a module out of it with `git mv`;
-do not import it or add to it.
+## Request Flow
 
 HTTP routes pass resolved request authority to feature operations. Work that outlives the
 response, such as outbox delivery, starts through the route's `c.var.scheduleDelivery()` after

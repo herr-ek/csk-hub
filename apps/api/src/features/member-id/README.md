@@ -25,7 +25,7 @@ clients own their presentation and translation.
 | `POST /api/member-id/issue` | Active, non-impersonated session; no body required | `{ token, issuedAt, expiresAt, rotateAfterMs }` |
 | `POST /api/member-id/verify` | Active Admin session (impersonated sessions included); JSON `{ token }` | `{ member, verifiedAt }` |
 
-As the earlier Next.js handlers did, `OPTIONS` answers `204` with an `Allow` header, other methods
+Unchanged from the released contract, `OPTIONS` answers `204` with an `Allow` header, other methods
 an empty `405` (`HEAD` works for `session` only), and a trailing slash redirects with `308` to the
 URL without it. These answers carry no caching headers. Unknown paths answer `404 NOT_FOUND`.
 

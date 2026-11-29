@@ -86,6 +86,19 @@ describe("push delivery", () => {
 
 afterEach(() => jest.useRealTimers())
 
+test("a partial delivery still succeeds and reports the failed share", async () => {
+  subscriptions = [activeSubscription, { ...activeSubscription, id: "subscription-2" }]
+  sendNotification.mockRejectedValueOnce(new Error("Provider unavailable"))
+
+  expect(await delivery.sendToAll({ body: "Hello" })).toEqual({
+    success: true,
+    accepted: 1,
+    failed: 1,
+    failureCategories: { transport: 1 }
+  })
+  expect(sendNotification).toHaveBeenCalledTimes(2)
+})
+
 test("delivery processes the queue with at most five simultaneous sends", async () => {
   subscriptions = Array.from({ length: 7 }, (_, index) => ({ ...activeSubscription, id: `subscription-${index}` }))
   const releases: (() => void)[] = []

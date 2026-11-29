@@ -5,7 +5,6 @@
 **/node_modules
 **/dist
 tools/openapi-client
-apps/web/legacy-next
 test-results
 playwright-report
 e2e/.results

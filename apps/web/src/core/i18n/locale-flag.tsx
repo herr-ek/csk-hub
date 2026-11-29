@@ -51,15 +51,10 @@ const subscribeToNothing = () => () => {}
 /**
  * Easter egg: on one page load in four, German is shown with the Belgian flag.
  *
- * Rolled once per page load in the browser, so every German flag on the page agrees. The server
- * always renders the real flag, which keeps hydration consistent.
+ * Rolled once per page load, so every German flag on the page agrees.
  */
 function useBelgianEasterEgg() {
-  return useSyncExternalStore(
-    subscribeToNothing,
-    () => (belgianEasterEggRoll ??= Math.random() < 0.25),
-    () => false
-  )
+  return useSyncExternalStore(subscribeToNothing, () => (belgianEasterEggRoll ??= Math.random() < 0.25))
 }
 
 function GermanyFlag() {

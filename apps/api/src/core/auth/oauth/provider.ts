@@ -15,7 +15,7 @@ import { bookieAccessRoles } from "./bookie-access"
 import { readClaimSettings } from "./client-claims"
 import { websiteAccessRoles } from "./website-access"
 
-// Management is exposed only through validated, Admin-only Server Actions. Direct server API
+// Management is exposed only through validated, Admin-only API routes. Direct server API
 // calls still work; blocking these HTTP paths prevents arbitrary client metadata mutations.
 export const oauthDisabledPaths = [
   "/oauth2/create-client",

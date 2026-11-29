@@ -1,5 +1,3 @@
-"use client"
-
 import { completeTime, maskTime, overwriteTime, stepTime } from "@csk-hub/shared/shared/date-time"
 import { type ComponentProps, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
 import { Input } from "@/shared/ui/base/input"

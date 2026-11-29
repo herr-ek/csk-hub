@@ -1,4 +1,2 @@
 [test]
 preload = ["./test/setup.ts"]
-# Next.js code waiting to be ported. It does not compile here, so nothing checks it.
-pathIgnorePatterns = ["legacy-next/**"]

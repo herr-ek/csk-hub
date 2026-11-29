@@ -48,7 +48,7 @@ export function createApi(dependencies: ApiDependencies) {
   )
   api.on(["GET", "POST"], "/api/auth/*", (c) => dependencies.auth.handler(c.req.raw))
 
-  // As Hub's Next.js handlers did, responses carry the cookies a session read sets, so a revoked or
+  // Responses carry the cookies a session read sets, so a revoked or
   // expired session's cookies are deleted.
   const bindRequest = createMiddleware<ApiEnv>(async (c, next) => {
     const sessionCookies = new Headers()

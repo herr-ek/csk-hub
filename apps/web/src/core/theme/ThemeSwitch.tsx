@@ -1,7 +1,5 @@
-"use client"
-
 import { Select as SelectPrimitive } from "@base-ui/react/select"
-import { useHydrated, useTheme } from "@wrksz/themes/client"
+import { useTheme } from "@wrksz/themes/client"
 import { Moon, Sun } from "lucide-react"
 
 import { useTranslations } from "@/core/i18n/translations"
@@ -18,9 +16,7 @@ export interface ThemeSwitchProps {
 export function ThemeSwitch({ id, className }: ThemeSwitchProps) {
   const t = useTranslations("Theme")
   const { setTheme, theme } = useTheme()
-  // The stored theme is only known in the browser; render no selection on the server to avoid a hydration mismatch.
-  const hydrated = useHydrated()
-  const selectedTheme = hydrated && isTheme(theme) ? theme : null
+  const selectedTheme = isTheme(theme) ? theme : null
 
   return (
     <Select

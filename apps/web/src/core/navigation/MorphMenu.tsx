@@ -1,5 +1,3 @@
-"use client"
-
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import { type FocusEvent, type KeyboardEvent, type ReactNode, useState } from "react"
 import { cn } from "@/shared/utils"

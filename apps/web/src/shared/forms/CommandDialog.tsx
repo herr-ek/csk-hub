@@ -1,5 +1,3 @@
-"use client"
-
 import { type CommandState, IDLE } from "@csk-hub/shared/shared/forms/command-state"
 import {
   type FormEvent,
