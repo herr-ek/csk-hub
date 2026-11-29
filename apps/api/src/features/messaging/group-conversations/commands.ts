@@ -74,7 +74,7 @@ export async function createGroupConversation(
   })
 }
 
-export async function addGroupMembers(
+export async function addGroupConversationMembers(
   input: { conversationId: string; memberIds: string[] },
   context: MessagingContext
 ) {

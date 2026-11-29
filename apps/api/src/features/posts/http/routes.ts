@@ -303,10 +303,10 @@ const routes = {
     request: { params: postIdParams, ...jsonBody(PostContentSchema.extend({ revision })) },
     responses: { 200: jsonResponse("The saved Post.", SavedPostSchema), ...writeFailures }
   }),
-  recallPost: createRoute({
+  unpublishPost: createRoute({
     method: "post",
     path: "/posts/{postId}/recall",
-    operationId: "recallPost",
+    operationId: "unpublishPost",
     summary: "Unpublishes a Post: a personal Post goes back to its author's Drafts, a Group Post to its Group.",
     tags: ["posts"],
     request: { params: postIdParams, ...jsonBody(z.object({ revision })) },
@@ -561,7 +561,7 @@ postsRouter.openapi(routes.editPublishedPost, async (c) => {
   return c.json({ id: result.postId, revision: result.revision }, 200)
 })
 
-postsRouter.openapi(routes.recallPost, async (c) => {
+postsRouter.openapi(routes.unpublishPost, async (c) => {
   const { dependencies } = await caller(c)
   const result = await unpublishPostCommand(c.req.valid("param").postId, c.req.valid("json").revision, dependencies)
   if (result.status !== "success") return writeFailure(c, result) ?? c.json({ code: "INTERNAL" as const }, 500)

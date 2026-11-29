@@ -21,8 +21,8 @@ import {
   listNewsFeed,
   listOwnDrafts,
   markPostRead,
-  recallPost,
-  saveDraft
+  saveDraft,
+  unpublishPost
 } from "../../../web/src/core/api-client/generated"
 
 const database = await createTestDatabase()
@@ -254,12 +254,12 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
     expect(await feedIds(singer, word)).toEqual([id])
 
     expect(
-      (await recallPost({ client: singer.client, path: { postId: id }, body: { revision: 0 } })).response?.status
+      (await unpublishPost({ client: singer.client, path: { postId: id }, body: { revision: 0 } })).response?.status
     ).toBe(403)
-    expect((await recallPost({ client: author.client, path: { postId: id }, body: { revision: 7 } })).error).toEqual({
+    expect((await unpublishPost({ client: author.client, path: { postId: id }, body: { revision: 7 } })).error).toEqual({
       code: "POST_CHANGED"
     })
-    const recalled = await recallPost({ client: author.client, path: { postId: id }, body: { revision: 0 } })
+    const recalled = await unpublishPost({ client: author.client, path: { postId: id }, body: { revision: 0 } })
     expect(recalled.data).toEqual({ id, revision: 1, unpublishedTo: "own" })
 
     expect(await feedIds(singer, word)).toEqual([])
@@ -309,7 +309,7 @@ describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
       showAuthor: false
     })
 
-    const recalled = await recallPost({ client: secretary.client, path: { postId: id }, body: { revision: 0 } })
+    const recalled = await unpublishPost({ client: secretary.client, path: { postId: id }, body: { revision: 0 } })
     expect(recalled.data).toEqual({ id, revision: 1, unpublishedTo: "group" })
     expect(await feedIds(singer, word)).toEqual([])
     for (const representative of [chair, secretary])

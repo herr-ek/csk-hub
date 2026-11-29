@@ -35,7 +35,7 @@ const tx = {
 const db = { transaction: mock(async (callback: (transaction: typeof tx) => unknown) => callback(tx)) }
 const requirePermission = mock(async () => ({ userId: "creator", isAdmin: false }))
 mock.module("@/core/db", () => ({ db }))
-const { addGroupMembers, createGroupConversation, leaveGroupConversation, renameGroupConversation } = await import(
+const { addGroupConversationMembers, createGroupConversation, leaveGroupConversation, renameGroupConversation } = await import(
   "./commands"
 )
 const messaging = {
@@ -62,7 +62,7 @@ describe("Group Conversation commands", () => {
     }))
     selects.push([{ nextMessageSequence: 7 }], [{ leftAt: null }], members)
     returningRows.push(members.map(({ id }) => ({ userId: id })))
-    await addGroupMembers({ conversationId: "group-1", memberIds: members.map(({ id }) => id).reverse() }, messaging)
+    await addGroupConversationMembers({ conversationId: "group-1", memberIds: members.map(({ id }) => id).reverse() }, messaging)
     expect(tx.select).toHaveBeenCalledTimes(3)
     expect(tx.insert).toHaveBeenCalledTimes(2)
   })
@@ -132,7 +132,7 @@ describe("Group Conversation commands", () => {
     const memberIds = Array.from({ length: 1_000 }, (_, index) => `member-${index}`)
     for (const command of [
       () => createGroupConversation({ name: "Planning", memberIds, idempotencyKey: "intent-1" }, messaging),
-      () => addGroupMembers({ conversationId: "group-1", memberIds }, messaging)
+      () => addGroupConversationMembers({ conversationId: "group-1", memberIds }, messaging)
     ]) {
       await expect(command()).rejects.toMatchObject({ kind: "group-members-too-many" })
     }
@@ -142,7 +142,7 @@ describe("Group Conversation commands", () => {
   test("rejects a missing user in a batch before changing memberships", async () => {
     selects.push([{ nextMessageSequence: 7 }], [{ leftAt: null }], [{ id: "first", banned: false }])
     await expect(
-      addGroupMembers({ conversationId: "group-1", memberIds: ["first", "missing"] }, messaging)
+      addGroupConversationMembers({ conversationId: "group-1", memberIds: ["first", "missing"] }, messaging)
     ).rejects.toMatchObject({ kind: "recipient-required" })
     expect(inserts).toEqual([])
   })
@@ -156,7 +156,7 @@ describe("Group Conversation commands", () => {
       ]
     )
     await expect(
-      addGroupMembers({ conversationId: "group-1", memberIds: ["first", "second"] }, messaging)
+      addGroupConversationMembers({ conversationId: "group-1", memberIds: ["first", "second"] }, messaging)
     ).rejects.toMatchObject({
       kind: "recipient-inactive"
     })
@@ -164,7 +164,7 @@ describe("Group Conversation commands", () => {
   })
   test("rejects additions and rename attempts from a former member", async () => {
     for (const command of [
-      () => addGroupMembers({ conversationId: "group-1", memberIds: ["member"] }, messaging),
+      () => addGroupConversationMembers({ conversationId: "group-1", memberIds: ["member"] }, messaging),
       () => renameGroupConversation({ conversationId: "group-1", name: "New name" }, messaging)
     ]) {
       selects.push([{ nextMessageSequence: 7 }], [{ leftAt: new Date() }])
@@ -189,13 +189,13 @@ describe("Group Conversation commands", () => {
   test("rejoining immediately marks retained history read", async () => {
     selects.push([{ nextMessageSequence: 7 }], [{ leftAt: null }], [{ id: "member", banned: false }])
     returningRows.push([{ userId: "member" }])
-    await addGroupMembers({ conversationId: "group-1", memberIds: ["member"] }, messaging)
+    await addGroupConversationMembers({ conversationId: "group-1", memberIds: ["member"] }, messaging)
     expect(inserts).toContainEqual([{ conversationId: "group-1", userId: "member", lastReadSequence: 6 }])
   })
   test("adding an already active member preserves their unread position", async () => {
     selects.push([{ nextMessageSequence: 7 }], [{ leftAt: null }], [{ id: "member", banned: false }])
     returningRows.push([])
-    await addGroupMembers({ conversationId: "group-1", memberIds: ["member"] }, messaging)
+    await addGroupConversationMembers({ conversationId: "group-1", memberIds: ["member"] }, messaging)
     expect(inserts).toHaveLength(1)
   })
   test("a mixed batch initializes read cursors only for new and rejoined members", async () => {
@@ -205,7 +205,7 @@ describe("Group Conversation commands", () => {
       ["active", "new", "rejoined"].map((id) => ({ id, banned: false }))
     )
     returningRows.push([{ userId: "new" }, { userId: "rejoined" }])
-    await addGroupMembers({ conversationId: "group-1", memberIds: ["rejoined", "active", "new", "active"] }, messaging)
+    await addGroupConversationMembers({ conversationId: "group-1", memberIds: ["rejoined", "active", "new", "active"] }, messaging)
     expect(inserts).toEqual([
       ["active", "new", "rejoined"].map((userId) => ({ conversationId: "group-1", userId })),
       ["new", "rejoined"].map((userId) => ({ conversationId: "group-1", userId, lastReadSequence: 6 }))

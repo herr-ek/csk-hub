@@ -8615,7 +8615,7 @@
     },
     "/api/v1/conversations/{conversationId}/members": {
       "post": {
-        "operationId": "addGroupMembers",
+        "operationId": "addGroupConversationMembers",
         "summary": "Adds members to a Group Conversation the caller belongs to.",
         "tags": [
           "messaging"
@@ -9685,7 +9685,7 @@
     },
     "/api/v1/posts/{postId}/recall": {
       "post": {
-        "operationId": "recallPost",
+        "operationId": "unpublishPost",
         "summary": "Unpublishes a Post: a personal Post goes back to its author's Drafts, a Group Post to its Group.",
         "tags": [
           "posts"

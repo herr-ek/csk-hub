@@ -18,7 +18,7 @@ import {
   ValidationErrorSchema
 } from "@/core/http"
 import {
-  addGroupMembers,
+  addGroupConversationMembers,
   createGroupConversation,
   leaveGroupConversation,
   renameGroupConversation
@@ -245,10 +245,10 @@ const routes = {
       ...failures(400, 403)
     }
   }),
-  addGroupMembers: createRoute({
+  addGroupConversationMembers: createRoute({
     method: "post",
     path: "/conversations/{conversationId}/members",
-    operationId: "addGroupMembers",
+    operationId: "addGroupConversationMembers",
     summary: "Adds members to a Group Conversation the caller belongs to.",
     tags: ["messaging"],
     request: { params: conversationParams, ...jsonBody(z.object({ memberIds: z.array(z.string()).min(1) })) },
@@ -386,9 +386,9 @@ messagingRouter.openapi(routes.markConversationRead, async (c) => {
   return c.json({ changed }, 200)
 })
 
-messagingRouter.openapi(routes.addGroupMembers, async (c) => {
+messagingRouter.openapi(routes.addGroupConversationMembers, async (c) => {
   const { context } = await caller(c)
-  const result = await addGroupMembers(
+  const result = await addGroupConversationMembers(
     { conversationId: conversationId(c), memberIds: c.req.valid("json").memberIds },
     context
   )
