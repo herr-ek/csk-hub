@@ -14,7 +14,8 @@ import {
   errorResponses,
   instant,
   jsonBody,
-  jsonResponse
+  jsonResponse,
+  ValidationErrorSchema
 } from "@/core/http"
 import {
   addGroupMembers,
@@ -58,19 +59,26 @@ const statusOf: Record<MessagingErrorKind, 400 | 401 | 403 | 404 | 409> = {
   "idempotency-key-reused": 409
 }
 
+/** A request the schema refuses answers 400 `VALIDATION_FAILED`, beside the Messaging 400 codes. */
+const BadMessagingRequestSchema = z.union([ValidationErrorSchema, MessagingErrorSchema])
+
+type Failure<Schema> = { description: string; content: { "application/json": { schema: Schema } } }
+
 function failures<Status extends 400 | 403 | 404 | 409>(...statuses: Status[]) {
   return Object.fromEntries(
     statuses.map((status) => [
       status,
       {
-        description: `Messaging codes: ${messagingErrorKinds
+        description: `${status === 400 ? "`VALIDATION_FAILED`, or Messaging" : "Messaging"} codes: ${messagingErrorKinds
           .filter((kind) => statusOf[kind] === status)
           .map((kind) => `\`${domainErrorCode(kind)}\``)
           .join(", ")}.`,
-        content: { "application/json": { schema: MessagingErrorSchema } }
+        content: { "application/json": { schema: status === 400 ? BadMessagingRequestSchema : MessagingErrorSchema } }
       }
     ])
-  ) as Record<Status, { description: string; content: { "application/json": { schema: typeof MessagingErrorSchema } } }>
+  ) as {
+    [S in Status]: Failure<S extends 400 ? typeof BadMessagingRequestSchema : typeof MessagingErrorSchema>
+  }
 }
 
 const InboxSchema = z
