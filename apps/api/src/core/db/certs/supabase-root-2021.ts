@@ -4,7 +4,7 @@
  * for every Supabase project, so it is neither a secret nor environment configuration.
  *
  * A module rather than a `.crt` file so that nothing reads the filesystem at runtime: it
- * travels with the import graph into Next.js server bundles and drizzle-kit's bundled
+ * travels with the import graph into the API bundles and drizzle-kit's bundled
  * config alike.
  *
  * Provenance: Supabase dashboard → Database settings → SSL Configuration.

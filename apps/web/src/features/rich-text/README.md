@@ -2,7 +2,7 @@
 
 The editor, the stored document and the reader for rich text, as one feature. It owns
 Tiptap: extension configuration, the editor's lifecycle and shortcuts, the toolbar, the
-server renderer and the prose stylesheet. A consumer owns two things only — which
+static renderer and the prose stylesheet. A consumer owns two things only — which
 features its documents may contain, and the column the document goes in.
 
 ```
@@ -61,7 +61,7 @@ nothing in any consumer until the consumer opts in:
    deeper, inside ProseMirror's own element, so block-level selectors name both levels;
    the declarations behind the two selectors must never become two copies.
 5. **`view/rendering-parity.test.tsx`** — add a row. It renders the same document through
-   the editor's DOM spec and the server renderer and compares the element names, so a
+   the editor's DOM spec and the static renderer and compares the element names, so a
    missing step 2 fails here rather than in front of a reader. Element names are all it
    compares; an attribute that changes how the node looks, like a table cell's `align`,
    needs its own assertion there.
@@ -72,11 +72,10 @@ nothing to the document and goes in `editor/editing-affordances.ts` instead.
 
 ## Things worth knowing
 
-**The editor renders only in the browser.** Tiptap draws random keys while rendering,
-which a Cache Components prerender refuses. `RichTextEditor` draws an empty frame on the
-server and mounts Tiptap after hydration, so a consumer needs no `<Suspense>` of its own
-around it. The hidden form field sits outside that switch and carries `defaultValue`
-from the first paint.
+**The editor mounts after the first render.** Tiptap creates its editor in an effect
+(`immediatelyRender: false`), so `RichTextEditor` draws an empty frame until then and a
+consumer needs no `<Suspense>` of its own around it. The hidden form field sits outside
+the editor and carries `defaultValue` from the first paint.
 
 **One link rule, not two.** `safeLinkHref` is both the editor's `isAllowedUri` and the
 normaliser's check, so a link that survives typing survives publication. Tiptap's

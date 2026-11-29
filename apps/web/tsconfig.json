@@ -8,6 +8,5 @@
       "@csk-hub/shared/*": ["../../packages/shared/src/*"]
     }
   },
-  "include": ["src", "test", "*.ts"],
-  "exclude": ["legacy-next"]
+  "include": ["src", "test", "*.ts"]
 }

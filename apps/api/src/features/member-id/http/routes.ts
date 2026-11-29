@@ -177,8 +177,8 @@ function memberIdError(c: Context, status: 400 | 401 | 403 | 413 | 415 | 503, co
  */
 export const memberIdRouter = createRouter()
 
-// The released Next.js handlers redirected trailing slashes, answered OPTIONS with the allowed
-// methods and refused other methods with an empty 405. These answers carry no caching headers.
+// Kept from the released contract: redirect trailing slashes, answer OPTIONS with the allowed
+// methods and refuse other methods with an empty 405. These answers carry no caching headers.
 memberIdRouter.use("*", async (c, next) => {
   if (!c.req.path.endsWith("/")) return next()
   const url = new URL(c.req.url)

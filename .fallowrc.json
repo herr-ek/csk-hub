@@ -3,7 +3,6 @@
   "ignorePatterns": [
     "apps/web/src/shared/ui/**",
     "apps/api/src/core/db/**",
-    "apps/web/legacy-next/**",
     "**/*.d.ts",
     "**/*.generated.ts",
     "**/*.generated.tsx",

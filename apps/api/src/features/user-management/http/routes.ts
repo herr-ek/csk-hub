@@ -199,7 +199,7 @@ const routes = {
   })
 }
 
-/** Admits only those who may administer Users, before their input is read, as the Server Actions did. */
+/** Admits only those who may administer Users, before their input is read. */
 const userAdministrator = createMiddleware<UsersEnv>(async (c, next) => {
   const { authorization } = await c.var.resolveRequest()
   const actor = authorization.requirePermission({ action: "user.administer" })

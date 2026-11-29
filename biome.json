@@ -13,7 +13,6 @@
       "!**/dist",
       "!**/*.md",
       "!apps/api/drizzle",
-      "!apps/web/legacy-next",
       "!apps/api/openapi.json",
       "!apps/web/src/core/api-client/generated"
     ]

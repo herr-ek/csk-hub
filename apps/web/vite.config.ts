@@ -7,7 +7,7 @@ import { defineConfig, loadEnv, type Plugin } from "vite"
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url))
 
 /** Server code the browser bundle must never reach: the API owns the database and secrets. */
-const SERVER_ONLY = new Set(["pg", "redis", "web-push", "nodemailer", "drizzle-orm", "server-only"])
+const SERVER_ONLY = new Set(["pg", "redis", "web-push", "nodemailer", "drizzle-orm"])
 
 const webOnly: Plugin = {
   name: "csk-hub:web-only",

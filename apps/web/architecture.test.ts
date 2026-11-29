@@ -57,12 +57,23 @@ describe("web architecture rules", () => {
     expect(own).toEqual([])
   })
 
-  test("never imports the API, or code waiting in legacy-next", () => {
-    const forbidden = [resolve(root, "../api"), resolve(root, "legacy-next")]
+  test("never imports Next.js or carries its module directives", () => {
+    const violations = [...sourceFiles("src"), ...sourceFiles("test")].flatMap((file) => [
+      ...specifiers(file)
+        .filter((specifier) => /^(next|next-intl|server-only|@tanstack\/react-form-nextjs)(\/|$)/.test(specifier))
+        .map((specifier) => `${file} -> ${specifier}`),
+      ...(/^\s*["']use (client|server)["']/m.test(readFileSync(join(root, file), "utf8")) ? [`${file}: directive`] : [])
+    ])
+
+    expect(violations).toEqual([])
+  })
+
+  test("never imports the API", () => {
+    const forbidden = [resolve(root, "../api")]
     const violations = [...sourceFiles("src"), ...sourceFiles("test")].flatMap((file) =>
       specifiers(file)
         .filter((specifier) => {
-          if (/^@csk-hub\/api(\/|$)/.test(specifier) || specifier.includes("legacy-next")) return true
+          if (/^@csk-hub\/api(\/|$)/.test(specifier)) return true
           if (!specifier.startsWith(".")) return false
           const target = resolve(root, dirname(file), specifier)
           return forbidden.some((dir) => target === dir || target.startsWith(dir + sep))

@@ -1,5 +1,3 @@
-"use client"
-
 import { joinDateTime, splitDateTime } from "@csk-hub/shared/shared/date-time"
 import { type ComponentProps, type ReactNode, useId, useState } from "react"
 import { DatePicker } from "@/shared/ui/base/date-picker"
