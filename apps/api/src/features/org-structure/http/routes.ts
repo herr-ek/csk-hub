@@ -239,7 +239,7 @@ export const orgStructureRouter = createOrganisationRouter()
 orgStructureRouter.openapi(routes.getAdminOverview, async (c) => {
   const { authorization } = await c.var.resolveRequest()
   authorization.requirePermission({ action: "admin.access" })
-  const attention = authorization.can({ action: "org.manage" }) ? await getOrgAttention(c.var.database) : null
+  const attention = authorization.can({ action: "org.manage" }) ? await getOrgAttention(c.var.services.database) : null
   return c.json({ attention }, 200)
 })
 
@@ -249,15 +249,18 @@ registerGroupRoutes(orgStructureRouter)
 registerHistoryRoutes(orgStructureRouter)
 
 orgStructureRouter.openapi(routes.getChoirsRoster, async (c) =>
-  c.json({ ...(await loadChoirs(c.var.database)), permissions: permissionsOf(c) }, 200)
+  c.json({ ...(await loadChoirs(c.var.services.database)), permissions: permissionsOf(c) }, 200)
 )
 
 orgStructureRouter.openapi(routes.getBoardRoster, async (c) =>
-  c.json({ ...(await loadBoard(c.var.database, c.req.valid("query").year)), permissions: permissionsOf(c) }, 200)
+  c.json(
+    { ...(await loadBoard(c.var.services.database, c.req.valid("query").year)), permissions: permissionsOf(c) },
+    200
+  )
 )
 
 orgStructureRouter.openapi(routes.getChoirPositionsRoster, async (c) =>
-  c.json({ ...(await loadChoirPositions(c.var.database)), permissions: permissionsOf(c) }, 200)
+  c.json({ ...(await loadChoirPositions(c.var.services.database)), permissions: permissionsOf(c) }, 200)
 )
 
 orgStructureRouter.openapi(routes.placeSinger, async (c) => {

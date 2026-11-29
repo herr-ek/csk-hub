@@ -23,5 +23,5 @@ export {
   jsonResponse,
   unixMillis
 } from "./openapi"
-export type { ApiDependencies, ApiEnv, AuthApi, AuthHandlers, ConsentRequest, ResolvedRequest } from "./request-context"
+export type { ApiDependencies, ApiEnv, ApiHost, AuthApi, ResolvedRequest } from "./request-context"
 export { type ApiRouter, createRouter, handleApiError } from "./router"

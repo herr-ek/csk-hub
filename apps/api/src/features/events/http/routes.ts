@@ -696,9 +696,9 @@ async function caller(c: Context<ApiEnv>) {
   const { authorization } = await c.var.resolveRequest()
   const actor = authorization.requirePermission({ action: "app.access" })
   const access: EventsAccess = {
-    database: c.var.database,
+    database: c.var.services.database,
     authorize: createAuthorization({
-      database: c.var.database,
+      database: c.var.services.database,
       readSession: async () => ({ user: { id: actor.userId } })
     }).forCurrentRequest
   }
@@ -715,7 +715,7 @@ async function administrator(c: Context<ApiEnv>) {
 /** A refused command's 409, or 204 after waking delivery for the change it committed. */
 function eventChanged(c: Context<ApiEnv>, result: EventResult<unknown>) {
   if (!result.success) return domainError(c, result.error)
-  c.var.scheduleDelivery()
+  c.var.services.scheduleDelivery()
   return commandDone(c)
 }
 
@@ -864,7 +864,7 @@ eventsRouter.openapi(routes.publishRehearsalDrafts, async (c) => {
   const { access } = await caller(c)
   const result = await publishRehearsalDrafts(c.req.valid("json").eventIds, access)
   if (!result.success) return domainError(c, result.error)
-  if (result.data > 0) c.var.scheduleDelivery()
+  if (result.data > 0) c.var.services.scheduleDelivery()
   return c.json({ published: result.data }, 200)
 })
 

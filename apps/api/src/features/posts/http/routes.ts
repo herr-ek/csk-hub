@@ -382,10 +382,10 @@ async function caller(c: Context<ApiEnv>) {
   const { authorization } = await c.var.resolveRequest()
   const actor = authorization.requirePermission({ action: "app.access" })
   const withAccess: PostAccess = createAuthorization({
-    database: c.var.database,
+    database: c.var.services.database,
     readSession: async () => ({ user: { id: actor.userId } })
   }).withCurrentRequest
-  return { authorization, actor, dependencies: { database: c.var.database, withAccess } }
+  return { authorization, actor, dependencies: { database: c.var.services.database, withAccess } }
 }
 
 /**
@@ -458,8 +458,8 @@ postsRouter.openapi(routes.listOwnDrafts, async (c) => {
 postsRouter.openapi(routes.getPostUnread, async (c) => {
   const { actor } = await caller(c)
   const [count, next] = await Promise.all([
-    countUnreadPosts(c.var.database, actor.userId),
-    nextUnreadPostChangeAt(c.var.database, actor.userId)
+    countUnreadPosts(c.var.services.database, actor.userId),
+    nextUnreadPostChangeAt(c.var.services.database, actor.userId)
   ])
   return c.json({ count, nextChangeAt: next === null ? null : new Date(next).toISOString() }, 200)
 })
@@ -524,7 +524,7 @@ postsRouter.openapi(routes.createPost, async (c) => {
   if (failure) return failure
   const result = await createPostCommand(content, input.publish, dependencies)
   if (result.status !== "success") return writeFailure(c, result)
-  c.var.scheduleDelivery()
+  c.var.services.scheduleDelivery()
   return c.json({ id: result.postId, revision: result.revision }, 201)
 })
 
@@ -541,7 +541,7 @@ postsRouter.openapi(routes.saveDraft, async (c) => {
     dependencies
   )
   if (result.status !== "success") return writeFailure(c, result)
-  c.var.scheduleDelivery()
+  c.var.services.scheduleDelivery()
   return c.json({ id: result.postId, revision: result.revision }, 200)
 })
 
@@ -552,7 +552,7 @@ postsRouter.openapi(routes.editPublishedPost, async (c) => {
   if (failure) return failure
   const result = await editPublishedPostCommand(c.req.valid("param").postId, content, input.revision, dependencies)
   if (result.status !== "success") return writeFailure(c, result)
-  c.var.scheduleDelivery()
+  c.var.services.scheduleDelivery()
   return c.json({ id: result.postId, revision: result.revision }, 200)
 })
 
@@ -560,7 +560,7 @@ postsRouter.openapi(routes.unpublishPost, async (c) => {
   const { dependencies } = await caller(c)
   const result = await unpublishPostCommand(c.req.valid("param").postId, c.req.valid("json").revision, dependencies)
   if (result.status !== "success") return writeFailure(c, result)
-  c.var.scheduleDelivery()
+  c.var.services.scheduleDelivery()
   return c.json({ id: result.postId, revision: result.revision, unpublishedTo: result.unpublishedTo }, 200)
 })
 
@@ -573,7 +573,7 @@ postsRouter.openapi(routes.discardDraft, async (c) => {
 
 postsRouter.openapi(routes.markPostRead, async (c) => {
   const { actor } = await caller(c)
-  const changed = await markPostRead(c.var.database, actor.userId, c.req.valid("param").postId)
-  if (changed) c.var.scheduleDelivery()
+  const changed = await markPostRead(c.var.services.database, actor.userId, c.req.valid("param").postId)
+  if (changed) c.var.services.scheduleDelivery()
   return c.json({ changed }, 200)
 })

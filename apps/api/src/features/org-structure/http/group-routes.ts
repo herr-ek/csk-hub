@@ -217,7 +217,10 @@ const routes = {
 
 export function registerGroupRoutes(router: OrganisationRouter) {
   router.openapi(routes.getCommitteesRoster, async (c) =>
-    c.json({ ...(await loadCommittees(c.var.database, c.req.valid("query").year)), permissions: permissionsOf(c) }, 200)
+    c.json(
+      { ...(await loadCommittees(c.var.services.database, c.req.valid("query").year)), permissions: permissionsOf(c) },
+      200
+    )
   )
 
   router.openapi(routes.addGroupMembers, async (c) => {
@@ -260,11 +263,11 @@ export function registerGroupRoutes(router: OrganisationRouter) {
   })
 
   router.openapi(routes.getGigGroups, async (c) =>
-    c.json({ gigGroups: await loadGigGroups(c.var.database), permissions: permissionsOf(c) }, 200)
+    c.json({ gigGroups: await loadGigGroups(c.var.services.database), permissions: permissionsOf(c) }, 200)
   )
 
   router.openapi(routes.getGigGroup, async (c) => {
-    const loaded = await loadGigGroup(c.var.database, c.req.valid("param").groupId)
+    const loaded = await loadGigGroup(c.var.services.database, c.req.valid("param").groupId)
     if (!loaded) return c.json({ code: "NOT_FOUND" as const }, 404)
     return c.json({ ...loaded, permissions: permissionsOf(c) }, 200)
   })

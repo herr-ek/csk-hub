@@ -163,7 +163,7 @@ const verify = createRoute({
 })
 
 async function contextOf(c: Context<ApiEnv>): Promise<MemberIdContext> {
-  return { request: await c.var.resolveRequest(), database: c.var.database, secret: c.var.secret }
+  return { request: await c.var.resolveRequest(), database: c.var.services.database, secret: c.var.services.secret }
 }
 
 function memberIdError(c: Context, status: 400 | 401 | 403 | 413 | 415 | 503, code: MemberIdErrorCode) {

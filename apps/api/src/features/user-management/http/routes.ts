@@ -204,8 +204,8 @@ const userAdministrator = createMiddleware<UsersEnv>(async (c, next) => {
   const { authorization } = await c.var.resolveRequest()
   const actor = authorization.requirePermission({ action: "user.administer" })
   c.set("administration", {
-    database: c.var.database,
-    authApi: c.var.authApi,
+    database: c.var.services.database,
+    authApi: c.var.services.auth.api,
     headers: c.req.raw.headers,
     actorId: actor.userId
   })

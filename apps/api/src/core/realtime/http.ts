@@ -77,7 +77,7 @@ async function resolveActivitySession(c: Context<ApiEnv>): Promise<ActivitySessi
   const { authorization, impersonatedBy, sessionId } = await c.var.resolveRequest()
   if (!authorization.actor || impersonatedBy || !sessionId) return null
   const identity = { userId: authorization.actor.userId, sessionId }
-  return (await isActivitySessionActive(c.var.database, identity)) ? identity : null
+  return (await isActivitySessionActive(c.var.services.database, identity)) ? identity : null
 }
 
 /**
@@ -92,7 +92,7 @@ export function createRealtimeRouter(policy: ActivityDeliveryPolicy, shutdown?: 
       const identity = await resolveActivitySession(c)
       if (!identity) return commandDone(c)
       return streamActivity(policy, {
-        database: c.var.database,
+        database: c.var.services.database,
         identity,
         lastEventId: c.req.header("last-event-id"),
         signal: shutdown ? AbortSignal.any([c.req.raw.signal, shutdown]) : c.req.raw.signal
@@ -101,7 +101,7 @@ export function createRealtimeRouter(policy: ActivityDeliveryPolicy, shutdown?: 
     .openapi(acknowledgeActivityRoute, async (c) => {
       const identity = await resolveActivitySession(c)
       if (!identity) return c.body(null, 401)
-      const acknowledged = await acknowledgeActivity(policy, c.var.database, identity, c.req.valid("json").id)
+      const acknowledged = await acknowledgeActivity(policy, c.var.services.database, identity, c.req.valid("json").id)
       return c.body(null, acknowledged ? 204 : 404)
     })
 }

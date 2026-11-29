@@ -299,7 +299,7 @@ async function caller(c: Context<ApiEnv>) {
   const { authorization } = await c.var.resolveRequest()
   const actor = authorization.requirePermission({ action: "app.access" })
   const context: MessagingContext = {
-    database: c.var.database,
+    database: c.var.services.database,
     authorize: async (request, connection) => {
       if (!connection) return authorization.requirePermission(request)
       // A transaction rechecks the User's status and roles; the request has already validated the session.
@@ -324,7 +324,7 @@ messagingRouter.openapi(routes.listConversations, async (c) => {
 
 messagingRouter.openapi(routes.getConversationUnread, async (c) => {
   const { actor } = await caller(c)
-  return c.json({ count: await countUnreadConversations(c.var.database, actor.userId) }, 200)
+  return c.json({ count: await countUnreadConversations(c.var.services.database, actor.userId) }, 200)
 })
 
 messagingRouter.openapi(routes.searchMessageRecipients, async (c) => {
@@ -363,7 +363,7 @@ messagingRouter.openapi(routes.startConversation, async (c) => {
           context
         )
       : await createGroupConversation({ name: input.name, memberIds, idempotencyKey: input.idempotencyKey }, context)
-  if (!("created" in result) || result.created) c.var.scheduleDelivery()
+  if (!("created" in result) || result.created) c.var.services.scheduleDelivery()
   return c.json({ conversationId: result.conversationId }, 200)
 })
 
@@ -371,7 +371,7 @@ messagingRouter.openapi(routes.sendMessage, async (c) => {
   const { context } = await caller(c)
   const input = c.req.valid("json")
   const result = await sendMessage({ conversationId: conversationId(c), ...input }, context)
-  if (result.created) c.var.scheduleDelivery()
+  if (result.created) c.var.services.scheduleDelivery()
   return c.json(
     { conversationId: result.conversationId, id: result.id, sequence: result.sequence, created: result.created },
     200
@@ -382,7 +382,7 @@ messagingRouter.openapi(routes.markConversationRead, async (c) => {
   const { context } = await caller(c)
   const { sequence, token } = c.req.valid("json")
   const changed = await markConversationRead(conversationId(c), sequence, token, context)
-  if (changed) c.var.scheduleDelivery()
+  if (changed) c.var.services.scheduleDelivery()
   return c.json({ changed }, 200)
 })
 
@@ -392,7 +392,7 @@ messagingRouter.openapi(routes.addGroupConversationMembers, async (c) => {
     { conversationId: conversationId(c), memberIds: c.req.valid("json").memberIds },
     context
   )
-  c.var.scheduleDelivery()
+  c.var.services.scheduleDelivery()
   return c.json(result, 200)
 })
 
@@ -402,14 +402,14 @@ messagingRouter.openapi(routes.renameGroupConversation, async (c) => {
     { conversationId: conversationId(c), name: c.req.valid("json").name },
     context
   )
-  c.var.scheduleDelivery()
+  c.var.services.scheduleDelivery()
   return c.json(result, 200)
 })
 
 messagingRouter.openapi(routes.leaveGroupConversation, async (c) => {
   const { context } = await caller(c)
   const result = await leaveGroupConversation(conversationId(c), context)
-  c.var.scheduleDelivery()
+  c.var.services.scheduleDelivery()
   return c.json(result, 200)
 })
 

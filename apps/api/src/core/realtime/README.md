@@ -29,7 +29,7 @@ the migration: the stream answers 204 (no real-time delivery or no own session),
 acknowledgement 401, 403 or 404.
 
 Messaging owns Conversation membership, read-cursor rules and its delivery policy. Features
-schedule delivery only through the API's `scheduleDelivery` dependency (`c.var.scheduleDelivery()`
+schedule delivery only through the API's `scheduleDelivery` dependency (`c.var.services.scheduleDelivery()`
 in a route, or passed into a service such as notification broadcast's `notifyUsers`), called after
 the write commits. Notification broadcast owns recipient search, delivery-mode selection and
 queued-versus-sent results. The policy is passed explicitly, with no global registration or

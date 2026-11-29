@@ -3,45 +3,29 @@ import { isAPIError } from "better-auth/api"
 import type { Auth } from "@/core/auth/create-auth"
 import { readFreshSession } from "@/core/auth/request-session"
 import { createAuthorization } from "@/core/authz/authorization"
-import type { Database } from "@/core/db"
-import type { ApiDependencies, ConsentRequest } from "./request-context"
+import type { ApiDependencies, ApiHost, ConsentRequest } from "./request-context"
 
-/**
- * Binds the API to a Better Auth instance and database. Each resolution reads the request's
- * session afresh and reloads the User, so revocation, expiry, deactivation and role changes apply
- * to the very next protected operation.
- */
 export function createApiDependencies({
   auth,
   database,
   secret,
-  publicOrigin,
-  scheduleDelivery = () => {},
-  shutdown
-}: {
-  auth: Auth
-  database: Database
-  secret: string
-  publicOrigin?: string
-  /** By default nothing is woken: queued records wait for a worker's next poll. */
-  scheduleDelivery?: () => void
-  shutdown?: AbortSignal
-}): ApiDependencies {
+  scheduleDelivery = () => {}
+}: ApiHost): ApiDependencies {
   return {
-    auth: {
-      handler: (request) => auth.handler(request),
-      authorizationServerMetadata: oauthProviderAuthServerMetadata(auth),
-      async setPassword(headers, newPassword) {
-        await auth.api.setPassword({ headers, body: { newPassword } })
+    services: {
+      auth: {
+        api: auth.api,
+        handler: (request) => auth.handler(request),
+        authorizationServerMetadata: oauthProviderAuthServerMetadata(auth),
+        async setPassword(headers, newPassword) {
+          await auth.api.setPassword({ headers, body: { newPassword } })
+        },
+        describeConsentRequest: (oauthQuery, headers) => describeConsentRequest(auth, oauthQuery, headers)
       },
-      describeConsentRequest: (oauthQuery, headers) => describeConsentRequest(auth, oauthQuery, headers)
+      database,
+      secret,
+      scheduleDelivery
     },
-    authApi: auth.api,
-    database,
-    secret,
-    publicOrigin,
-    scheduleDelivery,
-    shutdown,
     async resolveRequest(headers, responseHeaders) {
       let impersonatedBy: string | null = null
       let sessionId: string | null = null

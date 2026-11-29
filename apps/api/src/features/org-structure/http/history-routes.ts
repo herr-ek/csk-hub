@@ -117,7 +117,7 @@ const routes = {
 export function registerHistoryRoutes(router: OrganisationRouter) {
   router.openapi(routes.getGroupHistory, async (c) => {
     const today = cskToday()
-    const history = await getGroupHistory(c.var.database, c.req.valid("param").groupId, today)
+    const history = await getGroupHistory(c.var.services.database, c.req.valid("param").groupId, today)
     if (!history) return c.json({ code: "NOT_FOUND" as const }, 404)
     return c.json({ today, ...history, permissions: permissionsOf(c) }, 200)
   })

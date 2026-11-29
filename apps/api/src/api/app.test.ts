@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test"
+import { createAuth } from "@/core/auth"
 import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz/authorization"
 import { evaluatePermission } from "@/core/authz/policy-registry"
+import { db } from "@/core/db"
 import type { ApiDependencies } from "@/core/http"
 import { createApi, getApiContract } from "./app"
-import { offlineDependencies } from "./offline"
 
 function authorizationFor(actor: RequestAuthorization["actor"]): RequestAuthorization {
   return {
@@ -25,8 +26,14 @@ function resolvingTo(actor: RequestAuthorization["actor"], impersonatedBy: strin
   })
 }
 
-function apiWith(overrides: Partial<ApiDependencies>) {
-  return createApi({ ...offlineDependencies, ...overrides })
+const secret = "api-assembly-test-secret-0123456789abcdef"
+const auth = createAuth({ database: db, baseURL: "http://hub.test", production: false, secret })
+
+function apiWith(overrides: Partial<ApiDependencies> = {}, publicOrigin?: string) {
+  return createApi({ auth, database: db, secret, publicOrigin }, (dependencies) => ({
+    ...dependencies,
+    ...overrides
+  }))
 }
 
 describe("API assembly", () => {
@@ -37,8 +44,7 @@ describe("API assembly", () => {
         "--no-env-file",
         "-e",
         `const { createApi, getApiContract } = await import("@/api/app")
-         const { offlineDependencies } = await import("@/api/offline")
-         const contract = getApiContract(createApi(offlineDependencies))
+         const contract = getApiContract(createApi())
          console.log(contract.openapi, contract.paths["/api/v1/me"].get.operationId)`
       ],
       { cwd: new URL("../..", import.meta.url).pathname, env: { PATH: process.env.PATH ?? "" }, stderr: "pipe" }
@@ -56,7 +62,7 @@ describe("API assembly", () => {
     const committed = await Bun.file(new URL("../../openapi.json", import.meta.url)).json()
 
     // On failure, run `bun run api:generate` and commit the contract and client.
-    expect(JSON.parse(JSON.stringify(getApiContract(createApi(offlineDependencies))))).toEqual(committed)
+    expect(JSON.parse(JSON.stringify(getApiContract(createApi())))).toEqual(committed)
   })
 
   // The default validation hook answers any operation with a body or query 400 VALIDATION_FAILED.
@@ -70,7 +76,7 @@ describe("API assembly", () => {
     }
     const names = (schema: Schema | undefined): string[] =>
       schema ? [schema.$ref ?? "", ...[...(schema.anyOf ?? []), ...(schema.oneOf ?? [])].flatMap(names)] : []
-    const contract = getApiContract(createApi(offlineDependencies)) as unknown as {
+    const contract = getApiContract(createApi()) as unknown as {
       paths: Record<string, Record<string, Operation>>
     }
     // Member ID's frozen contract answers its own INVALID_REQUEST instead.
@@ -91,15 +97,19 @@ describe("API assembly", () => {
 
   test("delegates every auth URL to Better Auth unchanged", async () => {
     const seen: string[] = []
-    const api = apiWith({
-      auth: {
-        ...offlineDependencies.auth,
-        handler: async (request) => {
-          seen.push(`${request.method} ${new URL(request.url).pathname} ${request.headers.get("cookie")}`)
-          return new Response("from auth", { status: 299, headers: { "set-cookie": "better-auth.session_token=x" } })
+    const api = createApi({ auth, database: db, secret }, (dependencies) => ({
+      ...dependencies,
+      services: {
+        ...dependencies.services,
+        auth: {
+          ...dependencies.services.auth,
+          handler: async (request) => {
+            seen.push(`${request.method} ${new URL(request.url).pathname} ${request.headers.get("cookie")}`)
+            return new Response("from auth", { status: 299, headers: { "set-cookie": "better-auth.session_token=x" } })
+          }
         }
       }
-    })
+    }))
 
     const response = await api.request("/api/auth/sign-in/email", {
       method: "POST",
@@ -134,7 +144,7 @@ describe("API assembly", () => {
 
   test("answers unknown API paths with a stable error code", async () => {
     for (const path of ["/api/v1/does-not-exist", "/api/unknown"]) {
-      const response = await createApi(offlineDependencies).request(path)
+      const response = await createApi().request(path)
 
       expect(response.status).toBe(404)
       expect(await response.json()).toEqual({ code: "NOT_FOUND" })
@@ -155,7 +165,7 @@ describe("API assembly", () => {
   })
 
   test("accepts writes only from the request's own host", async () => {
-    const api = createApi(offlineDependencies)
+    const api = createApi()
     function write(origin?: string) {
       return api.request("http://hub.test/api/v1/does-not-exist", {
         method: "POST",
@@ -169,7 +179,7 @@ describe("API assembly", () => {
   })
 
   test("refuses request bodies over 1 MiB, as Server Actions did", async () => {
-    const api = createApi(offlineDependencies)
+    const api = createApi()
     function write(path: string, bytes: number) {
       return api.request(`http://hub.test${path}`, {
         method: "POST",
@@ -187,7 +197,7 @@ describe("API assembly", () => {
 
   test("behind the proxy, accepts writes only from the configured public origin", async () => {
     // The web server reaches the API by service name and forwards the browser's public Origin.
-    const api = apiWith({ publicOrigin: "https://hub.example" })
+    const api = apiWith({}, "https://hub.example")
     function write(origin: string) {
       return api.request("http://api:3101/api/v1/does-not-exist", { method: "POST", headers: { origin } })
     }
