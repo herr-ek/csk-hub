@@ -10,7 +10,7 @@ them.
 | `main.tsx` | Start-up: locale, query client, router, theme, service worker. |
 | `AppRouter.tsx` | The route tree: session and access guards, layouts, the "Page not found" catch-all. |
 | `pages.ts` | `Page` (one page's path, lazy screen and loader) and the loader helpers `load`, `requireCapability`, `requireUuid`. |
-| `routes/<area>.ts` | Each area's pages; `routes/index.ts` lists the areas. |
+| `routes/<area>.ts` | Each area's pages. News uses native typed routes and the other areas use page lists. |
 | `AppLayouts.tsx` | The signed-in shell (`AppLayout`), the sign-in layout (`PublicLayout`) and the error screens. |
 | `query-client.ts` | Cache defaults and the session reload on a 401. |
 | `screens/` | Public screens the shell owns itself. |
