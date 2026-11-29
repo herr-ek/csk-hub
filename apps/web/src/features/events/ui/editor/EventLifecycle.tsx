@@ -1,7 +1,7 @@
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { type EventStatus, statusChangesFrom } from "@csk-hub/shared/features/events/model"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/router"
+import { useAppRouter } from "@/core/navigation/Routing"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import type { EventEditor } from "../../queries"

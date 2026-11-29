@@ -67,7 +67,8 @@ export async function groupConversationCommand(_state: MessageCommandState, form
   switch (formData.get("operation")) {
     case "add":
       return command(
-        () => addGroupConversationMembers({ client, path, body: { memberIds: formData.getAll("memberIds").map(String) } }),
+        () =>
+          addGroupConversationMembers({ client, path, body: { memberIds: formData.getAll("memberIds").map(String) } }),
         name
       )
     case "rename":

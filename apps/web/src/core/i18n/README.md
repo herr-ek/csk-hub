@@ -23,7 +23,7 @@ or `useLocaleControl().changeLocale`, which also switches the catalogue.
 
 Only this module imports `use-intl`; the architecture tests enforce it. Components use
 `useTranslations` and `useFormatter` from `@/core/i18n/translations`. `I18nProvider` in
-[`client.tsx`](./client.tsx) wraps the app once in `main.tsx`; do not add another provider or pass
+[`I18nProvider.tsx`](./I18nProvider.tsx) wraps the app once in `main.tsx`; do not add another provider or pass
 a catalogue through props.
 
 Keep shared UI base components independent of this module. Shared controls read built-in labels
@@ -40,7 +40,7 @@ every locale supplies that shape.
 ## Catalogues and keys
 
 Catalogues are application-wide content assets in [`/messages`](../../../messages), one JSON file
-per supported locale. The app imports them only through `client.tsx`, one chunk per locale;
+per supported locale. The app imports them only through `I18nProvider.tsx`, one chunk per locale;
 tests use [`messages.ts`](./messages.ts).
 
 Keep the catalogues parallel. When adding a key, add its translation to every locale in the same
@@ -68,7 +68,7 @@ instead of concatenating translated fragments:
 ```
 
 Adding a locale means updating `locales.ts` in `packages/shared` and adding a complete catalogue
-here, plus its entry in `client.tsx`; do not add an ad hoc list in a feature.
+here, plus its entry in `I18nProvider.tsx`; do not add an ad hoc list in a feature.
 
 ## API errors and validation
 

@@ -1,6 +1,6 @@
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/router"
+import { Link } from "@/core/navigation/Routing"
 
 export function ActivationFailed() {
   const t = useTranslations("Public.activationFailed")

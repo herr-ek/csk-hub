@@ -4,7 +4,7 @@ import { MAX_MESSAGE_BODY_LENGTH } from "@csk-hub/shared/features/messaging/mode
 import { PlusIcon, XIcon } from "lucide-react"
 import { type ReactNode, useActionState, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/router"
+import { useAppRouter } from "@/core/navigation/Routing"
 import { Button } from "@/shared/ui/base/button"
 import {
   Dialog,

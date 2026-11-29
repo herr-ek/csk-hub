@@ -3,7 +3,7 @@ import { Suspense } from "react"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { cn } from "@/shared/utils"
 import type { DestinationId } from "./destinations"
-import { Link, usePathname } from "./router"
+import { Link, usePathname } from "./Routing"
 
 export type NavLinkItem = { id: DestinationId; href: string; label: string; badge?: React.ReactNode }
 

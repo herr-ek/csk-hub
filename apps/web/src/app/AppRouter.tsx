@@ -14,7 +14,7 @@ import {
 import { isUnauthenticated, isUnavailable } from "@/core/api-client/result"
 import { getRouteAccessDecision } from "@/core/auth/route-access"
 import { reloadSession, sessionQuery } from "@/core/auth/session"
-import { AppLayout, FailedScreen, ForbiddenScreen, NotFoundScreen, PendingScreen, PublicLayout } from "./layouts"
+import { AppLayout, FailedScreen, ForbiddenScreen, NotFoundScreen, PendingScreen, PublicLayout } from "./AppLayouts"
 import type { Page, RouterContext } from "./pages"
 import { publicPages, signedInPages } from "./routes"
 

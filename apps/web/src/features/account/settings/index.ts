@@ -1,1 +1,1 @@
-export { AccountSettingsPending, AccountSettingsScreen } from "./screen"
+export { AccountSettingsPending, AccountSettingsScreen } from "./AccountSettingsScreen"

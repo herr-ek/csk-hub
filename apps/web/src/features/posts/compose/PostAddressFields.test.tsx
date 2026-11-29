@@ -4,7 +4,7 @@ import { MotionGlobalConfig } from "motion/react"
 import { act, cloneElement, createContext, type ReactElement, type ReactNode, useContext } from "react"
 import { createPortal } from "react-dom"
 import { createRoot, type Root } from "react-dom/client"
-import { I18nProvider } from "@/core/i18n/client"
+import { I18nProvider } from "@/core/i18n/I18nProvider"
 import { getMessages } from "@/core/i18n/messages"
 import type { PostAddress, PostComposeOptions } from "./post-address"
 

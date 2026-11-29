@@ -1,6 +1,6 @@
 import { EVENT_STATUSES, EVENT_TYPES } from "@csk-hub/shared/features/events/model"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link, useAppRouter, usePathname } from "@/core/navigation/router"
+import { Link, useAppRouter, usePathname } from "@/core/navigation/Routing"
 import { SelectField } from "@/shared/forms/fields"
 import { buttonVariants } from "@/shared/ui/base/button"
 import type { EventListFilters } from "../../queries"

@@ -3,7 +3,7 @@ import { ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/role
 import { MoreHorizontalIcon } from "lucide-react"
 import { useState, useTransition } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/router"
+import { useAppRouter } from "@/core/navigation/Routing"
 import {
   AlertDialog,
   AlertDialogAction,

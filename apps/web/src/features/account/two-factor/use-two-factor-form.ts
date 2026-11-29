@@ -3,7 +3,7 @@ import { getPostLoginPath } from "@csk-hub/shared/core/navigation/navigation-uti
 import { useRef, useState } from "react"
 import { authClient } from "@/core/auth/auth-client"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter, useSearchParams } from "@/core/navigation/router"
+import { useAppRouter, useSearchParams } from "@/core/navigation/Routing"
 import { getAvailableMethods, sendTwoFactorOtp, type TwoFactorMethod, verifyTwoFactorMethod } from "./service"
 
 export function useTwoFactorForm() {

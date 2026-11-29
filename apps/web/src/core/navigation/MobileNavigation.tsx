@@ -8,7 +8,7 @@ import { cn } from "@/shared/utils"
 import { DESTINATIONS } from "./destinations"
 import { MorphMenu, reveal, spring } from "./MorphMenu"
 import type { NavLinkItem } from "./NavLinks"
-import { Link, usePathname } from "./router"
+import { Link, usePathname } from "./Routing"
 
 export interface MobileNavigationProps {
   items: NavLinkItem[]

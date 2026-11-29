@@ -9,7 +9,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator
 } from "@/shared/ui/base/breadcrumb"
-import { Link } from "./router"
+import { Link } from "./Routing"
 
 export interface PageBreadcrumbProps {
   /** The deepest known route; its ancestors come from `ROUTE_PARENTS`. */

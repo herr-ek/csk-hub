@@ -6,7 +6,7 @@ import { cn } from "@/shared/utils"
 import { DESTINATIONS, MENUS, visibleDestinations } from "./destinations"
 import { PointerLight, usePointerLight } from "./PointerLight"
 import { slotIndexAt } from "./quick-access"
-import { Link, useAppRouter, usePathname } from "./router"
+import { Link, useAppRouter, usePathname } from "./Routing"
 import { useCollapseOnScroll } from "./use-collapse-on-scroll"
 import { usePendingIndex } from "./use-pending-index"
 

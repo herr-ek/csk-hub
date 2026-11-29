@@ -7,7 +7,7 @@ import { ThemeButtons } from "@/core/theme/ThemeButtons"
 import { toast } from "@/shared/ui/base/toast"
 import { logout } from "./logout"
 import { MorphMenu, reveal, spring } from "./MorphMenu"
-import { Link, useAppRouter } from "./router"
+import { Link, useAppRouter } from "./Routing"
 
 type AccountUser = { name: string; image?: string | null }
 

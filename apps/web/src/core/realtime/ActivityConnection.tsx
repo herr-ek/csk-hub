@@ -4,7 +4,7 @@ import { resolveActivityToastText } from "@csk-hub/shared/core/realtime/toast-te
 import { type QueryKey, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { refreshReads, useAppRouter, usePathname, useSearchParams } from "@/core/navigation/router"
+import { refreshReads, useAppRouter, usePathname, useSearchParams } from "@/core/navigation/Routing"
 import { toast } from "@/shared/ui/base/toast"
 import { listenToActivity } from "./activity-stream"
 import { canPresentActivity } from "./presentation"

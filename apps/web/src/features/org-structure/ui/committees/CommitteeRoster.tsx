@@ -7,7 +7,7 @@ import type {
 import { tenureStatus, VOICE_FAMILIES, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
 import { AlertCircleIcon, CheckIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/router"
+import { Link } from "@/core/navigation/Routing"
 import { Badge } from "@/shared/ui/base/badge"
 import { cn } from "@/shared/utils"
 import { usePeople } from "../PeopleContext"

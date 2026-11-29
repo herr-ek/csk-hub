@@ -1,4 +1,4 @@
-import { useParam, useSearchParams } from "@/core/navigation/router"
+import { useParam, useSearchParams } from "@/core/navigation/Routing"
 import { beforeSequence } from "../../queries"
 import { ConversationScreen } from "./screen"
 

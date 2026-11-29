@@ -3,7 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { Link, useParam } from "@/core/navigation/router"
+import { Link, useParam } from "@/core/navigation/Routing"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { buttonVariants } from "@/shared/ui/base/button"
@@ -14,7 +14,7 @@ import { usePostCommands } from "./compose/submit"
 import { PostAudience, useNamedTargets } from "./PostAudience"
 import { PostByline } from "./post-byline"
 import { postQuery } from "./queries"
-import { PostReadMarker } from "./unread/post-read-marker"
+import { PostReadMarker } from "./unread/PostReadMarker"
 
 function PostControls({
   postId,

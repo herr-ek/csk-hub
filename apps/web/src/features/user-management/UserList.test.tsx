@@ -3,11 +3,11 @@ import { app } from "@csk-hub/shared/core/config/app"
 import messages from "@messages/en.json"
 import swedishMessages from "@messages/sv.json"
 import { renderToStaticMarkup } from "react-dom/server"
-import { IntlProvider } from "@/core/i18n/client"
+import { IntlProvider } from "@/core/i18n/I18nProvider"
 import type { UserListItem } from "./UserList"
 
-const navigation = await import("@/core/navigation/router")
-mock.module("@/core/navigation/router", () => ({ ...navigation, useAppRouter: () => ({ refresh: () => {} }) }))
+const navigation = await import("@/core/navigation/Routing")
+mock.module("@/core/navigation/Routing", () => ({ ...navigation, useAppRouter: () => ({ refresh: () => {} }) }))
 const { UserList } = await import("./UserList")
 
 describe("UserList", () => {

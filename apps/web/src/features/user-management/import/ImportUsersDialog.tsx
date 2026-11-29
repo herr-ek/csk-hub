@@ -8,7 +8,7 @@ import { normalizedEmailSchema } from "@csk-hub/shared/shared/schemas"
 import { useRef, useState, useTransition } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useValidationMessage } from "@/core/i18n/validation-errors"
-import { useAppRouter } from "@/core/navigation/router"
+import { useAppRouter } from "@/core/navigation/Routing"
 import { InputField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
 import {

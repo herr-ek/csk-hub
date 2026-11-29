@@ -3,7 +3,7 @@ import { registerDom } from "@test/dom"
 import type { ComponentProps } from "react"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
-import { I18nProvider } from "@/core/i18n/client"
+import { I18nProvider } from "@/core/i18n/I18nProvider"
 import { getMessages } from "@/core/i18n/messages"
 import type { PostCommandState } from "./submit"
 

@@ -33,7 +33,7 @@ if (process.env.CSK_SESSIONS_TEST_FILE !== import.meta.path) {
   mock.module("@/core/auth/auth-client", () => ({ authClient: { listSessions, revokeSession } }))
   mock.module("@/core/navigation/logout", () => ({ logout }))
   const sessionChanged = mock(async (_href: string) => {})
-  mock.module("@/core/navigation/router", () => ({ useAppRouter: () => ({ sessionChanged }) }))
+  mock.module("@/core/navigation/Routing", () => ({ useAppRouter: () => ({ sessionChanged }) }))
   mock.module("@/core/i18n/translations", () => ({
     useTranslations: () => translate,
     useFormatter: () => ({ dateTime: () => "date" })
