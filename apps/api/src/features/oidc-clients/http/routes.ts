@@ -38,7 +38,7 @@ const describeConsentRequest = createRoute({
 export const oauthConsentRouter = createRouter().openapi(describeConsentRequest, async (c) => {
   const { authorization } = await c.var.resolveRequest()
   authorization.requirePermission({ action: "app.access" })
-  const request = await c.var.auth.describeConsentRequest(c.req.valid("json").query, c.req.raw.headers)
+  const request = await c.var.services.auth.describeConsentRequest(c.req.valid("json").query, c.req.raw.headers)
   if (!request) return c.json({ code: "INVALID_CONSENT_REQUEST" as const }, 400)
   return c.json(request, 200)
 })

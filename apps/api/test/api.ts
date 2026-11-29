@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm"
 import { createApi } from "@/api/app"
 import { createAuth } from "@/core/auth"
 import { user } from "@/core/db/schema/auth"
-import { type ApiDependencies, createApiDependencies } from "@/core/http"
+import type { ApiDependencies } from "@/core/http"
 import { createClient } from "../../web/src/core/api-client/generated/client"
 import type { TestDatabase } from "./database"
 
@@ -44,16 +44,15 @@ export function createApiHarness(
   /** How many times routes scheduled post-commit delivery. */
   const delivery = { scheduled: 0 }
   const api = createApi(
-    override(
-      createApiDependencies({
-        auth,
-        database: database.db,
-        secret,
-        scheduleDelivery: () => {
-          delivery.scheduled++
-        }
-      })
-    )
+    {
+      auth,
+      database: database.db,
+      secret,
+      scheduleDelivery: () => {
+        delivery.scheduled++
+      }
+    },
+    override
   )
 
   async function createMember({ role = "user", name = "Singer" }: { role?: "user" | "admin"; name?: string } = {}) {

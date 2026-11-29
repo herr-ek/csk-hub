@@ -57,7 +57,7 @@ export async function runCommand(
   c: Context<OrganisationEnv>,
   command: (tx: OrgStructureTransaction) => Promise<OrgStructureResult<unknown>>
 ) {
-  const { database } = c.var
+  const { database } = c.var.services
   const { actor } = c.var.organisation
   const authorization = createAuthorization({ database, readSession: async () => ({ user: { id: actor.userId } }) })
   const result = await database.transaction(async (tx) => {

@@ -7,7 +7,6 @@ import { createApi } from "@/api/app"
 import { createAuth } from "@/core/auth/create-auth"
 import { session, user } from "@/core/db/schema/auth"
 import { directMembership } from "@/core/db/schema/org-structure"
-import { createApiDependencies } from "@/core/http"
 import { createChoir } from "@/features/org-structure"
 import { getMemberIdSession, issueMemberId, verifyMemberId } from "../../../../../web/src/core/api-client/generated"
 import { createClient } from "../../../../../web/src/core/api-client/generated/client"
@@ -23,7 +22,7 @@ describe.skipIf(!database)("Member ID over HTTP", () => {
   afterEach(() => setSystemTime())
 
   const auth = createAuth({ database: t.db, baseURL: origin, production: false, secret })
-  const api = createApi(createApiDependencies({ auth, database: t.db, secret }))
+  const api = createApi({ auth, database: t.db, secret })
 
   /** The iPhone companion's request shape: cookie, Hub Origin and, for verification, a JSON body. */
   function legacyRequest(
@@ -521,12 +520,12 @@ describe.skipIf(!database)("Member ID over HTTP", () => {
   })
 
   test("answers an unexpected failure with UNAVAILABLE and logs no code, cookie or identity", async () => {
-    const failing = createApi({
-      ...createApiDependencies({ auth, database: t.db, secret }),
+    const failing = createApi({ auth, database: t.db, secret }, (dependencies) => ({
+      ...dependencies,
       resolveRequest: async () => {
         throw new Error("connection refused while reading csk-id:1:SECRET")
       }
-    })
+    }))
     const logError = logger.error as Mock<typeof logger.error>
     logError.mockClear()
 

@@ -64,7 +64,7 @@ folder.
 ## Request Flow
 
 HTTP routes pass resolved request authority to feature operations. Work that outlives the
-response, such as outbox delivery, starts through the route's `c.var.scheduleDelivery()` after
+response, such as outbox delivery, starts through the route's `c.var.services.scheduleDelivery()` after
 the write commits.
 
 ## HTTP API

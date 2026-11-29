@@ -69,12 +69,12 @@ export const currentActorRouter = createRouter()
   .openapi(getCurrentCapabilities, async (c) => {
     const { authorization } = await c.var.resolveRequest()
     const actor = authorization.requirePermission({ action: "app.access" })
-    const [profile] = await c.var.database
+    const [profile] = await c.var.services.database
       .select({ id: user.id, name: user.name, image: user.image })
       .from(user)
       .where(eq(user.id, actor.userId))
     if (!profile) return c.json({ code: "UNAUTHENTICATED" as const }, 401)
-    const { locale } = await getUserPreferences(actor.userId, c.var.database)
+    const { locale } = await getUserPreferences(actor.userId, c.var.services.database)
     return c.json(
       {
         user: profile,

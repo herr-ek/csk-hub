@@ -21,7 +21,8 @@ export type ResolvedRequest = Readonly<{
 export type ConsentRequest = Readonly<{ clientName: string; redirectHost: string; scopes: string[] }>
 
 /** Better Auth's request handlers, mounted unchanged, and the few server calls routes make. */
-export type AuthHandlers = Readonly<{
+type ApiAuth = Readonly<{
+  api: AuthApi
   handler: (request: Request) => Promise<Response>
   authorizationServerMetadata: (request: Request) => Promise<Response>
   /**
@@ -57,51 +58,33 @@ export type AuthApi = {
   [Name in AdministrationEndpoint]: (...args: Parameters<Auth["api"][Name]>) => ReturnType<Auth["api"][Name]>
 }
 
-/**
- * What the API needs from its host. Assembly calls none of these, so tests and the contract
- * export can build the app without a database or listener.
- */
-export type ApiDependencies = Readonly<{
-  auth: AuthHandlers
-  authApi: AuthApi
-  /**
-   * Resolves fresh authority from request headers. Call it once per protected operation. Cookies
-   * the session read sets, such as deleting a revoked session's, are appended to `responseHeaders`
-   * for the response to carry.
-   */
-  resolveRequest: (headers: Headers, responseHeaders: Headers) => Promise<ResolvedRequest>
-  /** The application database or a disposable test database. */
+export type ApiHost = Readonly<{
+  auth: Auth
   database: Database
-  /** The server secret; Member ID derives its own encryption key from it. */
   secret: string
-  /**
-   * The origin browsers use, e.g. `https://hub.example`. When set, unsafe requests must carry it
-   * as `Origin`, so other Hub servers can reach the API by service name. When unset, the Origin
-   * must match the request's own host.
-   */
   publicOrigin?: string
-  /**
-   * Starts delivering the outbox records a write queued. Call it after the write's transaction
-   * commits; it returns at once. The host decides how delivery runs: in Docker it wakes the
-   * process's worker, on Vercel it keeps a bounded run alive past the response.
-   */
-  scheduleDelivery: () => void
-  /** Aborts when the host shuts down, so long-lived responses such as event streams end. */
+  scheduleDelivery?: () => void
   shutdown?: AbortSignal
+}>
+
+type ApiServices = Readonly<{
+  auth: ApiAuth
+  database: Database
+  /** Member ID derives its encryption key from the server secret. */
+  secret: string
+  /** Starts outbox delivery after a write commits. */
+  scheduleDelivery: () => void
+}>
+
+export type ApiDependencies = Readonly<{
+  services: ApiServices
+  resolveRequest: (headers: Headers, responseHeaders: Headers) => Promise<ResolvedRequest>
 }>
 
 export type ApiEnv = {
   Variables: {
-    /**
-     * Resolves this request's fresh authority. Each call re-reads the session and User, so call
-     * it once per operation and pass the result down; never cache it across requests.
-     */
+    services: ApiServices
+    /** Re-reads the session and User. Call once per operation. */
     resolveRequest: () => Promise<ResolvedRequest>
-    database: Database
-    auth: AuthHandlers
-    authApi: AuthApi
-    secret: string
-    /** See `ApiDependencies.scheduleDelivery`: call it after a write that queued activity commits. */
-    scheduleDelivery: () => void
   }
 }

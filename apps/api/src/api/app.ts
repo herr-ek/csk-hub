@@ -1,6 +1,14 @@
 import { bodyLimit } from "hono/body-limit"
 import { createMiddleware } from "hono/factory"
-import { type ApiDependencies, type ApiEnv, apiError, createRouter, handleApiError } from "@/core/http"
+import {
+  type ApiDependencies,
+  type ApiEnv,
+  type ApiHost,
+  apiError,
+  createApiDependencies,
+  createRouter,
+  handleApiError
+} from "@/core/http"
 import { createRealtimeRouter } from "@/core/realtime/http"
 import { accountRouter } from "@/features/account/http"
 import { eventsRouter } from "@/features/events/http"
@@ -41,33 +49,25 @@ function isHubOrigin(origin: string | undefined, url: string, publicOrigin: stri
   }
 }
 
-/**
- * Assembles the HTTP API from feature routers. It opens no listener and touches no dependency
- * until a request arrives, so tests and the contract export can call it freely.
- *
- * Add a feature by exporting a `createRouter()` router from its public entrypoint and mounting it
- * below under `/api/v1`.
- */
-export function createApi(dependencies: ApiDependencies) {
+export function createApi(host?: ApiHost, configure = (dependencies: ApiDependencies) => dependencies) {
   const api = createRouter()
+  // Contract generation needs only the routes and does not configure Better Auth.
+  const dependencies = host && configure(createApiDependencies(host))
 
-  // Better Auth serves OpenID discovery inside its mount; RFC 8414 puts this one at the root.
-  api.get("/.well-known/oauth-authorization-server/api/auth", (c) =>
-    dependencies.auth.authorizationServerMetadata(c.req.raw)
-  )
-  api.on(["GET", "POST"], "/api/auth/*", (c) => dependencies.auth.handler(c.req.raw))
+  if (dependencies) {
+    const { auth } = dependencies.services
+    // RFC 8414 places this document at the root even though the issuer is mounted at /api/auth.
+    api.get("/.well-known/oauth-authorization-server/api/auth", (c) => auth.authorizationServerMetadata(c.req.raw))
+    api.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw))
+  }
 
-  // Responses carry the cookies a session read sets, so a revoked or
-  // expired session's cookies are deleted.
   const bindRequest = createMiddleware<ApiEnv>(async (c, next) => {
+    if (!dependencies) return next()
     const sessionCookies = new Headers()
+    c.set("services", dependencies.services)
     c.set("resolveRequest", () => dependencies.resolveRequest(c.req.raw.headers, sessionCookies))
-    c.set("database", dependencies.database)
-    c.set("auth", dependencies.auth)
-    c.set("authApi", dependencies.authApi)
-    c.set("secret", dependencies.secret)
-    c.set("scheduleDelivery", dependencies.scheduleDelivery)
     await next()
+    // A revoked or expired session is cleared by the cookies Better Auth sets during validation.
     for (const cookie of sessionCookies.getSetCookie()) c.header("Set-Cookie", cookie, { append: true })
   })
 
@@ -80,7 +80,7 @@ export function createApi(dependencies: ApiDependencies) {
   api.use("/api/v1/*", limitBody, async (c, next) => {
     // Session cookies authenticate these requests, so state changes must come from Hub itself:
     // browsers send Origin on unsafe requests, and Hub's own servers and apps set it.
-    if (!SAFE_METHODS.has(c.req.method) && !isHubOrigin(c.req.header("origin"), c.req.url, dependencies.publicOrigin)) {
+    if (!SAFE_METHODS.has(c.req.method) && !isHubOrigin(c.req.header("origin"), c.req.url, host?.publicOrigin)) {
       return apiError(c, 403, "FORBIDDEN")
     }
     await next()
@@ -95,13 +95,13 @@ export function createApi(dependencies: ApiDependencies) {
     // The same Origin rule, and a cross-origin page may not open the User's event stream either.
     const origin = c.req.header("origin")
     const required = !SAFE_METHODS.has(c.req.method) || origin !== undefined
-    if (required && !isHubOrigin(origin, c.req.url, dependencies.publicOrigin)) return c.body(null, 403)
+    if (required && !isHubOrigin(origin, c.req.url, host?.publicOrigin)) return c.body(null, 403)
     await next()
   })
   api.use("/api/realtime/ack", limitBody)
-  api.route("/api/realtime", createRealtimeRouter(conversationActivityPolicy, dependencies.shutdown))
+  api.route("/api/realtime", createRealtimeRouter(conversationActivityPolicy, host?.shutdown))
 
-  const v1 = createRouter()
+  const applicationRoutes = createRouter()
     .route("/", currentActorRouter)
     .route("/", accountRouter)
     .route("/", oauthConsentRouter)
@@ -113,7 +113,7 @@ export function createApi(dependencies: ApiDependencies) {
     .route("/", orgStructureRouter)
     .route("/", usersRouter)
     .route("/", broadcastsRouter)
-  api.route("/api/v1", v1)
+  api.route("/api/v1", applicationRoutes)
 
   api.notFound((c) => apiError(c, 404, "NOT_FOUND"))
   api.onError(handleApiError)

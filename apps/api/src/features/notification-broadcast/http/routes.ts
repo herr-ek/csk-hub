@@ -72,10 +72,10 @@ broadcastsRouter.openapi(sendBroadcast, async (c) => {
   const message = body.message.trim()
   if (!message) return c.json({ code: "MESSAGE_REQUIRED" as const }, 400)
   if (body.userIds?.length === 0) return c.json({ code: "USER_REQUIRED" as const }, 400)
-  const context = { database: c.var.database, scheduleDelivery: c.var.scheduleDelivery }
+  const context = { database: c.var.services.database, scheduleDelivery: c.var.services.scheduleDelivery }
   return c.json(await notifyUsers(context, message, body.userIds), 200)
 })
 
 broadcastsRouter.openapi(searchBroadcastRecipients, async (c) =>
-  c.json(await searchNotificationRecipients(c.var.database, c.req.valid("query").search ?? ""), 200)
+  c.json(await searchNotificationRecipients(c.var.services.database, c.req.valid("query").search ?? ""), 200)
 )

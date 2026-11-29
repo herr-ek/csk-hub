@@ -343,10 +343,16 @@ describe.skipIf(!database)("User administration over HTTP", () => {
     const failing = createApiHarness(t, {
       override: (dependencies) => ({
         ...dependencies,
-        authApi: {
-          ...dependencies.authApi,
-          createUser: async () => {
-            throw new Error("account creation unavailable")
+        services: {
+          ...dependencies.services,
+          auth: {
+            ...dependencies.services.auth,
+            api: {
+              ...dependencies.services.auth.api,
+              createUser: async () => {
+                throw new Error("account creation unavailable")
+              }
+            }
           }
         }
       })
@@ -366,10 +372,16 @@ describe.skipIf(!database)("User administration over HTTP", () => {
     const failing = createApiHarness(t, {
       override: (dependencies) => ({
         ...dependencies,
-        authApi: {
-          ...dependencies.authApi,
-          signInMagicLink: async () => {
-            throw new Error("smtp unavailable")
+        services: {
+          ...dependencies.services,
+          auth: {
+            ...dependencies.services.auth,
+            api: {
+              ...dependencies.services.auth.api,
+              signInMagicLink: async () => {
+                throw new Error("smtp unavailable")
+              }
+            }
           }
         }
       })
