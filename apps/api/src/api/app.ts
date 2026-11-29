@@ -10,6 +10,7 @@ import { messagingRouter } from "@/features/messaging/http"
 import { oauthConsentRouter } from "@/features/oidc-clients/http"
 import { orgStructureRouter } from "@/features/org-structure/http"
 import { postsRouter } from "@/features/posts/http"
+import { usersRouter } from "@/features/user-management/http"
 import { currentActorRouter } from "./current-actor"
 
 const openApiInfo = {
@@ -53,6 +54,7 @@ export function createApi(dependencies: ApiDependencies) {
     c.set("resolveRequest", () => dependencies.resolveRequest(c.req.raw.headers, sessionCookies))
     c.set("database", dependencies.database)
     c.set("auth", dependencies.auth)
+    c.set("authApi", dependencies.authApi)
     c.set("secret", dependencies.secret)
     c.set("scheduleDelivery", dependencies.scheduleDelivery)
     await next()
@@ -97,6 +99,7 @@ export function createApi(dependencies: ApiDependencies) {
     .route("/", postsRouter)
     .route("/", eventsRouter)
     .route("/", orgStructureRouter)
+    .route("/", usersRouter)
   api.route("/api/v1", v1)
 
   api.notFound((c) => apiError(c, 404, "NOT_FOUND"))

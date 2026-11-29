@@ -1763,6 +1763,90 @@ export type AppointmentEnd = {
     lastDay?: string;
 };
 
+export type AdministeredUsers = {
+    items: Array<AdministeredUser>;
+};
+
+export type AdministeredUser = {
+    id: string;
+    name: string;
+    username: string | null;
+    email: string;
+    emailVerified: boolean;
+    /**
+     * False until the User completes activation.
+     */
+    hasPassword: boolean;
+    role: string | null;
+    inactive: boolean | null;
+    createdAt: string;
+};
+
+export type InvitedUser = {
+    id: string;
+    delivery: 'sent' | 'email-failed';
+};
+
+export type EmailExists = {
+    code: 'EMAIL_EXISTS';
+};
+
+export type UserAdministrationUnavailable = {
+    code: 'UNAVAILABLE';
+};
+
+export type UserInvitation = {
+    name: string;
+    email: string;
+};
+
+export type ExistingUserEmails = {
+    emails: Array<string>;
+};
+
+export type ExistingUserEmailsQuery = {
+    emails: Array<string>;
+};
+
+export type UserImportResult = {
+    created: Array<ImportedUserRow>;
+    emailFailed: Array<ImportedUserRow>;
+    failed: Array<{
+        row: number;
+        error: 'EMAIL_EXISTS' | 'UNAVAILABLE';
+    }>;
+};
+
+export type ImportedUserRow = {
+    row: number;
+    name: string;
+    email: string;
+};
+
+export type UserImport = {
+    users: Array<{
+        name: string;
+        email: string;
+        row: number;
+    }>;
+};
+
+export type UserNotFound = {
+    code: 'USER_NOT_FOUND';
+};
+
+export type UserCommandViolation = {
+    code: 'ALREADY_ACTIVE' | 'ALREADY_INACTIVE' | 'ALREADY_ACTIVATED' | 'CANNOT_CHANGE_SELF' | 'LAST_ADMIN' | 'DEACTIVATE_FIRST' | 'CONFIRMATION_MISMATCH';
+};
+
+export type UserErasure = {
+    confirmation?: string;
+};
+
+export type UserRoles = {
+    roles: Array<'user' | 'admin'>;
+};
+
 export type GetMemberIdSessionData = {
     body?: never;
     path?: never;
@@ -4926,3 +5010,374 @@ export type EndAppointmentResponses = {
 };
 
 export type EndAppointmentResponse = EndAppointmentResponses[keyof EndAppointmentResponses];
+
+export type ListUsersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users';
+};
+
+export type ListUsersErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type ListUsersError = ListUsersErrors[keyof ListUsersErrors];
+
+export type ListUsersResponses = {
+    /**
+     * Users.
+     */
+    200: AdministeredUsers;
+};
+
+export type ListUsersResponse = ListUsersResponses[keyof ListUsersResponses];
+
+export type InviteUserData = {
+    body: UserInvitation;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users';
+};
+
+export type InviteUserErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * A User already has this email.
+     */
+    409: EmailExists;
+    /**
+     * The change could not be made; nothing says whether trying again will help.
+     */
+    500: UserAdministrationUnavailable;
+};
+
+export type InviteUserError = InviteUserErrors[keyof InviteUserErrors];
+
+export type InviteUserResponses = {
+    /**
+     * Created. `email-failed` means the User exists but the invitation email could not be sent.
+     */
+    201: InvitedUser;
+};
+
+export type InviteUserResponse = InviteUserResponses[keyof InviteUserResponses];
+
+export type FindExistingUserEmailsData = {
+    body: ExistingUserEmailsQuery;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/existing-emails';
+};
+
+export type FindExistingUserEmailsErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type FindExistingUserEmailsError = FindExistingUserEmailsErrors[keyof FindExistingUserEmailsErrors];
+
+export type FindExistingUserEmailsResponses = {
+    /**
+     * The taken emails, in lower case.
+     */
+    200: ExistingUserEmails;
+};
+
+export type FindExistingUserEmailsResponse = FindExistingUserEmailsResponses[keyof FindExistingUserEmailsResponses];
+
+export type ImportUsersData = {
+    body: UserImport;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/import';
+};
+
+export type ImportUsersErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type ImportUsersError = ImportUsersErrors[keyof ImportUsersErrors];
+
+export type ImportUsersResponses = {
+    /**
+     * Each row's outcome.
+     */
+    200: UserImportResult;
+};
+
+export type ImportUsersResponse = ImportUsersResponses[keyof ImportUsersResponses];
+
+export type ActivateUserData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/activate';
+};
+
+export type ActivateUserErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * No such User.
+     */
+    404: UserNotFound;
+    /**
+     * A domain rule refused the operation.
+     */
+    409: UserCommandViolation;
+    /**
+     * The change could not be made; nothing says whether trying again will help.
+     */
+    500: UserAdministrationUnavailable;
+};
+
+export type ActivateUserError = ActivateUserErrors[keyof ActivateUserErrors];
+
+export type ActivateUserResponses = {
+    /**
+     * Done.
+     */
+    204: void;
+};
+
+export type ActivateUserResponse = ActivateUserResponses[keyof ActivateUserResponses];
+
+export type DeactivateUserData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/deactivate';
+};
+
+export type DeactivateUserErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * No such User.
+     */
+    404: UserNotFound;
+    /**
+     * A domain rule refused the operation.
+     */
+    409: UserCommandViolation;
+    /**
+     * The change could not be made; nothing says whether trying again will help.
+     */
+    500: UserAdministrationUnavailable;
+};
+
+export type DeactivateUserError = DeactivateUserErrors[keyof DeactivateUserErrors];
+
+export type DeactivateUserResponses = {
+    /**
+     * Done.
+     */
+    204: void;
+};
+
+export type DeactivateUserResponse = DeactivateUserResponses[keyof DeactivateUserResponses];
+
+export type EraseUserData = {
+    body: UserErasure;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/erase';
+};
+
+export type EraseUserErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * No such User.
+     */
+    404: UserNotFound;
+    /**
+     * A domain rule refused the operation.
+     */
+    409: UserCommandViolation;
+    /**
+     * The change could not be made; nothing says whether trying again will help.
+     */
+    500: UserAdministrationUnavailable;
+};
+
+export type EraseUserError = EraseUserErrors[keyof EraseUserErrors];
+
+export type EraseUserResponses = {
+    /**
+     * Done.
+     */
+    204: void;
+};
+
+export type EraseUserResponse = EraseUserResponses[keyof EraseUserResponses];
+
+export type ResendInvitationData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/invitation';
+};
+
+export type ResendInvitationErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * No such User.
+     */
+    404: UserNotFound;
+    /**
+     * A domain rule refused the operation.
+     */
+    409: UserCommandViolation;
+    /**
+     * The change could not be made; nothing says whether trying again will help.
+     */
+    500: UserAdministrationUnavailable;
+};
+
+export type ResendInvitationError = ResendInvitationErrors[keyof ResendInvitationErrors];
+
+export type ResendInvitationResponses = {
+    /**
+     * Done.
+     */
+    204: void;
+};
+
+export type ResendInvitationResponse = ResendInvitationResponses[keyof ResendInvitationResponses];
+
+export type ChangeUserRolesData = {
+    body: UserRoles;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/roles';
+};
+
+export type ChangeUserRolesErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * No such User.
+     */
+    404: UserNotFound;
+    /**
+     * A domain rule refused the operation.
+     */
+    409: UserCommandViolation;
+    /**
+     * The change could not be made; nothing says whether trying again will help.
+     */
+    500: UserAdministrationUnavailable;
+};
+
+export type ChangeUserRolesError = ChangeUserRolesErrors[keyof ChangeUserRolesErrors];
+
+export type ChangeUserRolesResponses = {
+    /**
+     * Done.
+     */
+    204: void;
+};
+
+export type ChangeUserRolesResponse = ChangeUserRolesResponses[keyof ChangeUserRolesResponses];
