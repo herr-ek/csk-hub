@@ -1,8 +1,9 @@
 import type { MemberGroup, MemberProfile } from "@/core/api-client/generated"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { useGroupLabel } from "@/features/org-structure/group-label"
 import { Badge } from "@/shared/ui/base/badge"
 import { Card, CardContent, CardHeader } from "@/shared/ui/base/card"
-import { useGroupLabel, usePositionLabel } from "./group-label"
+import { usePositionLabel } from "./group-label"
 
 function Positions({ positions }: { positions: MemberGroup["positions"] }) {
   const label = usePositionLabel()
