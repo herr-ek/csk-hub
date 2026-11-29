@@ -1,5 +1,4 @@
 import { z } from "@hono/zod-openapi"
-import type { Context } from "hono"
 import { errorResponses } from "./errors"
 
 /** Documents a JSON response for `createRoute({ responses })`. */
@@ -24,11 +23,6 @@ export function commandResponses(description: string) {
     401: errorResponses[401],
     403: errorResponses[403]
   }
-}
-
-/** Answers a successful command that has nothing to return. */
-export function commandDone(c: Context) {
-  return c.body(null, 204)
 }
 
 /** An instant as an RFC 3339 UTC string, e.g. `2026-05-01T18:00:00.000Z`. The default for times. */

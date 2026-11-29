@@ -12,7 +12,6 @@ import { createAuthorization } from "@/core/authz/authorization"
 import {
   type ApiEnv,
   CursorQuerySchema,
-  commandDone,
   createRouter,
   cursorPage,
   domainError,
@@ -568,7 +567,7 @@ postsRouter.openapi(routes.discardDraft, async (c) => {
   const { dependencies } = await caller(c)
   const result = await discardDraftCommand(c.req.valid("param").postId, c.req.valid("json").revision, dependencies)
   if (result.status !== "success") return writeFailure(c, result)
-  return commandDone(c)
+  return c.body(null, 204)
 })
 
 postsRouter.openapi(routes.markPostRead, async (c) => {

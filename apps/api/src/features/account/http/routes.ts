@@ -4,15 +4,7 @@ import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shar
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
-import {
-  type ApiEnv,
-  commandDone,
-  createRouter,
-  errorResponses,
-  jsonBody,
-  jsonResponse,
-  ValidationErrorSchema
-} from "@/core/http"
+import { type ApiEnv, createRouter, errorResponses, jsonBody, jsonResponse, ValidationErrorSchema } from "@/core/http"
 import { hasActiveSubscription, sendToUser, subscribe, unsubscribe } from "@/core/notifications"
 import { InvalidNotificationSubscriptionError } from "@/core/notifications/subscription-validation"
 import { updateUserPreferences } from "@/core/preferences"
@@ -190,7 +182,7 @@ export const accountRouter = createRouter()
 accountRouter.openapi(routes.updateLocalePreference, async (c) => {
   const userId = await activeUserId(c)
   await updateUserPreferences(userId, { locale: c.req.valid("json").locale }, c.var.services.database)
-  return commandDone(c)
+  return c.body(null, 204)
 })
 
 accountRouter.openapi(routes.getPushSubscriptionStatus, async (c) => {
@@ -212,7 +204,7 @@ accountRouter.openapi(routes.registerPushSubscription, async (c) => {
     if (error instanceof InvalidNotificationSubscriptionError) return invalidSubscription(c)
     throw error
   }
-  return commandDone(c)
+  return c.body(null, 204)
 })
 
 accountRouter.openapi(routes.sendTestPushNotification, async (c) => {
@@ -247,5 +239,5 @@ accountRouter.openapi(routes.activateAccount, async (c) => {
     logger.error("auth.activation.failed", { errorCode: code, errorName: getErrorName(error), status })
     throw error
   }
-  return commandDone(c)
+  return c.body(null, 204)
 })

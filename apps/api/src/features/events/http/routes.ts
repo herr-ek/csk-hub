@@ -25,7 +25,6 @@ import type { Context } from "hono"
 import { createAuthorization } from "@/core/authz/authorization"
 import {
   type ApiEnv,
-  commandDone,
   commandResponses,
   createRouter,
   domainError,
@@ -716,7 +715,7 @@ async function administrator(c: Context<ApiEnv>) {
 function eventChanged(c: Context<ApiEnv>, result: EventResult<unknown>) {
   if (!result.success) return domainError(c, result.error)
   c.var.services.scheduleDelivery()
-  return commandDone(c)
+  return c.body(null, 204)
 }
 
 /** A refused command's 409, or null when it succeeded. */
@@ -806,7 +805,7 @@ eventsRouter.openapi(routes.updateLocation, async (c) => {
 
 eventsRouter.openapi(routes.archiveLocation, async (c) => {
   const { database } = await administrator(c)
-  return refused(c, await archiveLocation(database, c.req.valid("param").locationId)) ?? commandDone(c)
+  return refused(c, await archiveLocation(database, c.req.valid("param").locationId)) ?? c.body(null, 204)
 })
 
 eventsRouter.openapi(routes.listAbsenceReasons, async (c) => {
@@ -824,12 +823,12 @@ eventsRouter.openapi(routes.createAbsenceReason, async (c) => {
 eventsRouter.openapi(routes.renameAbsenceReason, async (c) => {
   const { database } = await administrator(c)
   const result = await renameAbsenceReason(database, c.req.valid("param").reasonId, c.req.valid("json"))
-  return refused(c, result) ?? commandDone(c)
+  return refused(c, result) ?? c.body(null, 204)
 })
 
 eventsRouter.openapi(routes.archiveAbsenceReason, async (c) => {
   const { database } = await administrator(c)
-  return refused(c, await archiveAbsenceReason(database, c.req.valid("param").reasonId)) ?? commandDone(c)
+  return refused(c, await archiveAbsenceReason(database, c.req.valid("param").reasonId)) ?? c.body(null, 204)
 })
 
 eventsRouter.openapi(routes.getRehearsalSchedule, async (c) => {

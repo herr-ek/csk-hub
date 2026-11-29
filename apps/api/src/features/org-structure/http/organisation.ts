@@ -4,7 +4,7 @@ import type { Context } from "hono"
 import { createMiddleware } from "hono/factory"
 import { createAuthorization, type RequestAuthorization } from "@/core/authz/authorization"
 import type { AuthorizationActor } from "@/core/authz/model"
-import { type ApiEnv, commandDone, createRouter, domainError, errorResponses } from "@/core/http"
+import { type ApiEnv, createRouter, domainError, errorResponses } from "@/core/http"
 import type { OrgStructureTransaction } from "../operation"
 
 /*
@@ -64,7 +64,7 @@ export async function runCommand(
     ;(await authorization.forCurrentRequest(tx)).requirePermission({ action: "org.manage" })
     return command(tx)
   })
-  return result.success ? commandDone(c) : domainError(c, result.error)
+  return result.success ? c.body(null, 204) : domainError(c, result.error)
 }
 
 /** Admin forms name the inclusive last day; the module stores the day after as the exclusive end. */
