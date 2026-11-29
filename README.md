@@ -162,7 +162,7 @@ workflows.
 
 ## Database and auth schema changes
 
-Auth models live in `src/core/db/schema/auth.ts`. If the Better Auth
+Auth models live in `apps/api/src/core/db/schema/auth.ts`. If the Better Auth
 configuration changes, regenerate the auth schema, create a migration, and
 apply it:
 

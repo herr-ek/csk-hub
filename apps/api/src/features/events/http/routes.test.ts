@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test"
 import { addDays, stockholmDate } from "@csk-hub/shared/features/events/model"
 import { createApiHarness } from "@test/api"
-import { eq } from "drizzle-orm"
+import { eq, inArray } from "drizzle-orm"
 import { env } from "@/core/config/env"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { event } from "@/core/db/schema/events"
@@ -434,6 +434,20 @@ describe.skipIf(!database)("Events over HTTP", () => {
     })
     expect(series.status).toBe(201)
     expect(await json(series)).toMatchObject({ count: 2 })
+    const otherChoir = await t.choir()
+    const otherSeries = await h.request("/api/v1/events/rehearsal-series", {
+      cookie: board.cookie,
+      body: {
+        name: uniqueName("Other choir"),
+        choirGroupId: otherChoir,
+        title: "Other rehearsal",
+        dates: [firstDay],
+        startTime: "18:00",
+        endTime: "20:00",
+        locationId: null
+      }
+    })
+    expect(otherSeries.status).toBe(201)
 
     const schedule = await json(
       await h.request(`/api/v1/events/rehearsal-schedule?choir=${choir}`, { cookie: board.cookie })
@@ -489,7 +503,14 @@ describe.skipIf(!database)("Events over HTTP", () => {
       body: { eventIds: [one.id, two.id] }
     })
     expect(await json(published)).toEqual({ published: 2 })
+    const cancelled = await h.request(`/api/v1/events/${one.id}/status`, {
+      cookie: board.cookie,
+      body: { status: "Cancelled" }
+    })
+    expect(cancelled.status).toBe(204)
     expect((await h.request(`/api/v1/events/${two.id}`, { method: "DELETE", cookie: board.cookie })).status).toBe(204)
+    const left = await t.db.select().from(event).where(inArray(event.id, [one.id, two.id]))
+    expect(left.map(({ id, status }) => [id, status])).toEqual([[one.id, "Cancelled"]])
   })
 
   test("only Admins and current Board Position holders reach the Rehearsal schedule, and only Choirs' Series", async () => {
