@@ -53,6 +53,7 @@ test("Home opens instantly from News while the Home reads refresh", async ({ pag
   await expect(latestNews).toBeVisible()
   await page.getByRole("main").getByRole("link", { name: "All news" }).click()
   await expect(newsHeading).toBeVisible()
+  await page.waitForTimeout(1_500)
 
   const latestReads = await slowDown(page, "/api/v1/posts/latest")
   const eventsReads = await slowDown(page, "/api/v1/events")

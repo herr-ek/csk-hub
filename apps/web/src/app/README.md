@@ -46,7 +46,8 @@ and data on hover, focus or touch. Real-time events invalidate the queries they 
 feature's query keys to `affectedReads` in `layouts.tsx` for the event kinds that change them
 (see `apps/api/src/core/realtime/README.md`).
 
-The four instant-navigation journeys in `e2e/navigation.e2e.ts` guard this.
+The instant-navigation journeys in `e2e/navigation.e2e.ts` cover this, including Home reusing
+the upcoming Events read and the unfiltered News feed when available.
 
 ## Adding a page
 

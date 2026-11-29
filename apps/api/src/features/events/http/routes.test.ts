@@ -2,6 +2,8 @@ import { afterAll, describe, expect, test } from "bun:test"
 import { addDays, stockholmDate } from "@csk-hub/shared/features/events/model"
 import { createApiHarness } from "@test/api"
 import { eq } from "drizzle-orm"
+import { env } from "@/core/config/env"
+import { activityDelivery } from "@/core/db/schema/activity"
 import { event } from "@/core/db/schema/events"
 import { directMembership } from "@/core/db/schema/org-structure"
 import { changeEventStatus, createEvent, type EventInput } from ".."
@@ -66,6 +68,74 @@ describe.skipIf(!database)("Events over HTTP", () => {
       ...overrides
     }
   }
+
+  test("calendar changes enqueue content-free refreshes for affected readers after authorization", async () => {
+    const organiserGroupId = await t.group("gig-group")
+    const originalChoir = await t.choir()
+    const newChoir = await t.choir()
+    const organiser = await h.signedIn()
+    const admin = await h.createMember({ role: "admin" })
+    const originalReader = await h.createMember()
+    const newReader = await h.createMember()
+    const inactiveReader = await h.createMember()
+    const outsider = await h.signedIn()
+    await t.representative(organiser.member.id, organiserGroupId)
+    await joining(originalReader.id, originalChoir)
+    await joining(newReader.id, newChoir)
+    await joining(inactiveReader.id, originalChoir)
+    await h.setAccount(inactiveReader.id, { banned: true })
+
+    const eventId = await stored(
+      {
+        organiserGroupId,
+        targets: [{ groupId: originalChoir, voiceFamily: null }]
+      },
+      false
+    )
+    const path = `/api/v1/events/${eventId}`
+    const managers = [admin.id, organiser.member.id]
+
+    async function expectRefreshes(readers: string[]) {
+      const deliveries = await t.db.select().from(activityDelivery)
+      expect(deliveries.map(({ userId }) => userId).sort()).toEqual(readers.sort())
+      for (const { change, href, body, pushAfter } of deliveries) {
+        expect(change).toEqual({ kind: "events.changed" })
+        expect([href, body, pushAfter]).toEqual([null, null, null])
+      }
+      await t.db.delete(activityDelivery)
+    }
+
+    const redisUrl = env.REDIS_URL
+    // The harness records the scheduler call and leaves the durable outbox intact.
+    env.REDIS_URL = "redis://localhost:6379"
+    const scheduled = h.delivery.scheduled
+    try {
+      const rejected = await h.request(`${path}/status`, { cookie: outsider.cookie, body: { status: "Published" } })
+      expect(rejected.status).toBe(403)
+      await expectRefreshes([])
+      expect(h.delivery.scheduled).toBe(scheduled)
+
+      const published = await h.request(`${path}/status`, { cookie: organiser.cookie, body: { status: "Published" } })
+      expect(published.status).toBe(204)
+      await expectRefreshes([...managers, originalReader.id])
+
+      const updated = await h.request(path, {
+        method: "PUT",
+        cookie: organiser.cookie,
+        body: form({ organiserGroupId, targets: [{ groupId: newChoir, voiceFamily: null }] })
+      })
+      expect(updated.status).toBe(204)
+      await expectRefreshes([...managers, originalReader.id, newReader.id])
+
+      const deleted = await h.request(path, { method: "DELETE", cookie: organiser.cookie })
+      expect(deleted.status).toBe(204)
+      await expectRefreshes([...managers, newReader.id])
+      expect(h.delivery.scheduled).toBe(scheduled + 3)
+    } finally {
+      env.REDIS_URL = redisUrl
+      await t.db.delete(activityDelivery)
+    }
+  })
 
   test("an Event reaches its Audience's calendar and page, and stays hidden from everyone else", async () => {
     const choir = await t.choir()

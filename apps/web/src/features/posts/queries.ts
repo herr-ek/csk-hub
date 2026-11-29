@@ -1,4 +1,4 @@
-import { infiniteQueryOptions, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
+import { infiniteQueryOptions, type QueryClient, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect } from "react"
 import { browserApiClient as client } from "@/core/api-client/browser"
 import {
@@ -58,6 +58,19 @@ export const latestPostsQuery = queryOptions({
   queryFn: async () =>
     (await read(listLatestPosts({ client, query: { limit: LATEST_POSTS_LIMIT } }))).items.map(published)
 })
+
+export function latestPostsQueryFromCache(queryClient: QueryClient) {
+  const feed = queryClient.getQueryState(newsFeedQuery("").queryKey)
+  const firstPage = feed?.data?.pages[0]
+  return {
+    ...latestPostsQuery,
+    initialData: () =>
+      firstPage?.items
+        .slice(0, LATEST_POSTS_LIMIT)
+        .map(({ body: _body, targets: _targets, unread: _unread, ...post }) => post),
+    initialDataUpdatedAt: feed?.isInvalidated ? 0 : feed?.dataUpdatedAt
+  }
+}
 
 export function postQuery(postId: string) {
   return queryOptions({
