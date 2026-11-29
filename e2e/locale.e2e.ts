@@ -35,6 +35,6 @@ test("a signed-in member's choice is saved, and a new browser starts in it", asy
   await signIn(other, changer)
   await other.context().clearCookies({ name: "NEXT_LOCALE" })
   await other.goto("/")
-  await expect(other.getByRole("heading", { level: 1, name: `Hallo ${changer.name}` })).toBeVisible()
+  await expect(other.getByRole("heading", { level: 1, name: `Hallo ${changer.name.split(" ")[0]}` })).toBeVisible()
   await expect(other.locator("html")).toHaveAttribute("lang", "de")
 })

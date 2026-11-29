@@ -107,6 +107,9 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
 
   // Without Redis nothing is pushed to the open page; opening it again reads the new state.
   if (!realtime) await listening.reload()
+  const latestPost = listening.getByRole("main").getByRole("link", { name: new RegExp(title) })
+  await expect(latestPost).toBeVisible({ timeout: 20_000 })
+  await expect(latestPost).toHaveAttribute("href", personalPost)
   await expect(newsLink(listening)).toContainText("1 unread", { timeout: 20_000 })
   if (realtime) expect(await marker(listening)).toBe("same document")
   await newsLink(listening).click()

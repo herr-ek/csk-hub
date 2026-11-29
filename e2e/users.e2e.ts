@@ -52,7 +52,7 @@ test("an Admin invites a User who activates, then erases them with their Group C
     await memberPage.getByLabel("Password", { exact: true }).fill("activated-password")
     await memberPage.getByLabel("Confirm password").fill("activated-password")
     await memberPage.getByRole("button", { name: "Activate account" }).click()
-    await expect(memberPage.getByRole("heading", { level: 1, name: `Hi ${name}` })).toBeVisible()
+    await expect(memberPage.getByRole("heading", { level: 1, name: `Hi ${name.split(" ")[0]}` })).toBeVisible()
 
     await memberPage.goto("/messages")
     await memberPage.getByRole("button", { name: "Start a conversation" }).click()

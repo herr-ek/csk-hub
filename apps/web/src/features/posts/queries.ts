@@ -51,13 +51,13 @@ export const ownDraftsQuery = queryOptions({
     (await read(listOwnDrafts({ client }))).items.map((draft) => ({ ...draft, savedAt: new Date(draft.savedAt) }))
 })
 
-/** The newest Posts without their bodies, for the start page. */
-export function latestPostsQuery(limit: number) {
-  return queryOptions({
-    queryKey: [...postsQueryKey, "latest", limit],
-    queryFn: async () => (await read(listLatestPosts({ client, query: { limit } }))).items.map(published)
-  })
-}
+const LATEST_POSTS_LIMIT = 3
+
+export const latestPostsQuery = queryOptions({
+  queryKey: [...postsQueryKey, "latest", LATEST_POSTS_LIMIT],
+  queryFn: async () =>
+    (await read(listLatestPosts({ client, query: { limit: LATEST_POSTS_LIMIT } }))).items.map(published)
+})
 
 export function postQuery(postId: string) {
   return queryOptions({

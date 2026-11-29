@@ -26,7 +26,7 @@ async function slowDown(page: Page, path: string) {
   return requests
 }
 
-const greeting = (page: Page) => page.getByRole("heading", { level: 1, name: `Hi ${alto.name}` })
+const greeting = (page: Page) => page.getByRole("heading", { level: 1, name: `Hi ${alto.name.split(" ")[0]}` })
 const startPage = (page: Page) => page.getByRole("link", { name: "CSK Hub", exact: true })
 const directory = (page: Page) => page.getByRole("heading", { level: 1, name: "Members" })
 // By address: a stack that ran the journeys before holds earlier runs' members of the same name.
@@ -160,7 +160,7 @@ test("a member deactivated while the app is open is signed out without a reload"
     (response) => new URL(response.url()).pathname === "/api/realtime/events" && response.status() === 200
   )
   await signIn(page, leaving)
-  await expect(page.getByRole("heading", { level: 1, name: `Hi ${leaving.name}` })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: `Hi ${leaving.name.split(" ")[0]}` })).toBeVisible()
   await connected
 
   // As an Admin's deactivation does (Better Auth's banUser ends the User's sessions). The stream
