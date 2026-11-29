@@ -189,7 +189,7 @@ function requestBody({ title, body, publisherGroupId, audienceAll, targets }: Po
 
 /**
  * The Post form's and confirmation dialogs' actions, for `useActionState`. Each sends one write,
- * refreshes the cached Posts reads, and moves the Member on as the Server Actions did: a publish
+ * refreshes the cached Posts reads, and moves the Member on: a publish
  * opens the Post, a new Draft its editor, a recall or discard the feed.
  */
 export function usePostCommands() {
