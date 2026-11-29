@@ -9,13 +9,17 @@ export type BrowserSession = typeof authClient.$Infer.Session
  * routing and presentation: every protected read and command establishes fresh authority on the
  * server. Sign-in, sign-out, a 401 response and an account-status event reload it
  * (`reloadSession`); nothing else refetches it.
+ *
+ * It reads the stored session, not Better Auth's five-minute cookie cache, and counts a deactivated
+ * User's surviving session as signed out: the API refuses that session, so treating it as signed
+ * in would send the User between sign-in and the app.
  */
 export const sessionQuery = queryOptions({
   queryKey: ["session"],
   queryFn: async (): Promise<BrowserSession | null> => {
-    const { data, error } = await authClient.getSession()
+    const { data, error } = await authClient.getSession({ query: { disableCookieCache: true } })
     if (error) throw new Error(`Loading the session failed with ${error.status}.`)
-    return data ?? null
+    return data && data.user.banned !== true ? data : null
   },
   staleTime: Number.POSITIVE_INFINITY,
   gcTime: Number.POSITIVE_INFINITY
