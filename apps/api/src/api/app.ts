@@ -20,8 +20,8 @@ import { broadcastsRouter } from "@/features/notification-broadcast/http"
 import { oauthConsentRouter, oidcClientAdministrationRouter } from "@/features/oidc-clients/http"
 import { orgStructureRouter } from "@/features/org-structure/http"
 import { postsRouter } from "@/features/posts/http"
+import { currentActorRouter } from "@/features/session/http"
 import { usersRouter } from "@/features/user-management/http"
-import { currentActorRouter } from "./current-actor"
 
 const openApiInfo = {
   title: "CSK Hub API",
