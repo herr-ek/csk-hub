@@ -4,7 +4,7 @@ import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/auth
 import { evaluatePermission } from "@/core/authz/policy-registry"
 import { getEnv } from "@/core/config/env"
 import { createDb } from "@/core/db"
-import type { ApiDependencies } from "@/core/http"
+import type { ApiHost } from "@/core/http"
 import { createApi, getApiContract } from "./app"
 
 function authorizationFor(actor: RequestAuthorization["actor"]): RequestAuthorization {
@@ -32,11 +32,8 @@ const db = createDb(getEnv().POSTGRES_URL)
 const secret = "api-assembly-test-secret-0123456789abcdef"
 const auth = createAuth({ database: db, baseURL: "http://hub.test", production: false, secret })
 
-function apiWith(overrides: Partial<ApiDependencies> = {}, publicOrigin?: string) {
-  return createApi({ auth, database: db, publicOrigin }, (dependencies) => ({
-    ...dependencies,
-    ...overrides
-  }))
+function apiWith(overrides: Partial<ApiHost> = {}, publicOrigin?: string) {
+  return createApi({ auth, database: db, publicOrigin, ...overrides })
 }
 
 describe("API assembly", () => {
@@ -110,19 +107,15 @@ describe("API assembly", () => {
 
   test("delegates every auth URL to Better Auth unchanged", async () => {
     const seen: string[] = []
-    const api = createApi({ auth, database: db }, (dependencies) => ({
-      ...dependencies,
-      services: {
-        ...dependencies.services,
-        auth: {
-          ...dependencies.services.auth,
-          handler: async (request) => {
-            seen.push(`${request.method} ${new URL(request.url).pathname} ${request.headers.get("cookie")}`)
-            return new Response("from auth", { status: 299, headers: { "set-cookie": "better-auth.session_token=x" } })
-          }
+    const api = apiWith({
+      auth: {
+        ...auth,
+        handler: async (request) => {
+          seen.push(`${request.method} ${new URL(request.url).pathname} ${request.headers.get("cookie")}`)
+          return new Response("from auth", { status: 299, headers: { "set-cookie": "better-auth.session_token=x" } })
         }
       }
-    }))
+    })
 
     const response = await api.request("/api/auth/sign-in/email", {
       method: "POST",

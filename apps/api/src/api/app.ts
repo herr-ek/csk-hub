@@ -2,11 +2,11 @@ import { oauthProviderAuthServerMetadata } from "@better-auth/oauth-provider"
 import { bodyLimit } from "hono/body-limit"
 import { createMiddleware } from "hono/factory"
 import {
-  type ApiDependencies,
   type ApiEnv,
   type ApiHost,
+  type ApiServices,
   apiError,
-  createApiDependencies,
+  createRequestResolver,
   createRouter,
   handleApiError
 } from "@/core/http"
@@ -51,24 +51,30 @@ function isHubOrigin(origin: string | undefined, url: string, publicOrigin: stri
   }
 }
 
-export function createApi(host?: ApiHost, configure = (dependencies: ApiDependencies) => dependencies) {
+/** The API, served for `host`. Without one it has only its routes, as contract generation needs. */
+export function createApi(host?: ApiHost) {
   const api = createRouter()
-  // Contract generation needs only the routes and does not configure Better Auth.
-  const dependencies = host && configure(createApiDependencies(host))
 
-  if (dependencies) {
-    const { auth } = dependencies.services
+  if (host) {
+    const { auth } = host
     const authorizationServerMetadata = oauthProviderAuthServerMetadata(auth)
     // RFC 8414 places this document at the root even though the issuer is mounted at /api/auth.
     api.get("/.well-known/oauth-authorization-server/api/auth", (c) => authorizationServerMetadata(c.req.raw))
     api.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw))
   }
 
+  const services: ApiServices | undefined = host && {
+    auth: host.auth,
+    database: host.database,
+    scheduleDelivery: host.scheduleDelivery ?? (() => {})
+  }
+  const resolveRequest = host && (host.resolveRequest ?? createRequestResolver(host.auth, host.database))
+
   const bindRequest = createMiddleware<ApiEnv>(async (c, next) => {
-    if (!dependencies) return next()
+    if (!services || !resolveRequest) return next()
     const sessionCookies = new Headers()
-    c.set("services", dependencies.services)
-    c.set("resolveRequest", () => dependencies.resolveRequest(c.req.raw.headers, sessionCookies))
+    c.set("services", services)
+    c.set("resolveRequest", () => resolveRequest(c.req.raw.headers, sessionCookies))
     await next()
     // A revoked or expired session is cleared by the cookies Better Auth sets during validation.
     for (const cookie of sessionCookies.getSetCookie()) c.header("Set-Cookie", cookie, { append: true })

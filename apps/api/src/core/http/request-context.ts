@@ -38,24 +38,28 @@ export type AuthApi = {
   [Name in AdministrationEndpoint]: (...args: Parameters<Auth["api"][Name]>) => ReturnType<Auth["api"][Name]>
 }
 
+/** Resolves the request with these headers; Set-Cookie headers for the response go in `responseHeaders`. */
+export type RequestResolver = (headers: Headers, responseHeaders: Headers) => Promise<ResolvedRequest>
+
+/** What the hosting process gives the API. */
 export type ApiHost = Readonly<{
   auth: Auth
   database: Database
+  /** The origin state-changing requests must come from; without it, the request's own host. */
   publicOrigin?: string
+  /** Starts outbox delivery after a write commits. */
   scheduleDelivery?: () => void
+  /** Ends open event streams when the process stops. */
   shutdown?: AbortSignal
+  /** Replaces session resolution; tests use it to fix or intercept the actor. */
+  resolveRequest?: RequestResolver
 }>
 
-type ApiServices = Readonly<{
+export type ApiServices = Readonly<{
   auth: Auth
   database: Database
   /** Starts outbox delivery after a write commits. */
   scheduleDelivery: () => void
-}>
-
-export type ApiDependencies = Readonly<{
-  services: ApiServices
-  resolveRequest: (headers: Headers, responseHeaders: Headers) => Promise<ResolvedRequest>
 }>
 
 export type ApiEnv = {
