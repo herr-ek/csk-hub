@@ -117,7 +117,7 @@ export function createOrganisationGroup(
   database: Database,
   input: {
     name?: string
-    type: Exclude<GroupType, GroupType.Choir | GroupType.Section>
+    type: Exclude<GroupType, typeof GroupType.Choir | typeof GroupType.Section>
     organisationYear?: number
   },
   today: IsoDate = cskToday()

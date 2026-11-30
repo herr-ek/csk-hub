@@ -1,4 +1,4 @@
-import { GroupType } from "@csk-hub/shared/core/org-structure"
+import { COMMITTEE_TYPES, GroupType } from "@csk-hub/shared/core/org-structure"
 import { NAME_MAX_LENGTH } from "@csk-hub/shared/features/org-structure/limits"
 import { createRoute, z } from "@hono/zod-openapi"
 import { commandResponses, errorResponses, jsonBody, jsonResponse } from "@/core/http"
@@ -55,7 +55,7 @@ const RosterMemberSchema = z
 const CommitteeSchema = z
   .object({
     key: z.string().openapi({ description: "The Group type, or an Other Group's id." }),
-    type: GroupTypeSchema,
+    type: z.enum([...COMMITTEE_TYPES, GroupType.Other]),
     groupId: z.string().nullable().openapi({ description: "Null while the year's Group is not set up." }),
     name: z.string().nullable().openapi({ description: "Null for a committee named by its type." }),
     organisationYear: z.int().nullable().openapi({ description: "Null for an ongoing Group." }),

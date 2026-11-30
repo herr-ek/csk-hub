@@ -45,7 +45,7 @@ function fixture(database: TestDatabase) {
     },
 
     /** A Section needs its Choir. */
-    async group(type: `${Exclude<GroupType, GroupType.Choir>}`, choirId: string | null = null) {
+    async group(type: Exclude<GroupType, typeof GroupType.Choir>, choirId: string | null = null) {
       const [row] = await db
         .insert(group)
         .values({

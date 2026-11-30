@@ -44,7 +44,7 @@ export function bootstrapOrgStructure(database: Database, today: IsoDate = cskTo
         must(
           await createOrganisationGroup(
             tx,
-            { type: type as Exclude<GroupType, GroupType.Choir | GroupType.Section>, organisationYear },
+            { type: type as Exclude<GroupType, typeof GroupType.Choir | typeof GroupType.Section>, organisationYear },
             today
           )
         )

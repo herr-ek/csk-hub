@@ -34,7 +34,7 @@ export function prepareOrganisationYear(database: Database, year: number, today:
         const result = await createOrganisationGroup(
           tx,
           {
-            type: type as Exclude<GroupType, GroupType.Choir | GroupType.Section>,
+            type: type as Exclude<GroupType, typeof GroupType.Choir | typeof GroupType.Section>,
             organisationYear: year
           },
           today
