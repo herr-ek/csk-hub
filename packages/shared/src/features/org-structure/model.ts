@@ -4,7 +4,7 @@ import type { Placement } from "./roster"
 
 /**
  * The organisation as the Admin pages read it. The API builds these, its contract describes them,
- * and the web app reads its responses as them, so both sides keep one spelling of the shared enums.
+ * and the web app consumes the generated response types.
  */
 
 export type SingerPlacement = Placement & {
@@ -75,7 +75,7 @@ export type RosterMember = {
 export type Committee = {
   /** The Group type, or the Group's id for an Other Group. */
   key: string
-  type: CommitteeType | GroupType.Other
+  type: CommitteeType | typeof GroupType.Other
   groupId: string | null
   name: string | null
   organisationYear: number | null

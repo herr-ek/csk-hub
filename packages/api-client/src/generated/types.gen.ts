@@ -1315,7 +1315,7 @@ export type CommitteeOverview = {
      * The Group type, or an Other Group's id.
      */
     key: string;
-    type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+    type: 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'other';
     /**
      * Null while the year's Group is not set up.
      */

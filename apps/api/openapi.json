@@ -4772,18 +4772,13 @@
           "type": {
             "type": "string",
             "enum": [
-              "choir",
-              "section",
-              "board",
-              "gig-group",
-              "gig-committee",
               "social-committee",
+              "gig-committee",
               "concert-committee",
               "recruitment-committee",
               "tour-committee",
               "nomination-committee",
               "web-team",
-              "parents-meeting",
               "archives",
               "memorisation-committee",
               "other"
