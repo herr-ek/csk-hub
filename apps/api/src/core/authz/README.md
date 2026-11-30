@@ -185,13 +185,10 @@ checks after deactivation or session revocation.
 `test/authz.typecheck.ts` checks invalid action/context combinations and policy registration
 through `bun run typecheck`.
 
-`createAuthorization({ database, readSession })`, imported directly from
-`@/core/authz/authorization`, is the internal server composition seam for those tests and for
-`index.ts`. The application entrypoint `@/core/authz` exposes `can`, `requirePermission`,
-`forCurrentRequest`, denial errors and caller-facing types; it does not re-export the factory.
-The API's request resolution (`createRequestResolver` in `core/http`) supplies the database and
-`readFreshSession` for the request's headers. Never use
-the factory to accept browser-supplied identity.
+The API's request resolver uses `createAuthorization({ database, readSession })` with
+`readFreshSession` for the request's headers. Events, Posts and Messaging use
+`authorizationForValidatedUser(database, userId)` to reload User facts during protected
+work. Pass only a User ID from the validated request actor into this interface.
 
 Event viewing contexts require trusted resource facts, dated audience Memberships and a server
 clock. Response/Registration privacy and Section-parent attendance rules are documented as future

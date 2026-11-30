@@ -1,5 +1,5 @@
 import type { Context } from "hono"
-import { createAuthorization } from "@/core/authz/authorization"
+import { authorizationForValidatedUser } from "@/core/authz/authorization"
 import type { ApiEnv } from "@/core/http"
 import type { PostAccess } from "../access"
 
@@ -10,9 +10,6 @@ import type { PostAccess } from "../access"
 export async function caller(c: Context<ApiEnv>) {
   const { authorization } = await c.var.resolveRequest()
   const actor = authorization.requirePermission({ action: "app.access" })
-  const withAccess: PostAccess = createAuthorization({
-    database: c.var.services.database,
-    readSession: async () => ({ user: { id: actor.userId } })
-  }).withCurrentRequest
+  const withAccess: PostAccess = authorizationForValidatedUser(c.var.services.database, actor.userId).withCurrentRequest
   return { authorization, actor, access: { database: c.var.services.database, withAccess } }
 }

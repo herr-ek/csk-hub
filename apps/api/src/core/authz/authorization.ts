@@ -40,15 +40,21 @@ export type RequestAuthorization = Readonly<{
  * Resource and relationship attributes come from the calling feature's trusted server reads.
  */
 export function createAuthorization({ database, readSession }: Dependencies) {
-  async function getActor(
-    connection: Database,
-    session: AuthorizationSession | null
-  ): Promise<AuthorizationActor | null> {
-    if (!session) return null
+  return bindAuthorization(database, async () => (await readSession())?.user.id)
+}
+
+/** Reloads User facts for an identity whose session the caller has already validated. */
+export function authorizationForValidatedUser(database: Database, userId: string) {
+  return bindAuthorization(database, async () => userId)
+}
+
+function bindAuthorization(database: Database, readUserId: () => Promise<string | undefined>) {
+  async function getActor(connection: Database, userId: string | undefined): Promise<AuthorizationActor | null> {
+    if (userId === undefined) return null
     const [row] = await connection
       .select({ id: user.id, role: user.role, banned: user.banned })
       .from(user)
-      .where(eq(user.id, session.user.id))
+      .where(eq(user.id, userId))
     if (!row || row.banned === true) return null
     return Object.freeze({
       userId: row.id,
@@ -63,7 +69,7 @@ export function createAuthorization({ database, readSession }: Dependencies) {
    * The feature must coordinate resource/fact reads and writes with their concurrent writers.
    */
   async function forCurrentRequest(connection = database): Promise<RequestAuthorization> {
-    return snapshot(await getActor(connection, await readSession()))
+    return snapshot(await getActor(connection, await readUserId()))
   }
 
   function snapshot(actor: AuthorizationActor | null): RequestAuthorization {
@@ -92,12 +98,12 @@ export function createAuthorization({ database, readSession }: Dependencies) {
     connection = database,
     { readOnly = false }: { readOnly?: boolean } = {}
   ): Promise<T> {
-    const session = await readSession()
+    const userId = await readUserId()
     return connection.transaction(async (tx) => {
       // A statement rather than transaction options: Postgres refuses it inside a transaction
       // already under way, where the options would be silently ignored.
       if (readOnly) await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`)
-      return work(snapshot(await getActor(tx, session)), tx)
+      return work(snapshot(await getActor(tx, userId)), tx)
     })
   }
 
