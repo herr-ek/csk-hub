@@ -577,6 +577,21 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     expect((await t.db.select().from(event).where(eq(event.id, sectional)))[0]?.status).toBe("Draft")
   })
 
+  test("fixed Event paths reach their collection handlers before the Event page route", async () => {
+    const admin = await h.signedIn({ role: "admin" })
+    for (const [path, expected] of [
+      ["managed", { items: expect.any(Array) }],
+      ["form-options", { locations: expect.any(Array) }],
+      ["locations", { items: expect.any(Array) }],
+      ["absence-reasons", { items: expect.any(Array) }],
+      ["rehearsal-schedule", { rehearsals: expect.any(Array) }]
+    ] as const) {
+      const response = await h.request(`/api/v1/events/${path}`, { cookie: admin.cookie })
+      expect(response.status).toBe(200)
+      expect(await json(response)).toMatchObject(expected)
+    }
+  })
+
   test("an Admin keeps the Locations and Absence reasons, which refuse duplicates", async () => {
     const admin = await h.signedIn({ role: "admin" })
     const member = await h.signedIn()

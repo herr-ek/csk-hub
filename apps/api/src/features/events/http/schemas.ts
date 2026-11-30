@@ -1,0 +1,57 @@
+import {
+  EVENT_STATUSES,
+  EVENT_TYPES,
+  EVENT_VIOLATIONS,
+  type EventStatus,
+  type EventType,
+  PARTICIPATION_MODES,
+  type ParticipationMode
+} from "@csk-hub/shared/features/events/model"
+import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
+import { z } from "@hono/zod-openapi"
+import { domainErrorResponse, errorResponses } from "@/core/http"
+import { NullableGroupLabelSchema } from "@/features/org-structure"
+
+export const EventTypeSchema = z.enum(EVENT_TYPES as [EventType, ...EventType[]])
+
+export const EventStatusSchema = z.enum(EVENT_STATUSES as [EventStatus, ...EventStatus[]])
+
+export const ParticipationModeSchema = z.enum(PARTICIPATION_MODES as [ParticipationMode, ...ParticipationMode[]])
+
+export const VoiceFamilySchema = z.enum(VOICE_FAMILIES)
+
+// Inline rather than a named component: OpenAPI 3.0 cannot mark a `$ref` nullable, and every use is.
+export const NullableEventDocumentSchema = z.record(z.string(), z.unknown()).nullable().openapi({
+  description:
+    "An Event description: the editor's document (ProseMirror JSON) with emphasis, lists and links; null when empty."
+})
+
+export const commandEventIdParams = z.object({ eventId: z.uuid() })
+
+export const whenQuery = z.enum(["upcoming", "past"]).default("upcoming")
+
+export const violations = {
+  ...domainErrorResponse("EventViolation", EVENT_VIOLATIONS),
+  description: "An Events rule refused the operation; nothing was saved."
+}
+
+export const commandFailures = {
+  400: errorResponses[400],
+  401: errorResponses[401],
+  403: errorResponses[403],
+  409: violations
+}
+
+export const ManagementCapabilitiesSchema = z
+  .object({
+    create: z.boolean().openapi({ description: "May create an Event: an Admin, or an organiser of some Group." }),
+    administer: z
+      .boolean()
+      .openapi({ description: "May administer every Event, the Locations and the Absence reasons." }),
+    scheduleRehearsals: z.boolean().openapi({ description: "May use the Rehearsal schedule." })
+  })
+  .openapi("EventManagementCapabilities", { description: "UI hints; every operation checks again." })
+
+export const TargetSchema = z.object({ group: NullableGroupLabelSchema, voiceFamily: VoiceFamilySchema.nullable() })
+
+export const eventIdParams = z.object({ eventId: z.string() })

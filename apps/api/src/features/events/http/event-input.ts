@@ -14,8 +14,41 @@ import {
   stockholmInstant
 } from "@csk-hub/shared/features/events/model"
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
-import { z } from "zod"
+import { z } from "@hono/zod-openapi"
 import type { EventInput } from "../events"
+import { EventTypeSchema, NullableEventDocumentSchema, ParticipationModeSchema, VoiceFamilySchema } from "./schemas"
+
+export const EventFormBodySchema = z
+  .object({
+    type: EventTypeSchema.optional(),
+    title: z.string().max(TITLE_MAX_LENGTH),
+    description: NullableEventDocumentSchema.optional(),
+    schedule: z.union([
+      z.object({ allDay: z.literal(false), startsAt: z.string().optional(), endsAt: z.string().optional() }),
+      z.object({ allDay: z.literal(true), firstDay: z.string().optional(), lastDay: z.string().optional() })
+    ]),
+    callTime: z.string().optional(),
+    respondBy: z.string().optional(),
+    participationMode: ParticipationModeSchema.optional(),
+    locationId: z.string().optional(),
+    locationText: optionalText(SHORT_TEXT_MAX_LENGTH),
+    organiserGroupId: z.string().optional(),
+    rehearsal: z.object({ leaderUserId: z.string().optional() }),
+    gig: z.object({
+      responsibleUserId: z.string().optional(),
+      contactName: optionalText(SHORT_TEXT_MAX_LENGTH),
+      contactDetails: optionalText(LONG_TEXT_MAX_LENGTH)
+    }),
+    social: z.object({ costInfo: optionalText(LONG_TEXT_MAX_LENGTH) }),
+    targets: z.array(z.object({ groupId: z.string().optional(), voiceFamily: VoiceFamilySchema.optional() })).max(50),
+    details: z
+      .array(z.object({ label: z.string().max(DETAIL_LABEL_MAX_LENGTH), value: z.string().max(LONG_TEXT_MAX_LENGTH) }))
+      .max(50)
+  })
+  .openapi("EventForm", {
+    description:
+      "The Event form. Times are Stockholm wall-clock `YYYY-MM-DDTHH:mm`, days `YYYY-MM-DD`; a missing field is blank."
+  })
 
 // A well-formed time Stockholm's clock skips, such as 02:30 when it springs forward, becomes an
 // invalid instant, which the module refuses as `invalid-date`.

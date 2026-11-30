@@ -20,15 +20,14 @@ import {
 } from "./organisation"
 import {
   ChoirStructureSchema,
-  CommitteeSchema,
   day,
-  GigGroupSchema,
-  GigGroupSummarySchema,
   GroupTypeSchema,
   HelperNoticesSchema,
+  IdName,
   OrganisationPermissionsSchema,
   organisationViolations,
   PersonSchema,
+  PositionSlotSchema,
   VoiceDivisionSchema,
   VoiceFamilySchema,
   yearContextFields
@@ -40,246 +39,310 @@ const groupName = z.string().trim().min(1).max(NAME_MAX_LENGTH)
 const groupParams = z.object({ groupId: z.uuid() })
 const GroupNameSchema = z.object({ name: groupName }).openapi("GroupNameInput")
 
-const routes = {
-  getCommitteesRoster: createRoute({
-    method: "get",
-    path: "/organisation/committees",
-    operationId: "getCommitteesRoster",
-    summary: "Every committee of a year with its members and what it is missing, then the ongoing Groups.",
-    tags: ["org-structure"],
-    request: { query: yearQuery },
-    responses: {
-      200: jsonResponse(
-        "The committees.",
-        z
-          .object({
-            ...yearContextFields,
-            choirs: z.array(ChoirStructureSchema),
-            committees: z.array(CommitteeSchema),
-            helpers: HelperNoticesSchema,
-            permissions: OrganisationPermissionsSchema
-          })
-          .openapi("CommitteesRoster")
-      ),
-      400: errorResponses[400],
-      ...readFailures
-    }
-  }),
-  addGroupMembers: createRoute({
-    method: "post",
-    path: "/organisation/group-members",
-    operationId: "addOrganisationGroupMembers",
-    summary: "Adds several people to a Group at once. All are added, or none.",
-    description:
-      "An annual committee is named by `type` and `organisationYear`, and the first person added to the current or next year sets up that year. Any other Group is named by `groupId`.",
-    tags: ["org-structure"],
-    request: {
-      ...jsonBody(
-        z
-          .object({
-            groupId: z.uuid().optional(),
-            type: GroupTypeSchema.optional(),
-            organisationYear: organisationYear.optional(),
-            userIds: z.array(userId).min(1),
-            voiceFamily: VoiceFamilySchema.optional(),
-            startDate: day(),
-            lastDay: day().optional().openapi({ description: "Inclusive." })
-          })
-          .refine(
-            ({ groupId, type, organisationYear }) =>
-              groupId !== undefined || (type !== undefined && organisationYear !== undefined),
-            { message: "missing-target", path: ["groupId"] }
-          )
-          .openapi("GroupMembersInput")
-      )
-    },
-    responses: { ...commandResponses("Added."), 409: organisationViolations }
-  }),
-  removeGroupMember: createRoute({
-    method: "post",
-    path: "/organisation/memberships/{membershipId}/remove",
-    operationId: "removeGroupMember",
-    summary: "Ends someone's direct participation after their last day, keeping it in the Group's history.",
-    tags: ["org-structure"],
-    request: {
-      params: z.object({ membershipId: z.uuid() }),
-      ...jsonBody(
-        z
-          .object({
-            lastDay: day()
-              .optional()
-              .openapi({ description: "Inclusive. Without it, removes someone who has not begun before today." })
-          })
-          .openapi("GroupMemberRemoval")
-      )
-    },
-    responses: { ...commandResponses("Removed."), 409: organisationViolations }
-  }),
-  createOtherGroup: createRoute({
-    method: "post",
-    path: "/organisation/groups",
-    operationId: "createOtherGroup",
-    summary: "Creates an Other Group.",
-    tags: ["org-structure"],
-    request: jsonBody(GroupNameSchema),
-    responses: { ...commandResponses("Created."), 409: organisationViolations }
-  }),
-  renameGroup: createRoute({
-    method: "put",
-    path: "/organisation/groups/{groupId}/name",
-    operationId: "renameGroup",
-    summary: "Renames a Group that carries a name of its own.",
-    tags: ["org-structure"],
-    request: { params: groupParams, ...jsonBody(GroupNameSchema) },
-    responses: { ...commandResponses("Renamed."), 409: organisationViolations }
-  }),
-  archiveGroup: createRoute({
-    method: "post",
-    path: "/organisation/groups/{groupId}/archive",
-    operationId: "archiveGroup",
-    summary: "Archives a non-annual Group; a Choir takes its Sections with it. Its history stays.",
-    tags: ["org-structure"],
-    request: { params: groupParams },
-    responses: { ...commandResponses("Archived."), 409: organisationViolations }
-  }),
-  getGigGroups: createRoute({
-    method: "get",
-    path: "/organisation/gig-groups",
-    operationId: "getGigGroups",
-    summary: "Every gig group, archived ones included, with the Voices singing in it today.",
-    tags: ["org-structure"],
-    responses: {
-      200: jsonResponse(
-        "The gig groups.",
-        z
-          .object({ gigGroups: z.array(GigGroupSummarySchema), permissions: OrganisationPermissionsSchema })
-          .openapi("GigGroupList")
-      ),
-      ...readFailures
-    }
-  }),
-  getGigGroup: createRoute({
-    method: "get",
-    path: "/organisation/gig-groups/{groupId}",
-    operationId: "getGigGroup",
-    summary: "One gig group's line-up and Gigledare, with everyone who could join.",
-    tags: ["org-structure"],
-    request: { params: groupParams },
-    responses: {
-      200: jsonResponse(
-        "The gig group.",
-        z
-          .object({
-            today: day(),
-            gigGroup: GigGroupSchema,
-            people: z.array(PersonSchema),
-            permissions: OrganisationPermissionsSchema
-          })
-          .openapi("GigGroupDetail")
-      ),
-      400: errorResponses[400],
-      ...readFailures,
-      404: errorResponses[404]
-    }
-  }),
-  createGigGroup: createRoute({
-    method: "post",
-    path: "/organisation/gig-groups",
-    operationId: "createGigGroup",
-    summary: "Creates a gig group.",
-    tags: ["org-structure"],
-    request: jsonBody(GroupNameSchema),
-    responses: { ...commandResponses("Created."), 409: organisationViolations }
-  }),
-  refillGigGroup: createRoute({
-    method: "post",
-    path: "/organisation/gig-groups/{groupId}/refill",
-    operationId: "refillGigGroup",
-    summary: "Changes a gig group's line-up in one go. All of it happens, or none.",
-    description: "Leavers are gone and joiners are in from `date`. A leaving Gigledare stops leading.",
-    tags: ["org-structure"],
-    request: {
-      params: groupParams,
-      ...jsonBody(
-        z
-          .object({
-            date: day(),
-            leave: z.array(z.uuid()).openapi({ description: "Membership ids." }),
-            voices: z.array(z.object({ membershipId: z.uuid(), voice: VoiceDivisionSchema })),
-            join: z.array(z.object({ userId, voice: VoiceDivisionSchema }))
-          })
-          .openapi("GigGroupRefill")
-      )
-    },
-    responses: { ...commandResponses("Changed."), 409: organisationViolations }
+const RosterMemberSchema = z
+  .object({
+    membershipId: z.string(),
+    userId: z.string(),
+    name: z.string(),
+    voice: VoiceDivisionSchema.nullable(),
+    voiceFamily: VoiceFamilySchema.nullable(),
+    choirs: z.array(IdName),
+    startDate: day(),
+    endDate: day().nullable().openapi({ description: "Exclusive." })
   })
-}
+  .openapi("RosterMember")
+
+const CommitteeSchema = z
+  .object({
+    key: z.string().openapi({ description: "The Group type, or an Other Group's id." }),
+    type: GroupTypeSchema,
+    groupId: z.string().nullable().openapi({ description: "Null while the year's Group is not set up." }),
+    name: z.string().nullable().openapi({ description: "Null for a committee named by its type." }),
+    organisationYear: z.int().nullable().openapi({ description: "Null for an ongoing Group." }),
+    members: z.array(RosterMemberSchema),
+    slots: z.array(PositionSlotSchema).openapi({ description: "The Positions that grant the committee." }),
+    gaps: z.object({ vacant: z.int(), families: z.array(z.string()), choirs: z.array(z.string()) })
+  })
+  .openapi("CommitteeOverview")
+
+const GigGroupSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    active: z.boolean(),
+    members: z.array(RosterMemberSchema).openapi({ description: "Current and planned." }),
+    leader: PositionSlotSchema
+  })
+  .openapi("GigGroup")
+
+const GigGroupSummarySchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    active: z.boolean(),
+    voices: z.array(VoiceDivisionSchema).openapi({ description: "Of those singing in it today." })
+  })
+  .openapi("GigGroupSummary")
 
 export function registerGroupRoutes(router: OrganisationRouter) {
-  router.openapi(routes.getCommitteesRoster, async (c) =>
-    c.json(
-      { ...(await loadCommittees(c.var.services.database, c.req.valid("query").year)), permissions: permissionsOf(c) },
-      200
-    )
+  router.openapi(
+    createRoute({
+      method: "get",
+      path: "/organisation/committees",
+      operationId: "getCommitteesRoster",
+      summary: "Every committee of a year with its members and what it is missing, then the ongoing Groups.",
+      tags: ["org-structure"],
+      request: { query: yearQuery },
+      responses: {
+        200: jsonResponse(
+          "The committees.",
+          z
+            .object({
+              ...yearContextFields,
+              choirs: z.array(ChoirStructureSchema),
+              committees: z.array(CommitteeSchema),
+              helpers: HelperNoticesSchema,
+              permissions: OrganisationPermissionsSchema
+            })
+            .openapi("CommitteesRoster")
+        ),
+        400: errorResponses[400],
+        ...readFailures
+      }
+    }),
+    async (c) =>
+      c.json(
+        {
+          ...(await loadCommittees(c.var.services.database, c.req.valid("query").year)),
+          permissions: permissionsOf(c)
+        },
+        200
+      )
   )
 
-  router.openapi(routes.addGroupMembers, async (c) => {
-    const { groupId, type, organisationYear, userIds, voiceFamily, startDate, lastDay } = c.req.valid("json")
-    // The schema requires one of the two ways to name the Group.
-    const target =
-      type !== undefined && organisationYear !== undefined ? { type, organisationYear } : { groupId: groupId as string }
-    return runCommand(c, (database) =>
-      addGroupMembers(database, {
-        target,
-        members: userIds.map((userId) => ({ userId, voiceFamily })),
-        startDate,
-        endDate: lastDay ? dayAfter(lastDay) : undefined
-      })
-    )
-  })
-
-  router.openapi(routes.removeGroupMember, async (c) => {
-    const { membershipId } = c.req.valid("param")
-    const { lastDay } = c.req.valid("json")
-    return runCommand(c, (database) =>
-      removeDirectMembership(database, { membershipId, date: lastDay ? dayAfter(lastDay) : cskToday() })
-    )
-  })
-
-  router.openapi(routes.createOtherGroup, async (c) => {
-    const { name } = c.req.valid("json")
-    return runCommand(c, (database) => createOrganisationGroup(database, { name, type: GroupType.Other }))
-  })
-
-  router.openapi(routes.renameGroup, async (c) => {
-    const { groupId } = c.req.valid("param")
-    const { name } = c.req.valid("json")
-    return runCommand(c, (database) => renameGroup(database, groupId, name))
-  })
-
-  router.openapi(routes.archiveGroup, async (c) => {
-    const { groupId } = c.req.valid("param")
-    return runCommand(c, (database) => archiveGroup(database, groupId))
-  })
-
-  router.openapi(routes.getGigGroups, async (c) =>
-    c.json({ gigGroups: await loadGigGroups(c.var.services.database), permissions: permissionsOf(c) }, 200)
+  router.openapi(
+    createRoute({
+      method: "post",
+      path: "/organisation/group-members",
+      operationId: "addOrganisationGroupMembers",
+      summary: "Adds several people to a Group at once. All are added, or none.",
+      description:
+        "An annual committee is named by `type` and `organisationYear`, and the first person added to the current or next year sets up that year. Any other Group is named by `groupId`.",
+      tags: ["org-structure"],
+      request: {
+        ...jsonBody(
+          z
+            .object({
+              groupId: z.uuid().optional(),
+              type: GroupTypeSchema.optional(),
+              organisationYear: organisationYear.optional(),
+              userIds: z.array(userId).min(1),
+              voiceFamily: VoiceFamilySchema.optional(),
+              startDate: day(),
+              lastDay: day().optional().openapi({ description: "Inclusive." })
+            })
+            .refine(
+              ({ groupId, type, organisationYear }) =>
+                groupId !== undefined || (type !== undefined && organisationYear !== undefined),
+              { message: "missing-target", path: ["groupId"] }
+            )
+            .openapi("GroupMembersInput")
+        )
+      },
+      responses: { ...commandResponses("Added."), 409: organisationViolations }
+    }),
+    async (c) => {
+      const { groupId, type, organisationYear, userIds, voiceFamily, startDate, lastDay } = c.req.valid("json")
+      // The schema requires one of the two ways to name the Group.
+      const target =
+        type !== undefined && organisationYear !== undefined
+          ? { type, organisationYear }
+          : { groupId: groupId as string }
+      return runCommand(c, (database) =>
+        addGroupMembers(database, {
+          target,
+          members: userIds.map((userId) => ({ userId, voiceFamily })),
+          startDate,
+          endDate: lastDay ? dayAfter(lastDay) : undefined
+        })
+      )
+    }
   )
 
-  router.openapi(routes.getGigGroup, async (c) => {
-    const loaded = await loadGigGroup(c.var.services.database, c.req.valid("param").groupId)
-    if (!loaded) return c.json({ code: "NOT_FOUND" as const }, 404)
-    return c.json({ ...loaded, permissions: permissionsOf(c) }, 200)
-  })
+  router.openapi(
+    createRoute({
+      method: "post",
+      path: "/organisation/memberships/{membershipId}/remove",
+      operationId: "removeGroupMember",
+      summary: "Ends someone's direct participation after their last day, keeping it in the Group's history.",
+      tags: ["org-structure"],
+      request: {
+        params: z.object({ membershipId: z.uuid() }),
+        ...jsonBody(
+          z
+            .object({
+              lastDay: day()
+                .optional()
+                .openapi({ description: "Inclusive. Without it, removes someone who has not begun before today." })
+            })
+            .openapi("GroupMemberRemoval")
+        )
+      },
+      responses: { ...commandResponses("Removed."), 409: organisationViolations }
+    }),
+    async (c) => {
+      const { membershipId } = c.req.valid("param")
+      const { lastDay } = c.req.valid("json")
+      return runCommand(c, (database) =>
+        removeDirectMembership(database, { membershipId, date: lastDay ? dayAfter(lastDay) : cskToday() })
+      )
+    }
+  )
 
-  router.openapi(routes.createGigGroup, async (c) => {
-    const { name } = c.req.valid("json")
-    return runCommand(c, (database) => createOrganisationGroup(database, { name, type: GroupType.GigGroup }))
-  })
+  router.openapi(
+    createRoute({
+      method: "post",
+      path: "/organisation/groups",
+      operationId: "createOtherGroup",
+      summary: "Creates an Other Group.",
+      tags: ["org-structure"],
+      request: jsonBody(GroupNameSchema),
+      responses: { ...commandResponses("Created."), 409: organisationViolations }
+    }),
+    async (c) => {
+      const { name } = c.req.valid("json")
+      return runCommand(c, (database) => createOrganisationGroup(database, { name, type: GroupType.Other }))
+    }
+  )
 
-  router.openapi(routes.refillGigGroup, async (c) => {
-    const { groupId } = c.req.valid("param")
-    const input = c.req.valid("json")
-    return runCommand(c, (database) => refillGigGroup(database, { ...input, groupId }))
-  })
+  router.openapi(
+    createRoute({
+      method: "put",
+      path: "/organisation/groups/{groupId}/name",
+      operationId: "renameGroup",
+      summary: "Renames a Group that carries a name of its own.",
+      tags: ["org-structure"],
+      request: { params: groupParams, ...jsonBody(GroupNameSchema) },
+      responses: { ...commandResponses("Renamed."), 409: organisationViolations }
+    }),
+    async (c) => {
+      const { groupId } = c.req.valid("param")
+      const { name } = c.req.valid("json")
+      return runCommand(c, (database) => renameGroup(database, groupId, name))
+    }
+  )
+
+  router.openapi(
+    createRoute({
+      method: "post",
+      path: "/organisation/groups/{groupId}/archive",
+      operationId: "archiveGroup",
+      summary: "Archives a non-annual Group; a Choir takes its Sections with it. Its history stays.",
+      tags: ["org-structure"],
+      request: { params: groupParams },
+      responses: { ...commandResponses("Archived."), 409: organisationViolations }
+    }),
+    async (c) => {
+      const { groupId } = c.req.valid("param")
+      return runCommand(c, (database) => archiveGroup(database, groupId))
+    }
+  )
+
+  router.openapi(
+    createRoute({
+      method: "get",
+      path: "/organisation/gig-groups",
+      operationId: "getGigGroups",
+      summary: "Every gig group, archived ones included, with the Voices singing in it today.",
+      tags: ["org-structure"],
+      responses: {
+        200: jsonResponse(
+          "The gig groups.",
+          z
+            .object({ gigGroups: z.array(GigGroupSummarySchema), permissions: OrganisationPermissionsSchema })
+            .openapi("GigGroupList")
+        ),
+        ...readFailures
+      }
+    }),
+    async (c) => c.json({ gigGroups: await loadGigGroups(c.var.services.database), permissions: permissionsOf(c) }, 200)
+  )
+
+  router.openapi(
+    createRoute({
+      method: "get",
+      path: "/organisation/gig-groups/{groupId}",
+      operationId: "getGigGroup",
+      summary: "One gig group's line-up and Gigledare, with everyone who could join.",
+      tags: ["org-structure"],
+      request: { params: groupParams },
+      responses: {
+        200: jsonResponse(
+          "The gig group.",
+          z
+            .object({
+              today: day(),
+              gigGroup: GigGroupSchema,
+              people: z.array(PersonSchema),
+              permissions: OrganisationPermissionsSchema
+            })
+            .openapi("GigGroupDetail")
+        ),
+        400: errorResponses[400],
+        ...readFailures,
+        404: errorResponses[404]
+      }
+    }),
+    async (c) => {
+      const loaded = await loadGigGroup(c.var.services.database, c.req.valid("param").groupId)
+      if (!loaded) return c.json({ code: "NOT_FOUND" as const }, 404)
+      return c.json({ ...loaded, permissions: permissionsOf(c) }, 200)
+    }
+  )
+
+  router.openapi(
+    createRoute({
+      method: "post",
+      path: "/organisation/gig-groups",
+      operationId: "createGigGroup",
+      summary: "Creates a gig group.",
+      tags: ["org-structure"],
+      request: jsonBody(GroupNameSchema),
+      responses: { ...commandResponses("Created."), 409: organisationViolations }
+    }),
+    async (c) => {
+      const { name } = c.req.valid("json")
+      return runCommand(c, (database) => createOrganisationGroup(database, { name, type: GroupType.GigGroup }))
+    }
+  )
+
+  router.openapi(
+    createRoute({
+      method: "post",
+      path: "/organisation/gig-groups/{groupId}/refill",
+      operationId: "refillGigGroup",
+      summary: "Changes a gig group's line-up in one go. All of it happens, or none.",
+      description: "Leavers are gone and joiners are in from `date`. A leaving Gigledare stops leading.",
+      tags: ["org-structure"],
+      request: {
+        params: groupParams,
+        ...jsonBody(
+          z
+            .object({
+              date: day(),
+              leave: z.array(z.uuid()).openapi({ description: "Membership ids." }),
+              voices: z.array(z.object({ membershipId: z.uuid(), voice: VoiceDivisionSchema })),
+              join: z.array(z.object({ userId, voice: VoiceDivisionSchema }))
+            })
+            .openapi("GigGroupRefill")
+        )
+      },
+      responses: { ...commandResponses("Changed."), 409: organisationViolations }
+    }),
+    async (c) => {
+      const { groupId } = c.req.valid("param")
+      const input = c.req.valid("json")
+      return runCommand(c, (database) => refillGigGroup(database, { ...input, groupId }))
+    }
+  )
 }

@@ -1,0 +1,186 @@
+import { createRoute, z } from "@hono/zod-openapi"
+import {
+  type ApiRouter,
+  CursorQuerySchema,
+  cursorPage,
+  errorResponses,
+  instant,
+  jsonResponse,
+  validationFailure
+} from "@/core/http"
+import { NullableGroupLabelSchema } from "@/features/org-structure"
+import {
+  decodeNewsFeedCursor,
+  getPublishedPost,
+  listLatestPosts,
+  listNewsFeed,
+  NEWS_FEED_PAGE_SIZE,
+  type NewsFeedEntry
+} from "../service"
+import { listUnreadPostIds } from "../unread/service"
+import { caller } from "./context"
+import { PostPermissionsSchema, postIdParams, RichTextDocumentSchema, VoiceFamilySchema } from "./schemas"
+
+const PublishedPostFields = {
+  id: z.string(),
+  title: z.string(),
+  authorName: z
+    .string()
+    .nullable()
+    .openapi({ description: "Null when the reader may not see who wrote a Group Post, or after Erasure." }),
+  showAuthor: z.boolean(),
+  publisher: NullableGroupLabelSchema.openapi({ description: "The publishing Group; null for a personal Post." }),
+  audienceAll: z.boolean(),
+  lastEditorName: z.string().nullable(),
+  lastEditorRecorded: z.boolean().openapi({ description: "Whether the byline names the last editor." }),
+  publishedAt: instant(),
+  editedAt: instant().nullable().openapi({ description: "When the content or audience last changed after publishing." })
+}
+
+const ReaderTargetSchema = z
+  .object({ group: NullableGroupLabelSchema, voiceFamily: VoiceFamilySchema.nullable() })
+  .openapi("PostReaderTarget", { description: "An audience target that matches the reader; null group is all CSK." })
+
+const NewsFeedEntrySchema = z
+  .object({
+    ...PublishedPostFields,
+    targets: z.array(ReaderTargetSchema).openapi({ description: "Only the targets the reader matches." }),
+    body: RichTextDocumentSchema
+  })
+  .openapi("NewsFeedEntry")
+
+const NewsFeedSchema = cursorPage("NewsFeedPage", NewsFeedEntrySchema.extend({ unread: z.boolean() }))
+  .extend({ permissions: z.object({ create: z.boolean() }) })
+  .openapi("NewsFeed")
+
+const PostViewSchema = NewsFeedEntrySchema.extend({
+  permissions: PostPermissionsSchema,
+  revision: z
+    .int()
+    .nullable()
+    .openapi({ description: "Pass to edit or recall commands; null when the reader may do neither." })
+}).openapi("PostView")
+
+const LatestPostsSchema = z
+  .object({ items: z.array(z.object(PublishedPostFields)) })
+  .openapi("LatestPosts", { description: "Newest first, without bodies or audience targets." })
+
+function iso(date: Date) {
+  return date.toISOString()
+}
+
+/** Picks the contract's fields, so internal columns never reach a client. */
+function publishedFields(entry: Omit<NewsFeedEntry, "body" | "targets">) {
+  return {
+    id: entry.id,
+    title: entry.title,
+    authorName: entry.authorName,
+    showAuthor: entry.showAuthor,
+    publisher: entry.publisher,
+    audienceAll: entry.audienceAll,
+    lastEditorName: entry.lastEditorName,
+    lastEditorRecorded: entry.lastEditorRecorded,
+    publishedAt: iso(entry.publishedAt),
+    editedAt: entry.editedAt ? iso(entry.editedAt) : null
+  }
+}
+
+function feedEntry(entry: NewsFeedEntry) {
+  return { ...publishedFields(entry), targets: entry.targets, body: entry.body }
+}
+
+export function registerPostFeedRoutes(router: ApiRouter) {
+  router.openapi(
+    createRoute({
+      method: "get",
+      path: "/posts",
+      operationId: "listNewsFeed",
+      summary: "A page of the News feed, newest first, with the caller's unread marks.",
+      description: "With `query`, only Posts whose title or body match it, in web-search syntax.",
+      tags: ["posts"],
+      request: {
+        query: CursorQuerySchema.extend({
+          limit: z.coerce.number().int().min(1).max(100).default(NEWS_FEED_PAGE_SIZE),
+          query: z.string().trim().max(200).optional()
+        })
+      },
+      responses: {
+        200: jsonResponse("The page.", NewsFeedSchema),
+        400: errorResponses[400],
+        401: errorResponses[401]
+      }
+    }),
+    async (c) => {
+      const { authorization, actor, dependencies } = await caller(c)
+      const { cursor, limit, query } = c.req.valid("query")
+      const after = cursor ? decodeNewsFeedCursor(cursor) : null
+      if (cursor && !after) return validationFailure(c, [{ path: ["cursor"], code: "invalid_value" }])
+      const [page, unread] = await Promise.all([
+        listNewsFeed({ query: query || undefined, after, limit }, dependencies.database, dependencies.withAccess),
+        listUnreadPostIds(dependencies.database, actor.userId)
+      ])
+      return c.json(
+        {
+          items: page.entries.map((entry) => ({ ...feedEntry(entry), unread: unread.has(entry.id) })),
+          nextCursor: page.nextCursor,
+          permissions: { create: authorization.can({ action: "post.create" }) }
+        },
+        200
+      )
+    }
+  )
+
+  router.openapi(
+    createRoute({
+      method: "get",
+      path: "/posts/latest",
+      operationId: "listLatestPosts",
+      summary: "The newest published Posts without their bodies, for overviews.",
+      tags: ["posts"],
+      request: { query: z.object({ limit: z.coerce.number().int().min(1).max(20).default(3) }) },
+      responses: {
+        200: jsonResponse("The newest Posts.", LatestPostsSchema),
+        400: errorResponses[400],
+        401: errorResponses[401]
+      }
+    }),
+    async (c) => {
+      const { dependencies } = await caller(c)
+      const posts = await listLatestPosts(c.req.valid("query").limit, dependencies.database, dependencies.withAccess)
+      return c.json({ items: posts.map(publishedFields) }, 200)
+    }
+  )
+}
+
+export function registerPublishedPostRoute(router: ApiRouter) {
+  router.openapi(
+    createRoute({
+      method: "get",
+      path: "/posts/{postId}",
+      operationId: "getPost",
+      summary: "A published Post with the caller's permissions on it.",
+      description: "Drafts, Recalled Posts, discarded Posts and Posts outside the caller's audience are 404.",
+      tags: ["posts"],
+      request: { params: postIdParams },
+      responses: { 200: jsonResponse("The Post.", PostViewSchema), 401: errorResponses[401], 404: errorResponses[404] }
+    }),
+    async (c) => {
+      const { dependencies } = await caller(c)
+      const post = await getPublishedPost(c.req.valid("param").postId, dependencies.database, dependencies.withAccess)
+      if (!post) return c.json({ code: "NOT_FOUND" as const }, 404)
+      return c.json(
+        {
+          ...feedEntry(post),
+          permissions: {
+            edit: post.permissions.update,
+            publish: false,
+            recall: post.permissions.unpublish,
+            discard: false
+          },
+          revision: post.manageRevision
+        },
+        200
+      )
+    }
+  )
+}
