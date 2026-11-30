@@ -35,12 +35,11 @@ export function useSession(): BrowserSession | null | undefined {
   return useQuery(sessionQuery).data
 }
 
-/**
- * Reloads the session after sign-in, sign-out, a 401 or an account-status change, and drops every
- * other cached read: they belonged to the previous identity.
- */
-export async function reloadSession(queryClient: QueryClient) {
-  const session = await queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 })
-  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionQuery.queryKey[0] })
-  return session
+export function sessionScope(session: BrowserSession | null | undefined) {
+  if (!session) return session
+  return JSON.stringify([session.user.id, session.user.role, session.session.id, session.session.impersonatedBy])
+}
+
+export function reloadSession(queryClient: QueryClient) {
+  return queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 })
 }

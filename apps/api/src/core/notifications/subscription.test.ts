@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test"
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from "bun:test"
 import { createECDH } from "node:crypto"
 import { createTestDatabase } from "@test/database"
 import { eq } from "drizzle-orm"
@@ -23,7 +23,6 @@ if (process.env.CSK_NOTIFICATION_TEST_FILE !== import.meta.path) {
   }, 15_000)
 } else {
   const database = await createTestDatabase()
-  if (database) mock.module("@/core/db", () => ({ db: database.db }))
   const operations = await import("./subscription")
   const webpush = (await import("web-push")).default
   const sendNotification = spyOn(webpush, "sendNotification").mockResolvedValue({
@@ -60,63 +59,68 @@ if (process.env.CSK_NOTIFICATION_TEST_FILE !== import.meta.path) {
     })
 
     test("the push recipient picker searches wildcard characters literally", async () => {
-      await subscribe(firstUser, subscription)
-      await subscribe(secondUser, { ...subscription, endpoint: `${subscription.endpoint}-second` })
+      await subscribe(t.db, firstUser, subscription)
+      await subscribe(t.db, secondUser, { ...subscription, endpoint: `${subscription.endpoint}-second` })
       await t.db.update(user).set({ name: "Singer %_\\" }).where(eq(user.id, firstUser))
       for (const search of ["%", "_", "\\"]) {
-        expect((await listUsersWithActiveSubscriptions(search)).map(({ id }) => id)).toEqual([firstUser])
+        expect((await listUsersWithActiveSubscriptions(t.db, search)).map(({ id }) => id)).toEqual([firstUser])
       }
     })
 
     test("inactive Users are excluded from every delivery operation and the picker", async () => {
-      await subscribe(firstUser, subscription)
+      await subscribe(t.db, firstUser, subscription)
       await t.db.update(user).set({ banned: true }).where(eq(user.id, firstUser))
       for (const send of [
-        () => delivery.sendToAll({ body: "Hello" }),
-        () => delivery.sendToUsers([firstUser], { body: "Hello" }),
-        () => delivery.sendToUser(firstUser, { body: "Hello" })
+        () => delivery.sendToAll(t.db, { body: "Hello" }),
+        () => delivery.sendToUsers(t.db, [firstUser], { body: "Hello" }),
+        () => delivery.sendToUser(t.db, firstUser, { body: "Hello" })
       ]) {
         expect(await send()).toMatchObject({ accepted: 0, error: "noActiveSubscriptions" })
       }
-      expect(await listUsersWithActiveSubscriptions()).toEqual([])
-      expect(await listUsersWithActiveSubscriptions(firstUser)).toEqual([])
+      expect(await listUsersWithActiveSubscriptions(t.db)).toEqual([])
+      expect(await listUsersWithActiveSubscriptions(t.db, firstUser)).toEqual([])
       expect(sendNotification).not.toHaveBeenCalled()
       expect(await t.db.select().from(pushSubscription)).toMatchObject([{ status: "active" }])
     })
 
     test("false and null activity flags remain eligible", async () => {
-      await subscribe(firstUser, subscription)
-      await subscribe(secondUser, { ...subscription, endpoint: `${subscription.endpoint}-second` })
+      await subscribe(t.db, firstUser, subscription)
+      await subscribe(t.db, secondUser, { ...subscription, endpoint: `${subscription.endpoint}-second` })
       await t.db.update(user).set({ banned: null }).where(eq(user.id, secondUser))
-      expect(await delivery.sendToAll({ body: "Hello" })).toMatchObject({ accepted: 2, failed: 0 })
-      expect(await delivery.sendToUsers([secondUser], { body: "Hello" })).toMatchObject({ accepted: 1, failed: 0 })
-      expect(await delivery.sendToUser(firstUser, { body: "Hello" })).toMatchObject({ accepted: 1, failed: 0 })
-      expect((await listUsersWithActiveSubscriptions()).map(({ id }) => id).sort()).toEqual(
+      expect(await delivery.sendToAll(t.db, { body: "Hello" })).toMatchObject({ accepted: 2, failed: 0 })
+      expect(await delivery.sendToUsers(t.db, [secondUser], { body: "Hello" })).toMatchObject({
+        accepted: 1,
+        failed: 0
+      })
+      expect(await delivery.sendToUser(t.db, firstUser, { body: "Hello" })).toMatchObject({ accepted: 1, failed: 0 })
+      expect((await listUsersWithActiveSubscriptions(t.db)).map(({ id }) => id).sort()).toEqual(
         [firstUser, secondUser].sort()
       )
-      expect((await listUsersWithActiveSubscriptions(`${firstUser}@example.test`)).map(({ id }) => id)).toEqual([
+      expect((await listUsersWithActiveSubscriptions(t.db, `${firstUser}@example.test`)).map(({ id }) => id)).toEqual([
         firstUser
       ])
       await t.db.update(user).set({ banned: true }).where(eq(user.id, secondUser))
-      expect(await delivery.sendToUsers([firstUser, secondUser], { body: "Hello" })).toMatchObject({ accepted: 1 })
+      expect(await delivery.sendToUsers(t.db, [firstUser, secondUser], { body: "Hello" })).toMatchObject({
+        accepted: 1
+      })
     })
 
     test("reactivation restores eligibility without changing healthy device bindings", async () => {
-      await subscribe(firstUser, subscription)
+      await subscribe(t.db, firstUser, subscription)
       await t.db.update(user).set({ banned: true }).where(eq(user.id, firstUser))
-      expect(await delivery.sendToUser(firstUser, { body: "Hello" })).toMatchObject({ accepted: 0 })
+      expect(await delivery.sendToUser(t.db, firstUser, { body: "Hello" })).toMatchObject({ accepted: 0 })
       await t.db.update(user).set({ banned: false }).where(eq(user.id, firstUser))
-      expect(await delivery.sendToUser(firstUser, { body: "Hello" })).toMatchObject({ accepted: 1 })
-      expect(await listUsersWithActiveSubscriptions()).toHaveLength(1)
+      expect(await delivery.sendToUser(t.db, firstUser, { body: "Hello" })).toMatchObject({ accepted: 1 })
+      expect(await listUsersWithActiveSubscriptions(t.db)).toHaveLength(1)
       await t.db.update(pushSubscription).set({ status: "disabled" })
       await t.db.update(user).set({ banned: true }).where(eq(user.id, firstUser))
       await t.db.update(user).set({ banned: false }).where(eq(user.id, firstUser))
-      expect(await delivery.sendToUser(firstUser, { body: "Hello" })).toMatchObject({ accepted: 0 })
-      expect(await listUsersWithActiveSubscriptions()).toEqual([])
+      expect(await delivery.sendToUser(t.db, firstUser, { body: "Hello" })).toMatchObject({ accepted: 0 })
+      expect(await listUsersWithActiveSubscriptions(t.db)).toEqual([])
     })
 
     test("rebinding transfers the one endpoint row and refreshes keys and lifecycle", async () => {
-      await subscribe(firstUser, subscription)
+      await subscribe(t.db, firstUser, subscription)
       await t.db
         .update(pushSubscription)
         .set({ status: "disabled", failureCount: 3, disabledAt: new Date(), disabledReason: "old failure" })
@@ -125,7 +129,7 @@ if (process.env.CSK_NOTIFICATION_TEST_FILE !== import.meta.path) {
         keys: { ...subscription.keys, auth: Buffer.alloc(16, 2).toString("base64url") },
         deviceLabel: "New browser"
       }
-      await subscribe(secondUser, refreshed)
+      await subscribe(t.db, secondUser, refreshed)
       const rows = await t.db.select().from(pushSubscription)
       expect(rows).toHaveLength(1)
       expect(rows[0]).toMatchObject({
@@ -137,40 +141,42 @@ if (process.env.CSK_NOTIFICATION_TEST_FILE !== import.meta.path) {
         disabledAt: null,
         disabledReason: null
       })
-      expect(await hasActiveSubscription(firstUser, subscription.endpoint)).toBe(false)
-      expect(await hasActiveSubscription(secondUser, subscription.endpoint)).toBe(true)
+      expect(await hasActiveSubscription(t.db, firstUser, subscription.endpoint)).toBe(false)
+      expect(await hasActiveSubscription(t.db, secondUser, subscription.endpoint)).toBe(true)
     })
 
     test("only an endpoint's current owner can remove it", async () => {
-      await subscribe(firstUser, subscription)
-      expect(await unsubscribe(secondUser, subscription.endpoint)).toBe(false)
-      expect(await hasActiveSubscription(firstUser, subscription.endpoint)).toBe(true)
-      expect(await unsubscribe(firstUser, subscription.endpoint)).toBe(true)
-      expect(await hasActiveSubscription(firstUser, subscription.endpoint)).toBe(false)
-      expect(await unsubscribe(firstUser, subscription.endpoint)).toBe(false)
+      await subscribe(t.db, firstUser, subscription)
+      expect(await unsubscribe(t.db, secondUser, subscription.endpoint)).toBe(false)
+      expect(await hasActiveSubscription(t.db, firstUser, subscription.endpoint)).toBe(true)
+      expect(await unsubscribe(t.db, firstUser, subscription.endpoint)).toBe(true)
+      expect(await hasActiveSubscription(t.db, firstUser, subscription.endpoint)).toBe(false)
+      expect(await unsubscribe(t.db, firstUser, subscription.endpoint)).toBe(false)
     })
 
     test("disabled rows do not count as active bindings", async () => {
-      await subscribe(firstUser, subscription)
+      await subscribe(t.db, firstUser, subscription)
       await t.db.update(pushSubscription).set({ status: "disabled" }).where(eq(pushSubscription.userId, firstUser))
-      expect(await hasActiveSubscription(firstUser, subscription.endpoint)).toBe(false)
+      expect(await hasActiveSubscription(t.db, firstUser, subscription.endpoint)).toBe(false)
     })
 
     test("invalid input cannot overwrite an existing owner's binding", async () => {
-      await subscribe(firstUser, subscription)
+      await subscribe(t.db, firstUser, subscription)
       await expect(
-        subscribe(secondUser, { ...subscription, keys: { p256dh: "invalid", auth: "invalid" } })
+        subscribe(t.db, secondUser, { ...subscription, keys: { p256dh: "invalid", auth: "invalid" } })
       ).rejects.toThrow(InvalidNotificationSubscriptionError)
-      expect(await hasActiveSubscription(firstUser, subscription.endpoint)).toBe(true)
-      expect(await hasActiveSubscription(secondUser, subscription.endpoint)).toBe(false)
+      expect(await hasActiveSubscription(t.db, firstUser, subscription.endpoint)).toBe(true)
+      expect(await hasActiveSubscription(t.db, secondUser, subscription.endpoint)).toBe(false)
     })
 
     test("unsupported lookup and removal reject without changing stored rows", async () => {
-      await subscribe(firstUser, subscription)
+      await subscribe(t.db, firstUser, subscription)
       const unsupported = "https://unsupported.example/channel"
-      await expect(hasActiveSubscription(firstUser, unsupported)).rejects.toThrow(InvalidNotificationSubscriptionError)
-      await expect(unsubscribe(firstUser, unsupported)).rejects.toThrow(InvalidNotificationSubscriptionError)
-      expect(await hasActiveSubscription(firstUser, subscription.endpoint)).toBe(true)
+      await expect(hasActiveSubscription(t.db, firstUser, unsupported)).rejects.toThrow(
+        InvalidNotificationSubscriptionError
+      )
+      await expect(unsubscribe(t.db, firstUser, unsupported)).rejects.toThrow(InvalidNotificationSubscriptionError)
+      expect(await hasActiveSubscription(t.db, firstUser, subscription.endpoint)).toBe(true)
     })
   })
 }

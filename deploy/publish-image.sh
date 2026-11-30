@@ -73,7 +73,7 @@ if [[ "${SKIP_CHECKS:-}" != 1 ]]; then
     bun install --frozen-lockfile
     bun run lint
     bun run typecheck
-    bun run tst
+    REQUIRE_TEST_DATABASE=1 bun run tst
   )
 else
   echo "⚠  SKIP_CHECKS=1: publishing without lint, typecheck and tests." >&2

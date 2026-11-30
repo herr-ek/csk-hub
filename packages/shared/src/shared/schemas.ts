@@ -1,5 +1,4 @@
 import { z } from "zod"
-import { passwordPolicy } from "./policy"
 
 export const validationMessageIds = {
   required: "validation.required",
@@ -10,10 +9,12 @@ export const validationMessageIds = {
   passwordsMismatch: "validation.passwordsMismatch"
 } as const
 
+export const minPasswordLength = 8
+
 export const passwordSchema = z
   .string({ error: validationMessageIds.required })
   .min(1, { message: validationMessageIds.required })
-  .pipe(z.string().min(passwordPolicy.minPasswordLength, { message: validationMessageIds.passwordTooShort }))
+  .pipe(z.string().min(minPasswordLength, { message: validationMessageIds.passwordTooShort }))
 
 export const normalizedEmailSchema = z
   .string({ error: validationMessageIds.required })

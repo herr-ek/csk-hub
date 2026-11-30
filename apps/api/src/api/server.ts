@@ -1,8 +1,7 @@
 import { logger } from "@csk-hub/shared/core/logging"
 import { createConfiguredAuth } from "@/core/auth"
-import { env } from "@/core/config/env"
-import { db } from "@/core/db"
-import { createApiDependencies } from "@/core/http"
+import { getEnv } from "@/core/config/env"
+import { createDb } from "@/core/db"
 import { startActivityWorker } from "@/core/realtime/worker"
 import { conversationActivityPolicy } from "@/features/messaging/activity"
 import { createApi, MAX_REQUEST_BODY_BYTES } from "./app"
@@ -13,20 +12,20 @@ import { createApi, MAX_REQUEST_BODY_BYTES } from "./app"
  * own servers call the API by service name and send that origin.
  */
 
+const env = getEnv()
+const db = createDb(env.POSTGRES_URL)
+
 // Outbox delivery runs here, independently of requests; writes wake it after they commit.
-const worker = startActivityWorker(conversationActivityPolicy)
+const worker = startActivityWorker(db, conversationActivityPolicy)
 const shutdown = new AbortController()
 
-const api = createApi(
-  createApiDependencies({
-    auth: createConfiguredAuth(db),
-    database: db,
-    secret: env.BETTER_AUTH_SECRET,
-    publicOrigin: new URL(env.BETTER_AUTH_URL).origin,
-    scheduleDelivery: worker.wake,
-    shutdown: shutdown.signal
-  })
-)
+const api = createApi({
+  auth: createConfiguredAuth(db),
+  database: db,
+  publicOrigin: new URL(env.BETTER_AUTH_URL).origin,
+  scheduleDelivery: worker.wake,
+  shutdown: shutdown.signal
+})
 
 const server = Bun.serve({
   hostname: "0.0.0.0",

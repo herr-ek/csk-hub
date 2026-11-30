@@ -1,22 +1,14 @@
 import { locales } from "@csk-hub/shared/core/i18n/locales"
 import { logger } from "@csk-hub/shared/core/logging"
-import { activationSchema } from "@csk-hub/shared/features/account/activation/schemas"
 import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
-import {
-  type ApiEnv,
-  commandDone,
-  createRouter,
-  errorResponses,
-  jsonBody,
-  jsonResponse,
-  ValidationErrorSchema
-} from "@/core/http"
+import { type ApiEnv, createRouter, errorResponses, jsonBody, jsonResponse, ValidationErrorSchema } from "@/core/http"
 import { hasActiveSubscription, sendToUser, subscribe, unsubscribe } from "@/core/notifications"
 import { InvalidNotificationSubscriptionError } from "@/core/notifications/subscription-validation"
 import { updateUserPreferences } from "@/core/preferences"
+import { activationSchema } from "./activation-schema"
 
 const ActivationErrorSchema = z
   .object({
@@ -189,14 +181,14 @@ export const accountRouter = createRouter()
 
 accountRouter.openapi(routes.updateLocalePreference, async (c) => {
   const userId = await activeUserId(c)
-  await updateUserPreferences(userId, { locale: c.req.valid("json").locale }, c.var.database)
-  return commandDone(c)
+  await updateUserPreferences(c.var.services.database, userId, { locale: c.req.valid("json").locale })
+  return c.body(null, 204)
 })
 
 accountRouter.openapi(routes.getPushSubscriptionStatus, async (c) => {
   const userId = await activeUserId(c)
   try {
-    const bound = await hasActiveSubscription(userId, c.req.valid("json").endpoint, c.var.database)
+    const bound = await hasActiveSubscription(c.var.services.database, userId, c.req.valid("json").endpoint)
     return c.json({ binding: bound ? ("bound" as const) : ("unbound" as const) }, 200)
   } catch (error) {
     if (error instanceof InvalidNotificationSubscriptionError) return c.json({ binding: "unsupported" as const }, 200)
@@ -207,17 +199,17 @@ accountRouter.openapi(routes.getPushSubscriptionStatus, async (c) => {
 accountRouter.openapi(routes.registerPushSubscription, async (c) => {
   const userId = await activeUserId(c)
   try {
-    await subscribe(userId, c.req.valid("json"), c.var.database)
+    await subscribe(c.var.services.database, userId, c.req.valid("json"))
   } catch (error) {
     if (error instanceof InvalidNotificationSubscriptionError) return invalidSubscription(c)
     throw error
   }
-  return commandDone(c)
+  return c.body(null, 204)
 })
 
 accountRouter.openapi(routes.sendTestPushNotification, async (c) => {
   const userId = await activeUserId(c)
-  return c.json(await sendToUser(userId, { body: c.req.valid("json").message }, c.var.database), 200)
+  return c.json(await sendToUser(c.var.services.database, userId, { body: c.req.valid("json").message }), 200)
 })
 
 accountRouter.openapi(routes.removePushSubscription, async (c) => {
@@ -225,7 +217,7 @@ accountRouter.openapi(routes.removePushSubscription, async (c) => {
   const { sessionUserId } = await c.var.resolveRequest()
   if (!sessionUserId) return c.json({ code: "UNAUTHENTICATED" as const }, 401)
   try {
-    const removed = await unsubscribe(sessionUserId, c.req.valid("json").endpoint, c.var.database)
+    const removed = await unsubscribe(c.var.services.database, sessionUserId, c.req.valid("json").endpoint)
     return c.json({ removed }, 200)
   } catch (error) {
     if (error instanceof InvalidNotificationSubscriptionError) return invalidSubscription(c)
@@ -237,7 +229,10 @@ accountRouter.openapi(routes.activateAccount, async (c) => {
   const input = activationSchema.safeParse(c.req.valid("json"))
   if (!input.success) return c.json({ code: activationFailure(input.error.issues) }, 400)
   try {
-    await c.var.auth.setPassword(c.req.raw.headers, input.data.password)
+    await c.var.services.auth.api.setPassword({
+      headers: c.req.raw.headers,
+      body: { newPassword: input.data.password }
+    })
   } catch (error) {
     const status = getErrorStatus(error)
     const code = getErrorCode(error)
@@ -247,5 +242,5 @@ accountRouter.openapi(routes.activateAccount, async (c) => {
     logger.error("auth.activation.failed", { errorCode: code, errorName: getErrorName(error), status })
     throw error
   }
-  return commandDone(c)
+  return c.body(null, 204)
 })

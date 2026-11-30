@@ -1,16 +1,16 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
 import { eq, sql } from "drizzle-orm"
-import { type AuthorizationDatabase, AuthorizationDeniedError, createAuthorization } from "@/core/authz/authorization"
+import { AuthorizationDeniedError, createAuthorization } from "@/core/authz/authorization"
+import type { Database } from "@/core/db"
 import { session, user } from "@/core/db/schema/auth"
 import { post } from "@/core/db/schema/posts"
 import { createPost } from "@/features/posts/lifecycle"
 import { getEditablePost, getPublishedPost, listNewsFeed, listOwnDrafts } from "@/features/posts/service"
-import { createTestDatabase } from "./database"
+import { createTestDatabase, describeWithDatabase } from "./database"
 
 const database = await createTestDatabase()
 
-describe.skipIf(!database)("adopted Post authorization", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("adopted Post authorization", database, (t) => {
   afterAll(t.drop)
 
   async function actor(role = "user") {
@@ -31,20 +31,17 @@ describe.skipIf(!database)("adopted Post authorization", () => {
   }
 
   async function notice(authorId: string, publish: boolean) {
-    return createPost(
-      {
-        authorId,
-        publish,
-        content: {
-          title: "Notice",
-          body: { type: "doc", content: [{ type: "paragraph" }] },
-          publisherGroupId: null,
-          audienceAll: true,
-          targets: []
-        }
-      },
-      t.db
-    )
+    return createPost(t.db, {
+      authorId,
+      publish,
+      content: {
+        title: "Notice",
+        body: { type: "doc", content: [{ type: "paragraph" }] },
+        publisherGroupId: null,
+        audienceAll: true,
+        targets: []
+      }
+    })
   }
 
   test("read entrypoints derive Draft identity and enforce personal ownership", async () => {
@@ -68,7 +65,7 @@ describe.skipIf(!database)("adopted Post authorization", () => {
   test("feature-owned Post locks serialize with recall; subsequent reads reject deactivation and revocation", async () => {
     const owner = await actor()
     const published = await notice(owner.userId, true)
-    async function blocked(write: (tx: AuthorizationDatabase) => Promise<unknown>) {
+    async function blocked(write: (tx: Database) => Promise<unknown>) {
       await expect(
         t.db.transaction(async (other) => {
           await other.execute(sql`SET LOCAL lock_timeout = '100ms'`)

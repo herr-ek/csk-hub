@@ -7,7 +7,6 @@ import type { Context } from "hono"
 import { createMiddleware } from "hono/factory"
 import {
   type ApiEnv,
-  commandDone,
   commandResponses,
   createRouter,
   domainError,
@@ -204,8 +203,8 @@ const userAdministrator = createMiddleware<UsersEnv>(async (c, next) => {
   const { authorization } = await c.var.resolveRequest()
   const actor = authorization.requirePermission({ action: "user.administer" })
   c.set("administration", {
-    database: c.var.database,
-    authApi: c.var.authApi,
+    database: c.var.services.database,
+    authApi: c.var.services.auth.api,
     headers: c.req.raw.headers,
     actorId: actor.userId
   })
@@ -213,7 +212,7 @@ const userAdministrator = createMiddleware<UsersEnv>(async (c, next) => {
 })
 
 function answer(c: Context<UsersEnv>, result: UserCommandResult) {
-  if (result.ok) return commandDone(c)
+  if (result.ok) return c.body(null, 204)
   if (result.error === "user-not-found") return c.json({ code: "USER_NOT_FOUND" as const }, 404)
   if (result.error === "unavailable") return c.json({ code: "UNAVAILABLE" as const }, 500)
   return domainError(c, result.error)

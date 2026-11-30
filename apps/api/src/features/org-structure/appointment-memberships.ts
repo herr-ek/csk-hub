@@ -1,7 +1,7 @@
 import { GROUP_POLICIES, POSITION_DEFINITIONS, type PositionCode } from "@csk-hub/shared/core/org-structure"
 import { and, eq, isNull, or, sql } from "drizzle-orm"
+import type { Database } from "@/core/db"
 import { group, positionAppointment } from "@/core/db/schema/org-structure"
-import type { OrgStructureDatabase } from "./operation"
 
 /**
  * Derived appointment-to-Group connections, shared by rosters, profiles and dependency checks.
@@ -9,7 +9,7 @@ import type { OrgStructureDatabase } from "./operation"
  * appointment's explicit year; a grant of the context's type targets that exact Group.
  * Archived Groups remain eligible so historical participation survives archiving.
  */
-export function appointmentMemberships(database: OrgStructureDatabase) {
+export function appointmentMemberships(database: Database) {
   const matches = Object.entries(POSITION_DEFINITIONS).flatMap(([code, definition]) =>
     definition.grants.map((type) =>
       and(

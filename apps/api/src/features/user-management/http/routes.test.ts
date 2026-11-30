@@ -1,9 +1,4 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { logger } from "@csk-hub/shared/core/logging"
-import { createApiHarness } from "@test/api"
-import { createTestDatabase } from "@test/database"
-import { eq, ne } from "drizzle-orm"
-import { user, verification } from "@/core/db/schema/auth"
 import {
   activateUser,
   changeUserRoles,
@@ -15,7 +10,12 @@ import {
   inviteUser,
   listUsers,
   resendInvitation
-} from "../../../../../web/src/core/api-client/generated"
+} from "@csk-hub/api-client"
+import { logger } from "@csk-hub/shared/core/logging"
+import { createApiHarness } from "@test/api"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { eq, ne } from "drizzle-orm"
+import { user, verification } from "@/core/db/schema/auth"
 
 const database = await createTestDatabase()
 
@@ -23,8 +23,7 @@ function invitee(name = "Invited Ines") {
   return { name, email: `${crypto.randomUUID()}@example.test` }
 }
 
-describe.skipIf(!database)("User administration over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("User administration over HTTP", database, (t) => {
   afterAll(() => t.drop())
   const h = createApiHarness(t)
 
@@ -282,10 +281,10 @@ describe.skipIf(!database)("User administration over HTTP", () => {
   describe("the final remaining Admin", () => {
     let demote: string | undefined
     const racing = createApiHarness(t, {
-      override: (dependencies) => ({
-        ...dependencies,
+      override: (host) => ({
+        ...host,
         resolveRequest: async (...args) => {
-          const resolved = await dependencies.resolveRequest(...args)
+          const resolved = await host.resolveRequest(...args)
           if (demote) await t.db.update(user).set({ role: "user" }).where(eq(user.id, demote))
           demote = undefined
           return resolved
@@ -341,12 +340,15 @@ describe.skipIf(!database)("User administration over HTTP", () => {
 
   test("does not report a User as created when Better Auth refuses to create them", async () => {
     const failing = createApiHarness(t, {
-      override: (dependencies) => ({
-        ...dependencies,
-        authApi: {
-          ...dependencies.authApi,
-          createUser: async () => {
-            throw new Error("account creation unavailable")
+      override: (host) => ({
+        ...host,
+        auth: {
+          ...host.auth,
+          api: {
+            ...host.auth.api,
+            createUser: (async () => {
+              throw new Error("account creation unavailable")
+            }) as never
           }
         }
       })
@@ -364,12 +366,15 @@ describe.skipIf(!database)("User administration over HTTP", () => {
 
   describe("when the invitation email cannot be sent", () => {
     const failing = createApiHarness(t, {
-      override: (dependencies) => ({
-        ...dependencies,
-        authApi: {
-          ...dependencies.authApi,
-          signInMagicLink: async () => {
-            throw new Error("smtp unavailable")
+      override: (host) => ({
+        ...host,
+        auth: {
+          ...host.auth,
+          api: {
+            ...host.auth.api,
+            signInMagicLink: (async () => {
+              throw new Error("smtp unavailable")
+            }) as never
           }
         }
       })

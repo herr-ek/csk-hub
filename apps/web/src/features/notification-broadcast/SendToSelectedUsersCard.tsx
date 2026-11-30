@@ -1,7 +1,7 @@
+import type { BroadcastRecipients } from "@csk-hub/api-client"
 import { useDebouncedValue } from "@tanstack/react-pacer/debouncer"
 import { useQuery } from "@tanstack/react-query"
 import { useState, useTransition } from "react"
-import type { BroadcastRecipients } from "@/core/api-client/generated"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"

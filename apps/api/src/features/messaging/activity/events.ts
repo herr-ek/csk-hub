@@ -1,8 +1,8 @@
 import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import type { ActivityToastText } from "@csk-hub/shared/core/realtime/toast-text"
 import { and, eq, isNull, or, sql } from "drizzle-orm"
-import { env } from "@/core/config/env"
-import { db } from "@/core/db"
+import { getEnv } from "@/core/config/env"
+import type { Database, Transaction } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { user } from "@/core/db/schema/auth"
 import {
@@ -11,12 +11,11 @@ import {
   groupConversation,
   groupMembership
 } from "@/core/db/schema/messaging"
-import type { ActivityTransaction } from "@/core/realtime/outbox"
 import { queueActivity } from "@/core/realtime/outbox"
 import { messageSnippet } from "./message-snippet"
 
-async function activeConversationUsers(tx: ActivityTransaction, conversationId: string) {
-  return tx
+async function activeConversationUsers(database: Database, conversationId: string) {
+  return database
     .select({ id: user.id })
     .from(conversationReadState)
     .innerJoin(user, eq(user.id, conversationReadState.userId))
@@ -40,7 +39,7 @@ async function activeConversationUsers(tx: ActivityTransaction, conversationId: 
 
 /** Only a newly appended Message calls this, before its transaction commits. */
 export async function queueMessageActivity(
-  tx: ActivityTransaction,
+  tx: Transaction,
   input: {
     conversationId: string
     authorUserId: string
@@ -48,7 +47,7 @@ export async function queueMessageActivity(
     text: string
   }
 ) {
-  if (!env.REDIS_URL) return
+  if (!getEnv().REDIS_URL) return
   const members = await activeConversationUsers(tx, input.conversationId)
   const [author] = await tx.select({ name: user.name }).from(user).where(eq(user.id, input.authorUserId))
   const [group] = await tx
@@ -75,12 +74,8 @@ export async function queueMessageActivity(
 }
 
 /** Current members receive group changes; the departing User gets only a personal invalidation. */
-export async function queueConversationActivity(
-  tx: ActivityTransaction,
-  conversationId: string,
-  departedUserId?: string
-) {
-  if (!env.REDIS_URL) return
+export async function queueConversationActivity(tx: Transaction, conversationId: string, departedUserId?: string) {
+  if (!getEnv().REDIS_URL) return
   const members = await activeConversationUsers(tx, conversationId)
   await queueActivity(
     tx,
@@ -91,19 +86,19 @@ export async function queueConversationActivity(
 }
 
 /** Rechecks current authority at stream delivery, acknowledgement, and push dispatch. */
-export async function canReceiveConversationActivity(userId: string, conversationId: string) {
-  const members = await db.transaction((tx) => activeConversationUsers(tx, conversationId))
+export async function canReceiveConversationActivity(database: Database, userId: string, conversationId: string) {
+  const members = await activeConversationUsers(database, conversationId)
   return members.some(({ id }) => id === userId)
 }
 
 /** Signed rendered-history acknowledgement, distinct from transport receipt. */
 export async function acknowledgeConversationActivity(
-  tx: ActivityTransaction,
+  tx: Transaction,
   userId: string,
   conversationId: string,
   sequence: number
 ) {
-  if (!env.REDIS_URL) return
+  if (!getEnv().REDIS_URL) return
   await tx
     .update(activityDelivery)
     .set({ acknowledgedAt: new Date() })
@@ -119,8 +114,8 @@ export async function acknowledgeConversationActivity(
 }
 
 /** Whether the existing authoritative cursor makes a Message notification unnecessary. */
-export async function hasOpenedMessage(userId: string, conversationId: string, sequence: number) {
-  const [state] = await db
+export async function hasOpenedMessage(database: Database, userId: string, conversationId: string, sequence: number) {
+  const [state] = await database
     .select({ sequence: conversationReadState.lastReadSequence })
     .from(conversationReadState)
     .where(and(eq(conversationReadState.userId, userId), eq(conversationReadState.conversationId, conversationId)))

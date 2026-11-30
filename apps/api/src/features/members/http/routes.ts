@@ -2,6 +2,7 @@ import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import { VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
+import type { Database } from "@/core/db"
 import {
   type ApiEnv,
   apiError,
@@ -14,13 +15,7 @@ import {
 import { findDirectConversation } from "@/features/messaging/reading"
 import { type GroupLabelParts, GroupLabelSchema, listGroupLabelParts } from "@/features/org-structure"
 import { getOwnVoiceCapabilities, saveOwnVoiceCapabilities } from "../edit-profile/service"
-import {
-  DIRECTORY_PAGE_SIZE,
-  getMemberProfile,
-  InactiveViewerError,
-  listMemberDirectory,
-  type MemberDatabase
-} from "../service"
+import { DIRECTORY_PAGE_SIZE, getMemberProfile, InactiveViewerError, listMemberDirectory } from "../service"
 
 const VoiceDivisionSchema = z.enum(VOICE_DIVISIONS as [VoiceDivision, ...VoiceDivision[]])
 
@@ -182,7 +177,7 @@ async function viewer(c: Context<ApiEnv>) {
 
 type Profile = NonNullable<Awaited<ReturnType<typeof getMemberProfile>>>
 
-async function presentProfile(database: MemberDatabase, profile: Profile) {
+async function presentProfile(database: Database, profile: Profile) {
   const ids = new Set<string>()
   for (const choir of profile.choirs) {
     ids.add(choir.groupId)
@@ -223,7 +218,7 @@ async function presentProfile(database: MemberDatabase, profile: Profile) {
 }
 
 /** Facts for the `member.*` policies, or null when the member is unknown or inactive. */
-async function memberFacts(database: MemberDatabase, viewerId: string, memberId: string) {
+async function memberFacts(database: Database, viewerId: string, memberId: string) {
   const profile = await getMemberProfile(database, viewerId, memberId)
   return profile ? { profile, context: { member: { id: profile.id, banned: profile.banned } } } : null
 }
@@ -232,18 +227,18 @@ async function memberFacts(database: MemberDatabase, viewerId: string, memberId:
 export const membersRouter = createRouter()
   .openapi(routes.listMembers, async (c) => {
     const { actor } = await viewer(c)
-    const { members, ...page } = await listMemberDirectory(c.var.database, actor.userId, c.req.valid("query"))
+    const { members, ...page } = await listMemberDirectory(c.var.services.database, actor.userId, c.req.valid("query"))
     return c.json({ ...page, items: members }, 200)
   })
   .openapi(routes.getMemberProfile, async (c) => {
     const { authorization, actor } = await viewer(c)
     const { memberId } = c.req.valid("param")
-    const facts = await memberFacts(c.var.database, actor.userId, memberId)
+    const facts = await memberFacts(c.var.services.database, actor.userId, memberId)
     if (!facts || !authorization.can({ action: "member.read", context: facts.context }))
       return c.json({ code: "NOT_FOUND" as const }, 404)
     const canReadEmail = authorization.can({ action: "member.readEmail", context: facts.context })
     const canMessage = memberId !== actor.userId
-    const profile = await presentProfile(c.var.database, facts.profile)
+    const profile = await presentProfile(c.var.services.database, facts.profile)
     return c.json(
       {
         profile: { ...profile, email: canReadEmail ? facts.profile.email : null },
@@ -252,25 +247,30 @@ export const membersRouter = createRouter()
           canReadEmail,
           canMessage
         },
-        messageConversationId: canMessage ? await findDirectConversation(c.var.database, actor.userId, memberId) : null
+        messageConversationId: canMessage
+          ? await findDirectConversation(c.var.services.database, actor.userId, memberId)
+          : null
       },
       200
     )
   })
   .openapi(routes.getProfileEditor, async (c) => {
     const { authorization, actor } = await viewer(c)
-    const facts = await memberFacts(c.var.database, actor.userId, c.req.valid("param").memberId)
+    const facts = await memberFacts(c.var.services.database, actor.userId, c.req.valid("param").memberId)
     if (!facts) return c.json({ code: "NOT_FOUND" as const }, 404)
     authorization.requirePermission({ action: "member.editProfile", context: facts.context })
-    return c.json({ voices: await getOwnVoiceCapabilities(c.var.database, actor.userId) }, 200)
+    return c.json({ voices: await getOwnVoiceCapabilities(c.var.services.database, actor.userId) }, 200)
   })
   .openapi(routes.updateProfile, async (c) => {
     const { authorization, actor } = await viewer(c)
-    const facts = await memberFacts(c.var.database, actor.userId, c.req.valid("param").memberId)
+    const facts = await memberFacts(c.var.services.database, actor.userId, c.req.valid("param").memberId)
     if (!facts) return c.json({ code: "NOT_FOUND" as const }, 404)
     authorization.requirePermission({ action: "member.editProfile", context: facts.context })
-    const result = await saveOwnVoiceCapabilities(c.var.database, actor, c.req.valid("json").voices, async (request) =>
-      authorization.requirePermission(request)
+    const result = await saveOwnVoiceCapabilities(
+      c.var.services.database,
+      actor,
+      c.req.valid("json").voices,
+      async (request) => authorization.requirePermission(request)
     )
     if (result.status === "success") return c.json({ voices: result.voices }, 200)
     if (result.status === "error" && result.error === "inactive-user")

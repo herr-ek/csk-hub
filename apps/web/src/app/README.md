@@ -8,11 +8,11 @@ them.
 | File | Holds |
 | --- | --- |
 | `main.tsx` | Start-up: locale, query client, router, theme, service worker. |
-| `AppRouter.tsx` | The route tree: session and access guards, layouts, the "Page not found" catch-all. |
+| `AppRouter.tsx` | Route tree assembly, the "Page not found" catch-all, and session recovery. |
 | `pages.ts` | `Page` (one page's path, lazy screen and loader) and the loader helpers `load`, `requireCapability`, `requireUuid`. |
-| `routes/<area>.ts` | Each area's pages; `routes/index.ts` lists the areas. |
-| `AppLayouts.tsx` | The signed-in shell (`AppLayout`), the sign-in layout (`PublicLayout`) and the error screens. |
-| `query-client.ts` | Cache defaults and the session reload on a 401. |
+| `routes/<area>.ts` | Each area's pages. News uses native typed routes and the other areas use page lists. |
+| `AppLayouts.tsx` | Root and layout routes, session and access guards, and error screens. |
+| `query-client.ts` | Cache defaults, session-scoped reads, and 401 detection. |
 | `screens/` | Public screens the shell owns itself. |
 
 Run it with `bun run dev` (web on 3100, API on 3101; Vite proxies `/api` and `/.well-known`).
@@ -24,8 +24,8 @@ The Better Auth session loads at start (`sessionQuery` in `core/auth/session.ts`
 by every navigation. It is reloaded every hour while the app is open, which is how Better Auth
 extends a session in use: API reads never extend it. Otherwise only sign-in, sign-out, a 401 from
 a query or a command, and an account-status event reload it: call `useAppRouter().sessionChanged(href)` after signing in or
-out, `reauthenticate()` after a 401 you handle yourself. Reloading the session drops every other
-cached read, since they belonged to the previous identity.
+out, `reauthenticate()` after a 401 you handle yourself. When a reload finds a different identity or role, the app clears the old reads and rechecks
+the current route. A background refresh that confirms 403 or 404 discards cached data for that read.
 
 The router applies `core/auth/route-access.ts` before any page loads:
 
@@ -42,7 +42,7 @@ or 404 from a page's loader renders "Page not found", so a refused resource look
 
 Queries default to `staleTime: 0`, a 30-minute `gcTime` and no refetch on focus. A revisited page
 renders its cached data at once and refreshes it in the background; the loading state shows only
-when nothing is cached. Links (`Link` from `core/navigation/router`) load the destination's code
+when nothing is cached. Links (`Link` from `core/navigation/Routing`) load the destination's code
 and data on hover, focus or touch. Real-time events invalidate the queries they affect: add a
 feature's query keys to `affectedReads` in `AppLayouts.tsx` for the event kinds that change them
 (see `apps/api/src/core/realtime/README.md`).
@@ -59,7 +59,8 @@ the upcoming Events read and the unfiltered News feed when available.
    feature's `queries` module from outside it.
 2. **Screen.** Export the screen (and optionally a skeleton for its first load) from the feature's
    `index.ts`. Read the data with `useSuspenseQuery(sameQuery)`; read path and query parameters
-   with `useParam` and `useSearchParams` from `core/navigation/router`. Set the tab title with
+   with `useParam` and `useSearchParams` from `core/navigation/Routing` for a `Page` list, or use
+   the typed route's hooks for native route declarations. Set the tab title with
    `usePageTitle`. Start the main column with `PageBreadcrumb` for pages in the menu hierarchy.
 3. **Route.** Add the page to its area file in `routes/`, creating `routes/<area>.ts` and listing
    it in `routes/index.ts` for a new area:

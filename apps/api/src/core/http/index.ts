@@ -1,4 +1,3 @@
-export { createApiDependencies } from "./dependencies"
 export {
   type ApiErrorCode,
   ApiErrorSchema,
@@ -13,15 +12,7 @@ export {
   validationFailure,
   zodIssues
 } from "./errors"
-export {
-  CursorQuerySchema,
-  commandDone,
-  commandResponses,
-  cursorPage,
-  instant,
-  jsonBody,
-  jsonResponse,
-  unixMillis
-} from "./openapi"
-export type { ApiDependencies, ApiEnv, AuthApi, AuthHandlers, ConsentRequest, ResolvedRequest } from "./request-context"
+export { CursorQuerySchema, commandResponses, cursorPage, instant, jsonBody, jsonResponse } from "./openapi"
+export type { ApiEnv, ApiHost, ApiServices, AuthApi, RequestResolver, ResolvedRequest } from "./request-context"
+export { createRequestResolver } from "./resolve-request"
 export { type ApiRouter, createRouter, handleApiError } from "./router"

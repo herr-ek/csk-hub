@@ -1,8 +1,8 @@
 # Events
 
-The CSK calendar: Events, who they are for, and where they are held. Terminology lives in
-[`GLOSSARY.md`](../../../../../GLOSSARY.md#events); the scheme it implements is "Events scheme (v2)"
-in `docs/schemas/Events - DB Scheme.md`, which tags every rule with where it is enforced.
+The CSK calendar covers Events, who they are for, and where they are held. Terminology lives in
+[`GLOSSARY.md`](../../../../../GLOSSARY.md#events). The [Events schema guide](../../../../../docs/schemas/Events%20-%20DB%20Scheme.md)
+explains storage and points to the database constraints.
 This module covers what an organiser writes: the Event, its extension row, Targets, Event
 details and Locations, what each User reads: their upcoming Events and each Event page, and the
 Audience's Responses with the Absence reasons they give. Registrations and Attendance come later.
@@ -13,8 +13,7 @@ Application code writes the tables in `src/core/db/schema/events.ts` only throug
 This is a convention, not a test. `bun run ops seed-events` is the deliberate exception: it writes
 the tables directly, so that scripts never depend on a feature, and keeps these rules by hand.
 
-The rules below are tagged [app] in the scheme. They are not database constraints, so going
-around this module breaks them silently:
+The following rules are enforced by the Events module:
 
 - An extension row exists exactly when the type has one: a Rehearsal has a `rehearsal` row, a
   Gig a `gig` row and a Social a `social_event` row; the other types have none. Changing the type
@@ -78,34 +77,24 @@ never surface as thrown errors.
 **Commands check no permissions.** Callers must establish authority before invoking them. The
 Audience check of `respondToEvent` is a rule of the Event, not a permission: the caller still
 establishes active identity.
-Each protected read and command requires fresh `event.*` authority. They take `EventsAccess` from
+Protected management reads and commands take `EventsAccess` from
 `access.ts`: the database and an authorizer that resolves the request's actor afresh on a
 connection, which the HTTP layer binds to the request's validated session.
-Admin and current Position appointment holders of the exact active non-Choir organiser Group may
-manage Events in every lifecycle state. Updates check current and proposed organisers.
-Creator identity and Targets do not grant management. Missing/archived organisers and Choirs
-remain Admin-only, with one exception: `event.scheduleRehearsals` (Admin, or a current Position
-holder in an active Board group) manages a Rehearsal in a Series whose only Target is one whole
-Choir, and its updates must keep it one under the same organiser; see
-[the exception](../../../../../docs/authorization.md#exception-the-board-schedules-choirs-series-rehearsals). Shared Location management
-uses Admin-only `event.administer`.
-Delegated form options contain User names and IDs without emails; Admin retains emails.
-`group.manageEvents` alone does not authorize an Event ID. See [authorization](../../../../../docs/authorization.md#events-implemented-boundaries-and-policy-gaps).
+When managing an Event, authorize the instance with its `event.*` policy. See
+[Event authorization](../../../../../docs/authorization.md#events) for organiser
+scope, the Board's rehearsal grant, and delegated field access.
 
 ## The Audience
 
-Who an Event is for is computed, never stored: `inAudience` in `audience.ts` is the scheme's
-"Targets and audience" pseudo-code as a pure function of a User's dated Memberships and an Event's
-Targets. Only Memberships active on the Event's start date in Europe/Stockholm count, so a singer
-who has left stops seeing later Events and a new one sees Events from their first day. Appointment grants count as effective Memberships; permission roles play no part. The Memberships come from org-structure's
-`listMembershipsOfUser`, since that module is the only reader of its tables. Responses check their
-Audience through the same function, and so must Registrations. Who has not answered needs the
-Audience as a list: `listActiveAudience` in `responses.ts` applies `inAudience` to every User
+Calendar and Response reads share `inAudience` and use effective Memberships from
+org-structure. See the [schema guide](../../../../../docs/schemas/Events%20-%20DB%20Scheme.md#audience-and-responses)
+for Target matching and timing. To find Users who have yet to respond,
+`listActiveAudience` in `responses.ts` applies `inAudience` to every User
 with a Membership in a Target's groups that day (org-structure's `listMembershipsOnDate`), or to
 every User for an Event without Targets, and leaves Inactive Users out.
 
 A Rehearsal is labelled by its kind (`rehearsalKind` in the model), derived from its Targets and
-Series as the scheme describes: Choir rehearsal, Extra rehearsal, Sectional rehearsal or Rehearsal.
+Series: Choir rehearsal, Extra rehearsal, Sectional rehearsal or Rehearsal.
 
 ## Calendar
 
@@ -129,6 +118,9 @@ page; the web app shows them at `/events` and `/events/$eventId`. Their reads ar
   name only: the page reads no one's comment or reason but the viewer's own. On a Rehearsal only
   the viewers who may manage it (`event.read`) get that card; the read leaves the names out for
   everyone else.
+
+For delegated Response access, Registrations, or Attendance, see the
+[deferred participation rules](../../../../../docs/authorization.md#deferred-participation-workflows).
 
 ## Management
 
@@ -168,16 +160,3 @@ since this feature reaches org-structure only through its entrypoint. `schema.te
 database's own constraints by writing the tables directly. `http/routes.test.ts` tests the
 routes through HTTP: audience visibility, organiser and Admin scope, Responses, the lifecycle, the
 Rehearsal schedule, Locations and Absence reasons.
-
-## Agreed audience and participation access
-
-The registered `event.view` policy and calendar list/detail share the same audience calculation.
-For multi-day Events too, Membership is evaluated at Event start. Before start, Memberships whose exclusive end has passed stop granting access; scheduled
-ends remain effective until that boundary. From start onward, historical Membership preserves
-viewing after departure. Membership dates use exclusive end boundaries and Stockholm calendar-day precision.
-
-Responding takes active identity and the Audience rule above. The full Response view, with
-comments and reasons, is Admin-only (`event.administer`) for now; current Event managers get it
-with delegated management. Registration and Attendance policies and operations are deferred until
-those workflows exist. The agreed privacy and Section-parent scope remain future-work requirements in the
-[authorization guide](../../../../../docs/authorization.md#deferred-participation-workflows). Position authority uses the fixed catalogue and contextual appointments.

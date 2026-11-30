@@ -3,7 +3,7 @@ import type { EventType } from "@csk-hub/shared/features/events/model"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { eq } from "drizzle-orm"
 import type { RequestAuthorization } from "@/core/authz"
-import type { Database } from "@/core/db"
+import type { Database, Transaction } from "@/core/db"
 import { event, eventTarget } from "@/core/db/schema/events"
 import { getGroupAuthorizationFacts, lockGroupAuthorizationFacts } from "@/features/org-structure"
 
@@ -72,7 +72,7 @@ export async function withEventPermission<T>(
   action: EventAction | "event.create",
   eventId: string | null,
   proposed: { organiserGroupId: string | null; type?: EventType; targets?: readonly TargetInput[] } | undefined,
-  work: (database: Database, actorId: string) => Promise<T>,
+  work: (database: Transaction, actorId: string) => Promise<T>,
   { database, authorize }: EventsAccess
 ): Promise<T> {
   return database.transaction(async (tx) => {

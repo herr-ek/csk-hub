@@ -1,6 +1,4 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { createApiHarness } from "@test/api"
-import { createTestDatabase } from "@test/database"
+import { afterAll, expect, test } from "bun:test"
 import {
   addGroupConversationMembers,
   getConversation,
@@ -12,12 +10,13 @@ import {
   searchMessageRecipients,
   sendMessage,
   startConversation
-} from "../../../../../web/src/core/api-client/generated"
+} from "@csk-hub/api-client"
+import { createApiHarness } from "@test/api"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
 
 const database = await createTestDatabase()
 
-describe.skipIf(!database)("Conversations and Messages over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
   afterAll(() => t.drop())
   const h = createApiHarness(t)
 

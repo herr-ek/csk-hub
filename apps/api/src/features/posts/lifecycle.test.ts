@@ -1,9 +1,9 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
 import { eq, sql } from "drizzle-orm"
 import { createAuthorization } from "@/core/authz/authorization"
 import { user } from "@/core/db/schema/auth"
 import { post } from "@/core/db/schema/posts"
-import { createTestDatabase } from "../../../test/database"
+import { createTestDatabase, describeWithDatabase } from "../../../test/database"
 import { createPost, discardDraft, editPublishedPost, type PostContent, saveDraft, unpublishPost } from "./lifecycle"
 import * as reads from "./service"
 
@@ -19,8 +19,7 @@ function content(title: string, text = "Vi sjunger i Vasakyrkan."): PostContent 
   }
 }
 
-describe.skipIf(!database)("a Post's lifecycle", () => {
-  const { db, drop } = database as NonNullable<typeof database>
+describeWithDatabase("a Post's lifecycle", database, ({ db, drop }) => {
   afterAll(() => drop())
 
   let viewerId: string
@@ -63,13 +62,13 @@ describe.skipIf(!database)("a Post's lifecycle", () => {
 
   test("a draft stays out of the feed and off its permalink until it is published", async () => {
     const author = await newAdmin()
-    const { id } = await createPost({ authorId: author, content: content("Utkast"), publish: false }, db)
+    const { id } = await createPost(db, { authorId: author, content: content("Utkast"), publish: false })
 
     expect(await feedIds()).not.toContain(id)
     expect(await getPublishedPost(id, db)).toBeNull()
 
     expect(
-      await saveDraft({ postId: id, authorId: author, content: content("Höstkonsert"), publish: true }, db)
+      await saveDraft(db, { postId: id, authorId: author, content: content("Höstkonsert"), publish: true })
     ).toEqual({ id })
 
     expect(await feedIds()).toContain(id)
@@ -79,7 +78,7 @@ describe.skipIf(!database)("a Post's lifecycle", () => {
   test("a draft is its author's alone: other Admins can neither find nor save it", async () => {
     const author = await newAdmin()
     const otherAdmin = await newAdmin()
-    const { id } = await createPost({ authorId: author, content: content("Privat"), publish: false }, db)
+    const { id } = await createPost(db, { authorId: author, content: content("Privat"), publish: false })
 
     expect(await listDraftsByAuthor(author, db)).toEqual([
       { id, title: "Privat", savedAt: expect.any(Date), recalled: false }
@@ -89,16 +88,16 @@ describe.skipIf(!database)("a Post's lifecycle", () => {
     expect(await getEditablePost(id, otherAdmin, db)).toBeNull()
 
     expect(
-      await saveDraft({ postId: id, authorId: otherAdmin, content: content("Kapat"), publish: true }, db)
+      await saveDraft(db, { postId: id, authorId: otherAdmin, content: content("Kapat"), publish: true })
     ).toBeNull()
-    expect(await editPublishedPost({ actorId: author, postId: id, content: content("Kapat") }, db)).toBeNull()
+    expect(await editPublishedPost(db, { actorId: author, postId: id, content: content("Kapat") })).toBeNull()
     expect(await row(id)).toMatchObject({ title: "Privat", publishedAt: null })
   })
 
   test("the latest Posts are the newest published ones, without drafts or bodies", async () => {
     const author = await newAdmin()
     const publishAt = async (title: string, at: string) => {
-      const { id } = await createPost({ authorId: author, content: content(title), publish: true }, db)
+      const { id } = await createPost(db, { authorId: author, content: content(title), publish: true })
       await db
         .update(post)
         .set({ publishedAt: new Date(at) })
@@ -108,7 +107,7 @@ describe.skipIf(!database)("a Post's lifecycle", () => {
     await publishAt("Äldre", "2999-01-01T10:00:00Z")
     const newest = await publishAt("Nyast", "2999-01-03T10:00:00Z")
     const newer = await publishAt("Nyare", "2999-01-02T10:00:00Z")
-    const { id: draft } = await createPost({ authorId: author, content: content("Ej klar"), publish: false }, db)
+    const { id: draft } = await createPost(db, { authorId: author, content: content("Ej klar"), publish: false })
 
     const latest = await listLatestPosts(2, db)
     expect(latest.map((entry) => entry.id)).toEqual([newest, newer])
@@ -127,7 +126,7 @@ describe.skipIf(!database)("a Post's lifecycle", () => {
     const author = await newAdmin()
     const ids: string[] = []
     for (let index = 0; index <= reads.NEWS_FEED_PAGE_SIZE; index++) {
-      const { id } = await createPost({ authorId: author, content: content(`Post ${index}`), publish: true }, db)
+      const { id } = await createPost(db, { authorId: author, content: content(`Post ${index}`), publish: true })
       // Far ahead of every other test's Posts, newest last, so these head the shared feed.
       await db
         .update(post)
@@ -151,7 +150,7 @@ describe.skipIf(!database)("a Post's lifecycle", () => {
     const word = `ord${crypto.randomUUID().replaceAll("-", "")}`
     const ids: string[] = []
     for (let index = 0; index < 3; index++) {
-      const { id } = await createPost({ authorId: author, content: content(`${word} ${index}`), publish: true }, db)
+      const { id } = await createPost(db, { authorId: author, content: content(`${word} ${index}`), publish: true })
       ids.push(id)
     }
     // Microseconds apart, which a JavaScript Date cannot tell apart.
@@ -179,12 +178,13 @@ describe.skipIf(!database)("a Post's lifecycle", () => {
     const author = await newAdmin()
     // A word no other test writes, so the shared database cannot add matches.
     const word = `ord${crypto.randomUUID().replaceAll("-", "")}`
-    const inBody = await createPost(
-      { authorId: author, content: content("Repetition", `Ta med ${word}.`), publish: true },
-      db
-    )
-    const inTitle = await createPost({ authorId: author, content: content(`Om ${word}`), publish: true }, db)
-    await createPost({ authorId: author, content: content(word, word), publish: false }, db)
+    const inBody = await createPost(db, {
+      authorId: author,
+      content: content("Repetition", `Ta med ${word}.`),
+      publish: true
+    })
+    const inTitle = await createPost(db, { authorId: author, content: content(`Om ${word}`), publish: true })
+    await createPost(db, { authorId: author, content: content(word, word), publish: false })
     await db
       .update(post)
       .set({ publishedAt: new Date("2999-02-01T10:00:00Z") })
@@ -202,20 +202,20 @@ describe.skipIf(!database)("a Post's lifecycle", () => {
 
   test("saving a draft never marks it edited", async () => {
     const author = await newAdmin()
-    const { id } = await createPost({ authorId: author, content: content("Första"), publish: false }, db)
+    const { id } = await createPost(db, { authorId: author, content: content("Första"), publish: false })
 
-    await saveDraft({ postId: id, authorId: author, content: content("Andra"), publish: false }, db)
-    await saveDraft({ postId: id, authorId: author, content: content("Tredje"), publish: true }, db)
+    await saveDraft(db, { postId: id, authorId: author, content: content("Andra"), publish: false })
+    await saveDraft(db, { postId: id, authorId: author, content: content("Tredje"), publish: true })
 
     expect(await row(id)).toMatchObject({ title: "Tredje", editedAt: null })
   })
 
   test("any Admin's edit to a published Post shows at once and marks it edited", async () => {
     const author = await newAdmin()
-    const { id } = await createPost({ authorId: author, content: content("Gig", "Lördag 14:00"), publish: true }, db)
+    const { id } = await createPost(db, { authorId: author, content: content("Gig", "Lördag 14:00"), publish: true })
 
     expect(
-      await editPublishedPost({ actorId: author, postId: id, content: content("Gig", "Söndag 14:00") }, db)
+      await editPublishedPost(db, { actorId: author, postId: id, content: content("Gig", "Söndag 14:00") })
     ).toEqual({ id })
 
     const edited = await getPublishedPost(id, db)
@@ -226,9 +226,9 @@ describe.skipIf(!database)("a Post's lifecycle", () => {
 
   test("saving a published Post without a change does not mark it edited", async () => {
     const author = await newAdmin()
-    const { id } = await createPost({ authorId: author, content: content("Oförändrad"), publish: true }, db)
+    const { id } = await createPost(db, { authorId: author, content: content("Oförändrad"), publish: true })
 
-    await editPublishedPost({ actorId: author, postId: id, content: content("Oförändrad") }, db)
+    await editPublishedPost(db, { actorId: author, postId: id, content: content("Oförändrad") })
 
     expect((await getPublishedPost(id, db))?.editedAt).toBeNull()
   })
@@ -236,11 +236,11 @@ describe.skipIf(!database)("a Post's lifecycle", () => {
   test("unpublishing recalls the Post to its author's drafts, and republishing dates it afresh", async () => {
     const author = await newAdmin()
     const recaller = await newAdmin()
-    const { id } = await createPost({ authorId: author, content: content("Fel datum"), publish: true }, db)
-    await editPublishedPost({ actorId: author, postId: id, content: content("Fel datum", "Rättat") }, db)
+    const { id } = await createPost(db, { authorId: author, content: content("Fel datum"), publish: true })
+    await editPublishedPost(db, { actorId: author, postId: id, content: content("Fel datum", "Rättat") })
     const firstPublishedAt = (await row(id))?.publishedAt
 
-    expect(await unpublishPost(id, db)).toEqual({ authorId: author, publisherGroupId: null })
+    expect(await unpublishPost(db, id)).toEqual({ authorId: author, publisherGroupId: null })
 
     expect(await feedIds()).not.toContain(id)
     expect(await getPublishedPost(id, db)).toBeNull()
@@ -248,7 +248,7 @@ describe.skipIf(!database)("a Post's lifecycle", () => {
     expect((await listDraftsByAuthor(author, db)).map((draft) => draft.id)).toContain(id)
     expect(await getEditablePost(id, recaller, db)).toBeNull()
 
-    await saveDraft({ postId: id, authorId: author, content: content("Rätt datum"), publish: true }, db)
+    await saveDraft(db, { postId: id, authorId: author, content: content("Rätt datum"), publish: true })
     const republished = await row(id)
     expect(republished?.publishedAt?.getTime()).toBeGreaterThan(firstPublishedAt?.getTime() ?? Number.POSITIVE_INFINITY)
     expect(republished?.editedAt).toBeNull()
@@ -256,12 +256,12 @@ describe.skipIf(!database)("a Post's lifecycle", () => {
 
   test("a draft cannot be unpublished, and a published Post is not saved as a draft", async () => {
     const author = await newAdmin()
-    const draft = await createPost({ authorId: author, content: content("Utkast"), publish: false }, db)
-    const published = await createPost({ authorId: author, content: content("Ute"), publish: true }, db)
+    const draft = await createPost(db, { authorId: author, content: content("Utkast"), publish: false })
+    const published = await createPost(db, { authorId: author, content: content("Ute"), publish: true })
 
-    expect(await unpublishPost(draft.id, db)).toBeNull()
+    expect(await unpublishPost(db, draft.id)).toBeNull()
     expect(
-      await saveDraft({ postId: published.id, authorId: author, content: content("Tillbaka"), publish: false }, db)
+      await saveDraft(db, { postId: published.id, authorId: author, content: content("Tillbaka"), publish: false })
     ).toBeNull()
     expect(await row(published.id)).toMatchObject({ title: "Ute", publishedAt: expect.any(Date) })
   })
@@ -271,42 +271,42 @@ describe.skipIf(!database)("a Post's lifecycle", () => {
 
     expect(await getEditablePost("not-a-uuid", author, db)).toBeNull()
     expect(
-      await saveDraft({ postId: "not-a-uuid", authorId: author, content: content("x"), publish: true }, db)
+      await saveDraft(db, { postId: "not-a-uuid", authorId: author, content: content("x"), publish: true })
     ).toBeNull()
-    expect(await editPublishedPost({ actorId: author, postId: "not-a-uuid", content: content("x") }, db)).toBeNull()
-    expect(await unpublishPost("not-a-uuid", db)).toBeNull()
-    expect(await discardDraft({ postId: "not-a-uuid", authorId: author }, db)).toBe(false)
+    expect(await editPublishedPost(db, { actorId: author, postId: "not-a-uuid", content: content("x") })).toBeNull()
+    expect(await unpublishPost(db, "not-a-uuid")).toBeNull()
+    expect(await discardDraft(db, { postId: "not-a-uuid", authorId: author })).toBe(false)
   })
 
   test("a discarded draft is gone from every view and cannot be saved or published, but is kept", async () => {
     const author = await newAdmin()
-    const { id } = await createPost({ authorId: author, content: content("Bortkastat"), publish: false }, db)
+    const { id } = await createPost(db, { authorId: author, content: content("Bortkastat"), publish: false })
 
-    expect(await discardDraft({ postId: id, authorId: author }, db)).toBe(true)
+    expect(await discardDraft(db, { postId: id, authorId: author })).toBe(true)
 
     expect((await listDraftsByAuthor(author, db)).map((draft) => draft.id)).not.toContain(id)
     expect(await getEditablePost(id, author, db)).toBeNull()
-    expect(await saveDraft({ postId: id, authorId: author, content: content("Igen"), publish: true }, db)).toBeNull()
+    expect(await saveDraft(db, { postId: id, authorId: author, content: content("Igen"), publish: true })).toBeNull()
     expect(await feedIds()).not.toContain(id)
     expect(await row(id)).toMatchObject({ title: "Bortkastat", publishedAt: null, discardedAt: expect.any(Date) })
-    expect(await discardDraft({ postId: id, authorId: author }, db)).toBe(false)
+    expect(await discardDraft(db, { postId: id, authorId: author })).toBe(false)
   })
 
   test("only the author discards a draft, and a published Post is unpublished rather than discarded", async () => {
     const author = await newAdmin()
     const otherAdmin = await newAdmin()
-    const draft = await createPost({ authorId: author, content: content("Mitt"), publish: false }, db)
-    const published = await createPost({ authorId: author, content: content("Ute"), publish: true }, db)
+    const draft = await createPost(db, { authorId: author, content: content("Mitt"), publish: false })
+    const published = await createPost(db, { authorId: author, content: content("Ute"), publish: true })
 
-    expect(await discardDraft({ postId: draft.id, authorId: otherAdmin }, db)).toBe(false)
-    expect(await discardDraft({ postId: published.id, authorId: author }, db)).toBe(false)
+    expect(await discardDraft(db, { postId: draft.id, authorId: otherAdmin })).toBe(false)
+    expect(await discardDraft(db, { postId: published.id, authorId: author })).toBe(false)
     expect(await row(draft.id)).toMatchObject({ discardedAt: null })
     expect(await feedIds()).toContain(published.id)
   })
 
   test("the database refuses a published Post that is also discarded", async () => {
     const author = await newAdmin()
-    const { id } = await createPost({ authorId: author, content: content("Ute"), publish: true }, db)
+    const { id } = await createPost(db, { authorId: author, content: content("Ute"), publish: true })
 
     await expect(db.update(post).set({ discardedAt: new Date() }).where(eq(post.id, id)).execute()).rejects.toThrow(
       expect.objectContaining({ cause: expect.objectContaining({ constraint: "post_discarded_draft_check" }) })

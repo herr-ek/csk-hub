@@ -1,1 +1,0 @@
-export { memberIdRouter } from "./http"

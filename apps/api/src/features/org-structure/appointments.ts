@@ -12,24 +12,17 @@ import {
 } from "@csk-hub/shared/core/org-structure"
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
+import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { appointmentMemberships } from "./appointment-memberships"
 import { validateUserParticipation } from "./direct-membership"
 import { cskToday } from "./effective-reads"
 import { requireActiveGroup, requireGroup } from "./lookup"
-import {
-  lockPositions,
-  lockUser,
-  type OrgStructureDatabase,
-  type OrgStructureTransaction,
-  RuleViolation,
-  requireDate,
-  runOrgStructureCommand
-} from "./operation"
+import { lockPositions, lockUser, RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
 
 async function resolveGrantGroups(
-  tx: OrgStructureTransaction,
+  tx: Transaction,
   definition: (typeof POSITION_DEFINITIONS)[PositionCode],
   context: Awaited<ReturnType<typeof requireGroup>>,
   year: number | undefined,
@@ -61,7 +54,7 @@ async function resolveGrantGroups(
 }
 
 async function prerequisiteCoverage(
-  tx: OrgStructureTransaction,
+  tx: Transaction,
   userId: string,
   contextGroupId: string,
   startDate: IsoDate,
@@ -88,7 +81,7 @@ async function prerequisiteCoverage(
  * Resuming as a Helper after the tenure requires a new period. History is left for validation.
  */
 async function endHelperParticipation(
-  tx: OrgStructureTransaction,
+  tx: Transaction,
   userId: string,
   groupIds: string[],
   startDate: IsoDate,
@@ -121,7 +114,7 @@ async function endHelperParticipation(
  * for explicitly named types; derived-label types ignore a supplied name and store null.
  */
 export function createOrganisationGroup(
-  database: OrgStructureDatabase,
+  database: Database,
   input: {
     name?: string
     type: Exclude<GroupType, GroupType.Choir | GroupType.Section>
@@ -162,7 +155,7 @@ export function createOrganisationGroup(
  * All organisation Positions are appointments with one shared tenure across their grants.
  */
 export function appointPosition(
-  database: OrgStructureDatabase,
+  database: Database,
   input: {
     userId: string
     positionCode: PositionCode
@@ -231,7 +224,7 @@ export function appointPosition(
 }
 
 /** Ends one appointment and all of its grants on an exclusive calendar-date boundary. */
-export function endAppointment(database: OrgStructureDatabase, input: { appointmentId: string; endDate: IsoDate }) {
+export function endAppointment(database: Database, input: { appointmentId: string; endDate: IsoDate }) {
   return runOrgStructureCommand(database, async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`org-structure:appointment:${input.appointmentId}`}))`)
     const [appointment] = await tx
@@ -254,7 +247,7 @@ export function endAppointment(database: OrgStructureDatabase, input: { appointm
  * them out entirely; without it, such a holder refuses the command so one Admin never silently undoes another.
  */
 export async function replaceAppointmentHolder(
-  database: OrgStructureDatabase,
+  database: Database,
   input: {
     userId: string
     positionCode: PositionCode
@@ -267,7 +260,7 @@ export async function replaceAppointmentHolder(
   today: IsoDate = cskToday()
 ) {
   let predecessorChanged = false
-  async function replace(tx: OrgStructureTransaction) {
+  async function replace(tx: Transaction) {
     const startDate = requireDate(input.startDate)
     const [candidate] = await tx
       .select()
@@ -320,10 +313,7 @@ export async function replaceAppointmentHolder(
 }
 
 /** Removes an appointment that has not begun, or began today, without rewriting earlier history. */
-export function cancelPreparedAppointment(
-  database: OrgStructureDatabase,
-  input: { appointmentId: string; today: IsoDate }
-) {
+export function cancelPreparedAppointment(database: Database, input: { appointmentId: string; today: IsoDate }) {
   return runOrgStructureCommand(database, async (tx) => {
     const today = requireDate(input.today)
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`org-structure:appointment:${input.appointmentId}`}))`)
@@ -339,7 +329,7 @@ export function cancelPreparedAppointment(
   })
 }
 
-async function deletePreparedAppointment(tx: OrgStructureTransaction, id: string, today: IsoDate) {
+async function deletePreparedAppointment(tx: Transaction, id: string, today: IsoDate) {
   const [deleted] = await tx
     .delete(positionAppointment)
     .where(and(eq(positionAppointment.id, id), gte(positionAppointment.startDate, today)))
@@ -360,7 +350,7 @@ async function deletePreparedAppointment(tx: OrgStructureTransaction, id: string
 
 /** Corrects an existing annual appointment and re-resolves every granted Group atomically. */
 export function correctAnnualAppointment(
-  database: OrgStructureDatabase,
+  database: Database,
   input: {
     appointmentId: string
     userId: string
@@ -420,7 +410,7 @@ export function correctAnnualAppointment(
 
 /** Corrects a fluid Position appointment and re-resolves its grants atomically. */
 export function correctFluidAppointment(
-  database: OrgStructureDatabase,
+  database: Database,
   input: {
     appointmentId: string
     userId: string
@@ -472,7 +462,7 @@ export function correctFluidAppointment(
   })
 }
 
-export async function listAppointmentMembersAt(database: OrgStructureDatabase, groupId: string, date: IsoDate) {
+export async function listAppointmentMembersAt(database: Database, groupId: string, date: IsoDate) {
   requireDate(date)
   const derivedMembership = appointmentMemberships(database)
   const rows = await database
@@ -497,11 +487,7 @@ export async function listAppointmentMembersAt(database: OrgStructureDatabase, g
 }
 
 /** Batched current or dated effective rosters, deduplicating direct Members and appointment grants. */
-export async function listEffectiveMembersForGroupsAt(
-  database: OrgStructureDatabase,
-  groupIds: string[],
-  date: IsoDate
-) {
+export async function listEffectiveMembersForGroupsAt(database: Database, groupIds: string[], date: IsoDate) {
   requireDate(date)
   const ids = [...new Set(groupIds)]
   type RosterMember = {
@@ -603,17 +589,17 @@ export async function listEffectiveMembersForGroupsAt(
   )
 }
 
-export async function listEffectiveMembersAt(database: OrgStructureDatabase, groupId: string, date: IsoDate) {
+export async function listEffectiveMembersAt(database: Database, groupId: string, date: IsoDate) {
   return (await listEffectiveMembersForGroupsAt(database, [groupId], date)).get(groupId) ?? []
 }
 
-export function listEffectiveMembersCurrent(database: OrgStructureDatabase, groupId: string) {
+export function listEffectiveMembersCurrent(database: Database, groupId: string) {
   const date = cskToday()
   return listEffectiveMembersAt(database, groupId, date)
 }
 
 /** Includes future and historical appointments. */
-export async function listAppointmentsOfUser(database: OrgStructureDatabase, userId: string) {
+export async function listAppointmentsOfUser(database: Database, userId: string) {
   const context = alias(group, "appointment_context")
   const owningChoir = alias(group, "user_appointment_choir")
   const rows = await database
@@ -639,7 +625,7 @@ export async function listAppointmentsOfUser(database: OrgStructureDatabase, use
 }
 
 export async function listAppointmentsForGroups(
-  database: OrgStructureDatabase,
+  database: Database,
   groupIds: string[]
 ): Promise<
   Map<
@@ -709,6 +695,6 @@ export async function listAppointmentsForGroups(
   )
 }
 
-export async function listAppointmentsForGroup(database: OrgStructureDatabase, groupId: string) {
+export async function listAppointmentsForGroup(database: Database, groupId: string) {
   return (await listAppointmentsForGroups(database, [groupId])).get(groupId) ?? []
 }

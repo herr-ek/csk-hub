@@ -1,7 +1,7 @@
-import { getPostLoginPath, twoFactorPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { getPostLoginPath, twoFactorPath } from "@/core/navigation/navigation-utils"
 import { Link, useAppRouter, useSearchParams } from "@/core/navigation/Routing"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { PasswordResetForm } from "./password-reset-form"

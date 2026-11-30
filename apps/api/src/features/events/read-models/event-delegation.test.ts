@@ -1,22 +1,26 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
+import { describeWithDatabase } from "@test/database"
 import { eq, sql } from "drizzle-orm"
 import { AuthorizationDeniedError, createAuthorization } from "@/core/authz/authorization"
+import type { Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event } from "@/core/db/schema/events"
 import { directMembership, positionAppointment } from "@/core/db/schema/org-structure"
 import { archiveGroup, endAppointment, endMembership } from "@/features/org-structure"
 import { type EventsAccess, withEventPermission } from "../access"
 import { createEvent } from "../events"
+import { changeEventStatus } from "../lifecycle"
+import { respondToEvent } from "../responses"
 import { createEventsTestDatabase, eventInput, expectSuccess } from "../test-support"
 import { getEventEditor, getEventFormOptions } from "./editor/query"
 import { listManagedEvents } from "./list/query"
 import { listLocations } from "./locations/query"
+import { getEventResponses } from "./responses/query"
 
 const database = await createEventsTestDatabase()
 let viewer: string | null = null
 
-describe.skipIf(!database)("Event delegation at protected reads and writes", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Event delegation at protected reads and writes", database, (t) => {
   afterAll(t.drop)
   const access: EventsAccess = {
     database: t.db,
@@ -33,6 +37,42 @@ describe.skipIf(!database)("Event delegation at protected reads and writes", () 
     )
     await expect(getEventFormOptions(access)).rejects.toBeInstanceOf(AuthorizationDeniedError)
     expect(await getEventEditor(crypto.randomUUID(), access)).toBeNull()
+  })
+
+  test("the Admin Responses view uses the snapshot established by authorization", async () => {
+    const admin = await t.user("Response Admin")
+    const singer = await t.user("Respondent")
+    const now = new Date("2026-11-01T12:00:00Z")
+    await t.db.update(user).set({ role: "admin" }).where(eq(user.id, admin))
+    const { id } = expectSuccess(
+      await createEvent(t.db, { ...eventInput({ participationMode: "ResponseRequired" }), createdBy: admin })
+    )
+    expectSuccess(await changeEventStatus(t.db, id, "Published"))
+    const authorize = createAuthorization({
+      database: t.db,
+      readSession: async () => ({ user: { id: admin } })
+    }).forCurrentRequest
+
+    const beforeResponse = await getEventResponses(
+      id,
+      {
+        database: t.db,
+        async authorize(connection) {
+          const authorization = await authorize(connection)
+          expectSuccess(await respondToEvent(t.db, singer, id, { answer: "Yes" }, now))
+          return authorization
+        }
+      },
+      now
+    )
+    expect(beforeResponse).toMatchObject({
+      counts: { Yes: 0 },
+      notAnswered: expect.arrayContaining([{ id: singer, name: "Respondent" }])
+    })
+    expect(await getEventResponses(id, { database: t.db, authorize }, now)).toMatchObject({
+      counts: { Yes: 1 },
+      responses: [expect.objectContaining({ userId: singer, answer: "Yes" })]
+    })
   })
 
   test("exact organiser delegation covers reads; targets and creator confer no authority", async () => {
@@ -86,13 +126,10 @@ describe.skipIf(!database)("Event delegation at protected reads and writes", () 
       undefined,
       async () => {
         for (const operation of [
-          (tx: Parameters<Parameters<typeof t.db.transaction>[0]>[0]) =>
-            endAppointment(tx, { appointmentId: positionId, endDate: "2026-11-16" }),
-          (tx: Parameters<Parameters<typeof t.db.transaction>[0]>[0]) =>
-            endMembership(tx, { userId: holder, groupId: organiser, endDate: "2026-11-16" }),
-          (tx: Parameters<Parameters<typeof t.db.transaction>[0]>[0]) => archiveGroup(tx, organiser),
-          (tx: Parameters<Parameters<typeof t.db.transaction>[0]>[0]) =>
-            tx.update(event).set({ organiserGroupId: null }).where(eq(event.id, stored.id))
+          (tx: Transaction) => endAppointment(tx, { appointmentId: positionId, endDate: "2026-11-16" }),
+          (tx: Transaction) => endMembership(tx, { userId: holder, groupId: organiser, endDate: "2026-11-16" }),
+          (tx: Transaction) => archiveGroup(tx, organiser),
+          (tx: Transaction) => tx.update(event).set({ organiserGroupId: null }).where(eq(event.id, stored.id))
         ]) {
           await expect(
             t.db.transaction(async (tx) => {

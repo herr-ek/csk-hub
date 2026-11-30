@@ -78,10 +78,7 @@ export function useAppRouter() {
         await router.navigate({ href, replace: true })
       },
       /** After a 401 or an account-status event: reloads the session and re-checks the current page's access. */
-      reauthenticate: async () => {
-        await reloadSession(queryClient)
-        await router.invalidate()
-      }
+      reauthenticate: router.options.context.reauthenticate
     }),
     [router, queryClient]
   )

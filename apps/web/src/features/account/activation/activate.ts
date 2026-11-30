@@ -1,7 +1,7 @@
+import { activateAccount as activate } from "@csk-hub/api-client"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { browserApiClient } from "@/core/api-client/browser"
 import { formValue } from "@/core/api-client/form"
-import { activateAccount as activate } from "@/core/api-client/generated"
 import { errorKind } from "@/core/api-client/result"
 
 const FAILURES = [

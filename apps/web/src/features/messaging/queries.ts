@@ -1,6 +1,6 @@
+import { getConversation, getConversationUnread, listConversations } from "@csk-hub/api-client"
 import { queryOptions, useQuery } from "@tanstack/react-query"
 import { browserApiClient as client } from "@/core/api-client/browser"
-import { getConversation, getConversationUnread, listConversations } from "@/core/api-client/generated"
 import { read } from "@/core/api-client/result"
 
 /** Every Messaging read, so a Messaging change refreshes them together. */

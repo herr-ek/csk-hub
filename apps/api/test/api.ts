@@ -1,10 +1,10 @@
 import { expect } from "bun:test"
+import { createClient } from "@csk-hub/api-client/client"
 import { eq } from "drizzle-orm"
 import { createApi } from "@/api/app"
 import { createAuth } from "@/core/auth"
 import { user } from "@/core/db/schema/auth"
-import { type ApiDependencies, createApiDependencies } from "@/core/http"
-import { createClient } from "../../web/src/core/api-client/generated/client"
+import { type ApiHost, createRequestResolver, type RequestResolver } from "@/core/http"
 import type { TestDatabase } from "./database"
 
 export const testOrigin = "http://localhost:3101"
@@ -15,17 +15,17 @@ export type TestMember = { id: string; email: string; name: string }
 
 /**
  * The real API over a disposable database, signed in through Better Auth like a browser. Requests
- * carry the Hub `Origin`, as the web app and native clients do.
+ * carry the Hub `Origin`.
  */
 export function createApiHarness(
   database: TestDatabase,
   {
     origin = testOrigin,
-    override = (dependencies) => dependencies
+    override = (host) => host
   }: {
     origin?: string
-    /** Replaces dependencies, to fail an outside service or to act in the middle of a request. */
-    override?: (dependencies: ApiDependencies) => ApiDependencies
+    /** Replaces parts of the host, to fail an outside service or to act in the middle of a request. */
+    override?: (host: ApiHost & { resolveRequest: RequestResolver }) => ApiHost
   } = {}
 ) {
   const twoFactorCodes: string[] = []
@@ -44,16 +44,14 @@ export function createApiHarness(
   /** How many times routes scheduled post-commit delivery. */
   const delivery = { scheduled: 0 }
   const api = createApi(
-    override(
-      createApiDependencies({
-        auth,
-        database: database.db,
-        secret,
-        scheduleDelivery: () => {
-          delivery.scheduled++
-        }
-      })
-    )
+    override({
+      auth,
+      database: database.db,
+      scheduleDelivery: () => {
+        delivery.scheduled++
+      },
+      resolveRequest: createRequestResolver(auth, database.db)
+    })
   )
 
   async function createMember({ role = "user", name = "Singer" }: { role?: "user" | "admin"; name?: string } = {}) {

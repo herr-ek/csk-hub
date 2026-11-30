@@ -1,18 +1,18 @@
 import { createHash } from "node:crypto"
 import { logger } from "@csk-hub/shared/core/logging"
 import { createClient } from "redis"
-import { env } from "@/core/config/env"
+import { getEnv } from "@/core/config/env"
 
 export function activityStreamKey(userId: string) {
   const identity = createHash("sha256").update(userId).digest("hex")
-  return `${env.REDIS_KEY_PREFIX}:activity:${identity}`
+  return `${getEnv().REDIS_KEY_PREFIX}:activity:${identity}`
 }
 
 /** Each blocking reader owns its connection; never share it with publishers or other tabs. */
 export async function connectActivityBroker() {
-  if (!env.REDIS_URL) throw new Error("Realtime is not configured")
+  if (!getEnv().REDIS_URL) throw new Error("Realtime is not configured")
   const client = createClient({
-    url: env.REDIS_URL,
+    url: getEnv().REDIS_URL,
     socket: { connectTimeout: 2_000, reconnectStrategy: false },
     disableOfflineQueue: true,
     commandsQueueMaxLength: 100

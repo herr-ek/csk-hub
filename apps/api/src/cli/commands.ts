@@ -50,7 +50,8 @@ export async function orgBootstrap(database: Db): Promise<number> {
  */
 export async function loadAdminAuth() {
   // The configuration requires POSTGRES_URL, which these commands never dial.
-  const { env, isProduction } = await import("@/core/config/env")
+  const { getEnv, isProduction } = await import("@/core/config/env")
+  const env = getEnv()
   const baseURL = getBaseURL(env)
   const origin = typeof baseURL === "string" ? baseURL : (baseURL as { fallback?: string }).fallback
   console.log(`Email links will point to ${origin} (BETTER_AUTH_URL); EMAIL_MODE is ${env.EMAIL_MODE}.`)

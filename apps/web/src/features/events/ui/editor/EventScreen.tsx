@@ -1,6 +1,6 @@
+import { type EventForm as EventFormBody, updateEvent } from "@csk-hub/api-client"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { browserApiClient as client } from "@/core/api-client/browser"
-import { type EventForm as EventFormBody, updateEvent } from "@/core/api-client/generated"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"

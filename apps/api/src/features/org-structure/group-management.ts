@@ -7,14 +7,15 @@ import {
   organisationYearPeriod
 } from "@csk-hub/shared/core/org-structure"
 import { and, eq, sql } from "drizzle-orm"
+import type { Database } from "@/core/db"
 import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import { appointmentMemberships } from "./appointment-memberships"
 import { createOrganisationGroup } from "./appointments"
 import { cskToday } from "./effective-reads"
-import { type OrgStructureDatabase, RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
+import { RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
 
 /** Prepares the required annual set, reusing concrete identities; never copies participation. */
-export function prepareOrganisationYear(database: OrgStructureDatabase, year: number, today: IsoDate = cskToday()) {
+export function prepareOrganisationYear(database: Database, year: number, today: IsoDate = cskToday()) {
   return runOrgStructureCommand(database, async (tx) => {
     if (!Number.isInteger(year) || year < 1000 || year > 9998) throw new RuleViolation("period-conflict")
     if (!isAllowedOrganisationYear(year, requireDate(today))) throw new RuleViolation("organisation-year-too-far-ahead")
@@ -47,7 +48,7 @@ export function prepareOrganisationYear(database: OrgStructureDatabase, year: nu
 }
 
 /** Includes history and prepared Groups. Phase is derived from the explicit year at `date`. */
-export async function listOrganisationGroups(database: OrgStructureDatabase, date: IsoDate) {
+export async function listOrganisationGroups(database: Database, date: IsoDate) {
   requireDate(date)
   const rows = await database.select().from(group).orderBy(group.type, group.organisationYear, group.name)
   return rows.map((row) => {
@@ -68,7 +69,7 @@ export async function listOrganisationGroups(database: OrgStructureDatabase, dat
  * atomically: handle participation first. Choirs/Sections keep their reference structure.
  */
 export function updateOrganisationGroup(
-  database: OrgStructureDatabase,
+  database: Database,
   input: {
     groupId: string
     name?: string

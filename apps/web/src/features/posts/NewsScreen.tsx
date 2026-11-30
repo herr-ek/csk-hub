@@ -1,10 +1,11 @@
-import { newsPostEditPath, newsPostPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useSuspenseInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query"
+import { getRouteApi } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { newsPostEditPath, newsPostPath } from "@/core/navigation/navigation-utils"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { Link, useSearchParams } from "@/core/navigation/Routing"
+import { Link } from "@/core/navigation/Routing"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Badge } from "@/shared/ui/base/badge"
@@ -18,7 +19,9 @@ import { NewsSearchButton, NewsSearchForm, Reveal } from "./news-motion"
 import { PostAudience, useNamedTargets } from "./PostAudience"
 import { PostTime } from "./PostTime"
 import { PostByline } from "./post-byline"
-import { newsFeedQuery, newsSearch, ownDraftsQuery } from "./queries"
+import { newsFeedQuery, ownDraftsQuery } from "./queries"
+
+const newsRoute = getRouteApi("/app/pages/news")
 
 function NewsHeader({ children }: { children?: ReactNode }) {
   const t = useTranslations("Posts")
@@ -69,7 +72,7 @@ function OwnDrafts() {
 export function NewsScreen() {
   const t = useTranslations("Posts")
   usePageTitle(t("title"))
-  const query = newsSearch(Object.fromEntries(useSearchParams()))
+  const query = newsRoute.useSearch().query ?? ""
   const { data, hasNextPage, fetchNextPage, isFetchingNextPage } = useSuspenseInfiniteQuery(newsFeedQuery(query))
   const namedTargets = useNamedTargets()
   const canPublish = data.pages[0]?.permissions.create ?? false

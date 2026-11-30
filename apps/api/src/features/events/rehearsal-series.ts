@@ -6,10 +6,11 @@ import {
   stockholmDate,
   stockholmInstant
 } from "@csk-hub/shared/features/events/model"
+import type { Database } from "@/core/db"
 import { eventSeries } from "@/core/db/schema/events"
 import { lockGroupForReference } from "@/features/org-structure"
 import { createEvent } from "./events"
-import { type EventsDatabase, RuleViolation, runEventCommand } from "./operation"
+import { RuleViolation, runEventCommand } from "./operation"
 
 export type RehearsalSeriesInput = {
   name: string
@@ -32,7 +33,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
  * after the start; the Choir must be an active Choir group.
  */
 export function createRehearsalSeries(
-  database: EventsDatabase,
+  database: Database,
   input: RehearsalSeriesInput,
   today: IsoDate = stockholmDate(new Date())
 ) {

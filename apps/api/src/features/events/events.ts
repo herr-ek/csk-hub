@@ -10,16 +10,11 @@ import {
 } from "@csk-hub/shared/features/events/model"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { eq } from "drizzle-orm"
+import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event, eventDetail, eventTarget, gig, location, rehearsal, socialEvent } from "@/core/db/schema/events"
 import { lockGroupForReference } from "@/features/org-structure"
-import {
-  type EventsDatabase,
-  type EventsTransaction,
-  RuleViolation,
-  runEventCommand,
-  optionalText as text
-} from "./operation"
+import { RuleViolation, runEventCommand, optionalText as text } from "./operation"
 import { eventRefreshRecipients, queueEventRefresh } from "./refresh"
 
 /**
@@ -67,7 +62,7 @@ export type EventInput = {
  * active, as must every Target group. A Series, if given, is the one this Event is an occurrence of.
  */
 export function createEvent(
-  database: EventsDatabase,
+  database: Database,
   input: EventInput & { createdBy: string | null; seriesId?: string | null }
 ) {
   return runEventCommand(database, async (tx) => {
@@ -90,7 +85,7 @@ export function createEvent(
  * What the Event already had is kept even if it has been archived since: its Location, its
  * Organiser group and its Target groups. Anything newly chosen must be active.
  */
-export function updateEvent(database: EventsDatabase, eventId: string, input: EventInput) {
+export function updateEvent(database: Database, eventId: string, input: EventInput) {
   return runEventCommand(database, async (tx) => {
     const [current] = await tx
       .select({ locationId: event.locationId, organiserGroupId: event.organiserGroupId })
@@ -122,7 +117,7 @@ export function updateEvent(database: EventsDatabase, eventId: string, input: Ev
  * Changes only the Event's Location, or clears it with null; its free-text place is left as it
  * is. A newly chosen Location must be active; the one the Event already has may stay archived.
  */
-export function setEventLocation(database: EventsDatabase, eventId: string, locationId: string | null) {
+export function setEventLocation(database: Database, eventId: string, locationId: string | null) {
   return runEventCommand(database, async (tx) => {
     const [current] = await tx
       .select({ locationId: event.locationId })
@@ -140,7 +135,7 @@ export function setEventLocation(database: EventsDatabase, eventId: string, loca
 type CurrentReferences = { locationId: string | null; organiserGroupId: string | null }
 
 /** Checks what the database cannot. */
-async function eventValues(tx: EventsTransaction, input: EventInput, current: CurrentReferences | undefined) {
+async function eventValues(tx: Transaction, input: EventInput, current: CurrentReferences | undefined) {
   const { startsAt, endsAt } = scheduleInstants(input.schedule)
   if (!isValidInstant(input.callTime) || !isValidInstant(input.respondBy)) throw new RuleViolation("invalid-date")
   const locationId = input.locationId ?? null
@@ -203,7 +198,7 @@ function scheduleInstants(schedule: EventSchedule) {
   return { startsAt, endsAt: stockholmInstant(addDays(schedule.lastDay, 1)) as Date }
 }
 
-async function writeParts(tx: EventsTransaction, eventId: string, input: EventInput, keptGroups: Set<string>) {
+async function writeParts(tx: Transaction, eventId: string, input: EventInput, keptGroups: Set<string>) {
   await writeExtension(tx, eventId, input)
 
   const targets = input.targets ?? []
@@ -228,7 +223,7 @@ async function writeParts(tx: EventsTransaction, eventId: string, input: EventIn
   }
 }
 
-async function writeExtension(tx: EventsTransaction, eventId: string, input: EventInput) {
+async function writeExtension(tx: Transaction, eventId: string, input: EventInput) {
   if (input.type === "Rehearsal") {
     const leaderUserId = await existingUser(tx, input.rehearsal?.leaderUserId)
     await tx.insert(rehearsal).values({ eventId, leaderUserId })
@@ -245,13 +240,13 @@ async function writeExtension(tx: EventsTransaction, eventId: string, input: Eve
   }
 }
 
-async function deleteExtensions(tx: EventsTransaction, eventId: string) {
+async function deleteExtensions(tx: Transaction, eventId: string) {
   await tx.delete(rehearsal).where(eq(rehearsal.eventId, eventId))
   await tx.delete(gig).where(eq(gig.eventId, eventId))
   await tx.delete(socialEvent).where(eq(socialEvent.eventId, eventId))
 }
 
-async function existingUser(tx: EventsTransaction, userId: string | null | undefined) {
+async function existingUser(tx: Transaction, userId: string | null | undefined) {
   if (!userId) return null
   const [row] = await tx.select({ id: user.id }).from(user).where(eq(user.id, userId))
   if (!row) throw new RuleViolation("user-not-found")
@@ -259,7 +254,7 @@ async function existingUser(tx: EventsTransaction, userId: string | null | undef
 }
 
 /** A Location the Event may use, locked against concurrent archiving. An archived one only if the Event already had it. */
-async function requireLocation(tx: EventsTransaction, locationId: string, alreadyUsed: boolean) {
+async function requireLocation(tx: Transaction, locationId: string, alreadyUsed: boolean) {
   const [row] = await tx
     .select({ active: location.active })
     .from(location)
@@ -271,7 +266,7 @@ async function requireLocation(tx: EventsTransaction, locationId: string, alread
 
 /** A group the Event may name, locked against concurrent archiving. An archived one only if the Event already had it. */
 async function requireGroup(
-  tx: EventsTransaction,
+  tx: Transaction,
   groupId: string,
   alreadyUsed: boolean,
   violations: { missing: EventViolation; archived: EventViolation }

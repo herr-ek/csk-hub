@@ -1,10 +1,18 @@
+import { oauthProviderAuthServerMetadata } from "@better-auth/oauth-provider"
 import { bodyLimit } from "hono/body-limit"
 import { createMiddleware } from "hono/factory"
-import { type ApiDependencies, type ApiEnv, apiError, createRouter, handleApiError } from "@/core/http"
+import {
+  type ApiEnv,
+  type ApiHost,
+  type ApiServices,
+  apiError,
+  createRequestResolver,
+  createRouter,
+  handleApiError
+} from "@/core/http"
 import { createRealtimeRouter } from "@/core/realtime/http"
 import { accountRouter } from "@/features/account/http"
 import { eventsRouter } from "@/features/events/http"
-import { memberIdRouter } from "@/features/member-id"
 import { membersRouter } from "@/features/members/http"
 import { conversationActivityPolicy } from "@/features/messaging/activity"
 import { messagingRouter } from "@/features/messaging/http"
@@ -12,8 +20,8 @@ import { broadcastsRouter } from "@/features/notification-broadcast/http"
 import { oauthConsentRouter, oidcClientAdministrationRouter } from "@/features/oidc-clients/http"
 import { orgStructureRouter } from "@/features/org-structure/http"
 import { postsRouter } from "@/features/posts/http"
+import { currentActorRouter } from "@/features/session/http"
 import { usersRouter } from "@/features/user-management/http"
-import { currentActorRouter } from "./current-actor"
 
 const openApiInfo = {
   title: "CSK Hub API",
@@ -21,6 +29,8 @@ const openApiInfo = {
   description: "Authentication endpoints under /api/auth belong to Better Auth and are used through its client."
 }
 
+const APPLICATION_API_PREFIX = "/api/v1"
+const REALTIME_ACK_PATH = "/api/realtime/ack"
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"])
 
 /** Next's default limit on a Server Action's body, which these requests replaced. */
@@ -41,67 +51,65 @@ function isHubOrigin(origin: string | undefined, url: string, publicOrigin: stri
   }
 }
 
-/**
- * Assembles the HTTP API from feature routers. It opens no listener and touches no dependency
- * until a request arrives, so tests and the contract export can call it freely.
- *
- * Add a feature by exporting a `createRouter()` router from its public entrypoint and mounting it
- * below under `/api/v1`.
- */
-export function createApi(dependencies: ApiDependencies) {
+/** The API, served for `host`. Without one it has only its routes, as contract generation needs. */
+export function createApi(host?: ApiHost) {
   const api = createRouter()
 
-  // Better Auth serves OpenID discovery inside its mount; RFC 8414 puts this one at the root.
-  api.get("/.well-known/oauth-authorization-server/api/auth", (c) =>
-    dependencies.auth.authorizationServerMetadata(c.req.raw)
-  )
-  api.on(["GET", "POST"], "/api/auth/*", (c) => dependencies.auth.handler(c.req.raw))
+  if (host) {
+    const { auth } = host
+    const authorizationServerMetadata = oauthProviderAuthServerMetadata(auth)
+    // RFC 8414 places this document at the root even though the issuer is mounted at /api/auth.
+    api.get("/.well-known/oauth-authorization-server/api/auth", (c) => authorizationServerMetadata(c.req.raw))
+    api.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw))
+  }
 
-  // Responses carry the cookies a session read sets, so a revoked or
-  // expired session's cookies are deleted.
+  const bound = host && {
+    services: {
+      auth: host.auth,
+      database: host.database,
+      scheduleDelivery: host.scheduleDelivery ?? (() => {})
+    } satisfies ApiServices,
+    resolveRequest: host.resolveRequest ?? createRequestResolver(host.auth, host.database)
+  }
+
   const bindRequest = createMiddleware<ApiEnv>(async (c, next) => {
+    if (!bound) return next()
+    const { services, resolveRequest } = bound
     const sessionCookies = new Headers()
-    c.set("resolveRequest", () => dependencies.resolveRequest(c.req.raw.headers, sessionCookies))
-    c.set("database", dependencies.database)
-    c.set("auth", dependencies.auth)
-    c.set("authApi", dependencies.authApi)
-    c.set("secret", dependencies.secret)
-    c.set("scheduleDelivery", dependencies.scheduleDelivery)
+    c.set("services", services)
+    c.set("resolveRequest", () => resolveRequest(c.req.raw.headers, sessionCookies))
     await next()
+    // A revoked or expired session is cleared by the cookies Better Auth sets during validation.
     for (const cookie of sessionCookies.getSetCookie()) c.header("Set-Cookie", cookie, { append: true })
   })
 
-  api.use("/api/v1/*", bindRequest, async (c, next) => {
+  api.use(`${APPLICATION_API_PREFIX}/*`, bindRequest, async (c, next) => {
     await next()
     // Every operation is personalised by the caller's session; nothing may be shared-cached.
     c.header("Cache-Control", "private, no-store")
   })
 
-  api.use("/api/v1/*", limitBody, async (c, next) => {
+  api.use(`${APPLICATION_API_PREFIX}/*`, limitBody, async (c, next) => {
     // Session cookies authenticate these requests, so state changes must come from Hub itself:
-    // browsers send Origin on unsafe requests, and Hub's own servers and apps set it.
-    if (!SAFE_METHODS.has(c.req.method) && !isHubOrigin(c.req.header("origin"), c.req.url, dependencies.publicOrigin)) {
+    // browsers send Origin on unsafe requests, and Hub's own servers set it.
+    if (!SAFE_METHODS.has(c.req.method) && !isHubOrigin(c.req.header("origin"), c.req.url, host?.publicOrigin)) {
       return apiError(c, 403, "FORBIDDEN")
     }
     await next()
   })
-
-  // Frozen paths that predate /api/v1; the installed iPhone app uses them unchanged.
-  api.use("/api/member-id/*", bindRequest)
-  api.route("/api/member-id", memberIdRouter)
 
   // Paths fixed by the browser's EventSource; Messaging decides who may receive what.
   api.use("/api/realtime/*", bindRequest, async (c, next) => {
     // The same Origin rule, and a cross-origin page may not open the User's event stream either.
     const origin = c.req.header("origin")
     const required = !SAFE_METHODS.has(c.req.method) || origin !== undefined
-    if (required && !isHubOrigin(origin, c.req.url, dependencies.publicOrigin)) return c.body(null, 403)
+    if (required && !isHubOrigin(origin, c.req.url, host?.publicOrigin)) return c.body(null, 403)
     await next()
   })
-  api.use("/api/realtime/ack", limitBody)
-  api.route("/api/realtime", createRealtimeRouter(conversationActivityPolicy, dependencies.shutdown))
+  api.use(REALTIME_ACK_PATH, limitBody)
+  api.route("/api/realtime", createRealtimeRouter(conversationActivityPolicy, host?.shutdown))
 
-  const v1 = createRouter()
+  const applicationRoutes = createRouter()
     .route("/", currentActorRouter)
     .route("/", accountRouter)
     .route("/", oauthConsentRouter)
@@ -113,7 +121,7 @@ export function createApi(dependencies: ApiDependencies) {
     .route("/", orgStructureRouter)
     .route("/", usersRouter)
     .route("/", broadcastsRouter)
-  api.route("/api/v1", v1)
+  api.route(APPLICATION_API_PREFIX, applicationRoutes)
 
   api.notFound((c) => apiError(c, 404, "NOT_FOUND"))
   api.onError(handleApiError)
@@ -123,7 +131,20 @@ export function createApi(dependencies: ApiDependencies) {
 
 export type Api = ReturnType<typeof createApi>
 
-/** The OpenAPI 3.0.3 contract generated from the routes' schemas. */
 export function getApiContract(api: Api) {
-  return api.getOpenAPIDocument({ openapi: "3.0.3", info: openApiInfo })
+  const document = api.getOpenAPIDocument({ openapi: "3.0.3", info: openApiInfo })
+  for (const [path, operations] of Object.entries(document.paths)) {
+    if (!path.startsWith(`${APPLICATION_API_PREFIX}/`) && path !== REALTIME_ACK_PATH) continue
+    for (const operation of [operations.post, operations.put, operations.patch, operations.delete]) {
+      if (operation) {
+        operation.responses[413] ??= {
+          description:
+            "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. " +
+            "The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/ApiError" } } }
+        }
+      }
+    }
+  }
+  return document
 }

@@ -29,14 +29,14 @@ the migration: the stream answers 204 (no real-time delivery or no own session),
 acknowledgement 401, 403 or 404.
 
 Messaging owns Conversation membership, read-cursor rules and its delivery policy. Features
-schedule delivery only through the API's `scheduleDelivery` dependency (`c.var.scheduleDelivery()`
+schedule delivery only through the API's `scheduleDelivery` dependency (`c.var.services.scheduleDelivery()`
 in a route, or passed into a service such as notification broadcast's `notifyUsers`), called after
 the write commits. Notification broadcast owns recipient search, delivery-mode selection and
 queued-versus-sent results. The policy is passed explicitly, with no global registration or
 permissive default for protected deliveries.
 
-The integration suite stays in `features/activity` because it verifies the composed
-Messaging/Post workflows. Transport and scheduling tests live beside their core modules.
+The integration suite in `apps/api/test/activity.test.ts` verifies delivery across Messaging,
+Posts and notification broadcasts. Transport and scheduling tests live beside their core modules.
 
 ## Setup
 
@@ -65,8 +65,8 @@ local commit, or its idle poll (five seconds), which finds work committed by oth
 
 Each wave atomically claims up to five rows with `UPDATE ... RETURNING` and a
 `FOR UPDATE SKIP LOCKED` subquery, then processes them concurrently. Conversation changes
-take priority over public fan-out. Up to 50 rows are processed per batch. Ninety-second leases
-coordinate any number of runners: a runner never claims a leased row, and an abandoned lease
+take priority over public fan-out. Each dispatch processes up to 50 rows and stops claiming new
+work after 20 seconds. Ninety-second leases coordinate runners. An abandoned lease
 becomes claimable when it expires. Transient database failures retry with backoff (one to eight
 seconds). Publication and push failures keep their own retry deadlines, doubling from two
 seconds to at most a minute per attempt. Publication retries until the record is delivered or
@@ -194,7 +194,7 @@ new activity offers a link to the current Conversation.
 
 ## Verification
 
-`bun run tst` includes a process-isolated integration suite (`features/activity`) against a newly
+`bun run tst` includes the process-isolated activity integration suite against a newly
 created local throwaway Postgres database and a unique Redis key prefix, with Web Push replaced by
 a controlled mock. Start both local services to run those tests; they skip when either is
 unavailable. Streams and acknowledgements go through the API with Better Auth sessions. Tests

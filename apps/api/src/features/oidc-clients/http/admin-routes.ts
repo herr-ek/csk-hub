@@ -71,7 +71,10 @@ export const oidcClientAdministrationRouter = createRouter()
 oidcClientAdministrationRouter.use("/oidc-clients/*", administrator)
 
 oidcClientAdministrationRouter.openapi(list, async (c) => {
-  const { authApi, database } = c.var
+  const {
+    auth: { api: authApi },
+    database
+  } = c.var.services
   const headers = c.req.raw.headers
   const [{ issuer }, items] = await Promise.all([
     authApi.getOpenIdConfig({ headers }),
@@ -81,7 +84,10 @@ oidcClientAdministrationRouter.openapi(list, async (c) => {
 })
 
 oidcClientAdministrationRouter.openapi(update, async (c) => {
-  const { authApi, database } = c.var
+  const {
+    auth: { api: authApi },
+    database
+  } = c.var.services
   try {
     const credentials = await manageOidcClient({ authApi, database, headers: c.req.raw.headers }, c.req.valid("json"))
     if (credentials === null) return c.json({ code: "NOT_FOUND" as const }, 404)

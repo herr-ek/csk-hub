@@ -1,4 +1,5 @@
-import { env } from "@/core/config/env"
+import { getEnv } from "@/core/config/env"
+import type { Database } from "@/core/db"
 import { deliverPendingActivity } from "./deliver-pending"
 import type { ActivityDeliveryPolicy } from "./delivery-access"
 import { DispatchWakeup } from "./dispatch-wakeup"
@@ -13,7 +14,11 @@ const DELIVERY_WINDOW_MS = 30_000
  * whose window expired finishes its wave before a new window starts. Work left over waits for
  * the next write: nothing delivers while the deployment is idle.
  */
-export function createRequestDelivery(policy: ActivityDeliveryPolicy, keepAlive: (work: Promise<void>) => void) {
+export function createRequestDelivery(
+  database: Database,
+  policy: ActivityDeliveryPolicy,
+  keepAlive: (work: Promise<void>) => void
+) {
   let active: { wakeup: DispatchWakeup; signal: AbortSignal; promise: Promise<void> } | undefined
 
   function run(): Promise<void> {
@@ -24,7 +29,7 @@ export function createRequestDelivery(policy: ActivityDeliveryPolicy, keepAlive:
     }
     const wakeup = new DispatchWakeup()
     const signal = AbortSignal.timeout(DELIVERY_WINDOW_MS)
-    const promise = deliverPendingActivity(policy, signal, wakeup).finally(() => {
+    const promise = deliverPendingActivity(database, policy, signal, wakeup).finally(() => {
       active = undefined
     })
     active = { wakeup, signal, promise }
@@ -32,6 +37,6 @@ export function createRequestDelivery(policy: ActivityDeliveryPolicy, keepAlive:
   }
 
   return () => {
-    if (env.REDIS_URL) keepAlive(run())
+    if (getEnv().REDIS_URL) keepAlive(run())
   }
 }

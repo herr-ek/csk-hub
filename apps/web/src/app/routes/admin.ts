@@ -81,8 +81,8 @@ export const adminPages: Page[] = [
     path: "/admin/gig-groups/$groupId",
     screen: () => organisation().then((m) => ({ component: m.GigGroupScreen, pending: m.GigGroupScreenSkeleton })),
     loader: ({ context, location, params }) => {
-      requireUuid(params.groupId)
-      return load(context, location, gigGroupQuery(params.groupId as string))
+      const groupId = requireUuid(params.groupId)
+      return load(context, location, gigGroupQuery(groupId))
     }
   },
   {
@@ -90,8 +90,8 @@ export const adminPages: Page[] = [
     screen: () =>
       organisation().then((m) => ({ component: m.GroupHistoryScreen, pending: m.GroupHistoryScreenSkeleton })),
     loader: ({ context, location, params }) => {
-      requireUuid(params.groupId)
-      return load(context, location, groupHistoryQuery(params.groupId as string))
+      const groupId = requireUuid(params.groupId)
+      return load(context, location, groupHistoryQuery(groupId))
     }
   }
 ]

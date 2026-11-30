@@ -22,7 +22,7 @@ Locations and Admin routes. See the adoption guide for the explicit policy list.
 | --- | --- |
 | `README.md` | Calling the module and adding policies |
 | `model.ts` | The action catalogue, required resource facts and policy types |
-| `app-policies.ts`, `post-policies.ts`, `group-policies.ts`, `event-policies.ts`, `member-policies.ts`, `member-id-policies.ts`, `admin-policies.ts` | The permission rules for each subject |
+| `app-policies.ts`, `post-policies.ts`, `group-policies.ts`, `event-policies.ts`, `member-policies.ts`, `admin-policies.ts` | The permission rules for each subject |
 | `policy-registry.ts` | Static registration and pure policy evaluation |
 | `authorization.ts` | Fresh actor resolution, operation snapshots and denial errors |
 | `index.ts` | Application entrypoint |
@@ -189,7 +189,7 @@ through `bun run typecheck`.
 `@/core/authz/authorization`, is the internal server composition seam for those tests and for
 `index.ts`. The application entrypoint `@/core/authz` exposes `can`, `requirePermission`,
 `forCurrentRequest`, denial errors and caller-facing types; it does not re-export the factory.
-The API's request resolution (`createApiDependencies` in `core/http`) supplies the database and
+The API's request resolution (`createRequestResolver` in `core/http`) supplies the database and
 `readFreshSession` for the request's headers. Never use
 the factory to accept browser-supplied identity.
 

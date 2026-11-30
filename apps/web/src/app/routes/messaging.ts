@@ -13,8 +13,8 @@ export const messagingPages: Page[] = [
     path: "/messages/$conversationId",
     screen: () => messaging().then((m) => ({ component: m.ConversationPage, pending: m.ConversationScreenSkeleton })),
     loader: ({ context, location, params, search }) => {
-      requireUuid(params.conversationId)
-      return load(context, location, conversationQuery(params.conversationId, beforeSequence(search)))
+      const conversationId = requireUuid(params.conversationId)
+      return load(context, location, conversationQuery(conversationId, beforeSequence(search)))
     }
   }
 ]

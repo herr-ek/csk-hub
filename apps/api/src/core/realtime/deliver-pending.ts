@@ -1,7 +1,8 @@
 import { setTimeout as sleep } from "node:timers/promises"
 import { logger } from "@csk-hub/shared/core/logging"
 import { getErrorCode, getErrorName } from "@csk-hub/shared/shared/errors"
-import { env } from "@/core/config/env"
+import { getEnv } from "@/core/config/env"
+import type { Database } from "@/core/db"
 import type { ActivityDeliveryPolicy } from "./delivery-access"
 import { dispatchActivity, nextActivityDelay, pruneActivity } from "./dispatch"
 import type { DispatchWakeup } from "./dispatch-wakeup"
@@ -14,25 +15,26 @@ let maintenanceAt = 0
  * the current wave; what remains stays in Postgres. The worker runs it in a loop.
  */
 export async function deliverPendingActivity(
+  database: Database,
   policy: ActivityDeliveryPolicy,
   signal = AbortSignal.timeout(30_000),
   wakeup?: DispatchWakeup
 ) {
-  if (!env.REDIS_URL || signal.aborted) return
+  if (!getEnv().REDIS_URL || signal.aborted) return
   // Opportunistic retention, at most hourly per instance; delivery must survive cleanup failure.
   if (Date.now() >= maintenanceAt) {
     maintenanceAt = Date.now() + 3_600_000
-    await pruneActivity().catch(() => logger.warn("realtime.retention.failed"))
+    await pruneActivity(database).catch(() => logger.warn("realtime.retention.failed"))
   }
   let failures = 0
   while (!signal.aborted) {
     const observed = wakeup?.revision ?? 0
     let delay: number
     try {
-      const { processed } = await dispatchActivity(policy, signal)
+      const { processed } = await dispatchActivity(database, policy, signal)
       if (processed) logger.info("realtime.dispatch.batch", { processed })
       if (signal.aborted) break
-      const nextDue = await nextActivityDelay()
+      const nextDue = await nextActivityDelay(database)
       if (wakeup && wakeup.revision !== observed) continue
       if (nextDue === null) return
       delay = Math.max(25, nextDue)

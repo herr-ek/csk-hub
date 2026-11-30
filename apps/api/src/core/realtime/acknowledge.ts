@@ -18,7 +18,7 @@ export async function acknowledgeActivity(
     .select()
     .from(activityDelivery)
     .where(and(eq(activityDelivery.id, id), eq(activityDelivery.userId, identity.userId)))
-  if (!delivery || !(await isDeliveryAllowed(policy, delivery))) return false
+  if (!delivery || !(await isDeliveryAllowed(database, policy, delivery))) return false
   await database
     .update(activityDelivery)
     .set({ acknowledgedAt: new Date() })

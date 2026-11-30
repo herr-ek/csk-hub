@@ -12,6 +12,7 @@ changing the code they cover; loading every guide before every edit is unnecessa
 | --- | --- |
 | Writing or reviewing code, naming files or migrations, writing comments | [Code style](docs/code-style.md) |
 | Adding or reorganizing modules, changing dependencies, composing screens, choosing tests | [Codebase structure](docs/codebase-structure.md) |
+| Adding or changing an HTTP route or reviewing the generated contract | [HTTP API](docs/http-api.md) |
 | Adding a web page, route, screen query or write; changing the session or navigation | [Web shell](apps/web/src/app/README.md) |
 | Adding or running browser journeys (Playwright) | [Browser journeys](e2e/README.md) |
 | Adding user-facing copy, changing translations or locale behavior | [Internationalization](apps/web/src/core/i18n/README.md) |
@@ -19,7 +20,7 @@ changing the code they cover; loading every guide before every edit is unnecessa
 | Running or changing migrations, Studio, or seeding | [Database operations](apps/api/src/cli/README.md) |
 | Packaging, the Compose stack, releasing or Vercel settings | [Deployment](deploy/README.md) |
 | Changing domain concepts or making architectural decisions | [Glossary](GLOSSARY.md), applicable [ADRs](docs/adr/), and the ADR guidance below |
-| Adding or migrating application authorization | [Authorization design and feature adoption](docs/authorization.md), and [authz interface](apps/api/src/core/authz/README.md) |
+| Adding or migrating application authorization | [Application authorization](docs/authorization.md), and [authz interface](apps/api/src/core/authz/README.md) |
 | Working on a feature with its own guide | That feature's `README.md`, such as [rich text](apps/web/src/features/rich-text/README.md) |
 
 ## Architectural decision records

@@ -1,4 +1,5 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
+import { describeWithDatabase } from "@test/database"
 import { eq } from "drizzle-orm"
 import { AuthorizationDeniedError, createAuthorization } from "@/core/authz/authorization"
 import { user } from "@/core/db/schema/auth"
@@ -13,8 +14,7 @@ import { listCurrentUpcomingEvents as currentList, getCurrentEventPage as curren
 const database = await createEventsTestDatabase()
 let viewer: string | null = null
 
-describe.skipIf(!database)("protected Event calendar", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("protected Event calendar", database, (t) => {
   afterAll(t.drop)
   const access: EventsAccess = {
     database: t.db,

@@ -1,4 +1,5 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
+import { getMemberProfile, getProfileEditor, listMembers, updateProfile } from "@csk-hub/api-client"
 import {
   cskToday,
   currentOrganisationYear,
@@ -7,15 +8,9 @@ import {
   PositionCode
 } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
-import { createTestDatabase } from "@test/database"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { conversation, directConversation } from "@/core/db/schema/messaging"
 import { appointPosition, createChoir, createOrganisationGroup, placeSinger } from "@/features/org-structure"
-import {
-  getMemberProfile,
-  getProfileEditor,
-  listMembers,
-  updateProfile
-} from "../../../../../web/src/core/api-client/generated"
 
 const database = await createTestDatabase()
 afterAll(() => database?.drop())
@@ -25,8 +20,7 @@ function success<T>(result: OrgStructureResult<T>): T {
   return result.data
 }
 
-describe.skipIf(!database)("Member directory and profiles over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Member directory and profiles over HTTP", database, (t) => {
   const hub = createApiHarness(t)
   const unique = () => crypto.randomUUID().slice(0, 8)
 

@@ -135,6 +135,10 @@ test("searching the feed finds a Post by a word in its text", async () => {
   await expect(listening).toHaveURL(/\?query=warm\+clothes/)
   await expect(listening.getByRole("listitem").filter({ hasText: `Rehearsal moves to the crypt ${run}` })).toBeVisible()
 
+  await listening.goto(`/news?query=warm+clothes&query=nothing${run}matches`)
+  await expect(listening.getByLabel("Search posts")).toHaveValue("warm clothes")
+  await expect(listening.getByRole("listitem").filter({ hasText: `Rehearsal moves to the crypt ${run}` })).toBeVisible()
+
   await listening.getByLabel("Search posts").fill(`nothing${run}matches`)
   await listening.getByRole("button", { name: "Search", exact: true }).click()
   await expect(listening.getByText("No matching posts")).toBeVisible()

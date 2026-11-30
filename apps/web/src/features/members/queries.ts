@@ -1,6 +1,6 @@
+import { getMemberProfile, getProfileEditor, listMembers } from "@csk-hub/api-client"
 import { queryOptions } from "@tanstack/react-query"
 import { browserApiClient as client } from "@/core/api-client/browser"
-import { getMemberProfile, getProfileEditor, listMembers } from "@/core/api-client/generated"
 import { read } from "@/core/api-client/result"
 
 /** Every members read: saving a profile refreshes them all. */

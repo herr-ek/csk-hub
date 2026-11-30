@@ -1,4 +1,4 @@
-import { type Client, createClient } from "./generated/client"
+import { type Client, createClient } from "@csk-hub/api-client/client"
 
 /**
  * The generated API client for browser code. Requests go to the page's own origin with the session

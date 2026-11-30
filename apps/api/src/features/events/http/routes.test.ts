@@ -1,13 +1,16 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
 import { addDays, stockholmDate } from "@csk-hub/shared/features/events/model"
 import { createApiHarness } from "@test/api"
+import { describeWithDatabase } from "@test/database"
 import { eq, inArray } from "drizzle-orm"
-import { env } from "@/core/config/env"
+import { getEnv } from "@/core/config/env"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { event } from "@/core/db/schema/events"
 import { directMembership } from "@/core/db/schema/org-structure"
 import { changeEventStatus, createEvent, type EventInput } from ".."
 import { createEventsTestDatabase, expectSuccess, uniqueName } from "../test-support"
+
+const env = getEnv()
 
 const database = await createEventsTestDatabase()
 
@@ -17,8 +20,7 @@ const firstDay = addDays(today, 7)
 const lastDay = addDays(today, 27)
 const inAWeek = `${firstDay}T18:00`
 
-describe.skipIf(!database)("Events over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Events over HTTP", database, (t) => {
   afterAll(() => t.drop())
   const h = createApiHarness(t)
 
@@ -573,6 +575,21 @@ describe.skipIf(!database)("Events over HTTP", () => {
     })
     expect(publish.status).toBe(403)
     expect((await t.db.select().from(event).where(eq(event.id, sectional)))[0]?.status).toBe("Draft")
+  })
+
+  test("fixed Event paths reach their collection handlers", async () => {
+    const admin = await h.signedIn({ role: "admin" })
+    for (const [path, expected] of [
+      ["managed", { items: expect.any(Array) }],
+      ["form-options", { locations: expect.any(Array) }],
+      ["locations", { items: expect.any(Array) }],
+      ["absence-reasons", { items: expect.any(Array) }],
+      ["rehearsal-schedule", { rehearsals: expect.any(Array) }]
+    ] as const) {
+      const response = await h.request(`/api/v1/events/${path}`, { cookie: admin.cookie })
+      expect(response.status).toBe(200)
+      expect(await json(response)).toMatchObject(expected)
+    }
   })
 
   test("an Admin keeps the Locations and Absence reasons, which refuse duplicates", async () => {

@@ -32,13 +32,3 @@ export type ClaimGroup = (typeof claimGroups)[number]
 export type ClaimGroupId = ClaimGroup["id"]
 
 export const claimGroupIds = claimGroups.map((group) => group.id) as [ClaimGroupId, ...ClaimGroupId[]]
-
-// In the order discovery advertises them.
-export function providerScopes(catalogue: OAuthCatalogue): string[] {
-  return [
-    signInScope,
-    ...standardLoginScopes,
-    ...catalogue.userScopes.map((entry) => entry.scope),
-    ...catalogue.apiScopes.map((entry) => entry.scope)
-  ]
-}

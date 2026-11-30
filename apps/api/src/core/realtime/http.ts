@@ -1,8 +1,8 @@
 import { activityStreamFrameSchema } from "@csk-hub/shared/core/realtime/events"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
-import { env } from "@/core/config/env"
-import { type ApiEnv, commandDone, createRouter, ValidationErrorSchema } from "@/core/http"
+import { getEnv } from "@/core/config/env"
+import { type ApiEnv, createRouter, ValidationErrorSchema } from "@/core/http"
 import { type ActivitySession, isActivitySessionActive } from "./access"
 import { acknowledgeActivity } from "./acknowledge"
 import type { ActivityDeliveryPolicy } from "./delivery-access"
@@ -77,7 +77,7 @@ async function resolveActivitySession(c: Context<ApiEnv>): Promise<ActivitySessi
   const { authorization, impersonatedBy, sessionId } = await c.var.resolveRequest()
   if (!authorization.actor || impersonatedBy || !sessionId) return null
   const identity = { userId: authorization.actor.userId, sessionId }
-  return (await isActivitySessionActive(c.var.database, identity)) ? identity : null
+  return (await isActivitySessionActive(c.var.services.database, identity)) ? identity : null
 }
 
 /**
@@ -88,11 +88,11 @@ async function resolveActivitySession(c: Context<ApiEnv>): Promise<ActivitySessi
 export function createRealtimeRouter(policy: ActivityDeliveryPolicy, shutdown?: AbortSignal) {
   return createRouter()
     .openapi(streamActivityRoute, async (c) => {
-      if (!env.REDIS_URL) return commandDone(c)
+      if (!getEnv().REDIS_URL) return c.body(null, 204)
       const identity = await resolveActivitySession(c)
-      if (!identity) return commandDone(c)
+      if (!identity) return c.body(null, 204)
       return streamActivity(policy, {
-        database: c.var.database,
+        database: c.var.services.database,
         identity,
         lastEventId: c.req.header("last-event-id"),
         signal: shutdown ? AbortSignal.any([c.req.raw.signal, shutdown]) : c.req.raw.signal
@@ -101,7 +101,7 @@ export function createRealtimeRouter(policy: ActivityDeliveryPolicy, shutdown?: 
     .openapi(acknowledgeActivityRoute, async (c) => {
       const identity = await resolveActivitySession(c)
       if (!identity) return c.body(null, 401)
-      const acknowledged = await acknowledgeActivity(policy, c.var.database, identity, c.req.valid("json").id)
+      const acknowledged = await acknowledgeActivity(policy, c.var.services.database, identity, c.req.valid("json").id)
       return c.body(null, acknowledged ? 204 : 404)
     })
 }

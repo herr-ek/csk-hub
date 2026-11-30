@@ -2,20 +2,18 @@ import { type OrgStructureResult, shiftDate } from "@csk-hub/shared/core/org-str
 import { z } from "@hono/zod-openapi"
 import type { Context } from "hono"
 import { createMiddleware } from "hono/factory"
-import { createAuthorization, type RequestAuthorization } from "@/core/authz/authorization"
-import type { AuthorizationActor } from "@/core/authz/model"
-import { type ApiEnv, commandDone, createRouter, domainError, errorResponses } from "@/core/http"
-import type { OrgStructureTransaction } from "../operation"
+import type { RequestAuthorization } from "@/core/authz/authorization"
+import type { Database } from "@/core/db"
+import { type ApiEnv, createRouter, domainError, errorResponses } from "@/core/http"
 
 /*
  * What every `/organisation/*` router shares: the Admin guard, the command runner and the inputs
  * and failures their operations have in common.
  */
 
-/** What the `/organisation/*` guard hands each handler: the Admin it let through. */
 export type OrganisationEnv = ApiEnv & {
   Variables: ApiEnv["Variables"] & {
-    organisation: { actor: AuthorizationActor; authorization: RequestAuthorization }
+    organisationAuthorization: RequestAuthorization
   }
 }
 
@@ -35,36 +33,25 @@ export function createOrganisationRouter() {
 export type OrganisationRouter = ReturnType<typeof createOrganisationRouter>
 
 /**
- * Admits only those who may manage the organisation, before their input is read. Commands check
- * again inside their transaction.
+ * Admits only those who may manage the organisation, before their input is read.
  */
 export const organisationManager = createMiddleware<OrganisationEnv>(async (c, next) => {
   const { authorization } = await c.var.resolveRequest()
-  const actor = authorization.requirePermission({ action: "org.manage" })
-  c.set("organisation", { actor, authorization })
+  authorization.requirePermission({ action: "org.manage" })
+  c.set("organisationAuthorization", authorization)
   await next()
 })
 
 export function permissionsOf(c: Context<OrganisationEnv>) {
-  return { manage: c.var.organisation.authorization.can({ action: "org.manage" }) }
+  return { manage: c.var.organisationAuthorization.can({ action: "org.manage" }) }
 }
 
-/**
- * Runs one organisation command in a transaction that first re-resolves the Admin, so a demotion
- * racing the request refuses it. A refused command answers its rule's 409.
- */
 export async function runCommand(
   c: Context<OrganisationEnv>,
-  command: (tx: OrgStructureTransaction) => Promise<OrgStructureResult<unknown>>
+  command: (database: Database) => Promise<OrgStructureResult<unknown>>
 ) {
-  const { database } = c.var
-  const { actor } = c.var.organisation
-  const authorization = createAuthorization({ database, readSession: async () => ({ user: { id: actor.userId } }) })
-  const result = await database.transaction(async (tx) => {
-    ;(await authorization.forCurrentRequest(tx)).requirePermission({ action: "org.manage" })
-    return command(tx)
-  })
-  return result.success ? commandDone(c) : domainError(c, result.error)
+  const result = await command(c.var.services.database)
+  return result.success ? c.body(null, 204) : domainError(c, result.error)
 }
 
 /** Admin forms name the inclusive last day; the module stores the day after as the exclusive end. */

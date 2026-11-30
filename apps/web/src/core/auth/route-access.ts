@@ -1,12 +1,12 @@
 import { locales } from "@csk-hub/shared/core/i18n/locales"
-import { getPostLoginPath, loginPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
+import { getPostLoginPath, loginPath } from "@/core/navigation/navigation-utils"
 
-/** Access rules use locale-neutral paths, including when Proxy sees an internal locale rewrite. */
-function accessPath(path: string): string {
-  const locale = locales.find((locale) => path === `/${locale}` || path.startsWith(`/${locale}/`))
-  return locale ? path.slice(locale.length + 1) || "/" : path
+export function canonicalPathname(pathname: string) {
+  const path = pathname.replace(/\/+$/, "") || "/"
+  const locale = locales.find((value) => path === `/${value}` || path.startsWith(`/${value}/`))
+  return locale ? `/${path.slice(locale.length + 1).replace(/^\/+/, "")}` : path
 }
 
 const PUBLIC_PATHS = new Set<string>([
@@ -38,7 +38,7 @@ function isAuthEntryRoute(pathname: string, requestedPath: string): boolean {
 }
 
 export function getRouteAccessPolicy(path: string): RouteAccessPolicy {
-  path = accessPath(path)
+  path = canonicalPathname(path)
   if (PUBLIC_PATHS.has(path)) return { kind: "public" }
 
   if (path === ROUTES.admin || path.startsWith(`${ROUTES.admin}/`)) return { kind: "admin" }
@@ -51,8 +51,9 @@ export async function getRouteAccessDecision(
   session: RouteSession | null,
   requestedPath = pathname
 ): Promise<AccessDecision> {
-  pathname = accessPath(pathname)
-  requestedPath = accessPath(requestedPath)
+  const canonical = canonicalPathname(pathname)
+  if (canonical !== pathname) requestedPath = canonical + requestedPath.slice(pathname.length)
+  pathname = canonical
   const policy = getRouteAccessPolicy(pathname)
 
   // A reset token remains accessible because it authorizes the reset workflow itself.

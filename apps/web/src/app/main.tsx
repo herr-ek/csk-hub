@@ -7,7 +7,6 @@ import { ThemeProvider } from "@wrksz/themes"
 import { lazy, StrictMode, Suspense } from "react"
 import { createRoot } from "react-dom/client"
 import { browserApiClient, reloadSessionOnUnauthenticatedCommand } from "@/core/api-client/browser"
-import { reloadSession } from "@/core/auth/session"
 import { applyDocumentLocale, I18nProvider, initialBrowserLocale, loadMessages } from "@/core/i18n/I18nProvider"
 import { Toaster } from "@/shared/ui/base/toast"
 import { createAppRouter } from "./AppRouter"
@@ -22,9 +21,9 @@ const Analytics = import.meta.env.VERCEL_ANALYTICS
 // A read on screen or a command answering 401: reload the session and let the router re-check the
 // page's access.
 function onUnauthenticated() {
-  void reloadSession(queryClient).then(() => router.invalidate())
+  void router.options.context.reauthenticate().catch(() => {})
 }
-const queryClient = createQueryClient(onUnauthenticated)
+const queryClient = createQueryClient(onUnauthenticated, () => void router.invalidate())
 const router = createAppRouter(queryClient)
 reloadSessionOnUnauthenticatedCommand(browserApiClient, onUnauthenticated)
 

@@ -1,5 +1,5 @@
+import { removePushSubscription } from "@csk-hub/api-client"
 import { browserApiClient } from "@/core/api-client/browser"
-import { removePushSubscription } from "@/core/api-client/generated"
 import { authClient } from "@/core/auth/auth-client"
 
 /** Removes only the signed-in User's binding for this endpoint; false when there was none. */

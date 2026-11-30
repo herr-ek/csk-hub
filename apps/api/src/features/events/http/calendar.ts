@@ -1,0 +1,176 @@
+import { REHEARSAL_KINDS } from "@csk-hub/shared/features/events/model"
+import { createRoute, type RouteHandler, z } from "@hono/zod-openapi"
+import { type ApiEnv, type ApiRouter, errorResponses, instant, jsonResponse } from "@/core/http"
+import { NullableGroupLabelSchema } from "@/features/org-structure"
+import { getEventManagementCapabilities } from "../access"
+import { getCurrentEventPage, listCurrentUpcomingEvents } from "../calendar/query"
+import { caller, iso, permissionsOf } from "./context"
+import { AnswerSchema, OwnResponseSchema } from "./responses"
+import {
+  EventTypeSchema,
+  eventIdParams,
+  ManagementCapabilitiesSchema,
+  NullableEventDocumentSchema,
+  ParticipationModeSchema,
+  TargetSchema
+} from "./schemas"
+
+const RehearsalKindSchema = z.enum(REHEARSAL_KINDS)
+
+const UpcomingEventSchema = z
+  .object({
+    id: z.string(),
+    title: z.string(),
+    type: EventTypeSchema,
+    rehearsalKind: RehearsalKindSchema.nullable().openapi({ description: "Set exactly on a Rehearsal." }),
+    status: z.enum(["Published", "Cancelled"]),
+    startsAt: instant(),
+    endsAt: instant(),
+    allDay: z.boolean(),
+    location: z
+      .string()
+      .nullable()
+      .openapi({ description: "The Event's own location text when set, otherwise its Location's name." }),
+    response: z
+      .object({ answer: AnswerSchema.nullable(), respondBy: instant().nullable() })
+      .nullable()
+      .openapi({ description: "Set exactly on a Published Event that collects Responses; `answer` is the caller's." })
+  })
+  .openapi("UpcomingEvent")
+
+const UpcomingEventsSchema = z
+  .object({ items: z.array(UpcomingEventSchema), permissions: ManagementCapabilitiesSchema })
+  .openapi("UpcomingEvents", { description: "Soonest first; an Event stays upcoming until it has ended." })
+
+const EventPageSchema = z
+  .object({
+    id: z.string(),
+    title: z.string(),
+    type: EventTypeSchema,
+    rehearsalKind: RehearsalKindSchema.nullable(),
+    status: z.enum(["Published", "Cancelled"]),
+    description: NullableEventDocumentSchema,
+    startsAt: instant(),
+    endsAt: instant(),
+    allDay: z.boolean(),
+    callTime: instant().nullable(),
+    locationText: z.string().nullable(),
+    location: z.object({ name: z.string(), address: z.string().nullable(), mapUrl: z.string().nullable() }).nullable(),
+    organiserGroup: NullableGroupLabelSchema,
+    details: z.array(z.object({ label: z.string(), value: z.string() })),
+    leaderName: z.string().nullable(),
+    responsibleName: z.string().nullable(),
+    costInfo: z.string().nullable(),
+    targets: z.array(TargetSchema).openapi({ description: "Unsorted; empty means everyone in CSK." }),
+    permissions: z
+      .object({
+        manage: z.boolean().openapi({ description: "May open the Event's management page." }),
+        respond: z.boolean().openapi({ description: "In the Audience of a Published Event that has not started." })
+      })
+      .openapi({ description: "UI hints; every operation checks again." }),
+    responses: z
+      .object({
+        mode: ParticipationModeSchema,
+        respondBy: instant().nullable(),
+        own: OwnResponseSchema.nullable(),
+        reasons: z.array(z.object({ id: z.string(), label: z.string() })).openapi({
+          description: "The Absence reasons the caller may pick: the active ones and the one they already gave."
+        }),
+        summary: z
+          .object({
+            byAnswer: z.object({ Yes: z.array(z.string()), No: z.array(z.string()), Maybe: z.array(z.string()) }),
+            notAnswered: z.int()
+          })
+          .nullable()
+          .openapi({ description: "Names per answer; null on a Rehearsal for those who do not manage it." })
+      })
+      .nullable()
+      .openapi({ description: "Null when the Event collects no Responses. Never carries others' comments or reasons." })
+  })
+  .openapi("EventPage", {
+    description: "An Event as its Audience reads it. A Gig's external contact is never part of it."
+  })
+
+function isoOrNull(date: Date | null) {
+  return date ? date.toISOString() : null
+}
+
+export function registerCalendarRoutes(router: ApiRouter) {
+  router.openapi(
+    createRoute({
+      method: "get",
+      path: "/events",
+      operationId: "listUpcomingEvents",
+      summary: "The caller's upcoming Events: Published and Cancelled ones in their Audience, never a Draft.",
+      tags: ["events"],
+      responses: { 200: jsonResponse("The caller's calendar.", UpcomingEventsSchema), 401: errorResponses[401] }
+    }),
+    async (c) => {
+      const { access } = await caller(c)
+      const [{ events }, capabilities] = await Promise.all([
+        listCurrentUpcomingEvents(new Date(), access),
+        getEventManagementCapabilities(access)
+      ])
+      return c.json(
+        {
+          items: events.map((item) => ({
+            ...item,
+            startsAt: iso(item.startsAt),
+            endsAt: iso(item.endsAt),
+            response: item.response && { answer: item.response.answer, respondBy: isoOrNull(item.response.respondBy) }
+          })),
+          permissions: permissionsOf(capabilities)
+        },
+        200
+      )
+    }
+  )
+
+  // OpenAPI describes the parameter separately from Hono's UUID matcher.
+  router.openAPIRegistry.registerPath(eventPageRoute)
+  router.get(eventPagePath, getEventPage)
+}
+
+const eventPageRoute = createRoute({
+  method: "get",
+  path: "/events/{eventId}",
+  operationId: "getEventPage",
+  summary: "An Event as its Audience reads it, with the caller's own Response.",
+  description:
+    "A Draft, and any Event outside the caller's Audience unless they are an Admin or manage it, is 404 like a missing one.",
+  tags: ["events"],
+  request: { params: eventIdParams },
+  responses: {
+    200: jsonResponse("The Event.", EventPageSchema),
+    401: errorResponses[401],
+    404: errorResponses[404]
+  }
+})
+
+const eventPagePath = "/events/:eventId{[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}"
+
+const getEventPage: RouteHandler<typeof eventPageRoute, ApiEnv, Record<string, never>, typeof eventPagePath> = async (
+  c
+) => {
+  const { access } = await caller(c)
+  const page = await getCurrentEventPage(c.req.param("eventId"), new Date(), access)
+  if (!page) return c.json({ code: "NOT_FOUND" as const }, 404)
+  const { canManage, responses, ...rest } = page
+  return c.json(
+    {
+      ...rest,
+      startsAt: iso(page.startsAt),
+      endsAt: iso(page.endsAt),
+      callTime: isoOrNull(page.callTime),
+      permissions: { manage: canManage, respond: responses?.canRespond ?? false },
+      responses: responses && {
+        mode: responses.mode,
+        respondBy: isoOrNull(responses.respondBy),
+        own: responses.own && { ...responses.own, respondedAt: iso(responses.own.respondedAt) },
+        reasons: responses.reasons,
+        summary: responses.summary
+      }
+    },
+    200
+  )
+}

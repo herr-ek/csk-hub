@@ -1,9 +1,3 @@
-import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
-import { EVENT_STATUSES, EVENT_TYPES, type EventStatus, type EventType } from "@csk-hub/shared/features/events/model"
-import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
-import { queryOptions } from "@tanstack/react-query"
-import { z } from "zod"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import {
   getEventEditor,
   getEventFormOptions,
@@ -13,7 +7,13 @@ import {
   listLocations,
   listManagedEvents,
   listUpcomingEvents
-} from "@/core/api-client/generated"
+} from "@csk-hub/api-client"
+import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
+import { EVENT_STATUSES, EVENT_TYPES, type EventStatus, type EventType } from "@csk-hub/shared/features/events/model"
+import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
+import { queryOptions } from "@tanstack/react-query"
+import { z } from "zod"
+import { browserApiClient as client } from "@/core/api-client/browser"
 import { type QueryData, read } from "@/core/api-client/result"
 
 type Search = Record<string, string | string[] | undefined>

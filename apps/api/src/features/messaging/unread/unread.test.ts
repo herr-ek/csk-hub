@@ -1,5 +1,5 @@
-import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test"
-import { createTestDatabase } from "@test/database"
+import { afterAll, beforeEach, expect, test } from "bun:test"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { and, eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
 import {
@@ -13,12 +13,9 @@ import {
 
 const database = await createTestDatabase()
 
-mock.module("@/core/db", () => ({ db: database?.db }))
-
 const { countUnreadConversations } = await import("./service")
 
-describe.skipIf(!database)("unread Conversations", () => {
-  const { db, drop } = database as NonNullable<typeof database>
+describeWithDatabase("unread Conversations", database, ({ db, drop }) => {
   afterAll(() => drop())
 
   beforeEach(async () => {

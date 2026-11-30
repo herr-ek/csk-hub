@@ -20,8 +20,8 @@ import {
 } from "./organisation"
 import {
   ChoirStructureSchema,
-  DependentAppointmentSchema,
   day,
+  GroupTypeSchema,
   HelperNoticesSchema,
   OrganisationPermissionsSchema,
   organisationViolations,
@@ -40,8 +40,23 @@ const endAppointments = z
 const choirParams = z.object({ choirId: z.uuid() })
 const singerParams = choirParams.extend({ userId })
 
-const routes = {
-  getAdminOverview: createRoute({
+const DependentAppointmentSchema = z
+  .object({
+    userId: z.string(),
+    positionCode: PositionCodeSchema,
+    contextGroupId: z.string(),
+    contextType: GroupTypeSchema,
+    choirId: z.string().nullable()
+  })
+  .openapi("DependentAppointment", {
+    description: "A current or planned appointment that ends with a singer's place in their Choir or Section."
+  })
+
+/** The organisation's Admin pages, mounted under `/api/v1`. */
+export const orgStructureRouter = createOrganisationRouter()
+
+orgStructureRouter.openapi(
+  createRoute({
     method: "get",
     path: "/admin/overview",
     operationId: "getAdminOverview",
@@ -69,7 +84,23 @@ const routes = {
       ...readFailures
     }
   }),
-  getChoirsRoster: createRoute({
+  async (c) => {
+    const { authorization } = await c.var.resolveRequest()
+    authorization.requirePermission({ action: "admin.access" })
+    const attention = authorization.can({ action: "org.manage" })
+      ? await getOrgAttention(c.var.services.database)
+      : null
+    return c.json({ attention }, 200)
+  }
+)
+
+orgStructureRouter.use("/organisation/*", organisationManager)
+
+registerGroupRoutes(orgStructureRouter)
+registerHistoryRoutes(orgStructureRouter)
+
+orgStructureRouter.openapi(
+  createRoute({
     method: "get",
     path: "/organisation/choirs",
     operationId: "getChoirsRoster",
@@ -91,7 +122,11 @@ const routes = {
       ...readFailures
     }
   }),
-  getBoardRoster: createRoute({
+  async (c) => c.json({ ...(await loadChoirs(c.var.services.database)), permissions: permissionsOf(c) }, 200)
+)
+
+orgStructureRouter.openapi(
+  createRoute({
     method: "get",
     path: "/organisation/board",
     operationId: "getBoardRoster",
@@ -114,7 +149,15 @@ const routes = {
       ...readFailures
     }
   }),
-  getChoirPositionsRoster: createRoute({
+  async (c) =>
+    c.json(
+      { ...(await loadBoard(c.var.services.database, c.req.valid("query").year)), permissions: permissionsOf(c) },
+      200
+    )
+)
+
+orgStructureRouter.openapi(
+  createRoute({
     method: "get",
     path: "/organisation/choir-positions",
     operationId: "getChoirPositionsRoster",
@@ -141,7 +184,11 @@ const routes = {
       ...readFailures
     }
   }),
-  placeSinger: createRoute({
+  async (c) => c.json({ ...(await loadChoirPositions(c.var.services.database)), permissions: permissionsOf(c) }, 200)
+)
+
+orgStructureRouter.openapi(
+  createRoute({
     method: "post",
     path: "/organisation/choirs/{choirId}/singers",
     operationId: "placeSinger",
@@ -153,7 +200,15 @@ const routes = {
     },
     responses: { ...commandResponses("Placed."), 409: organisationViolations }
   }),
-  changeSingerVoice: createRoute({
+  async (c) => {
+    const { choirId } = c.req.valid("param")
+    const input = c.req.valid("json")
+    return runCommand(c, (database) => placeSinger(database, { ...input, choirId }))
+  }
+)
+
+orgStructureRouter.openapi(
+  createRoute({
     method: "put",
     path: "/organisation/choirs/{choirId}/singers/{userId}/voice",
     operationId: "changeSingerVoice",
@@ -167,7 +222,17 @@ const routes = {
     },
     responses: { ...commandResponses("Changed."), 409: organisationViolations }
   }),
-  leaveChoir: createRoute({
+  async (c) => {
+    const { choirId, userId } = c.req.valid("param")
+    const { voice, startDate, endAppointments } = c.req.valid("json")
+    return runCommand(c, (database) =>
+      changeVoice(database, { userId, choirId, voice, date: startDate, endAppointments: endAppointments === true })
+    )
+  }
+)
+
+orgStructureRouter.openapi(
+  createRoute({
     method: "post",
     path: "/organisation/choirs/{choirId}/singers/{userId}/leave",
     operationId: "leaveChoir",
@@ -181,7 +246,22 @@ const routes = {
     },
     responses: { ...commandResponses("Left."), 409: organisationViolations }
   }),
-  fillPosition: createRoute({
+  async (c) => {
+    const { choirId, userId } = c.req.valid("param")
+    const { lastDay, endAppointments } = c.req.valid("json")
+    return runCommand(c, (database) =>
+      endMembership(database, {
+        userId,
+        groupId: choirId,
+        endDate: dayAfter(lastDay),
+        endAppointments: endAppointments === true
+      })
+    )
+  }
+)
+
+orgStructureRouter.openapi(
+  createRoute({
     method: "post",
     path: "/organisation/positions",
     operationId: "fillPosition",
@@ -211,7 +291,16 @@ const routes = {
     },
     responses: { ...commandResponses("Filled."), 409: organisationViolations }
   }),
-  endAppointment: createRoute({
+  async (c) => {
+    const { lastDay, ...input } = c.req.valid("json")
+    return runCommand(c, (database) =>
+      fillPosition(database, { ...input, endDate: lastDay ? dayAfter(lastDay) : undefined })
+    )
+  }
+)
+
+orgStructureRouter.openapi(
+  createRoute({
     method: "post",
     path: "/organisation/appointments/{appointmentId}/end",
     operationId: "endAppointment",
@@ -230,74 +319,14 @@ const routes = {
       )
     },
     responses: { ...commandResponses("Ended."), 409: organisationViolations }
-  })
-}
-
-/** The organisation's Admin pages, mounted under `/api/v1`. */
-export const orgStructureRouter = createOrganisationRouter()
-
-orgStructureRouter.openapi(routes.getAdminOverview, async (c) => {
-  const { authorization } = await c.var.resolveRequest()
-  authorization.requirePermission({ action: "admin.access" })
-  const attention = authorization.can({ action: "org.manage" }) ? await getOrgAttention(c.var.database) : null
-  return c.json({ attention }, 200)
-})
-
-orgStructureRouter.use("/organisation/*", organisationManager)
-
-registerGroupRoutes(orgStructureRouter)
-registerHistoryRoutes(orgStructureRouter)
-
-orgStructureRouter.openapi(routes.getChoirsRoster, async (c) =>
-  c.json({ ...(await loadChoirs(c.var.database)), permissions: permissionsOf(c) }, 200)
+  }),
+  async (c) => {
+    const { appointmentId } = c.req.valid("param")
+    const { lastDay } = c.req.valid("json")
+    return runCommand(c, (database) =>
+      lastDay
+        ? endAppointment(database, { appointmentId, endDate: dayAfter(lastDay) })
+        : cancelPreparedAppointment(database, { appointmentId, today: cskToday() })
+    )
+  }
 )
-
-orgStructureRouter.openapi(routes.getBoardRoster, async (c) =>
-  c.json({ ...(await loadBoard(c.var.database, c.req.valid("query").year)), permissions: permissionsOf(c) }, 200)
-)
-
-orgStructureRouter.openapi(routes.getChoirPositionsRoster, async (c) =>
-  c.json({ ...(await loadChoirPositions(c.var.database)), permissions: permissionsOf(c) }, 200)
-)
-
-orgStructureRouter.openapi(routes.placeSinger, async (c) => {
-  const { choirId } = c.req.valid("param")
-  const input = c.req.valid("json")
-  return runCommand(c, (tx) => placeSinger(tx, { ...input, choirId }))
-})
-
-orgStructureRouter.openapi(routes.changeSingerVoice, async (c) => {
-  const { choirId, userId } = c.req.valid("param")
-  const { voice, startDate, endAppointments } = c.req.valid("json")
-  return runCommand(c, (tx) =>
-    changeVoice(tx, { userId, choirId, voice, date: startDate, endAppointments: endAppointments === true })
-  )
-})
-
-orgStructureRouter.openapi(routes.leaveChoir, async (c) => {
-  const { choirId, userId } = c.req.valid("param")
-  const { lastDay, endAppointments } = c.req.valid("json")
-  return runCommand(c, (tx) =>
-    endMembership(tx, {
-      userId,
-      groupId: choirId,
-      endDate: dayAfter(lastDay),
-      endAppointments: endAppointments === true
-    })
-  )
-})
-
-orgStructureRouter.openapi(routes.fillPosition, async (c) => {
-  const { lastDay, ...input } = c.req.valid("json")
-  return runCommand(c, (tx) => fillPosition(tx, { ...input, endDate: lastDay ? dayAfter(lastDay) : undefined }))
-})
-
-orgStructureRouter.openapi(routes.endAppointment, async (c) => {
-  const { appointmentId } = c.req.valid("param")
-  const { lastDay } = c.req.valid("json")
-  return runCommand(c, (tx) =>
-    lastDay
-      ? endAppointment(tx, { appointmentId, endDate: dayAfter(lastDay) })
-      : cancelPreparedAppointment(tx, { appointmentId, today: cskToday() })
-  )
-})

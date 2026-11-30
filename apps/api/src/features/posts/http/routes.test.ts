@@ -1,14 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test"
-import {
-  cskToday,
-  currentOrganisationYear,
-  GroupType,
-  organisationYearPeriod,
-  PositionCode
-} from "@csk-hub/shared/core/org-structure"
-import { createApiHarness } from "@test/api"
-import { createTestDatabase } from "@test/database"
-import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
+import { afterAll, beforeAll, expect, test } from "bun:test"
 import {
   createPost,
   discardDraft,
@@ -23,7 +13,17 @@ import {
   markPostRead,
   saveDraft,
   unpublishPost
-} from "../../../../../web/src/core/api-client/generated"
+} from "@csk-hub/api-client"
+import {
+  cskToday,
+  currentOrganisationYear,
+  GroupType,
+  organisationYearPeriod,
+  PositionCode
+} from "@csk-hub/shared/core/org-structure"
+import { createApiHarness } from "@test/api"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 
 const database = await createTestDatabase()
 const today = cskToday()
@@ -31,8 +31,7 @@ const organisationYear = currentOrganisationYear(today)
 
 const body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Rehearsal moved" }] }] }
 
-describe.skipIf(!database)("Posts and the News feed over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
   afterAll(() => t.drop())
   const h = createApiHarness(t)
   let kk: string, mk: string, board: string

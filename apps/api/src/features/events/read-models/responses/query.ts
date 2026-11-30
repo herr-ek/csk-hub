@@ -1,5 +1,5 @@
 import { collectsResponses, type RsvpAnswer } from "@csk-hub/shared/features/events/model"
-import { eq } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { event } from "@/core/db/schema/events"
 import type { EventsAccess } from "../../access"
 import { listActiveAudience, listResponses } from "../../responses"
@@ -12,9 +12,9 @@ export async function getEventResponses(
   { database, authorize }: EventsAccess,
   now: Date = new Date()
 ) {
-  // shortcut: Admin-only for now; delegated Event managers get this view with their own policy.
-  if (!(await authorize(database)).can({ action: "event.administer" })) return null
   return database.transaction(async (tx) => {
+    await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`)
+    if (!(await authorize(tx)).can({ action: "event.administer" })) return null
     const [row] = await tx
       .select({
         id: event.id,

@@ -1,8 +1,8 @@
-import { localeSchema } from "@csk-hub/shared/core/i18n/locale-validation"
+import { locales } from "@csk-hub/shared/core/i18n/locales"
 import { z } from "zod"
 
 const preferenceValuesSchema = z.object({
-  locale: localeSchema.nullable()
+  locale: z.enum(locales).nullable()
 })
 
 export type UserPreferences = z.infer<typeof preferenceValuesSchema>

@@ -1,7 +1,7 @@
 import { logger } from "@csk-hub/shared/core/logging"
 import { and, eq, inArray, isNull, lt, lte, or, type SQL, sql } from "drizzle-orm"
-import { env } from "@/core/config/env"
-import { db } from "@/core/db"
+import { getEnv } from "@/core/config/env"
+import type { Database } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { sendToUser } from "@/core/notifications"
 import { type ActivityBroker, connectActivityBroker, publishActivity } from "@/core/realtime/broker"
@@ -15,9 +15,9 @@ const DISPATCH_CONCURRENCY = 5
  */
 export const MAX_DELIVERY_ATTEMPTS = 12
 
-async function claimDeliveries(limit: number) {
+async function claimDeliveries(database: Database, limit: number) {
   const now = sql`now()`
-  const candidates = db
+  const candidates = database
     .select({ id: activityDelivery.id })
     .from(activityDelivery)
     .where(
@@ -39,7 +39,7 @@ async function claimDeliveries(limit: number) {
     )
     .limit(limit)
     .for("update", { skipLocked: true })
-  return db
+  return database
     .update(activityDelivery)
     .set({
       leaseToken: crypto.randomUUID(),
@@ -51,6 +51,7 @@ async function claimDeliveries(limit: number) {
 }
 
 async function dispatchOne(
+  database: Database,
   policy: ActivityDeliveryPolicy,
   delivery: Delivery,
   publish: (userId: string, deliveryId: string) => Promise<void>
@@ -62,7 +63,7 @@ async function dispatchOne(
   const retryMs = Math.min(60_000, 1_000 * 2 ** Math.min(delivery.attempts, 6))
   const retryAt = sql`now() + (${retryMs} * interval '1 millisecond')`
   try {
-    if (!(await isDeliveryAllowed(policy, delivery))) {
+    if (!(await isDeliveryAllowed(database, policy, delivery))) {
       updates.publishedAt = sql`now()`
       updates.pushCompletedAt = sql`now()`
       return
@@ -78,19 +79,19 @@ async function dispatchOne(
     }
     if (delivery.pushAfter && !delivery.pushCompletedAt) {
       // Re-read acknowledgement after publishing: a foreground browser may have handled it.
-      const [current] = await db
+      const [current] = await database
         .select()
         .from(activityDelivery)
         .where(and(owned, lte(activityDelivery.pushAfter, sql`now()`)))
       if (!current) return
       if (
         current.acknowledgedAt ||
-        (await policy.isAlreadyOpened(current)) ||
-        !(await isDeliveryAllowed(policy, current))
+        (await policy.isAlreadyOpened(database, current)) ||
+        !(await isDeliveryAllowed(database, policy, current))
       ) {
         updates.pushCompletedAt = sql`now()`
       } else if (current.body) {
-        const result = await sendToUser(current.userId, {
+        const result = await sendToUser(database, current.userId, {
           body: current.body,
           url: current.href ?? undefined,
           tag: current.id
@@ -115,23 +116,23 @@ async function dispatchOne(
     } else if (delivery.pushAfter) updates.pushAfter = retryAt
     logger.error("realtime.delivery.retry", { deliveryId: delivery.id })
   } finally {
-    await db.update(activityDelivery).set(updates).where(owned)
+    await database.update(activityDelivery).set(updates).where(owned)
   }
 }
 
 /** Claims concurrent waves atomically, prioritizing Conversation changes; abort finishes only the current wave. */
-export async function dispatchActivity(policy: ActivityDeliveryPolicy, signal?: AbortSignal) {
-  if (!env.REDIS_URL) return { processed: 0 }
+export async function dispatchActivity(database: Database, policy: ActivityDeliveryPolicy, signal?: AbortSignal) {
+  if (!getEnv().REDIS_URL) return { processed: 0 }
   let processed = 0
   let broker: Promise<ActivityBroker> | undefined
   const deadline = Date.now() + 20_000
   try {
     while (!signal?.aborted && processed < 50 && Date.now() < deadline) {
-      const deliveries = await claimDeliveries(Math.min(DISPATCH_CONCURRENCY, 50 - processed))
+      const deliveries = await claimDeliveries(database, Math.min(DISPATCH_CONCURRENCY, 50 - processed))
       if (!deliveries.length) break
       const attempts = await Promise.allSettled(
         deliveries.map((delivery) =>
-          dispatchOne(policy, delivery, async (userId, deliveryId) => {
+          dispatchOne(database, policy, delivery, async (userId, deliveryId) => {
             broker ??= connectActivityBroker()
             await publishActivity(await broker, userId, deliveryId)
           })
@@ -152,8 +153,8 @@ export async function dispatchActivity(policy: ActivityDeliveryPolicy, signal?: 
  * Milliseconds until the next publication, push, or abandoned lease is eligible, measured
  * against the database clock. Null means no work remains. Acknowledged push is not pending.
  */
-export async function nextActivityDelay(): Promise<number | null> {
-  const [row] = await db
+export async function nextActivityDelay(database: Database): Promise<number | null> {
+  const [row] = await database
     .select({
       delay: sql<number | null>`extract(epoch from (min(greatest(
       coalesce(${activityDelivery.leaseUntil}, now()),
@@ -179,8 +180,8 @@ export async function nextActivityDelay(): Promise<number | null> {
 }
 
 /** Records still awaiting publication or a due push, and how long the oldest has waited. */
-export async function pendingActivityStats() {
-  const result = await db.execute<{ pending: number; oldest_age_ms: number | null }>(sql`select
+export async function pendingActivityStats(database: Database) {
+  const result = await database.execute<{ pending: number; oldest_age_ms: number | null }>(sql`select
     count(*)::int as pending,
     extract(epoch from now() - min(${activityDelivery.createdAt})) * 1000 as oldest_age_ms
     from ${activityDelivery}
@@ -191,8 +192,8 @@ export async function pendingActivityStats() {
 }
 
 /** Removes deliveries older than seven days and reports expired unfinished work. */
-export async function pruneActivity() {
-  const result = await db.execute<{ removed: number; unfinished: number }>(sql`with expired as (
+export async function pruneActivity(database: Database) {
+  const result = await database.execute<{ removed: number; unfinished: number }>(sql`with expired as (
     delete from ${activityDelivery} where ${activityDelivery.createdAt} < now() - interval '7 days'
     returning published_at, push_after, push_completed_at, acknowledged_at
   ) select count(*)::int as removed, count(*) filter (where published_at is null or

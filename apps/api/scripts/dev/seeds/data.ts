@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
-import type { db } from "@/core/db"
+import type { Database } from "@/core/db"
 
-export type SeedDatabase = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]
+export type SeedDatabase = Database
 
 const FIRST_NAMES = ["Alex", "Elin", "Hugo", "Linnea", "Noah", "Saga", "Viktor", "Wilma", "Sam", "Maja"]
 const LAST_NAMES = ["Andersson", "Berg", "Dahl", "Ek", "Lind", "Nilsson", "Sjöberg", "Åström", "Holm", "Lund"]

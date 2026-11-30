@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, jest, mock, spyOn, test } from "bun:test"
 import { createECDH } from "node:crypto"
 import https from "node:https"
+import type { Database } from "@/core/db"
 
 let subscriptions: Record<string, unknown>[] = []
 const where = mock(async () => subscriptions)
@@ -12,9 +13,7 @@ const sendNotification = mock(
   async (_subscription: unknown, _payload: string, _options: { agent: https.Agent; timeout: number }): Promise<void> =>
     undefined
 )
-mock.module("@/core/db", () => ({
-  db: { select, update, transaction: async (run: (tx: unknown) => Promise<unknown>) => run({}) }
-}))
+const database = { select, update } as unknown as Database
 mock.module("web-push", () => ({
   default: { setVapidDetails: () => undefined, sendNotification, WebPushError: Error }
 }))
@@ -40,7 +39,7 @@ const activeSubscription = {
 
 describe("push delivery", () => {
   test("delivery returns noRecipients without querying subscriptions", async () => {
-    expect(await delivery.sendToUsers([], { body: "Hello" })).toEqual({
+    expect(await delivery.sendToUsers(database, [], { body: "Hello" })).toEqual({
       success: false,
       error: "noRecipients",
       accepted: 0,
@@ -52,7 +51,9 @@ describe("push delivery", () => {
 
   test("delivery carries the link and tag a feature sets", async () => {
     subscriptions = [activeSubscription]
-    expect(await delivery.sendToUser("user-1", { body: "Hello", url: "/news/post-1", tag: "posts:post-1" })).toEqual({
+    expect(
+      await delivery.sendToUser(database, "user-1", { body: "Hello", url: "/news/post-1", tag: "posts:post-1" })
+    ).toEqual({
       success: true,
       accepted: 1,
       failed: 0,
@@ -67,7 +68,7 @@ describe("push delivery", () => {
 
   test("delivery sends a link as its normalized path", async () => {
     subscriptions = [activeSubscription]
-    await delivery.sendToUser("user-1", { body: "Hello", url: "/news/../news/post-1" })
+    await delivery.sendToUser(database, "user-1", { body: "Hello", url: "/news/../news/post-1" })
     expect(sendNotification).toHaveBeenCalledWith(
       expect.anything(),
       JSON.stringify({ title: "CSK Hub", body: "Hello", url: "/news/post-1" }),
@@ -78,7 +79,7 @@ describe("push delivery", () => {
   test("delivery refuses a link that leaves the app", async () => {
     subscriptions = [activeSubscription]
     for (const url of ["https://example.test", "//example.test/news", "/\\example.test/news", "news"]) {
-      await expect(delivery.sendToUser("user-1", { body: "Hello", url })).rejects.toThrow("same-origin path")
+      await expect(delivery.sendToUser(database, "user-1", { body: "Hello", url })).rejects.toThrow("same-origin path")
     }
     expect(sendNotification).not.toHaveBeenCalled()
   })
@@ -90,7 +91,7 @@ test("a partial delivery still succeeds and reports the failed share", async () 
   subscriptions = [activeSubscription, { ...activeSubscription, id: "subscription-2" }]
   sendNotification.mockRejectedValueOnce(new Error("Provider unavailable"))
 
-  expect(await delivery.sendToAll({ body: "Hello" })).toEqual({
+  expect(await delivery.sendToAll(database, { body: "Hello" })).toEqual({
     success: true,
     accepted: 1,
     failed: 1,
@@ -110,7 +111,7 @@ test("delivery processes the queue with at most five simultaneous sends", async 
     await new Promise<void>((resolve) => releases.push(resolve))
     inFlight -= 1
   })
-  const result = delivery.sendToAll({ body: "Hello" })
+  const result = delivery.sendToAll(database, { body: "Hello" })
   await Bun.sleep(0)
   expect(sendNotification).toHaveBeenCalledTimes(5)
   for (const release of releases.splice(0)) release()
@@ -131,7 +132,7 @@ test("a provider that never settles times out without losing successful deliveri
       started.resolve()
       return new Promise<void>(() => undefined)
     })
-    const result = delivery.sendToAll({ body: "Hello" })
+    const result = delivery.sendToAll(database, { body: "Hello" })
     await started.promise
     jest.advanceTimersByTime(10_000)
     expect(await result).toMatchObject({ success: true, accepted: 1, failed: 1, failureCategories: { timeout: 1 } })
@@ -149,7 +150,7 @@ test("a stalled bookkeeping write cannot turn provider acceptance into a deliver
     started.resolve()
     return new Promise<undefined>(() => undefined)
   })
-  const result = delivery.sendToAll({ body: "Hello" })
+  const result = delivery.sendToAll(database, { body: "Hello" })
   await started.promise
   jest.advanceTimersByTime(2_000)
   expect(await result).toMatchObject({ success: true, accepted: 1, failed: 0, failureCategories: { bookkeeping: 1 } })
@@ -158,13 +159,13 @@ test("a stalled bookkeeping write cannot turn provider acceptance into a deliver
 
 test("stored WNS subscriptions remain deliverable after endpoint validation", async () => {
   subscriptions = [{ ...activeSubscription, endpoint: "https://cloud.notify.windows.com/?token=existing-channel" }]
-  expect(await delivery.sendToAll({ body: "Hello" })).toMatchObject({ accepted: 1, failed: 0 })
+  expect(await delivery.sendToAll(database, { body: "Hello" })).toMatchObject({ accepted: 1, failed: 0 })
   expect(set).not.toHaveBeenCalledWith(expect.objectContaining({ status: "disabled" }))
 })
 
 test("unsafe stored endpoints are disabled without contacting a provider", async () => {
   subscriptions = [{ ...activeSubscription, endpoint: "https://127.0.0.1/private" }]
-  expect(await delivery.sendToAll({ body: "Hello" })).toMatchObject({
+  expect(await delivery.sendToAll(database, { body: "Hello" })).toMatchObject({
     accepted: 0,
     failed: 1,
     failureCategories: { invalidSubscription: 1 }
@@ -179,7 +180,7 @@ test("invalid stored P-256 points are disabled without contacting a provider", a
   subscriptions = [
     { ...activeSubscription, p256dh: Buffer.concat([Buffer.from([4]), Buffer.alloc(64)]).toString("base64url") }
   ]
-  expect(await delivery.sendToAll({ body: "Hello" })).toMatchObject({
+  expect(await delivery.sendToAll(database, { body: "Hello" })).toMatchObject({
     accepted: 0,
     failed: 1,
     failureCategories: { invalidSubscription: 1 }
@@ -194,7 +195,7 @@ test("a provider rejecting an expired subscription reports failure and disables 
   subscriptions = [activeSubscription]
   sendNotification.mockRejectedValueOnce(Object.assign(new Error("Gone"), { statusCode: 410 }))
 
-  expect(await delivery.sendToAll({ body: "Rehearsal moved" })).toEqual({
+  expect(await delivery.sendToAll(database, { body: "Rehearsal moved" })).toEqual({
     success: false,
     error: "deliveryFailed",
     accepted: 0,

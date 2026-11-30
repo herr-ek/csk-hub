@@ -2,6 +2,13 @@
 
 Use this guide when writing or reviewing code, naming files or migrations, or writing comments. For module placement and dependency boundaries, see [codebase-structure.md](codebase-structure.md).
 
+## Lint and formatting
+
+Biome is the linter and formatter for the API, web app and tooling. Run `bun lint` for checks and
+`bun run format` to apply formatting. Biome enforces translated JSX with `noJsxLiterals`.
+The generated OpenAPI contract, SDK and Drizzle migration directory are excluded from Biome.
+Use `bun run api:check` for the contract and SDK.
+
 ## Comments
 
 Write a comment only when the code cannot convey the reason:
@@ -42,6 +49,36 @@ These casing rules govern file and directory names; keep ordinary JavaScript/Typ
 Give every new database migration a meaningful kebab-case name describing the change, such as `add-group-memberships` or `post-body-to-document`. Keep Drizzle's generated ordering prefix; avoid its default random names.
 
 Generate a named migration with `bun run db:generate --name=add-group-memberships`. Choose the name when generating it so the SQL filename and migration metadata agree. Preserve names of existing committed migrations.
+
+### Database Access
+
+A function that reads or writes the database takes it as a required first argument, typed
+`Database` from `@/core/db`. A function that must run inside a transaction takes `Transaction`
+instead. Do not declare feature-specific aliases of either type, and do not default the
+argument to `db`: a caller inside a transaction that forgets to pass `tx` would type-check and
+silently run outside it. Route handlers pass `c.var.services.database`, and tests pass their test
+database.
+
+#### Choosing a transaction boundary
+
+PostgreSQL runs each standalone statement atomically. Open an explicit transaction when the
+operation needs one of these guarantees.
+
+- **Writes commit together.** Save the Post, its Targets and its refresh event as one unit.
+- **A check stays valid through a write.** Use a conditional write when the predicate fits in
+  the statement. For a separate check, take the appropriate lock before checking and hold it
+  through the write. The lock must also constrain concurrent changes to the checked facts.
+  A profile edit holds a User row lock through the active-status check and capability write.
+- **Several reads share one snapshot.** Use a read-only `REPEATABLE READ` transaction.
+  Under PostgreSQL's default `READ COMMITTED`, each statement gets its own snapshot.
+- **A lock spans several statements.** Keep the protected work inside the transaction.
+  For example, the advisory lock in `setVoiceCapabilities` serializes replacements for one
+  User and is released when the transaction ends.
+
+Open the transaction at the boundary that owns the guarantee and pass it to the helpers.
+Use a nested transaction (savepoint) when a caller needs to roll back one step and continue
+or retry within the outer transaction. See [authorization boundaries](authorization.md#transaction-boundaries)
+for the locking and snapshot rules used by individual features.
 
 ### Function Declarations And Arrow Functions
 

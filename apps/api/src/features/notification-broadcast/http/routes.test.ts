@@ -1,15 +1,16 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
+import { registerPushSubscription } from "@csk-hub/api-client"
 import { createApiHarness } from "@test/api"
-import { createTestDatabase } from "@test/database"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { eq } from "drizzle-orm"
-import { env } from "@/core/config/env"
+import { getEnv } from "@/core/config/env"
 import { activityDelivery } from "@/core/db/schema/activity"
-import { registerPushSubscription } from "../../../../../web/src/core/api-client/generated"
+
+const env = getEnv()
 
 const database = await createTestDatabase()
 
-describe.skipIf(!database)("Admin broadcasts over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Admin broadcasts over HTTP", database, (t) => {
   afterAll(() => t.drop())
   const h = createApiHarness(t)
   const path = "/api/v1/broadcasts"

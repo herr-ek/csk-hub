@@ -1,10 +1,10 @@
-import { browserApiClient as client } from "@/core/api-client/browser"
 import {
   getPushSubscriptionStatus,
   registerPushSubscription,
   removePushSubscription,
   sendTestPushNotification
-} from "@/core/api-client/generated"
+} from "@csk-hub/api-client"
+import { browserApiClient as client } from "@/core/api-client/browser"
 import { ApiRequestError, type ApiResult } from "@/core/api-client/result"
 
 /** The data of a successful call; any other answer rejects with an `ApiRequestError`. */

@@ -1,6 +1,7 @@
 import { GROUP_POLICIES, GroupType, type IsoDate, shiftDate } from "@csk-hub/shared/core/org-structure"
 import { contains, familyOf, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { and, eq, gt, gte, inArray, isNull, lte, or } from "drizzle-orm"
+import type { Database, Transaction } from "@/core/db"
 import { directMembership, group, section } from "@/core/db/schema/org-structure"
 import {
   addDirectMembership,
@@ -9,13 +10,12 @@ import {
   validateUserParticipation
 } from "./direct-membership"
 import { cskToday } from "./effective-reads"
-import type { OrgStructureDatabase, OrgStructureTransaction } from "./operation"
 import { lockUser, RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
 
 type StartMembershipInput = { userId: string; groupId: string; startDate: IsoDate; voice?: VoiceDivision }
 
 /** Adds direct participation where allowed; gig groups require their own Voice division. */
-export function startMembership(database: OrgStructureDatabase, input: StartMembershipInput) {
+export function startMembership(database: Database, input: StartMembershipInput) {
   return runOrgStructureCommand(database, async (tx) => {
     await lockUser(tx, input.userId)
     const [target] = await tx.select().from(group).where(eq(group.id, input.groupId)).for("share")
@@ -28,7 +28,7 @@ export function startMembership(database: OrgStructureDatabase, input: StartMemb
 
 type PlaceSingerInput = { userId: string; choirId: string; voice: VoiceDivision; startDate: IsoDate }
 
-export function placeSinger(database: OrgStructureDatabase, input: PlaceSingerInput) {
+export function placeSinger(database: Database, input: PlaceSingerInput) {
   return runOrgStructureCommand(database, async (tx) => {
     requireDate(input.startDate)
     await lockUser(tx, input.userId)
@@ -48,7 +48,7 @@ export function placeSinger(database: OrgStructureDatabase, input: PlaceSingerIn
 type PlaceSingerInSectionInput = { userId: string; sectionId: string; voice: VoiceDivision; startDate: IsoDate }
 
 /** Refuses Voices the Section does not sing. */
-export function placeSingerInSection(database: OrgStructureDatabase, input: PlaceSingerInSectionInput) {
+export function placeSingerInSection(database: Database, input: PlaceSingerInSectionInput) {
   return runOrgStructureCommand(database, async (tx) => {
     requireDate(input.startDate)
     await lockUser(tx, input.userId)
@@ -84,7 +84,7 @@ type ChangeVoiceInput = {
 /** Changes Voice from the requested date while preserving Choir membership. A Voice in another Section
  * ends that Section's Stämförälder appointment with `endAppointments`, and is refused without it.
  */
-export function changeVoice(database: OrgStructureDatabase, input: ChangeVoiceInput, today: IsoDate = cskToday()) {
+export function changeVoice(database: Database, input: ChangeVoiceInput, today: IsoDate = cskToday()) {
   return runOrgStructureCommand(database, async (tx) => {
     const date = requireDate(input.date)
     await lockUser(tx, input.userId)
@@ -142,7 +142,7 @@ type EndMembershipInput = {
  * With `endAppointments`, the Choir's later planned periods are dropped and appointments that lose
  * their prerequisite end as well; without it they refuse the departure.
  */
-export function endMembership(database: OrgStructureDatabase, input: EndMembershipInput, today: IsoDate = cskToday()) {
+export function endMembership(database: Database, input: EndMembershipInput, today: IsoDate = cskToday()) {
   return runOrgStructureCommand(database, async (tx) => {
     const endDate = requireDate(input.endDate)
     await lockUser(tx, input.userId)
@@ -199,7 +199,7 @@ export function endMembership(database: OrgStructureDatabase, input: EndMembersh
 
 /** Deletes the periods in a Group, and in a Choir's own Groups, that would begin after a departure. */
 async function dropPlannedPeriods(
-  tx: OrgStructureTransaction,
+  tx: Transaction,
   input: { userId: string; groupId: string },
   endDate: IsoDate,
   today: IsoDate
@@ -225,7 +225,7 @@ async function dropPlannedPeriods(
   )
 }
 
-async function sectionForVoice(tx: OrgStructureTransaction, choirId: string, voice: VoiceDivision) {
+async function sectionForVoice(tx: Transaction, choirId: string, voice: VoiceDivision) {
   const [row] = await tx
     .select({ sectionId: section.groupId })
     .from(section)

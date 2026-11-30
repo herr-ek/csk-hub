@@ -1,4 +1,4 @@
-import type { MemberGroup, MemberProfile } from "@/core/api-client/generated"
+import type { MemberGroup, MemberProfile } from "@csk-hub/api-client"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { Badge } from "@/shared/ui/base/badge"

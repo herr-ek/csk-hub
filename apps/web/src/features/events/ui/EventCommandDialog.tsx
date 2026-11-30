@@ -1,5 +1,5 @@
-import type { EventCommandError } from "@csk-hub/shared/features/events/ui/command-state"
 import { useTranslations } from "@/core/i18n/translations"
+import type { EventCommandError } from "@/features/events/ui/command-state"
 import { CommandDialog, type CommandDialogProps } from "@/shared/forms/CommandDialog"
 import { useEventErrorMessage } from "./errors"
 

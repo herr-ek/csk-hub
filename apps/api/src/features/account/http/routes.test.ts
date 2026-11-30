@@ -1,10 +1,5 @@
-import { afterAll, describe, expect, spyOn, test } from "bun:test"
+import { afterAll, expect, spyOn, test } from "bun:test"
 import { createECDH } from "node:crypto"
-import { cookieHeader, createApiHarness } from "@test/api"
-import { createTestDatabase } from "@test/database"
-import { sql } from "drizzle-orm"
-import webpush from "web-push"
-import { pushSubscription } from "@/core/db/schema/notifications"
 import {
   activateAccount,
   getCurrentCapabilities,
@@ -13,7 +8,12 @@ import {
   removePushSubscription,
   sendTestPushNotification,
   updateLocalePreference
-} from "../../../../../web/src/core/api-client/generated"
+} from "@csk-hub/api-client"
+import { cookieHeader, createApiHarness } from "@test/api"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { sql } from "drizzle-orm"
+import webpush from "web-push"
+import { pushSubscription } from "@/core/db/schema/notifications"
 
 const database = await createTestDatabase()
 afterAll(() => database?.drop())
@@ -26,8 +26,7 @@ const none = {
   broadcastNotifications: false
 }
 
-describe.skipIf(!database)("Current User capabilities over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Current User capabilities over HTTP", database, (t) => {
   const hub = createApiHarness(t)
 
   test("describes an ordinary member without administrative capabilities", async () => {
@@ -76,8 +75,7 @@ describe.skipIf(!database)("Current User capabilities over HTTP", () => {
   })
 })
 
-describe.skipIf(!database)("Locale preference over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Locale preference over HTTP", database, (t) => {
   const hub = createApiHarness(t)
 
   test("saves the locale, which the capabilities then carry for the web app to start in", async () => {
@@ -125,8 +123,7 @@ function fakePushProvider() {
   return send.mockResolvedValue({ statusCode: 201, body: "", headers: {} })
 }
 
-describe.skipIf(!database)("Push subscriptions over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Push subscriptions over HTTP", database, (t) => {
   const hub = createApiHarness(t)
 
   test("binds a subscription to its owner only, as the status then reports", async () => {
@@ -250,8 +247,7 @@ describe.skipIf(!database)("Push subscriptions over HTTP", () => {
   })
 })
 
-describe.skipIf(!database)("Removing a push binding on sign-out over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Removing a push binding on sign-out over HTTP", database, (t) => {
   const hub = createApiHarness(t)
   const endpoint = (name: string) => `https://fcm.googleapis.com/fcm/send/${name}`
 
@@ -295,8 +291,7 @@ describe.skipIf(!database)("Removing a push binding on sign-out over HTTP", () =
   })
 })
 
-describe.skipIf(!database)("Account activation over HTTP", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Account activation over HTTP", database, (t) => {
   const hub = createApiHarness(t)
 
   /** Invites a User without a password and opens their magic link, as the invitation email does. */

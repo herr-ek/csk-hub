@@ -1,7 +1,7 @@
-import { isActiveRoute } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { motion, useReducedMotion } from "motion/react"
 import { type RefObject, useLayoutEffect, useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { isActiveRoute } from "@/core/navigation/navigation-utils"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/base/tooltip"
 import { cn } from "@/shared/utils"
 import { DESTINATIONS } from "./destinations"
