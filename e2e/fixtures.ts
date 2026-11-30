@@ -1,6 +1,6 @@
 /**
  * Where the journeys run in dev mode: Vite on E2E_PORT, the API beside it on E2E_API_PORT. They
- * default to ports of their own, so the journeys run beside `bun run dev` (3100 and 3101).
+ * default to ports of their own, so the journeys run beside `bun run dev` (3000 and 3101).
  */
 export const E2E_PORT = Number(process.env.E2E_PORT ?? 3200)
 export const E2E_API_PORT = Number(process.env.E2E_API_PORT ?? E2E_PORT + 1)

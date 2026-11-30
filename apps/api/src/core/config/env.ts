@@ -23,7 +23,7 @@ const envSchema = z
       .regex(/^[a-zA-Z0-9:_-]{1,80}$/)
       .default("csk-hub"),
 
-    BETTER_AUTH_URL: z.url().default("http://localhost:3100"),
+    BETTER_AUTH_URL: z.url().default("http://localhost:3000"),
     BETTER_AUTH_SECRET: z.string(),
 
     EMAIL_MODE: z.enum(["log", "smtp"]).default("log"),

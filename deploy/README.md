@@ -23,11 +23,11 @@ which also holds `.dockerignore` because it is the Docker build context.
 ```bash
 docker compose -f deploy/compose.dev.yml up -d   # PostgreSQL on 5433, Redis on 6379
 bun run ops migrate
-bun run dev                                      # web on 3100, API on 3101
+bun run dev                                      # web on 3000, API on 3101
 ```
 
 The web dev server proxies `/api` and `/.well-known` to the API, so `BETTER_AUTH_URL` is
-`http://localhost:3100`. Parallel worktrees share the two services; give each its own database
+`http://localhost:3000`. Parallel worktrees share the two services; give each its own database
 name in `POSTGRES_URL` and its own `REDIS_KEY_PREFIX`.
 
 ## The release images

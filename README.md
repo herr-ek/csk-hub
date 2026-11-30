@@ -40,7 +40,7 @@ The repository is a Bun workspace: a [Hono](https://hono.dev/) API in `apps/api`
 app in `apps/web`, code both use in `packages/shared` and the generated SDK in `packages/api-client` (see
 [codebase structure](docs/codebase-structure.md#workspace-packages)). The API serves `/api/*` and
 `/.well-known/*`; the web app is static files served beside it under one origin. `bun run dev`
-starts the API on port 3101 and the web app on port 3100, which proxies the API's paths.
+serves the app at `http://localhost:3000`. The web server proxies API paths to port 3101.
 [`deploy/`](deploy/README.md) holds the Compose stack, the release images and the Vercel notes.
 
 ## Local development

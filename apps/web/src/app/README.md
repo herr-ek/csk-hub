@@ -15,7 +15,7 @@ them.
 | `query-client.ts` | Cache defaults, session-scoped reads, and 401 detection. |
 | `screens/` | Public screens the shell owns itself. |
 
-Run it with `bun run dev` (web on 3100, API on 3101; Vite proxies `/api` and `/.well-known`).
+Run it with `bun run dev` (web on 3000, API on 3101). Vite proxies `/api` and `/.well-known`.
 `bun run --cwd apps/web build` builds `dist/` without the API.
 
 ## Session and access

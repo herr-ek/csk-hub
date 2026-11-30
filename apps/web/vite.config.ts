@@ -41,7 +41,7 @@ export default defineConfig(({ mode }) => {
     define: { "import.meta.env.VERCEL_ANALYTICS": JSON.stringify(env.VERCEL === "1") },
     build: { outDir: "dist", emptyOutDir: true, sourcemap: true },
     server: {
-      port: Number(env.WEB_DEV_PORT ?? 3100),
+      port: Number(env.WEB_DEV_PORT ?? 3000),
       strictPort: true,
       proxy: { "/api": proxy, "/.well-known": proxy }
     }
