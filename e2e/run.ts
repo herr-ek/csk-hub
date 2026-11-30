@@ -15,17 +15,16 @@
  * expect to see only their own Users.
  */
 import { randomUUID } from "node:crypto"
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { parseEnv } from "node:util"
-import { Client } from "pg"
 import { createAuth } from "../apps/api/src/core/auth/create-auth"
 import { withReleasedClaims } from "../apps/api/src/core/auth/oauth/client-claims"
 import { createDb } from "../apps/api/src/core/db/client"
 import { createTestDatabase } from "../apps/api/test/database"
-import { E2E_OIDC_REDIRECT_URI, E2E_PASSWORD, E2E_PORT, type E2EFixtures, type E2EUser } from "./fixtures"
-import { totp } from "./totp"
+import { E2E_OIDC_REDIRECT_URI, E2E_PORT, type E2EFixtures } from "./fixtures"
+import { seedUser, sessionHeaders, type UserOptions } from "./seed-users"
 
 const args = process.argv.slice(2)
 const stack = args.includes("--stack")
@@ -81,59 +80,17 @@ function stackTarget(): Target {
 
 const target = stack ? stackTarget() : await devTarget()
 let exitCode = 1
+let fixturesDir: string | undefined
 try {
   const database = createDb(target.url)
   const auth = createAuth({ database, baseURL: target.origin, production: false, secret: target.secret })
-  // Every run seeds fresh addresses, so a stack that ran journeys before still accepts them.
-  const run = randomUUID().slice(0, 6)
-
-  async function seed(
-    name: string,
-    handle: string,
-    role: "user" | "admin" = "user",
-    { invited = false } = {}
-  ): Promise<E2EUser> {
-    const username = `${handle}_${run}`
-    const email = `${username}@example.test`
-    // An invitation creates the User without a password; activation sets the first one.
-    const password = invited ? undefined : E2E_PASSWORD
-    const created = await auth.api.createUser({ body: { email, password, name, role, data: { username } } })
-    if (!invited) {
-      // Activated members have verified their email; the stack's production auth requires it.
-      const client = new Client({ connectionString: target.url })
-      await client.connect()
-      await client.query(`update "user" set email_verified = true where id = $1`, [created.user.id])
-      await client.end()
-    }
-    return { id: created.user.id, email, name, username }
+  function seed(name: string, handle: string, options?: UserOptions) {
+    return seedUser(database, auth, name, handle, options)
   }
 
-  async function sessionHeaders(user: E2EUser) {
-    const { headers } = await auth.api.signInEmail({
-      body: { email: user.email, password: E2E_PASSWORD },
-      returnHeaders: true
-    })
-    const cookie = headers
-      .getSetCookie()
-      .map((value) => value.split(";")[0])
-      .join("; ")
-    return new Headers({ cookie })
-  }
-
-  /** Turns on an authenticator app, as the security settings do, and returns its secret. */
-  async function enableTotp(user: E2EUser) {
-    const headers = await sessionHeaders(user)
-    const enabled = await auth.api.enableTwoFactor({ headers, body: { password: E2E_PASSWORD, method: "totp" } })
-    if (enabled.method !== "totp") throw new Error("Better Auth did not enable an authenticator app.")
-    const totpSecret = new URL(enabled.totpURI).searchParams.get("secret") ?? ""
-    await auth.api.verifyTOTP({ headers, body: { code: totp(totpSecret) } })
-    return totpSecret
-  }
-
-  const admin = await seed("Admin Ada", "admin", "admin")
-  const secure = await seed("Secure Sam", "secure")
+  const admin = await seed("Admin Ada", "admin", { role: "admin" })
   const oidcClient = await auth.api.adminCreateOAuthClient({
-    headers: await sessionHeaders(admin),
+    headers: await sessionHeaders(auth, admin),
     body: {
       client_name: "Journey app",
       redirect_uris: [E2E_OIDC_REDIRECT_URI],
@@ -148,14 +105,6 @@ try {
     alto: await seed("Alto Anna", "alto"),
     tenor: await seed("Tenor Tor", "tenor"),
     admin,
-    secure: { ...secure, totpSecret: await enableTotp(secure) },
-    changer: await seed("Changing Chris", "changer"),
-    forgetful: await seed("Forgetful Fia", "forgetful"),
-    leaving: await seed("Leaving Lea", "leaving"),
-    stranded: await seed("Stranded Stig", "stranded"),
-    polyglot: await seed("Polyglot Pia", "polyglot"),
-    keyholder: await seed("Keyholder Kim", "keyholder"),
-    invitee: await seed("Invited Ines", "invitee", "user", { invited: true }),
     writer: await seed("Writer Wilma", "writer"),
     reader: await seed("Reader Rolf", "reader"),
     author: await seed("Author Astrid", "author"),
@@ -165,15 +114,23 @@ try {
     oidcClient: { clientId: oidcClient.client_id, name: "Journey app" }
   }
   await database.$client.end()
-  const fixturesFile = join(mkdtempSync(join(tmpdir(), "csk-e2e-")), "fixtures.json")
+  fixturesDir = mkdtempSync(join(tmpdir(), "csk-e2e-"))
+  const fixturesFile = join(fixturesDir, "fixtures.json")
   writeFileSync(fixturesFile, JSON.stringify(fixtures))
 
   const child = Bun.spawn(["bunx", "playwright", "test", ...playwrightArgs], {
     stdio: ["inherit", "inherit", "inherit"],
-    env: { ...process.env, ...target.environment, E2E_DATABASE_URL: target.url, E2E_FIXTURES: fixturesFile }
+    env: {
+      ...process.env,
+      ...target.environment,
+      E2E_DATABASE_URL: target.url,
+      E2E_AUTH_SECRET: target.secret,
+      E2E_FIXTURES: fixturesFile
+    }
   })
   exitCode = await child.exited
 } finally {
+  if (fixturesDir) rmSync(fixturesDir, { recursive: true, force: true })
   await target.drop()
 }
 process.exit(exitCode)

@@ -1,7 +1,6 @@
-import { expect, test } from "@playwright/test"
-import { fixtures, signIn, sql } from "./support"
-
-const { changer } = fixtures
+import { expect } from "@playwright/test"
+import { signIn, sql } from "./support"
+import { test } from "./user-fixtures"
 
 test("a browser without a choice starts in Swedish, and its own choice persists across reloads", async ({ page }) => {
   await page.goto("/login")
@@ -17,7 +16,8 @@ test("a browser without a choice starts in Swedish, and its own choice persists 
   expect((await page.context().cookies()).find((cookie) => cookie.name === "NEXT_LOCALE")?.value).toBe("de")
 })
 
-test("a signed-in member's choice is saved, and a new browser starts in it", async ({ browser, page }) => {
+test("a signed-in member's choice is saved, and a new browser starts in it", async ({ browser, page, users }) => {
+  const changer = await users.create("Changing Chris")
   await signIn(page, changer)
   await page.goto("/privacy")
 
@@ -32,9 +32,13 @@ test("a signed-in member's choice is saved, and a new browser starts in it", asy
 
   // Another browser, without a choice of its own, signs in in English and then follows the saved locale.
   const other = await browser.newPage()
-  await signIn(other, changer)
-  await other.context().clearCookies({ name: "NEXT_LOCALE" })
-  await other.goto("/")
-  await expect(other.getByRole("heading", { level: 1, name: `Hallo ${changer.name.split(" ")[0]}` })).toBeVisible()
-  await expect(other.locator("html")).toHaveAttribute("lang", "de")
+  try {
+    await signIn(other, changer)
+    await other.context().clearCookies({ name: "NEXT_LOCALE" })
+    await other.goto("/")
+    await expect(other.getByRole("heading", { level: 1, name: `Hallo ${changer.name.split(" ")[0]}` })).toBeVisible()
+    await expect(other.locator("html")).toHaveAttribute("lang", "de")
+  } finally {
+    await other.context().close()
+  }
 })

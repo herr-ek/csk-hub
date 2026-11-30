@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
 import { chooseLocale, fixtures, primaryNavigation, signIn, skeletons, sql } from "./support"
+import { test } from "./user-fixtures"
 
 const { admin, alto, tenor } = fixtures
 
@@ -234,8 +235,8 @@ test("a real-time event updates an open page without a reload", async ({ page })
     .toEqual({ acknowledged_at: expect.any(Date) })
 })
 
-test("a deactivated member whose session survives settles on sign-in from a deep link", async ({ page }) => {
-  const { stranded } = fixtures
+test("a deactivated member whose session survives settles on sign-in from a deep link", async ({ page, users }) => {
+  const stranded = await users.create("Stranded Stig")
   await signIn(page, stranded)
   await expect(page.getByRole("heading", { level: 1, name: `Hi ${stranded.name.split(" ")[0]}` })).toBeVisible()
   // Deactivated without Better Auth ending the session, and with no account-status event.
@@ -261,9 +262,9 @@ test("a deactivated member whose session survives settles on sign-in from a deep
   expect(requests.filter((path) => path === "/api/auth/get-session").length).toBeLessThanOrEqual(3)
 })
 
-test("a member deactivated while the app is open is signed out without a reload", async ({ page }) => {
+test("a member deactivated while the app is open is signed out without a reload", async ({ page, users }) => {
   test.skip(!process.env.REDIS_URL && !process.env.E2E_STACK, "Real-time delivery needs Redis (REDIS_URL).")
-  const { leaving } = fixtures
+  const leaving = await users.create("Leaving Lea")
   const connected = page.waitForResponse(
     (response) => new URL(response.url()).pathname === "/api/realtime/events" && response.status() === 200
   )

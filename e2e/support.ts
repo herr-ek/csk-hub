@@ -3,7 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test"
 import { Client } from "pg"
 import { E2E_ORIGIN, E2E_PASSWORD, type E2EFixtures } from "./fixtures"
 
-function required(name: string) {
+export function required(name: string) {
   const value = process.env[name]
   if (!value) throw new Error(`${name} is unset. Run the journeys with \`bun run e2e\`.`)
   return value
@@ -60,21 +60,6 @@ export async function sql(text: string, values: unknown[] = []) {
   } finally {
     await client.end()
   }
-}
-
-/**
- * Stores a one-time token as Better Auth does when it emails a link, and returns the token.
- * `expiresIn` is relative to the database clock; a negative value makes an expired link.
- */
-export async function storeEmailToken(identifier: (token: string) => string, value: string, expiresIn = "1 hour") {
-  const token = crypto.randomUUID().replaceAll("-", "")
-  await sql(`insert into verification (id, identifier, value, expires_at) values ($1, $2, $3, now() + $4::interval)`, [
-    crypto.randomUUID(),
-    identifier(token),
-    value,
-    expiresIn
-  ])
-  return token
 }
 
 /** Marks the document, so a later check can tell that the page never reloaded. */
