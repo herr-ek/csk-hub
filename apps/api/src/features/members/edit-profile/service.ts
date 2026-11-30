@@ -1,21 +1,22 @@
 import { isVoiceDivision, VOICE_DIVISIONS } from "@csk-hub/shared/features/voice/model"
 import type { AuthorizationActor, PermissionRequest } from "@/core/authz"
+import type { Database } from "@/core/db"
 import { listVoiceCapabilities, setVoiceCapabilities } from "@/features/voice"
-import { InactiveViewerError, type MemberDatabase, requireActiveViewer } from "../service"
+import { InactiveViewerError, requireActiveViewer } from "../service"
 import type { EditProfileState } from "./state"
 
-export async function getOwnVoiceCapabilities(database: MemberDatabase, userId: string) {
+export async function getOwnVoiceCapabilities(database: Database, userId: string) {
   await requireActiveViewer(database, userId)
   return listVoiceCapabilities(database, userId)
 }
 
 export type ProfileEditorActor = { userId: string }
 
-type Authorize = (request: PermissionRequest, connection: MemberDatabase) => Promise<AuthorizationActor>
+type Authorize = (request: PermissionRequest, connection: Database) => Promise<AuthorizationActor>
 
 /** The actor comes from authentication, never from the submitted profile form. */
 export async function saveOwnVoiceCapabilities(
-  database: MemberDatabase,
+  database: Database,
   actor: ProfileEditorActor,
   input: unknown,
   authorize: Authorize

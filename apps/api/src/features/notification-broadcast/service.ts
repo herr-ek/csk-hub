@@ -37,7 +37,7 @@ export async function notifyUsers(
     if (queued) scheduleDelivery()
   }
   const notification = { body: message }
-  const result = await (ids ? sendToUsers(ids, notification, database) : sendToAll(notification, database))
+  const result = await (ids ? sendToUsers(database, ids, notification) : sendToAll(database, notification))
   if (result.success) return { ...result, delivery: "sent" }
   if (queued && result.error === "noActiveSubscriptions") return { success: true, delivery: "queued", queued }
   return { success: false, error: result.error }
@@ -45,7 +45,7 @@ export async function notifyUsers(
 
 /** Returns at most 25. */
 export async function searchNotificationRecipients(database: Database, search: string) {
-  if (!env.REDIS_URL) return { users: await listUsersWithActiveSubscriptions(search, database), requiresPush: true }
+  if (!env.REDIS_URL) return { users: await listUsersWithActiveSubscriptions(database, search), requiresPush: true }
   const normalized = search.trim()
   const pattern = `%${normalized.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")}%`
   const users = await database

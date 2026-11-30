@@ -2,6 +2,7 @@ import { afterAll, expect, test } from "bun:test"
 import { describeWithDatabase } from "@test/database"
 import { eq, sql } from "drizzle-orm"
 import { AuthorizationDeniedError, createAuthorization } from "@/core/authz/authorization"
+import type { Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event } from "@/core/db/schema/events"
 import { directMembership, positionAppointment } from "@/core/db/schema/org-structure"
@@ -86,13 +87,10 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
       undefined,
       async () => {
         for (const operation of [
-          (tx: Parameters<Parameters<typeof t.db.transaction>[0]>[0]) =>
-            endAppointment(tx, { appointmentId: positionId, endDate: "2026-11-16" }),
-          (tx: Parameters<Parameters<typeof t.db.transaction>[0]>[0]) =>
-            endMembership(tx, { userId: holder, groupId: organiser, endDate: "2026-11-16" }),
-          (tx: Parameters<Parameters<typeof t.db.transaction>[0]>[0]) => archiveGroup(tx, organiser),
-          (tx: Parameters<Parameters<typeof t.db.transaction>[0]>[0]) =>
-            tx.update(event).set({ organiserGroupId: null }).where(eq(event.id, stored.id))
+          (tx: Transaction) => endAppointment(tx, { appointmentId: positionId, endDate: "2026-11-16" }),
+          (tx: Transaction) => endMembership(tx, { userId: holder, groupId: organiser, endDate: "2026-11-16" }),
+          (tx: Transaction) => archiveGroup(tx, organiser),
+          (tx: Transaction) => tx.update(event).set({ organiserGroupId: null }).where(eq(event.id, stored.id))
         ]) {
           await expect(
             t.db.transaction(async (tx) => {

@@ -1,10 +1,6 @@
 import type { IsoDate, OrgStructureResult, OrgStructureViolation } from "@csk-hub/shared/core/org-structure"
 import { sql } from "drizzle-orm"
-import type { db } from "@/core/db"
-
-export type OrgStructureDatabase = typeof db | OrgStructureTransaction
-
-export type OrgStructureTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+import type { Database, Transaction } from "@/core/db"
 
 /** Raised inside a command to roll it back; `runOrgStructureCommand` turns it into a result. */
 export class RuleViolation extends Error {
@@ -53,8 +49,8 @@ function violationOf(error: unknown): OrgStructureViolation | undefined {
  * leaves the caller's transaction usable.
  */
 export async function runOrgStructureCommand<T>(
-  database: OrgStructureDatabase,
-  command: (tx: OrgStructureTransaction) => Promise<T>
+  database: Database,
+  command: (tx: Transaction) => Promise<T>
 ): Promise<OrgStructureResult<T>> {
   try {
     return { success: true, data: await database.transaction(command) }
@@ -69,7 +65,7 @@ export async function runOrgStructureCommand<T>(
  * Serializes commands that change one user's Memberships or Positions, so check-then-write rules
  * such as "one Section per Choir" hold under concurrent requests.
  */
-export async function lockUser(tx: OrgStructureTransaction, userId: string) {
+export async function lockUser(tx: Transaction, userId: string) {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`org-structure:user:${userId}`}))`)
 }
 
@@ -79,10 +75,7 @@ export async function lockUser(tx: OrgStructureTransaction, userId: string) {
  * writes; the locks are taken in a fixed order. Call once, after every `lockUser` and before the
  * first write to `position_appointment`.
  */
-export async function lockPositions(
-  tx: OrgStructureTransaction,
-  positions: { contextGroupId: string; positionCode: string }[]
-) {
+export async function lockPositions(tx: Transaction, positions: { contextGroupId: string; positionCode: string }[]) {
   const keys = positions.map(
     ({ contextGroupId, positionCode }) => `org-structure:position:${contextGroupId}:${positionCode}`
   )

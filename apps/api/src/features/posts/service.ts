@@ -2,10 +2,11 @@ import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/docume
 import { and, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm"
 import { alias, type SelectedFields } from "drizzle-orm/pg-core"
 import { z } from "zod"
-import { type AuthorizationDatabase, AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz"
+import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz"
 import type { PostAttributes, PostAudienceTarget, PostRelationships } from "@/core/authz/model"
 import { matchesPostTarget } from "@/core/authz/post-audience"
 import { canAddressPostGroup, canRepresentPostGroup } from "@/core/authz/post-policies"
+import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { post, postTarget } from "@/core/db/schema/posts"
 import { type GroupLabelParts, getPostAuthorizationFacts, listGroupLabelParts } from "@/features/org-structure"
@@ -17,7 +18,6 @@ import {
   publishedPostVisibility
 } from "./access"
 
-export type PostsDatabase = AuthorizationDatabase
 export type NewsFeedEntry = {
   id: string
   title: string
@@ -81,7 +81,7 @@ type PublishedRow = PostAttributes &
 /** Call in the same read-only transaction as the Post rows and relationship facts, so the targets agree with both. */
 async function publishedReadModels<Row extends PublishedRow>(
   rows: Row[],
-  database: PostsDatabase,
+  database: Database,
   access: RequestAuthorization,
   relationships: PostRelationships
 ) {
@@ -131,7 +131,7 @@ async function publishedReadModels<Row extends PublishedRow>(
 }
 
 function selectPublishedCandidates<Columns extends SelectedFields>(
-  database: PostsDatabase,
+  database: Database,
   columns: Columns,
   filter: SQL | undefined
 ) {
@@ -172,7 +172,7 @@ function encodeNewsFeedCursor({ publishedAt, id }: NewsFeedCursor) {
  */
 export async function listNewsFeed(
   { query, after, limit = NEWS_FEED_PAGE_SIZE }: { query?: string; after?: NewsFeedCursor | null; limit?: number },
-  database: PostsDatabase,
+  database: Database,
   withAccess: PostAccess
 ): Promise<{ entries: NewsFeedEntry[]; nextCursor: string | null }> {
   const filters: SQL[] = []
@@ -215,7 +215,7 @@ export async function listNewsFeed(
 /** The newest visible Posts for the home overview, without their bodies. */
 export async function listLatestPosts(
   count: number,
-  database: PostsDatabase,
+  database: Database,
   withAccess: PostAccess
 ): Promise<Omit<NewsFeedEntry, "body" | "targets">[]> {
   return withAccess(
@@ -236,7 +236,7 @@ export async function listLatestPosts(
 /** Missing and forbidden resources are indistinguishable. */
 export async function getPublishedPost(
   postId: string,
-  database: PostsDatabase,
+  database: Database,
   withAccess: PostAccess
 ): Promise<PublishedPost | null> {
   if (!isPostId(postId)) return null
@@ -274,7 +274,7 @@ export async function getPublishedPost(
 }
 
 /** Private Drafts plus Recalled Group Posts currently managed by the actor. */
-export async function listOwnDrafts(database: PostsDatabase, withAccess: PostAccess): Promise<DraftSummary[]> {
+export async function listOwnDrafts(database: Database, withAccess: PostAccess): Promise<DraftSummary[]> {
   return withAccess(
     async (access, tx) => {
       const { actor, relationships } = await getPostReadScope(tx, access)
@@ -302,7 +302,7 @@ export async function listOwnDrafts(database: PostsDatabase, withAccess: PostAcc
 /** Load complete trusted facts and establish editing authority from one committed state; saves recheck under lock. */
 export async function getEditablePost(
   postId: string,
-  database: PostsDatabase,
+  database: Database,
   withAccess: PostAccess
 ): Promise<EditablePost | null> {
   if (!isPostId(postId)) return null
@@ -356,7 +356,7 @@ export async function getPostComposeOptions({
   withAccess,
   fixedPublisherId
 }: {
-  database: PostsDatabase
+  database: Database
   withAccess: PostAccess
   fixedPublisherId?: string | null
 }) {

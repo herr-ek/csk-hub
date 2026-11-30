@@ -2,6 +2,7 @@ import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import { VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
+import type { Database } from "@/core/db"
 import {
   type ApiEnv,
   apiError,
@@ -14,13 +15,7 @@ import {
 import { findDirectConversation } from "@/features/messaging/reading"
 import { type GroupLabelParts, GroupLabelSchema, listGroupLabelParts } from "@/features/org-structure"
 import { getOwnVoiceCapabilities, saveOwnVoiceCapabilities } from "../edit-profile/service"
-import {
-  DIRECTORY_PAGE_SIZE,
-  getMemberProfile,
-  InactiveViewerError,
-  listMemberDirectory,
-  type MemberDatabase
-} from "../service"
+import { DIRECTORY_PAGE_SIZE, getMemberProfile, InactiveViewerError, listMemberDirectory } from "../service"
 
 const VoiceDivisionSchema = z.enum(VOICE_DIVISIONS as [VoiceDivision, ...VoiceDivision[]])
 
@@ -182,7 +177,7 @@ async function viewer(c: Context<ApiEnv>) {
 
 type Profile = NonNullable<Awaited<ReturnType<typeof getMemberProfile>>>
 
-async function presentProfile(database: MemberDatabase, profile: Profile) {
+async function presentProfile(database: Database, profile: Profile) {
   const ids = new Set<string>()
   for (const choir of profile.choirs) {
     ids.add(choir.groupId)
@@ -223,7 +218,7 @@ async function presentProfile(database: MemberDatabase, profile: Profile) {
 }
 
 /** Facts for the `member.*` policies, or null when the member is unknown or inactive. */
-async function memberFacts(database: MemberDatabase, viewerId: string, memberId: string) {
+async function memberFacts(database: Database, viewerId: string, memberId: string) {
   const profile = await getMemberProfile(database, viewerId, memberId)
   return profile ? { profile, context: { member: { id: profile.id, banned: profile.banned } } } : null
 }

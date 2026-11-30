@@ -3,14 +3,14 @@ import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { and, eq, inArray, isNull, ne, or, type SQL } from "drizzle-orm"
 import { evaluatePermission } from "@/core/authz/policy-registry"
 import { env } from "@/core/config/env"
+import type { Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event, eventTarget } from "@/core/db/schema/events"
 import { queueActivity } from "@/core/realtime/outbox"
 import { getGroupAuthorizationFacts, listMembershipsOnDate } from "@/features/org-structure"
 import { eventGroupContext, targetFacts } from "./access"
-import type { EventsTransaction } from "./operation"
 
-export async function eventRefreshRecipients(tx: EventsTransaction, selection: SQL) {
+export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
   if (!env.REDIS_URL) return []
   const events = await tx
     .select({
@@ -72,6 +72,6 @@ export async function eventRefreshRecipients(tx: EventsTransaction, selection: S
   return [...recipients]
 }
 
-export function queueEventRefresh(tx: EventsTransaction, recipients: string[]) {
+export function queueEventRefresh(tx: Transaction, recipients: string[]) {
   return queueActivity(tx, recipients, { kind: "events.changed" })
 }

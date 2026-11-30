@@ -1,25 +1,18 @@
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { and, eq, exists, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
-import type { AuthorizationDatabase, AuthorizationTransaction, RequestAuthorization } from "@/core/authz"
+import type { RequestAuthorization } from "@/core/authz"
 import type { AuthorizationActor, PostAddress, PostRelationships } from "@/core/authz/model"
 import { currentPostMemberships, matchesPostTarget } from "@/core/authz/post-audience"
 import { canRepresentPostGroup } from "@/core/authz/post-policies"
+import type { Database, Transaction } from "@/core/db"
 import { post, postTarget } from "@/core/db/schema/posts"
-import {
-  getPostAuthorizationFacts,
-  lockCurrentGroupAuthorizationFacts,
-  type OrgStructureTransaction
-} from "@/features/org-structure"
+import { getPostAuthorizationFacts, lockCurrentGroupAuthorizationFacts } from "@/features/org-structure"
 
 /**
  * For writes only: fresh identity and relationship/archive locks, acquired before any Post lock.
  * The Group ids come from the proposed address, when the write has one, so the locks cover what it will name.
  */
-export async function getPostScope(
-  database: OrgStructureTransaction,
-  access: RequestAuthorization,
-  address?: PostAddress
-) {
+export async function getPostScope(database: Transaction, access: RequestAuthorization, address?: PostAddress) {
   const actor = access.requirePermission({ action: "app.access" })
   const groupIds = address
     ? [address.publisherGroupId, ...address.targets.map((target) => target.groupId)].filter((id) => id !== null)
@@ -33,8 +26,8 @@ export async function getPostScope(
  * session the caller has already validated: `withCurrentRequest` of `createAuthorization`.
  */
 export type PostAccess = <T>(
-  work: (access: RequestAuthorization, tx: AuthorizationTransaction) => Promise<T>,
-  connection?: AuthorizationDatabase,
+  work: (access: RequestAuthorization, tx: Transaction) => Promise<T>,
+  connection?: Database,
   options?: { readOnly?: boolean }
 ) => Promise<T>
 
@@ -46,7 +39,7 @@ export const POST_READ = { readOnly: true } as const
  * queues behind a membership change. Use inside `POST_READ` access; anything that saves must use
  * getPostScope.
  */
-export async function getPostReadScope(database: OrgStructureTransaction, access: RequestAuthorization) {
+export async function getPostReadScope(database: Transaction, access: RequestAuthorization) {
   const actor = access.requirePermission({ action: "app.access" })
   const relationships = await getPostAuthorizationFacts(database, actor.userId)
   return { actor, relationships }
@@ -58,7 +51,7 @@ export function managedPostGroupIds(actor: AuthorizationActor, relationships: Po
 
 /** SQL equivalent of post.read for published content; shared by every collection and unread query. */
 export function publishedPostVisibility(
-  database: AuthorizationDatabase,
+  database: Database,
   actor: AuthorizationActor,
   relationships: PostRelationships
 ) {

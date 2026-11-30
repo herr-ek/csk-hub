@@ -4,7 +4,7 @@ import { parseSafeInternalPath } from "@csk-hub/shared/core/navigation/navigatio
 import { and, eq, getTableColumns, inArray, isNull, or, sql } from "drizzle-orm"
 import webpush from "web-push"
 import { env } from "@/core/config/env"
-import { type Database, db } from "@/core/db"
+import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { pushSubscription } from "@/core/db/schema/notifications"
 import { InvalidNotificationSubscriptionError, parseNotificationSubscription } from "./subscription-validation"
@@ -52,7 +52,7 @@ function failureCategory(error: unknown): NotificationDeliveryFailureCategory {
   return statusCode === undefined ? "transport" : "providerRejected"
 }
 
-async function deliverOne(stored: StoredSubscription, payload: string, database: Database) {
+async function deliverOne(database: Database, stored: StoredSubscription, payload: string) {
   const agent = new https.Agent({ keepAlive: false })
   let category: NotificationDeliveryFailureCategory | undefined
   try {
@@ -81,7 +81,7 @@ async function deliverOne(stored: StoredSubscription, payload: string, database:
 
   let bookkeepingFailed = false
   try {
-    const update = category === undefined ? recordSuccess(stored, database) : recordFailure(stored, category, database)
+    const update = category === undefined ? recordSuccess(database, stored) : recordFailure(database, stored, category)
     await withDeadline(update, BOOKKEEPING_DEADLINE_MS)
   } catch {
     bookkeepingFailed = true
@@ -99,9 +99,9 @@ function toPayload({ body, url, tag }: PushNotification) {
 }
 
 async function sendToSubscriptions(
+  database: Database,
   subscriptions: StoredSubscription[],
-  notification: PushNotification,
-  database: Database
+  notification: PushNotification
 ): Promise<NotificationDeliveryResult> {
   const payload = toPayload(notification)
   if (subscriptions.length === 0) {
@@ -116,7 +116,7 @@ async function sendToSubscriptions(
   await Promise.all(
     Array.from({ length: Math.min(DEFAULT_CONCURRENCY, subscriptions.length) }, async () => {
       while (nextIndex < subscriptions.length) {
-        const attempt = await deliverOne(subscriptions[nextIndex++], payload, database)
+        const attempt = await deliverOne(database, subscriptions[nextIndex++], payload)
         if (attempt.accepted) accepted += 1
         if (attempt.category) countFailure(attempt.category)
         if (attempt.bookkeepingFailed) countFailure("bookkeeping")
@@ -129,9 +129,9 @@ async function sendToSubscriptions(
 }
 
 async function recordFailure(
+  database: Database,
   stored: StoredSubscription,
-  category: NotificationDeliveryFailureCategory,
-  database: Database
+  category: NotificationDeliveryFailureCategory
 ) {
   const disabledReasons: Partial<Record<NotificationDeliveryFailureCategory, string>> = {
     invalidSubscription: "Stored push subscription failed validation",
@@ -154,7 +154,7 @@ async function recordFailure(
     .where(eq(pushSubscription.id, stored.id))
 }
 
-async function recordSuccess(stored: StoredSubscription, database: Database) {
+async function recordSuccess(database: Database, stored: StoredSubscription) {
   const now = new Date()
   await database
     .update(pushSubscription)
@@ -162,8 +162,8 @@ async function recordSuccess(stored: StoredSubscription, database: Database) {
     .where(eq(pushSubscription.id, stored.id))
 }
 
-export async function sendToUser(userId: string, notification: PushNotification, database: Database = db) {
-  return sendToUsers([userId], notification, database)
+export async function sendToUser(database: Database, userId: string, notification: PushNotification) {
+  return sendToUsers(database, [userId], notification)
 }
 
 /**
@@ -171,18 +171,18 @@ export async function sendToUser(userId: string, notification: PushNotification,
  * A successful result means at least one subscription accepted the delivery.
  */
 export async function sendToUsers(
+  database: Database,
   userIds: string[],
-  notification: PushNotification,
-  database: Database = db
+  notification: PushNotification
 ): Promise<NotificationDeliveryResult> {
   if (userIds.length === 0) {
     return { success: false, error: "noRecipients", accepted: 0, failed: 0, failureCategories: {} }
   }
-  return sendToSubscriptions(await listDeliverySubscriptions(database, userIds), notification, database)
+  return sendToSubscriptions(database, await listDeliverySubscriptions(database, userIds), notification)
 }
 
-export async function sendToAll(notification: PushNotification, database: Database = db) {
-  return sendToSubscriptions(await listDeliverySubscriptions(database), notification, database)
+export async function sendToAll(database: Database, notification: PushNotification) {
+  return sendToSubscriptions(database, await listDeliverySubscriptions(database), notification)
 }
 
 function listDeliverySubscriptions(database: Database, userIds?: string[]) {

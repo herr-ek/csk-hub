@@ -1,7 +1,7 @@
 import { MessagingAccessError, type MessagingErrorKind } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { and, eq, type SQL, type SQLWrapper, sql } from "drizzle-orm"
+import type { Transaction } from "@/core/db"
 import { conversation, groupMembership } from "@/core/db/schema/messaging"
-import type { MessageTransaction } from "../sending"
 
 /** Applies the stored departure cutoff to either a value or a SQL column. */
 export function groupHistoryVisibility(sequence: SQLWrapper, visibleThrough: number | null | SQLWrapper): SQL {
@@ -16,7 +16,7 @@ export function canViewGroupSequence(sequence: number, visibleThrough: number | 
 }
 
 /** All group membership changes and sends serialize on the Conversation row. */
-export async function lockGroupConversation(tx: MessageTransaction, conversationId: string) {
+export async function lockGroupConversation(tx: Transaction, conversationId: string) {
   const [row] = await tx
     .select({ nextMessageSequence: conversation.nextMessageSequence })
     .from(conversation)
@@ -28,7 +28,7 @@ export async function lockGroupConversation(tx: MessageTransaction, conversation
 
 /** Call with the Conversation locked so a departure cannot race authorization. */
 export async function requireActiveGroupMember(
-  tx: MessageTransaction,
+  tx: Transaction,
   conversationId: string,
   userId: string,
   forbiddenKind: MessagingErrorKind = "conversation-send-forbidden"

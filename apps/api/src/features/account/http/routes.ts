@@ -181,14 +181,14 @@ export const accountRouter = createRouter()
 
 accountRouter.openapi(routes.updateLocalePreference, async (c) => {
   const userId = await activeUserId(c)
-  await updateUserPreferences(userId, { locale: c.req.valid("json").locale }, c.var.services.database)
+  await updateUserPreferences(c.var.services.database, userId, { locale: c.req.valid("json").locale })
   return c.body(null, 204)
 })
 
 accountRouter.openapi(routes.getPushSubscriptionStatus, async (c) => {
   const userId = await activeUserId(c)
   try {
-    const bound = await hasActiveSubscription(userId, c.req.valid("json").endpoint, c.var.services.database)
+    const bound = await hasActiveSubscription(c.var.services.database, userId, c.req.valid("json").endpoint)
     return c.json({ binding: bound ? ("bound" as const) : ("unbound" as const) }, 200)
   } catch (error) {
     if (error instanceof InvalidNotificationSubscriptionError) return c.json({ binding: "unsupported" as const }, 200)
@@ -199,7 +199,7 @@ accountRouter.openapi(routes.getPushSubscriptionStatus, async (c) => {
 accountRouter.openapi(routes.registerPushSubscription, async (c) => {
   const userId = await activeUserId(c)
   try {
-    await subscribe(userId, c.req.valid("json"), c.var.services.database)
+    await subscribe(c.var.services.database, userId, c.req.valid("json"))
   } catch (error) {
     if (error instanceof InvalidNotificationSubscriptionError) return invalidSubscription(c)
     throw error
@@ -209,7 +209,7 @@ accountRouter.openapi(routes.registerPushSubscription, async (c) => {
 
 accountRouter.openapi(routes.sendTestPushNotification, async (c) => {
   const userId = await activeUserId(c)
-  return c.json(await sendToUser(userId, { body: c.req.valid("json").message }, c.var.services.database), 200)
+  return c.json(await sendToUser(c.var.services.database, userId, { body: c.req.valid("json").message }), 200)
 })
 
 accountRouter.openapi(routes.removePushSubscription, async (c) => {
@@ -217,7 +217,7 @@ accountRouter.openapi(routes.removePushSubscription, async (c) => {
   const { sessionUserId } = await c.var.resolveRequest()
   if (!sessionUserId) return c.json({ code: "UNAUTHENTICATED" as const }, 401)
   try {
-    const removed = await unsubscribe(sessionUserId, c.req.valid("json").endpoint, c.var.services.database)
+    const removed = await unsubscribe(c.var.services.database, sessionUserId, c.req.valid("json").endpoint)
     return c.json({ removed }, 200)
   } catch (error) {
     if (error instanceof InvalidNotificationSubscriptionError) return invalidSubscription(c)

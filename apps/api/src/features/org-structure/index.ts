@@ -33,7 +33,6 @@ export {
 export { listOrganisationGroups, prepareOrganisationYear, updateOrganisationGroup } from "./group-management"
 export { GroupLabelSchema, NullableGroupLabelSchema } from "./http/group-label"
 export { changeVoice, endMembership, placeSinger, placeSingerInSection, startMembership } from "./membership"
-export type { OrgStructureDatabase, OrgStructureTransaction } from "./operation"
 export { type GroupLabelParts, listGroupLabelParts } from "./read-models/group-labels"
 export { getOrgAttention } from "./read-models/rosters"
 export {

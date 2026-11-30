@@ -327,7 +327,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         }
         await makePushDue()
         await dispatchActivity(conversationActivityPolicy)
-        expect(push).toHaveBeenCalledWith(recipient.userId, {
+        expect(push).toHaveBeenCalledWith(testDatabase.db, recipient.userId, {
           body: text.trim(),
           url: delivery.href,
           tag: delivery.id
@@ -419,6 +419,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         await Promise.all([dispatchActivity(conversationActivityPolicy), dispatchActivity(conversationActivityPolicy)])
         expect(push).toHaveBeenCalledTimes(1)
         expect(push).toHaveBeenCalledWith(
+          testDatabase.db,
           recipient.userId,
           expect.objectContaining({
             body: "Private Message",
@@ -604,7 +605,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         expect(response.status).toBe(200)
         expect(await response.json()).toMatchObject({ success: true, delivery: "sent" })
         expect(push).toHaveBeenCalledTimes(1)
-        expect(push).toHaveBeenCalledWith(ids, { body: "Rehearsal moved" }, testDatabase.db)
+        expect(push).toHaveBeenCalledWith(testDatabase.db, ids, { body: "Rehearsal moved" })
         expect((await testDatabase.db.select().from(activityDelivery)).every((row) => row.pushAfter === null)).toBe(
           true
         )
@@ -645,9 +646,9 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           audienceAll: true,
           targets: []
         }
-        const post = await createPost({ authorId: member.userId, content, publish: false })
+        const post = await createPost(testDatabase.db, { authorId: member.userId, content, publish: false })
         expect(await testDatabase.db.select().from(activityDelivery)).toHaveLength(0)
-        await saveDraft({ authorId: member.userId, postId: post.id, content, publish: true })
+        await saveDraft(testDatabase.db, { authorId: member.userId, postId: post.id, content, publish: true })
         expect((await testDatabase.db.select().from(activityDelivery))[0]?.change).toEqual({ kind: "posts.changed" })
         expect(await nextUnreadPostChangeAt(testDatabase.db, member.userId)).toBeGreaterThan(Date.now())
         await markPostRead(testDatabase.db, member.userId, post.id)
@@ -655,7 +656,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           (await testDatabase.db.select().from(activityDelivery)).some((row) => row.change.kind === "unread.changed")
         ).toBe(true)
         expect(await nextUnreadPostChangeAt(testDatabase.db, member.userId)).toBeNull()
-        await unpublishPost(post.id)
+        await unpublishPost(testDatabase.db, post.id)
         expect(
           (await testDatabase.db.select().from(activityDelivery)).filter((row) => row.change.kind === "posts.changed")
         ).toHaveLength(2)

@@ -14,7 +14,7 @@ import {
   selectedYear,
   slotsGranting
 } from "@csk-hub/shared/features/org-structure/roster"
-import type { OrgStructureDatabase } from "../operation"
+import type { Database } from "@/core/db"
 import {
   type ChoirStructure,
   type Committee,
@@ -35,7 +35,7 @@ import {
  * boundary before calling them.
  */
 
-async function screenContext(db: OrgStructureDatabase, today: IsoDate, requestedYear?: string) {
+async function screenContext(db: Database, today: IsoDate, requestedYear?: string) {
   const [years, people] = await Promise.all([listOrganisationYears(db, today), listPeople(db, today)])
   const currentYear = currentOrganisationYear(today)
   const year = selectedYear(requestedYear, years, currentYear)
@@ -55,7 +55,7 @@ function helperCommittees(slots: PositionSlot[], committees: Committee[]): Helpe
   )
 }
 
-export async function loadBoard(db: OrgStructureDatabase, requestedYear?: string, today: IsoDate = cskToday()) {
+export async function loadBoard(db: Database, requestedYear?: string, today: IsoDate = cskToday()) {
   const context = await screenContext(db, today, requestedYear)
   const [slots, committees] = await Promise.all([
     listPositionSlots(db, context.year, context.today),
@@ -65,7 +65,7 @@ export async function loadBoard(db: OrgStructureDatabase, requestedYear?: string
   return { ...context, slots: board, helpers: helperCommittees(board, committees) }
 }
 
-export async function loadChoirPositions(db: OrgStructureDatabase, today: IsoDate = cskToday()) {
+export async function loadChoirPositions(db: Database, today: IsoDate = cskToday()) {
   const context = await screenContext(db, today)
   const [choirs, slots, nextSlots, committees, nextCommittees] = await Promise.all([
     listChoirs(db),
@@ -102,7 +102,7 @@ function committeeGaps(
   }
 }
 
-export async function loadCommittees(db: OrgStructureDatabase, requestedYear?: string, today: IsoDate = cskToday()) {
+export async function loadCommittees(db: Database, requestedYear?: string, today: IsoDate = cskToday()) {
   const context = await screenContext(db, today, requestedYear)
   const [committees, slots, choirs] = await Promise.all([
     listCommittees(db, context.year, context.today),
@@ -121,7 +121,7 @@ export async function loadCommittees(db: OrgStructureDatabase, requestedYear?: s
   }
 }
 
-export async function loadChoirs(db: OrgStructureDatabase, today: IsoDate = cskToday()) {
+export async function loadChoirs(db: Database, today: IsoDate = cskToday()) {
   const [choirs, people, dependents] = await Promise.all([
     listChoirs(db),
     listPeople(db, today),
@@ -130,17 +130,17 @@ export async function loadChoirs(db: OrgStructureDatabase, today: IsoDate = cskT
   return { today, choirs, people, dependents }
 }
 
-export async function loadGigGroups(db: OrgStructureDatabase, today: IsoDate = cskToday()) {
+export async function loadGigGroups(db: Database, today: IsoDate = cskToday()) {
   return listGigGroups(db, today)
 }
 
-export async function loadGigGroup(db: OrgStructureDatabase, groupId: string, today: IsoDate = cskToday()) {
+export async function loadGigGroup(db: Database, groupId: string, today: IsoDate = cskToday()) {
   const [gigGroup, people] = await Promise.all([getGigGroup(db, groupId, today), listPeople(db, today)])
   return gigGroup ? { gigGroup, people, today } : null
 }
 
 /** What needs attention this year, for the Admin overview. */
-export async function getOrgAttention(db: OrgStructureDatabase, today: IsoDate = cskToday()) {
+export async function getOrgAttention(db: Database, today: IsoDate = cskToday()) {
   const year = currentOrganisationYear(today)
   const [slots, committees, choirs, people] = await Promise.all([
     listPositionSlots(db, year, today),

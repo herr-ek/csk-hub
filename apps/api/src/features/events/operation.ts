@@ -1,9 +1,5 @@
 import type { EventResult, EventViolation } from "@csk-hub/shared/features/events/model"
-import type { db } from "@/core/db"
-
-export type EventsDatabase = typeof db | EventsTransaction
-
-export type EventsTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+import type { Database, Transaction } from "@/core/db"
 
 /** Raised inside a command to roll it back; `runEventCommand` turns it into a result. */
 export class RuleViolation extends Error {
@@ -66,8 +62,8 @@ function violationOf(error: unknown): EventViolation | undefined {
  * leaves the caller's transaction usable.
  */
 export async function runEventCommand<T>(
-  database: EventsDatabase,
-  command: (tx: EventsTransaction) => Promise<T>
+  database: Database,
+  command: (tx: Transaction) => Promise<T>
 ): Promise<EventResult<T>> {
   try {
     return { success: true, data: await database.transaction(command) }

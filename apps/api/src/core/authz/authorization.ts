@@ -1,12 +1,9 @@
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { eq, sql } from "drizzle-orm"
-import type { Database } from "@/core/db"
+import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import type { AuthorizationActor, AuthorizationSession, PermissionRequest } from "./model"
 import { evaluatePermission } from "./policy-registry"
-
-export type AuthorizationDatabase = Database
-export type AuthorizationTransaction = Parameters<Parameters<Database["transaction"]>[0]>[0]
 
 export const AUTHORIZATION_DENIED = "AUTHORIZATION_DENIED"
 
@@ -24,7 +21,7 @@ export class AuthorizationDeniedError extends Error {
 }
 
 type Dependencies = {
-  database: AuthorizationDatabase
+  database: Database
   readSession: () => Promise<AuthorizationSession | null>
 }
 
@@ -44,7 +41,7 @@ export type RequestAuthorization = Readonly<{
  */
 export function createAuthorization({ database, readSession }: Dependencies) {
   async function getActor(
-    connection: AuthorizationDatabase,
+    connection: Database,
     session: AuthorizationSession | null
   ): Promise<AuthorizationActor | null> {
     if (!session) return null
@@ -91,7 +88,7 @@ export function createAuthorization({ database, readSession }: Dependencies) {
    * so rows need no locks to agree with each other, and any write fails.
    */
   async function withCurrentRequest<T>(
-    work: (access: RequestAuthorization, tx: AuthorizationTransaction) => Promise<T>,
+    work: (access: RequestAuthorization, tx: Transaction) => Promise<T>,
     connection = database,
     { readOnly = false }: { readOnly?: boolean } = {}
   ): Promise<T> {

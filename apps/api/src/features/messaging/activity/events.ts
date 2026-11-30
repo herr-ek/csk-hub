@@ -2,7 +2,7 @@ import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-uti
 import type { ActivityToastText } from "@csk-hub/shared/core/realtime/toast-text"
 import { and, eq, isNull, or, sql } from "drizzle-orm"
 import { env } from "@/core/config/env"
-import { db } from "@/core/db"
+import { db, type Transaction } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { user } from "@/core/db/schema/auth"
 import {
@@ -11,11 +11,10 @@ import {
   groupConversation,
   groupMembership
 } from "@/core/db/schema/messaging"
-import type { ActivityTransaction } from "@/core/realtime/outbox"
 import { queueActivity } from "@/core/realtime/outbox"
 import { messageSnippet } from "./message-snippet"
 
-async function activeConversationUsers(tx: ActivityTransaction, conversationId: string) {
+async function activeConversationUsers(tx: Transaction, conversationId: string) {
   return tx
     .select({ id: user.id })
     .from(conversationReadState)
@@ -40,7 +39,7 @@ async function activeConversationUsers(tx: ActivityTransaction, conversationId: 
 
 /** Only a newly appended Message calls this, before its transaction commits. */
 export async function queueMessageActivity(
-  tx: ActivityTransaction,
+  tx: Transaction,
   input: {
     conversationId: string
     authorUserId: string
@@ -75,11 +74,7 @@ export async function queueMessageActivity(
 }
 
 /** Current members receive group changes; the departing User gets only a personal invalidation. */
-export async function queueConversationActivity(
-  tx: ActivityTransaction,
-  conversationId: string,
-  departedUserId?: string
-) {
+export async function queueConversationActivity(tx: Transaction, conversationId: string, departedUserId?: string) {
   if (!env.REDIS_URL) return
   const members = await activeConversationUsers(tx, conversationId)
   await queueActivity(
@@ -98,7 +93,7 @@ export async function canReceiveConversationActivity(userId: string, conversatio
 
 /** Signed rendered-history acknowledgement, distinct from transport receipt. */
 export async function acknowledgeConversationActivity(
-  tx: ActivityTransaction,
+  tx: Transaction,
   userId: string,
   conversationId: string,
   sequence: number

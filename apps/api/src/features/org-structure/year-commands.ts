@@ -9,19 +9,14 @@ import {
 } from "@csk-hub/shared/core/org-structure"
 import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, eq, gt, isNull } from "drizzle-orm"
+import type { Database, Transaction } from "@/core/db"
 import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import { replaceAppointmentHolder } from "./appointments"
 import { addDirectMembership, changeDirectMembership, removeDirectMembership } from "./direct-membership"
 import { cskToday } from "./effective-reads"
 import { prepareOrganisationYear } from "./group-management"
 import { requireGroup } from "./lookup"
-import {
-  type OrgStructureDatabase,
-  type OrgStructureTransaction,
-  RuleViolation,
-  requireDate,
-  runOrgStructureCommand
-} from "./operation"
+import { RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
 
 /**
  * Fills one Position, replacing whoever holds it from `startDate`. `contextGroupId` names the Choir,
@@ -30,7 +25,7 @@ import {
  * next planned holder, else to the end of the year, else on. Pass the holder being swapped in `replaces`.
  */
 export function fillPosition(
-  database: OrgStructureDatabase,
+  database: Database,
   input: {
     userId: string
     positionCode: PositionCode
@@ -85,7 +80,7 @@ type NewMember = { userId: string; voiceFamily?: VoiceFamily }
  * first person added to the current or next year sets up that whole year. All are added, or none.
  */
 export function addGroupMembers(
-  database: OrgStructureDatabase,
+  database: Database,
   input: {
     target: { groupId: string } | { type: GroupType; organisationYear: number }
     members: NewMember[]
@@ -124,7 +119,7 @@ export function addGroupMembers(
  * Voices apply to the existing memberships. A leaving Gigledare stops leading. All of it happens, or none.
  */
 export function refillGigGroup(
-  database: OrgStructureDatabase,
+  database: Database,
   input: {
     groupId: string
     date: IsoDate
@@ -179,7 +174,7 @@ export function refillGigGroup(
 }
 
 /** Sets up the annual Groups of the current or next year when they are missing. */
-async function ensureYear(tx: OrgStructureTransaction, year: number, today: IsoDate) {
+async function ensureYear(tx: Transaction, year: number, today: IsoDate) {
   requireOpenYear(year, today)
   succeed(await prepareOrganisationYear(tx, year, today))
 }
@@ -188,7 +183,7 @@ function requireOpenYear(year: number, today: IsoDate) {
   if (year < currentOrganisationYear(today)) throw new RuleViolation("period-conflict")
 }
 
-async function annualGroupId(tx: OrgStructureTransaction, type: GroupType, year: number) {
+async function annualGroupId(tx: Transaction, type: GroupType, year: number) {
   const [row] = await tx
     .select({ id: group.id })
     .from(group)

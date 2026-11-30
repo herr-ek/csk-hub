@@ -6,11 +6,12 @@ import {
 } from "@csk-hub/shared/features/events/model"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, eq, isNull, or } from "drizzle-orm"
+import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { absenceReason, event, eventResponse, eventTarget } from "@/core/db/schema/events"
 import { listGroupNames, listMembershipsOfUser, listMembershipsOnDate } from "@/features/org-structure"
 import { type AudienceMembership, type AudienceTarget, inAudience } from "./audience"
-import { type EventsDatabase, type EventsTransaction, optionalText, RuleViolation, runEventCommand } from "./operation"
+import { optionalText, RuleViolation, runEventCommand } from "./operation"
 
 /** A comment goes with any answer; a reason only with No. */
 export type ResponseInput = {
@@ -24,7 +25,7 @@ export type ResponseInput = {
  * A Response is replaced but never removed. Late answers are accepted and reported as late.
  */
 export function respondToEvent(
-  database: EventsDatabase,
+  database: Database,
   userId: string,
   eventId: string,
   input: ResponseInput,
@@ -64,7 +65,7 @@ export function respondToEvent(
 }
 
 async function responseValues(
-  tx: EventsTransaction,
+  tx: Transaction,
   userId: string,
   eventId: string,
   mode: ParticipationMode,
@@ -84,7 +85,7 @@ async function responseValues(
 }
 
 /** An active reason, or the archived one the User's Response already has, so keeping it is no change. */
-async function requirePickableReason(tx: EventsTransaction, reasonId: string, userId: string, eventId: string) {
+async function requirePickableReason(tx: Transaction, reasonId: string, userId: string, eventId: string) {
   const [reason] = await tx
     .select({ active: absenceReason.active })
     .from(absenceReason)
@@ -106,7 +107,7 @@ async function requirePickableReason(tx: EventsTransaction, reasonId: string, us
 }
 
 /** Labels are unique among active reasons. */
-export function createAbsenceReason(database: EventsDatabase, input: { label: string }) {
+export function createAbsenceReason(database: Database, input: { label: string }) {
   return runEventCommand(database, async (tx) => {
     const [created] = await tx
       .insert(absenceReason)
@@ -117,7 +118,7 @@ export function createAbsenceReason(database: EventsDatabase, input: { label: st
   })
 }
 
-export function renameAbsenceReason(database: EventsDatabase, reasonId: string, input: { label: string }) {
+export function renameAbsenceReason(database: Database, reasonId: string, input: { label: string }) {
   return runEventCommand(database, async (tx) => {
     await requireActiveReason(tx, reasonId)
     await tx.update(absenceReason).set({ label: input.label.trim() }).where(eq(absenceReason.id, reasonId))
@@ -125,14 +126,14 @@ export function renameAbsenceReason(database: EventsDatabase, reasonId: string, 
 }
 
 /** Responses that use an archived reason keep it. */
-export function archiveAbsenceReason(database: EventsDatabase, reasonId: string) {
+export function archiveAbsenceReason(database: Database, reasonId: string) {
   return runEventCommand(database, async (tx) => {
     await requireActiveReason(tx, reasonId)
     await tx.update(absenceReason).set({ active: false }).where(eq(absenceReason.id, reasonId))
   })
 }
 
-async function requireActiveReason(tx: EventsTransaction, reasonId: string) {
+async function requireActiveReason(tx: Transaction, reasonId: string) {
   const [row] = await tx
     .select({ active: absenceReason.active })
     .from(absenceReason)
@@ -146,7 +147,7 @@ async function requireActiveReason(tx: EventsTransaction, reasonId: string) {
  * Every Response to an Event, with its User's name and its preset reason's label, by name. Comments
  * and reasons are private to the User and the organisers: a read for the Audience must drop them.
  */
-export function listResponses(database: EventsDatabase, eventId: string) {
+export function listResponses(database: Database, eventId: string) {
   return database
     .select({
       userId: eventResponse.userId,
@@ -166,7 +167,7 @@ export function listResponses(database: EventsDatabase, eventId: string) {
     .orderBy(asc(user.name), asc(eventResponse.id))
 }
 
-export function listPickableAbsenceReasons(database: EventsDatabase, keptId: string | null) {
+export function listPickableAbsenceReasons(database: Database, keptId: string | null) {
   return database
     .select({ id: absenceReason.id, label: absenceReason.label })
     .from(absenceReason)
@@ -179,7 +180,7 @@ export function listPickableAbsenceReasons(database: EventsDatabase, keptId: str
  * Users are left out: they can no longer answer.
  */
 export async function listActiveAudience(
-  database: EventsDatabase,
+  database: Database,
   eventRow: { id: string; startsAt: Date },
   now: Date = new Date()
 ) {
@@ -207,7 +208,7 @@ export async function listActiveAudience(
   return users.filter(({ id }) => byUser.has(id) && inAudience(byUser.get(id) ?? [], audienceEvent, now))
 }
 
-async function audienceTargets(database: EventsDatabase, eventId: string): Promise<AudienceTarget[]> {
+async function audienceTargets(database: Database, eventId: string): Promise<AudienceTarget[]> {
   const rows = await database
     .select({ groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
     .from(eventTarget)

@@ -2,16 +2,16 @@ import { cskToday, GroupType, type IsoDate, POSITION_DEFINITIONS } from "@csk-hu
 import type { GroupHistory, HistoryTenure } from "@csk-hub/shared/features/org-structure/model"
 import { yearPhase } from "@csk-hub/shared/features/org-structure/roster"
 import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm"
+import type { Database } from "@/core/db"
 import { group, section } from "@/core/db/schema/org-structure"
 import { listAppointmentsForGroup } from "../appointments"
 import { listDirectMemberships } from "../direct-membership"
-import type { OrgStructureDatabase } from "../operation"
 import { listPeople } from "../roster-reads"
 import { type GroupLabelParts, listGroupLabelParts } from "./group-labels"
 
 /** One Group's past, present and planned participation. Null when the Group does not exist. */
 export async function getGroupHistory(
-  db: OrgStructureDatabase,
+  db: Database,
   groupId: string,
   today: IsoDate = cskToday()
 ): Promise<GroupHistory | null> {

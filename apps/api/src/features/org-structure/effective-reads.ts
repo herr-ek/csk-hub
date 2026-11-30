@@ -10,19 +10,15 @@ import {
 import type { Voice } from "@csk-hub/shared/features/voice/model"
 import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
+import type { Database } from "@/core/db"
 import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { appointmentMemberships } from "./appointment-memberships"
-import type { OrgStructureDatabase } from "./operation"
 import { requireDate } from "./operation"
 
 export { cskToday } from "@csk-hub/shared/core/org-structure"
 
 /** One interpretation of a person's direct and appointment-granted participation on a date. */
-export async function listEffectiveParticipationOfUserAt(
-  database: OrgStructureDatabase,
-  userId: string,
-  date: IsoDate
-) {
+export async function listEffectiveParticipationOfUserAt(database: Database, userId: string, date: IsoDate) {
   requireDate(date)
   const derivedMembership = appointmentMemberships(database)
   const owningChoir = alias(group, "effective_owning_choir")
@@ -189,11 +185,7 @@ export async function listEffectiveParticipationOfUserAt(
   }
 }
 
-export async function listEffectiveChoirAffiliationsOfUsersAt(
-  database: OrgStructureDatabase,
-  userIds: string[],
-  date: IsoDate
-) {
+export async function listEffectiveChoirAffiliationsOfUsersAt(database: Database, userIds: string[], date: IsoDate) {
   requireDate(date)
   if (!userIds.length) return []
   const derivedMembership = appointmentMemberships(database)
@@ -254,11 +246,11 @@ export async function listEffectiveChoirAffiliationsOfUsersAt(
   return [...new Map(rows.map((row) => [`${row.userId}:${row.groupId}`, row])).values()]
 }
 
-export function listEffectiveParticipationOfUserCurrent(database: OrgStructureDatabase, userId: string) {
+export function listEffectiveParticipationOfUserCurrent(database: Database, userId: string) {
   return listEffectiveParticipationOfUserAt(database, userId, cskToday())
 }
 
 /** Compatibility export for callers that only need the Group rows. */
-export async function listEffectiveGroupsOfUserAt(database: OrgStructureDatabase, userId: string, date: IsoDate) {
+export async function listEffectiveGroupsOfUserAt(database: Database, userId: string, date: IsoDate) {
   return (await listEffectiveParticipationOfUserAt(database, userId, date)).groups
 }

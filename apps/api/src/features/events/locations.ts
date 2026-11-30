@@ -1,19 +1,14 @@
 import { eq } from "drizzle-orm"
+import type { Database, Transaction } from "@/core/db"
 import { event, location } from "@/core/db/schema/events"
-import {
-  type EventsDatabase,
-  type EventsTransaction,
-  RuleViolation,
-  runEventCommand,
-  optionalText as text
-} from "./operation"
+import { RuleViolation, runEventCommand, optionalText as text } from "./operation"
 import { eventRefreshRecipients, queueEventRefresh } from "./refresh"
 
 /** Blank is absent. */
 export type LocationInput = { name: string; address?: string | null; mapUrl?: string | null }
 
 /** Names are unique among active Locations. */
-export function createLocation(database: EventsDatabase, input: LocationInput) {
+export function createLocation(database: Database, input: LocationInput) {
   return runEventCommand(database, async (tx) => {
     const [created] = await tx.insert(location).values(locationValues(input)).returning({ id: location.id })
     if (!created) throw new Error("Location creation did not return a record.")
@@ -21,7 +16,7 @@ export function createLocation(database: EventsDatabase, input: LocationInput) {
   })
 }
 
-export function updateLocation(database: EventsDatabase, locationId: string, input: LocationInput) {
+export function updateLocation(database: Database, locationId: string, input: LocationInput) {
   return runEventCommand(database, async (tx) => {
     await requireActiveLocation(tx, locationId)
     await tx.update(location).set(locationValues(input)).where(eq(location.id, locationId))
@@ -30,14 +25,14 @@ export function updateLocation(database: EventsDatabase, locationId: string, inp
 }
 
 /** Events that use an archived Location keep it. */
-export function archiveLocation(database: EventsDatabase, locationId: string) {
+export function archiveLocation(database: Database, locationId: string) {
   return runEventCommand(database, async (tx) => {
     await requireActiveLocation(tx, locationId)
     await tx.update(location).set({ active: false }).where(eq(location.id, locationId))
   })
 }
 
-async function requireActiveLocation(tx: EventsTransaction, locationId: string) {
+async function requireActiveLocation(tx: Transaction, locationId: string) {
   const [row] = await tx
     .select({ active: location.active })
     .from(location)
