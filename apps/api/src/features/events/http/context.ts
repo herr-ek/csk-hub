@@ -1,6 +1,6 @@
 import type { EventResult } from "@csk-hub/shared/features/events/model"
 import type { Context } from "hono"
-import { createAuthorization } from "@/core/authz/authorization"
+import { authorizationForValidatedUser } from "@/core/authz/authorization"
 import { type ApiEnv, domainError } from "@/core/http"
 import type { EventsAccess, getEventManagementCapabilities } from "../access"
 
@@ -13,10 +13,7 @@ export async function caller(c: Context<ApiEnv>) {
   const actor = authorization.requirePermission({ action: "app.access" })
   const access: EventsAccess = {
     database: c.var.services.database,
-    authorize: createAuthorization({
-      database: c.var.services.database,
-      readSession: async () => ({ user: { id: actor.userId } })
-    }).forCurrentRequest
+    authorize: authorizationForValidatedUser(c.var.services.database, actor.userId).forCurrentRequest
   }
   return { authorization, actor, access }
 }

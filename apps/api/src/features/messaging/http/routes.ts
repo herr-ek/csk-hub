@@ -6,7 +6,7 @@ import {
 } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
-import { createAuthorization } from "@/core/authz/authorization"
+import { authorizationForValidatedUser } from "@/core/authz/authorization"
 import {
   type ApiEnv,
   createRouter,
@@ -303,10 +303,7 @@ async function caller(c: Context<ApiEnv>) {
     authorize: async (request, connection) => {
       if (!connection) return authorization.requirePermission(request)
       // A transaction rechecks the User's status and roles; the request has already validated the session.
-      const rechecked = createAuthorization({
-        database: connection,
-        readSession: async () => ({ user: { id: actor.userId } })
-      })
+      const rechecked = authorizationForValidatedUser(connection, actor.userId)
       return rechecked.requirePermission(request)
     }
   }
