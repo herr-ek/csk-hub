@@ -1,7 +1,10 @@
-import { notFound } from "@tanstack/react-router"
+import { createRoute, notFound } from "@tanstack/react-router"
+import { createElement } from "react"
 import { sessionQuery } from "@/core/auth/session"
 import { directoryQuery, directorySearch, memberProfileQuery, profileEditorQuery } from "@/features/members/queries"
-import { load, type Page, type RouterContext } from "../pages"
+import type { SignedInRoute } from "../AppLayouts"
+import { load, type RouterContext } from "../pages"
+import { routeSearch, withLazyScreen } from "./lazy-screen"
 
 const members = () => import("@/features/members")
 
@@ -12,25 +15,49 @@ function ownId(context: RouterContext) {
   return id
 }
 
-export const memberPages: Page[] = [
-  {
-    path: "/members",
-    screen: () => members().then((m) => ({ component: m.MemberDirectoryScreen, pending: m.MemberDirectorySkeleton })),
-    loader: ({ context, location, search }) => load(context, location, directoryQuery(directorySearch(search)))
-  },
-  {
+export function memberRoutes(parent: SignedInRoute) {
+  const memberProfileRoute = createRoute({
     path: "/members/$memberId",
-    screen: () => members().then((m) => ({ component: m.MemberProfilePage, pending: m.MemberProfileSkeleton })),
+    getParentRoute: () => parent,
     loader: ({ context, location, params }) => load(context, location, memberProfileQuery(params.memberId))
-  },
-  {
-    path: "/me",
-    screen: () => members().then((m) => ({ component: m.OwnProfilePage, pending: m.MemberProfileSkeleton })),
-    loader: ({ context, location }) => load(context, location, memberProfileQuery(ownId(context)))
-  },
-  {
-    path: "/me/edit",
-    screen: () => members().then((m) => ({ component: m.EditOwnProfilePage, pending: m.EditProfileSkeleton })),
-    loader: ({ context, location }) => load(context, location, profileEditorQuery(ownId(context)))
-  }
-]
+  })
+  return [
+    withLazyScreen(
+      createRoute({
+        path: "/members",
+        getParentRoute: () => parent,
+        validateSearch: routeSearch,
+        loaderDeps: ({ search }) => ({ search }),
+        loader: ({ context, location, deps: { search } }) =>
+          load(context, location, directoryQuery(directorySearch(search)))
+      }),
+      () => members().then((m) => ({ component: m.MemberDirectoryScreen, pendingComponent: m.MemberDirectorySkeleton }))
+    ),
+    withLazyScreen(memberProfileRoute, async () => {
+      const { MemberProfilePage, MemberProfileSkeleton } = await members()
+      return {
+        component: function MemberProfilePageRoute() {
+          const { memberId } = memberProfileRoute.useParams()
+          return createElement(MemberProfilePage, { memberId })
+        },
+        pendingComponent: MemberProfileSkeleton
+      }
+    }),
+    withLazyScreen(
+      createRoute({
+        path: "/me",
+        getParentRoute: () => parent,
+        loader: ({ context, location }) => load(context, location, memberProfileQuery(ownId(context)))
+      }),
+      () => members().then((m) => ({ component: m.OwnProfilePage, pendingComponent: m.MemberProfileSkeleton }))
+    ),
+    withLazyScreen(
+      createRoute({
+        path: "/me/edit",
+        getParentRoute: () => parent,
+        loader: ({ context, location }) => load(context, location, profileEditorQuery(ownId(context)))
+      }),
+      () => members().then((m) => ({ component: m.EditOwnProfilePage, pendingComponent: m.EditProfileSkeleton }))
+    )
+  ] as const
+}

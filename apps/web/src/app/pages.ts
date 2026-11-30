@@ -1,7 +1,6 @@
 import type { CurrentCapabilities } from "@csk-hub/api-client"
 import type { QueryClient, UseSuspenseQueryOptions } from "@tanstack/react-query"
 import { notFound, type ParsedLocation, redirect } from "@tanstack/react-router"
-import type { ReactNode } from "react"
 import { z } from "zod"
 import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { isUnauthenticated, isUnavailable } from "@/core/api-client/result"
@@ -9,29 +8,6 @@ import { reloadSession } from "@/core/auth/session"
 import { loginPath } from "@/core/navigation/navigation-utils"
 
 export type RouterContext = { queryClient: QueryClient; reauthenticate: () => Promise<void> }
-
-/** A page's screen and loading state, loaded with its area's code chunk. */
-export type Screen = { component: () => ReactNode; pending?: () => ReactNode }
-
-export type PageLoaderArgs = {
-  context: RouterContext
-  location: ParsedLocation
-  params: Record<string, string>
-  search: Record<string, string | string[] | undefined>
-}
-
-/** One page of the web app, listed by its area and mounted under the signed-in or the public layout. */
-export type Page = {
-  /** TanStack Router path syntax: `/members/$memberId`. */
-  path: string
-  /**
-   * The screen, loaded lazily with `import()` so each area is a code chunk of its own that loads
-   * with the page or on intent. Never import a screen module statically here.
-   */
-  screen: () => Promise<Screen>
-  /** Loads the page's queries into the cache (`load`), so a preloaded page opens without a loading state. */
-  loader?: (args: PageLoaderArgs) => Promise<unknown>
-}
 
 // biome-ignore lint/suspicious/noExplicitAny: each page's query keys have their own tuple type.
 type Loadable = Pick<UseSuspenseQueryOptions<unknown, Error, unknown, any>, "queryKey" | "queryFn">

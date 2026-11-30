@@ -1,3 +1,5 @@
+import { createRoute } from "@tanstack/react-router"
+import { createElement } from "react"
 import { broadcastRecipientsQuery } from "@/features/notification-broadcast/queries"
 import { oidcClientsQuery } from "@/features/oidc-clients/queries"
 import {
@@ -12,7 +14,9 @@ import {
   yearSearch
 } from "@/features/org-structure/queries"
 import { usersQuery } from "@/features/user-management/queries"
-import { load, type Page, requireUuid } from "../pages"
+import type { SignedInRoute } from "../AppLayouts"
+import { load, requireUuid } from "../pages"
+import { routeSearch, withLazyScreen } from "./lazy-screen"
 
 const organisation = () => import("@/features/org-structure")
 
@@ -20,78 +24,138 @@ const organisation = () => import("@/features/org-structure")
  * The Admin overview and its management pages. The shell refuses non-Admins before these
  * load; the API refuses them again.
  */
-export const adminPages: Page[] = [
-  {
-    path: "/admin",
-    screen: () =>
-      import("../screens/AdminScreen").then((m) => ({ component: m.AdminScreen, pending: m.AdminScreenSkeleton })),
-    loader: ({ context, location }) => load(context, location, adminOverviewQuery)
-  },
-  {
-    path: "/admin/users",
-    screen: () =>
-      import("@/features/user-management").then((m) => ({
-        component: m.UsersScreen,
-        pending: m.UsersScreenSkeleton
-      })),
-    loader: ({ context, location }) => load(context, location, usersQuery)
-  },
-  {
-    path: "/admin/notifications",
-    screen: () =>
-      import("@/features/notification-broadcast").then((m) => ({ component: m.NotificationManagementScreen })),
-    loader: ({ context, location }) => load(context, location, broadcastRecipientsQuery())
-  },
-  {
-    path: "/admin/oidc-clients",
-    screen: () =>
-      import("@/features/oidc-clients").then((m) => ({
-        component: m.OidcClientsScreen,
-        pending: m.OidcClientsScreenSkeleton
-      })),
-    loader: ({ context, location }) => load(context, location, oidcClientsQuery)
-  },
-  {
-    path: "/admin/choirs",
-    screen: () => organisation().then((m) => ({ component: m.ChoirsScreen, pending: m.ChoirsScreenSkeleton })),
-    loader: ({ context, location }) => load(context, location, choirsRosterQuery)
-  },
-  {
-    path: "/admin/board",
-    screen: () => organisation().then((m) => ({ component: m.BoardScreen, pending: m.BoardScreenSkeleton })),
-    loader: ({ context, location, search }) => load(context, location, boardRosterQuery(yearSearch(search)))
-  },
-  {
-    path: "/admin/choir-positions",
-    screen: () =>
-      organisation().then((m) => ({ component: m.ChoirPositionsScreen, pending: m.ChoirPositionsScreenSkeleton })),
-    loader: ({ context, location }) => load(context, location, choirPositionsRosterQuery)
-  },
-  {
-    path: "/admin/committees",
-    screen: () => organisation().then((m) => ({ component: m.CommitteesScreen, pending: m.CommitteesScreenSkeleton })),
-    loader: ({ context, location, search }) => load(context, location, committeesRosterQuery(yearSearch(search)))
-  },
-  {
-    path: "/admin/gig-groups",
-    screen: () => organisation().then((m) => ({ component: m.GigGroupsScreen, pending: m.GigGroupsScreenSkeleton })),
-    loader: ({ context, location }) => load(context, location, gigGroupsQuery)
-  },
-  {
+export function adminRoutes(parent: SignedInRoute) {
+  const gigGroupRoute = createRoute({
     path: "/admin/gig-groups/$groupId",
-    screen: () => organisation().then((m) => ({ component: m.GigGroupScreen, pending: m.GigGroupScreenSkeleton })),
+    getParentRoute: () => parent,
     loader: ({ context, location, params }) => {
       const groupId = requireUuid(params.groupId)
       return load(context, location, gigGroupQuery(groupId))
     }
-  },
-  {
+  })
+  const groupHistoryRoute = createRoute({
     path: "/admin/group-history/$groupId",
-    screen: () =>
-      organisation().then((m) => ({ component: m.GroupHistoryScreen, pending: m.GroupHistoryScreenSkeleton })),
+    getParentRoute: () => parent,
     loader: ({ context, location, params }) => {
       const groupId = requireUuid(params.groupId)
       return load(context, location, groupHistoryQuery(groupId))
     }
-  }
-]
+  })
+  return [
+    withLazyScreen(
+      createRoute({
+        path: "/admin",
+        getParentRoute: () => parent,
+        loader: ({ context, location }) => load(context, location, adminOverviewQuery)
+      }),
+      () =>
+        import("../screens/AdminScreen").then((m) => ({
+          component: m.AdminScreen,
+          pendingComponent: m.AdminScreenSkeleton
+        }))
+    ),
+    withLazyScreen(
+      createRoute({
+        path: "/admin/users",
+        getParentRoute: () => parent,
+        loader: ({ context, location }) => load(context, location, usersQuery)
+      }),
+      () =>
+        import("@/features/user-management").then((m) => ({
+          component: m.UsersScreen,
+          pendingComponent: m.UsersScreenSkeleton
+        }))
+    ),
+    withLazyScreen(
+      createRoute({
+        path: "/admin/notifications",
+        getParentRoute: () => parent,
+        loader: ({ context, location }) => load(context, location, broadcastRecipientsQuery())
+      }),
+      () => import("@/features/notification-broadcast").then((m) => ({ component: m.NotificationManagementScreen }))
+    ),
+    withLazyScreen(
+      createRoute({
+        path: "/admin/oidc-clients",
+        getParentRoute: () => parent,
+        loader: ({ context, location }) => load(context, location, oidcClientsQuery)
+      }),
+      () =>
+        import("@/features/oidc-clients").then((m) => ({
+          component: m.OidcClientsScreen,
+          pendingComponent: m.OidcClientsScreenSkeleton
+        }))
+    ),
+    withLazyScreen(
+      createRoute({
+        path: "/admin/choirs",
+        getParentRoute: () => parent,
+        loader: ({ context, location }) => load(context, location, choirsRosterQuery)
+      }),
+      () => organisation().then((m) => ({ component: m.ChoirsScreen, pendingComponent: m.ChoirsScreenSkeleton }))
+    ),
+    withLazyScreen(
+      createRoute({
+        path: "/admin/board",
+        getParentRoute: () => parent,
+        validateSearch: routeSearch,
+        loaderDeps: ({ search }) => ({ search }),
+        loader: ({ context, location, deps: { search } }) =>
+          load(context, location, boardRosterQuery(yearSearch(search)))
+      }),
+      () => organisation().then((m) => ({ component: m.BoardScreen, pendingComponent: m.BoardScreenSkeleton }))
+    ),
+    withLazyScreen(
+      createRoute({
+        path: "/admin/choir-positions",
+        getParentRoute: () => parent,
+        loader: ({ context, location }) => load(context, location, choirPositionsRosterQuery)
+      }),
+      () =>
+        organisation().then((m) => ({
+          component: m.ChoirPositionsScreen,
+          pendingComponent: m.ChoirPositionsScreenSkeleton
+        }))
+    ),
+    withLazyScreen(
+      createRoute({
+        path: "/admin/committees",
+        getParentRoute: () => parent,
+        validateSearch: routeSearch,
+        loaderDeps: ({ search }) => ({ search }),
+        loader: ({ context, location, deps: { search } }) =>
+          load(context, location, committeesRosterQuery(yearSearch(search)))
+      }),
+      () =>
+        organisation().then((m) => ({ component: m.CommitteesScreen, pendingComponent: m.CommitteesScreenSkeleton }))
+    ),
+    withLazyScreen(
+      createRoute({
+        path: "/admin/gig-groups",
+        getParentRoute: () => parent,
+        loader: ({ context, location }) => load(context, location, gigGroupsQuery)
+      }),
+      () => organisation().then((m) => ({ component: m.GigGroupsScreen, pendingComponent: m.GigGroupsScreenSkeleton }))
+    ),
+    withLazyScreen(gigGroupRoute, async () => {
+      const { GigGroupScreen, GigGroupScreenSkeleton } = await organisation()
+      return {
+        component: function GigGroupScreenRoute() {
+          const { groupId } = gigGroupRoute.useParams()
+          return createElement(GigGroupScreen, { groupId })
+        },
+        pendingComponent: GigGroupScreenSkeleton
+      }
+    }),
+    withLazyScreen(groupHistoryRoute, async () => {
+      const { GroupHistoryScreen, GroupHistoryScreenSkeleton } = await organisation()
+      return {
+        component: function GroupHistoryScreenRoute() {
+          const { groupId } = groupHistoryRoute.useParams()
+          return createElement(GroupHistoryScreen, { groupId })
+        },
+        pendingComponent: GroupHistoryScreenSkeleton
+      }
+    })
+  ] as const
+}

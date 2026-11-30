@@ -1,5 +1,5 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query"
-import { Link as RouterLink, useLocation, useParams, useRouter } from "@tanstack/react-router"
+import { Link as RouterLink, useLocation, useRouter } from "@tanstack/react-router"
 import { type ComponentProps, useMemo } from "react"
 import { reloadSession, sessionQuery } from "@/core/auth/session"
 
@@ -97,9 +97,4 @@ export function useSearchParams(): URLSearchParams {
 /** The current query string exactly as the address carries it, without the leading `?`. */
 export function useSearchString(): string {
   return useLocation({ select: (location) => location.searchStr.replace(/^\?/, "") })
-}
-
-/** A path parameter of the current page, such as `memberId` in `/members/$memberId`. */
-export function useParam(name: string): string {
-  return (useParams({ strict: false }) as Record<string, string | undefined>)[name] ?? ""
 }

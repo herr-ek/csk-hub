@@ -9,8 +9,8 @@ them.
 | --- | --- |
 | `main.tsx` | Start-up: locale, query client, router, theme, service worker. |
 | `AppRouter.tsx` | Route tree assembly, the "Page not found" catch-all, and session recovery. |
-| `pages.ts` | `Page` (one page's path, lazy screen and loader) and the loader helpers `load`, `requireCapability`, `requireUuid`. |
-| `routes/<area>.ts` | Each area's pages. News uses native typed routes and the other areas use page lists. |
+| `pages.ts` | Shared loader helpers `load`, `requireCapability`, `requireUuid`. |
+| `routes/<area>.ts` | Each area's typed routes and lazy screen bindings. |
 | `AppLayouts.tsx` | Root and layout routes, session and access guards, and error screens. |
 | `query-client.ts` | Cache defaults, session-scoped reads, and 401 detection. |
 | `screens/` | Public screens the shell owns itself. |
@@ -58,28 +58,15 @@ the upcoming Events read and the unfiltered News feed when available.
    imports queries statically and screens lazily, and the architecture test allows importing a
    feature's `queries` module from outside it.
 2. **Screen.** Export the screen (and optionally a skeleton for its first load) from the feature's
-   `index.ts`. Read the data with `useSuspenseQuery(sameQuery)`; read path and query parameters
-   with `useParam` and `useSearchParams` from `core/navigation/Routing` for a `Page` list, or use
-   the typed route's hooks for native route declarations. Set the tab title with
+   `index.ts`. Read the data with `useSuspenseQuery(sameQuery)`. Pass required path parameters
+   from the route's typed `useParams()` hook into the screen as props. Set the tab title with
    `usePageTitle`. Start the main column with `PageBreadcrumb` for pages in the menu hierarchy.
-3. **Route.** Add the page to its area file in `routes/`, creating `routes/<area>.ts` and listing
-   it in `routes/index.ts` for a new area:
-
-   ```ts
-   export const memberPages: Page[] = [
-     {
-       path: "/members/$memberId",
-       screen: () =>
-         import("@/features/members").then((m) => ({ component: m.MemberProfilePage, pending: m.MemberProfileSkeleton })),
-       loader: ({ context, location, params }) => load(context, location, memberProfileQuery(params.memberId))
-     }
-   ]
-   ```
-
-   `screen` must be a dynamic `import()`: each feature becomes its own code chunk. `load` puts the
-   queries in the cache (or answers from it), turns a 401 into the sign-in redirect and a 403 or
-   404 into "Page not found", rendered inside the shell. For a paged collection, pass
-   `infiniteQueryOptions` (as the News feed does, read with `useSuspenseInfiniteQuery`): `load`
+3. **Route.** Use TanStack Router's `createRoute` in the appropriate `routes/<area>.ts` file.
+   Use `withLazyScreen` with a dynamic import so the feature loads on demand.
+   See [the member routes](routes/members.ts) for a screen with a path parameter.
+   Use `loaderDeps` for search parameters that affect a query. `load` puts the
+   queries in the cache, redirects on a 401 and renders the in-shell “Page not found” state on
+   a 403 or 404. For a paged collection, pass `infiniteQueryOptions` so `load`
    loads its first page. Gate a page on a capability with
    `requireCapability` before loading it, and validate UUID IDs with `requireUuid` after that gate,
    so outsiders get the same answer for any ID. User IDs are Better Auth's own, not UUIDs.

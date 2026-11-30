@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { Link, useParam } from "@/core/navigation/Routing"
+import { Link } from "@/core/navigation/Routing"
 import { eventManagementPath } from "@/features/events/ui/command-state"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { RichTextContent } from "@/features/rich-text/view"
@@ -23,8 +23,8 @@ import { ResponseBar } from "./ResponseBar"
  * One Event as its Audience reads it. Anything the viewer may not see, including every Draft, is
  * answered as a missing page.
  */
-export function EventPageScreen() {
-  const { data: page } = useSuspenseQuery(eventPageQuery(useParam("eventId")))
+export function EventPageScreen({ eventId }: { eventId: string }) {
+  const { data: page } = useSuspenseQuery(eventPageQuery(eventId))
   const t = useTranslations("Events.calendar.page")
   usePageTitle(page.title)
 
