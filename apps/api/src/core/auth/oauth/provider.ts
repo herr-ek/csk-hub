@@ -4,7 +4,8 @@ import {
   claimGroups,
   type OAuthCatalogue,
   oauthCatalogue,
-  providerScopes
+  signInScope,
+  standardLoginScopes
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { eq } from "drizzle-orm"
@@ -43,7 +44,12 @@ export function createOAuthProvider(
   return oauthProvider({
     loginPage: "/login",
     consentPage: "/oauth/consent",
-    scopes: providerScopes(catalogue),
+    scopes: [
+      signInScope,
+      ...standardLoginScopes,
+      ...catalogue.userScopes.map((entry) => entry.scope),
+      ...catalogue.apiScopes.map((entry) => entry.scope)
+    ],
     async customUserInfoClaims({ user, jwt }) {
       const clientId = jwt.client_id
       if (!user || typeof clientId !== "string") return {}

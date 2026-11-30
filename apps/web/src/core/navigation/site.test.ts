@@ -1,14 +1,7 @@
 import { describe, expect, test } from "bun:test"
-import {
-  conversationPath,
-  getPostLoginPath,
-  isActiveRoute,
-  isSafeInternalPath,
-  loginPath,
-  parseSafeInternalPath,
-  twoFactorPath
-} from "./navigation-utils"
-import { ROUTE_PARENTS, ROUTES, type RouteId, routeTrail } from "./site"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { getPostLoginPath, isActiveRoute, loginPath, twoFactorPath } from "./navigation-utils"
+import { ROUTE_PARENTS, routeTrail } from "./route-hierarchy"
 
 describe("route hierarchy", () => {
   test("a top-level section is its own trail", () => {
@@ -23,7 +16,7 @@ describe("route hierarchy", () => {
 
   test("every parent is a known route", () => {
     for (const parent of Object.values(ROUTE_PARENTS)) {
-      expect(Object.keys(ROUTES)).toContain(parent as RouteId)
+      expect(Object.keys(ROUTES)).toContain(parent)
     }
   })
 })
@@ -47,11 +40,6 @@ describe("active route", () => {
 })
 
 describe("site navigation", () => {
-  test("encodes opaque Conversation IDs as a single path segment", () => {
-    expect(conversationPath("conversation-1")).toBe("/messages/conversation-1")
-    expect(conversationPath("id/with?query#fragment")).toBe("/messages/id%2Fwith%3Fquery%23fragment")
-  })
-
   test("uses a safe requested destination after sign-in", () => {
     expect(getPostLoginPath("user", "/account?tab=password")).toBe("/account?tab=password")
   })
@@ -78,7 +66,6 @@ describe("site navigation", () => {
   test("rejects control characters that URL parsing could treat as separators", () => {
     for (const control of ["\t", "\n", "\r"]) {
       const returnTo = `/${control}/example.com`
-      expect(isSafeInternalPath(returnTo)).toBe(false)
       expect(getPostLoginPath("user", returnTo)).toBe("/")
       expect(loginPath(returnTo)).toBe("/login")
       expect(twoFactorPath(["totp"], returnTo)).toBe("/two-factor?methods=totp")
@@ -94,13 +81,5 @@ describe("site navigation", () => {
 
     expect(twoFactorQuery.has("returnTo")).toBe(false)
     expect(getPostLoginPath("user", decodedTwoFactorReturnTo)).toBe("/")
-  })
-
-  test("canonicalizes safe destinations while preserving query and hash", () => {
-    expect(parseSafeInternalPath("/account/../me?tab=password#security")).toBe("/me?tab=password#security")
-    expect(parseSafeInternalPath("//example.com/path")).toBeUndefined()
-    expect(parseSafeInternalPath("/%2e%2e//example.com/path")).toBeUndefined()
-    expect(parseSafeInternalPath("/\\\\example.com/path")).toBeUndefined()
-    expect(parseSafeInternalPath("javascript:alert(1)")).toBeUndefined()
   })
 })

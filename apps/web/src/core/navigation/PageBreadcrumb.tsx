@@ -1,4 +1,4 @@
-import { type MenuRouteId, ROUTES, routeTrail } from "@csk-hub/shared/core/navigation/site"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { Fragment, type ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import {
@@ -10,6 +10,7 @@ import {
   BreadcrumbSeparator
 } from "@/shared/ui/base/breadcrumb"
 import { Link } from "./Routing"
+import { type MenuRouteId, routeTrail } from "./route-hierarchy"
 
 export interface PageBreadcrumbProps {
   /** The deepest known route; its ancestors come from `ROUTE_PARENTS`. */

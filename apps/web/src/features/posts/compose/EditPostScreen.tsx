@@ -1,7 +1,7 @@
-import { newsPostPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
+import { newsPostPath } from "@/core/navigation/navigation-utils"
 import { usePageTitle } from "@/core/navigation/page-title"
 import { useParam } from "@/core/navigation/Routing"
 import { ContentPage } from "@/shared/layouts/content-page"

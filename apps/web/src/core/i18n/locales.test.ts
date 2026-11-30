@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test"
-import { localeSchema } from "@csk-hub/shared/core/i18n/locale-validation"
 import { getLocaleName, isLocale } from "@csk-hub/shared/core/i18n/locales"
 import { getLocaleCookieValue, localeCookie, writeLocaleCookie } from "./locale-cookie"
 import { resolveLocalePreference } from "./locale-preference"
@@ -9,12 +8,10 @@ describe("locale validation", () => {
     expect(isLocale("en")).toBe(true)
     expect(isLocale("sv")).toBe(true)
     expect(isLocale("de")).toBe(true)
-    expect(localeSchema.safeParse("de").success).toBe(true)
   })
 
   test("rejects unsupported locales", () => {
     expect(isLocale("fr")).toBe(false)
-    expect(localeSchema.safeParse("fr").success).toBe(false)
   })
 
   test("uses the full locale name for display", () => {

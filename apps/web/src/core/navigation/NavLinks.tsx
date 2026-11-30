@@ -1,5 +1,5 @@
-import { isActiveRoute } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { Suspense } from "react"
+import { isActiveRoute } from "@/core/navigation/navigation-utils"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { cn } from "@/shared/utils"
 import type { DestinationId } from "./destinations"

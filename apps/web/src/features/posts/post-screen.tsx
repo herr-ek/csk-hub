@@ -1,6 +1,6 @@
-import { newsPostEditPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
+import { newsPostEditPath } from "@/core/navigation/navigation-utils"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
 import { Link, useParam } from "@/core/navigation/Routing"
