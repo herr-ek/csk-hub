@@ -109,7 +109,7 @@ export async function streamActivity(
                 .select()
                 .from(activityDelivery)
                 .where(and(eq(activityDelivery.id, id), eq(activityDelivery.userId, identity.userId)))
-              if (!delivery || !(await isDeliveryAllowed(policy, delivery))) continue
+              if (!delivery || !(await isDeliveryAllowed(database, policy, delivery))) continue
               const event: ActivityEvent = {
                 ...activityChangeSchema.parse(delivery.change),
                 id: delivery.id,

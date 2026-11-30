@@ -17,5 +17,5 @@ export const api = createApi({
   // Vercel-only: there is no long-running process for a worker, so each write keeps a bounded
   // delivery run alive past its response with waitUntil(). Best effort: pending work waits for
   // the next write.
-  scheduleDelivery: createRequestDelivery(conversationActivityPolicy, waitUntil)
+  scheduleDelivery: createRequestDelivery(db, conversationActivityPolicy, waitUntil)
 })

@@ -1,6 +1,7 @@
 import { logger } from "@csk-hub/shared/core/logging"
 import { getErrorCode, getErrorName } from "@csk-hub/shared/shared/errors"
 import { env } from "@/core/config/env"
+import type { Database } from "@/core/db"
 import { deliverPendingActivity } from "./deliver-pending"
 import type { ActivityDeliveryPolicy } from "./delivery-access"
 import { pendingActivityStats } from "./dispatch"
@@ -24,6 +25,7 @@ export type ActivityWorker = {
  * the oldest pending record. Without Redis it does nothing.
  */
 export function startActivityWorker(
+  database: Database,
   policy: ActivityDeliveryPolicy,
   { idlePollMs = 5_000, reportEveryMs = 60_000 }: { idlePollMs?: number; reportEveryMs?: number } = {}
 ): ActivityWorker {
@@ -36,7 +38,7 @@ export function startActivityWorker(
     if (Date.now() < reportAt) return
     reportAt = Date.now() + reportEveryMs
     try {
-      const { pending, oldestAgeMs } = await pendingActivityStats()
+      const { pending, oldestAgeMs } = await pendingActivityStats(database)
       if (oldestAgeMs >= BACKLOG_AGE_MS) logger.warn("realtime.worker.backlog", { pending, oldestAgeMs })
       else logger.info("realtime.worker.pending", { pending, oldestAgeMs })
     } catch (error) {
@@ -49,7 +51,7 @@ export function startActivityWorker(
     while (!stopping.signal.aborted) {
       const observed = wakeup.revision
       try {
-        await deliverPendingActivity(policy, stopping.signal, wakeup)
+        await deliverPendingActivity(database, policy, stopping.signal, wakeup)
       } catch (error) {
         logger.error("realtime.worker.failed", { errorCode: getErrorCode(error), errorName: getErrorName(error) })
       }

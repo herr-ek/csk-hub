@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, mock, spyOn, test } from "bun:test"
+import type { Database } from "@/core/db"
 import type { ActivityDeliveryPolicy } from "./delivery-access"
 
 if (!process.env.CSK_DISPATCH_TEST) {
@@ -18,8 +19,11 @@ if (!process.env.CSK_DISPATCH_TEST) {
 } else {
   const env = { REDIS_URL: "redis://localhost:6379" }
   mock.module("@/core/config/env", () => ({ env }))
+  const database = {} as Database
   const policy: ActivityDeliveryPolicy = { canDeliver: async () => true, isAlreadyOpened: async () => false }
-  const dispatch = mock(async (_policy: ActivityDeliveryPolicy, _signal?: AbortSignal) => ({ processed: 1 }))
+  const dispatch = mock(async (_database: Database, _policy: ActivityDeliveryPolicy, _signal?: AbortSignal) => ({
+    processed: 1
+  }))
   const nextDelay = mock(async (): Promise<number | null> => null)
   const prune = mock(async () => {})
   const stats = mock(async () => ({ pending: 0, oldestAgeMs: 0 }))
@@ -39,7 +43,7 @@ if (!process.env.CSK_DISPATCH_TEST) {
   /** Per-request delivery as Vercel runs it, with `waitUntil()` collecting the kept-alive runs. */
   function requestDelivery() {
     const kept: Promise<void>[] = []
-    return { schedule: createRequestDelivery(policy, (work) => kept.push(work)), kept }
+    return { schedule: createRequestDelivery(database, policy, (work) => kept.push(work)), kept }
   }
 
   /** Makes every wait block until it is aborted, as an idle worker's poll would. */
@@ -60,16 +64,16 @@ if (!process.env.CSK_DISPATCH_TEST) {
   describe("supervised worker", () => {
     test("drains pending work on start, without being woken", async () => {
       blockWaits()
-      const worker = startActivityWorker(policy)
+      const worker = startActivityWorker(database, policy)
       await Bun.sleep(0)
       await worker.stop()
       expect(dispatch).toHaveBeenCalledTimes(1)
-      expect(dispatch.mock.calls[0][0]).toBe(policy)
+      expect(dispatch.mock.calls[0][1]).toBe(policy)
     })
 
     test("a wake while idle starts delivery again at once", async () => {
       blockWaits()
-      const worker = startActivityWorker(policy)
+      const worker = startActivityWorker(database, policy)
       await Bun.sleep(0)
       worker.wake()
       await Bun.sleep(0)
@@ -82,14 +86,14 @@ if (!process.env.CSK_DISPATCH_TEST) {
       const release = Promise.withResolvers<void>()
       const started = Promise.withResolvers<void>()
       let finished = false
-      dispatch.mockImplementationOnce(async (_policy, signal) => {
+      dispatch.mockImplementationOnce(async (_database, _policy, signal) => {
         started.resolve()
         await release.promise
         finished = true
         expect(signal?.aborted).toBe(true)
         return { processed: 1 }
       })
-      const worker = startActivityWorker(policy)
+      const worker = startActivityWorker(database, policy)
       await started.promise
       const stopped = worker.stop()
       release.resolve()
@@ -100,7 +104,7 @@ if (!process.env.CSK_DISPATCH_TEST) {
 
     test("disabled realtime starts no worker", async () => {
       env.REDIS_URL = ""
-      const worker = startActivityWorker(policy)
+      const worker = startActivityWorker(database, policy)
       worker.wake()
       await worker.stop()
       expect(dispatch).not.toHaveBeenCalled()
@@ -114,20 +118,20 @@ if (!process.env.CSK_DISPATCH_TEST) {
         wakeup.wake()
         return null
       })
-      await deliverPendingActivity(policy, AbortSignal.timeout(1000), wakeup)
+      await deliverPendingActivity(database, policy, AbortSignal.timeout(1000), wakeup)
       expect(dispatch).toHaveBeenCalledTimes(2)
     })
 
     test("waits for a pending push deadline before attempting delivery again", async () => {
       nextDelay.mockResolvedValueOnce(8_000)
-      await deliverPendingActivity(policy)
+      await deliverPendingActivity(database, policy)
       expect(dispatch).toHaveBeenCalledTimes(2)
       expect(sleep.mock.calls[0][0]).toBe(8_000)
     })
 
     test("transient database failure retries with backoff", async () => {
       dispatch.mockRejectedValueOnce(new Error("Database unavailable"))
-      await deliverPendingActivity(policy)
+      await deliverPendingActivity(database, policy)
       expect(dispatch).toHaveBeenCalledTimes(2)
       expect(sleep.mock.calls[0][0]).toBe(1_000)
     })
@@ -140,13 +144,13 @@ if (!process.env.CSK_DISPATCH_TEST) {
         stop.abort()
         throw new Error("Aborted")
       })
-      await deliverPendingActivity(policy, stop.signal)
+      await deliverPendingActivity(database, policy, stop.signal)
       expect(dispatch).toHaveBeenCalledTimes(1)
       expect(sleep).toHaveBeenCalledTimes(1)
     })
 
     test("an already aborted run does not claim anything", async () => {
-      await deliverPendingActivity(policy, AbortSignal.abort())
+      await deliverPendingActivity(database, policy, AbortSignal.abort())
       expect(dispatch).not.toHaveBeenCalled()
     })
   })
@@ -158,7 +162,7 @@ if (!process.env.CSK_DISPATCH_TEST) {
       expect(kept).toHaveLength(1)
       await kept[0]
       expect(dispatch).toHaveBeenCalledTimes(1)
-      expect(dispatch.mock.calls[0][0]).toBe(policy)
+      expect(dispatch.mock.calls[0][1]).toBe(policy)
     })
 
     test("concurrent writes share one run", async () => {
@@ -217,7 +221,7 @@ if (!process.env.CSK_DISPATCH_TEST) {
         release.resolve()
         await Promise.all(kept)
         expect(dispatch).toHaveBeenCalledTimes(2)
-        expect(dispatch.mock.calls[1][1]?.aborted).toBe(false)
+        expect(dispatch.mock.calls[1][2]?.aborted).toBe(false)
       } finally {
         timeout.mockRestore()
       }

@@ -13,7 +13,7 @@ import { createApi, MAX_REQUEST_BODY_BYTES } from "./app"
  */
 
 // Outbox delivery runs here, independently of requests; writes wake it after they commit.
-const worker = startActivityWorker(conversationActivityPolicy)
+const worker = startActivityWorker(db, conversationActivityPolicy)
 const shutdown = new AbortController()
 
 const api = createApi({

@@ -196,9 +196,9 @@ if (!process.env.CSK_ACTIVITY_TEST) {
     /** Runs `use` with a supervised worker, as the API process runs one, and always stops it. */
     async function withWorker(
       use: (worker: ReturnType<typeof startActivityWorker>) => Promise<unknown>,
-      options?: Parameters<typeof startActivityWorker>[1]
+      options?: Parameters<typeof startActivityWorker>[2]
     ) {
-      const worker = startActivityWorker(conversationActivityPolicy, options)
+      const worker = startActivityWorker(testDatabase.db, conversationActivityPolicy, options)
       try {
         await use(worker)
       } finally {
@@ -274,7 +274,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         const stream = await streamAs(recipient)
         try {
           expect(await stream.read()).toContain("event: ready")
-          expect((await dispatchActivity(conversationActivityPolicy)).processed).toBe(2)
+          expect((await dispatchActivity(testDatabase.db, conversationActivityPolicy)).processed).toBe(2)
           expect((await messageDelivery(recipient.userId)).publishedAt).not.toBeNull()
           const update = await stream.read()
           expect(update).toContain("event: activity")
@@ -316,7 +316,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         const stream = await streamAs(recipient)
         try {
           await stream.read()
-          await dispatchActivity(conversationActivityPolicy)
+          await dispatchActivity(testDatabase.db, conversationActivityPolicy)
           // Group creation can arrive in a separate SSE chunk before its first Message.
           let update = ""
           while (!update.includes('"kind":"message.created"')) update += await stream.read()
@@ -326,7 +326,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           stream.close()
         }
         await makePushDue()
-        await dispatchActivity(conversationActivityPolicy)
+        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
         expect(push).toHaveBeenCalledWith(testDatabase.db, recipient.userId, {
           body: text.trim(),
           url: delivery.href,
@@ -340,7 +340,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         const response = await acknowledge(recipient, delivery.id)
         expect(response.status).toBe(204)
         await makePushDue()
-        await dispatchActivity(conversationActivityPolicy)
+        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
         expect(push).not.toHaveBeenCalled()
         const [cursor] = await testDatabase.db
           .select()
@@ -362,7 +362,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         const token = createReadToken(sent.conversationId, recipient.userId, sent.sequence)
         await identity.run(recipient, () => markConversationRead(sent.conversationId, sent.sequence, token))
         await makePushDue()
-        await dispatchActivity(conversationActivityPolicy)
+        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
         expect(push).not.toHaveBeenCalled()
         expect((await messageDelivery(recipient.userId)).acknowledgedAt).not.toBeNull()
       })
@@ -399,7 +399,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           const ready = parseFrame(await stream.read())
           expect(ready.event).toBe("ready")
           expect(activityReadySchema.parse(ready.data)).toEqual({ reset: true })
-          await dispatchActivity(conversationActivityPolicy)
+          await dispatchActivity(testDatabase.db, conversationActivityPolicy)
           const activity = parseFrame(await stream.read())
           expect(activity.event).toBe("activity")
           expect(activity.id).toMatch(/^\d+-\d+$/)
@@ -416,7 +416,10 @@ if (!process.env.CSK_ACTIVITY_TEST) {
       test("concurrent dispatches lease fallback once; presentation carries a Conversation link", async () => {
         const { recipient, sent } = await direct()
         await makePushDue()
-        await Promise.all([dispatchActivity(conversationActivityPolicy), dispatchActivity(conversationActivityPolicy)])
+        await Promise.all([
+          dispatchActivity(testDatabase.db, conversationActivityPolicy),
+          dispatchActivity(testDatabase.db, conversationActivityPolicy)
+        ])
         expect(push).toHaveBeenCalledTimes(1)
         expect(push).toHaveBeenCalledWith(
           testDatabase.db,
@@ -434,14 +437,14 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         const configured = env.REDIS_URL
         env.REDIS_URL = "redis://127.0.0.1:1"
         try {
-          await dispatchActivity(conversationActivityPolicy)
+          await dispatchActivity(testDatabase.db, conversationActivityPolicy)
         } finally {
           env.REDIS_URL = configured
         }
         expect(push).toHaveBeenCalledTimes(1)
         expect((await messageDelivery(recipient.userId)).publishedAt).toBeNull()
         await testDatabase.db.update(activityDelivery).set({ publishAfter: new Date(0) })
-        await dispatchActivity(conversationActivityPolicy)
+        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
         expect((await messageDelivery(recipient.userId)).publishedAt).not.toBeNull()
         expect(push).toHaveBeenCalledTimes(1)
       })
@@ -457,7 +460,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         }
         push.mockResolvedValue(failed)
         await makePushDue()
-        await dispatchActivity(conversationActivityPolicy)
+        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
         const retried = await messageDelivery(recipient.userId)
         expect(retried.pushCompletedAt).toBeNull()
         // The database clock scheduled the retry, so compare with it rather than this process's clock.
@@ -472,7 +475,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           .set({ attempts: MAX_DELIVERY_ATTEMPTS - 1 })
           .where(eq(activityDelivery.id, retried.id))
         await makePushDue()
-        await dispatchActivity(conversationActivityPolicy)
+        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
         expect(push).toHaveBeenCalledTimes(2)
         expect((await messageDelivery(recipient.userId)).pushCompletedAt).not.toBeNull()
       })
@@ -497,7 +500,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         )
         await identity.run(recipient, () => leaveGroupConversation(group.conversationId))
         await makePushDue()
-        await dispatchActivity(conversationActivityPolicy)
+        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
         expect(push).not.toHaveBeenCalled()
         expect(await redis.exists(activityStreamKey(recipient.userId))).toBe(1) // personal departure invalidation only
         const entries = await redis.xRange(activityStreamKey(recipient.userId), "-", "+")
@@ -507,7 +510,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
 
       test("reconnect replays retained events and invalid cursors still reconcile", async () => {
         const { recipient } = await direct()
-        await dispatchActivity(conversationActivityPolicy)
+        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
         const replay = await streamAs(recipient, "0-0")
         try {
           expect(await replay.read()).toContain("event: ready")
@@ -525,7 +528,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
 
       test("routine reconnects avoid resetting, but trimmed history requests a reset", async () => {
         const { recipient } = await direct()
-        await dispatchActivity(conversationActivityPolicy)
+        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
         const key = activityStreamKey(recipient.userId)
         const entries = await redis.xRange(key, "-", "+")
         const cursor = entries?.[0]?.id
@@ -560,7 +563,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           .update(activityDelivery)
           .set({ publishAfter: sql`now() - interval '1 minute'` })
           .where(eq(activityDelivery.id, (await messageDelivery(recipient.userId)).id))
-        await dispatchActivity(conversationActivityPolicy)
+        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
         expect((await messageDelivery(recipient.userId)).publishedAt).not.toBeNull()
         const rows = await testDatabase.db.select().from(activityDelivery)
         expect(rows.filter((row) => row.change.kind === "posts.changed" && !row.publishedAt).length).toBeGreaterThan(0)
@@ -585,7 +588,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           active--
           return { success: true, accepted: 1, failed: 0, failureCategories: {} }
         })
-        await dispatchActivity(conversationActivityPolicy)
+        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
         expect(push).toHaveBeenCalledTimes(12)
         expect(maximum).toBeGreaterThan(1)
         expect(maximum).toBeLessThanOrEqual(5)
@@ -612,7 +615,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         const stream = await streamAs(recipients[0])
         try {
           await stream.read()
-          await dispatchActivity(conversationActivityPolicy)
+          await dispatchActivity(testDatabase.db, conversationActivityPolicy)
           const update = await stream.read()
           expect(update).toContain('"toast":{"title":{"key":"notification"},"description":"Rehearsal moved"}')
           expect(push).toHaveBeenCalledTimes(1)
@@ -627,7 +630,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         try {
           await stream.read()
           await testDatabase.db.delete(session).where(eq(session.id, recipient.sessionId))
-          await dispatchActivity(conversationActivityPolicy)
+          await dispatchActivity(testDatabase.db, conversationActivityPolicy)
           const next = await stream.read()
           expect(next).not.toContain("message.created")
           // The client reloads its session at once instead of reconnecting into a refusal.
@@ -700,7 +703,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
 
       test("the next deadline respects active leases and ignores acknowledged push", async () => {
         const { recipient } = await direct()
-        await dispatchActivity(conversationActivityPolicy)
+        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
         const delivery = await messageDelivery(recipient.userId)
         await testDatabase.db
           .update(activityDelivery)
@@ -710,14 +713,14 @@ if (!process.env.CSK_ACTIVITY_TEST) {
             leaseToken: crypto.randomUUID()
           })
           .where(eq(activityDelivery.id, delivery.id))
-        const delay = await nextActivityDelay()
+        const delay = await nextActivityDelay(testDatabase.db)
         expect(delay).toBeGreaterThan(4_000)
         expect(delay).toBeLessThanOrEqual(5_000)
         await testDatabase.db
           .update(activityDelivery)
           .set({ acknowledgedAt: new Date() })
           .where(eq(activityDelivery.id, delivery.id))
-        expect(await nextActivityDelay()).toBeNull()
+        expect(await nextActivityDelay(testDatabase.db)).toBeNull()
       })
 
       test("a woken worker publishes immediately and sends push after the eight-second grace", async () => {
@@ -749,7 +752,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           expect((await acknowledge(recipient, delivery.id)).status).toBe(204)
           await Bun.sleep(800)
           expect(push).not.toHaveBeenCalled()
-          expect(await nextActivityDelay()).toBeNull()
+          expect(await nextActivityDelay(testDatabase.db)).toBeNull()
         })
       })
 
@@ -862,7 +865,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
 
       test("a stopped worker leaves no lease behind and claims nothing more", async () => {
         const member = await singer()
-        const worker = startActivityWorker(conversationActivityPolicy)
+        const worker = startActivityWorker(testDatabase.db, conversationActivityPolicy)
         await worker.stop()
         const id = await enqueue(member.userId)
         worker.wake()
@@ -885,7 +888,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           .update(activityDelivery)
           .set({ publishedAt: new Date() })
           .where(eq(activityDelivery.id, done))
-        const stats = await pendingActivityStats()
+        const stats = await pendingActivityStats(testDatabase.db)
         expect(stats.pending).toBe(2)
         expect(stats.oldestAgeMs).toBeGreaterThanOrEqual(299_000)
         expect(stats.oldestAgeMs).toBeLessThan(310_000)
@@ -899,7 +902,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           .update(activityDelivery)
           .set({ createdAt: sql`now() - interval '8 days'` })
           .where(eq(activityDelivery.id, expired))
-        await pruneActivity()
+        await pruneActivity(testDatabase.db)
         const rows = await testDatabase.db.select().from(activityDelivery)
         expect(rows.map(({ id }) => id)).toEqual([recent])
       })
