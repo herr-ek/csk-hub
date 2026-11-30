@@ -1,0 +1,347 @@
+import {
+  POST_TITLE_MAX_LENGTH,
+  postTargetsSchema,
+  postTargetValuesSchema
+} from "@csk-hub/shared/features/posts/compose/schemas"
+import { postDocument } from "@csk-hub/shared/features/posts/post-document"
+import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
+import { createRoute, z } from "@hono/zod-openapi"
+import type { Context } from "hono"
+import {
+  type ApiRouter,
+  domainError,
+  domainErrorResponse,
+  errorResponses,
+  instant,
+  jsonBody,
+  jsonResponse,
+  validationFailure,
+  zodIssues
+} from "@/core/http"
+import { GroupLabelSchema } from "@/features/org-structure"
+import {
+  createPostCommand,
+  discardDraftCommand,
+  editPublishedPostCommand,
+  type PostWriteResult,
+  saveDraftCommand,
+  unpublishPostCommand
+} from "../compose/commands"
+import type { PostContent } from "../lifecycle"
+import { getEditablePost, getPostComposeOptions, listOwnDrafts } from "../service"
+import { caller } from "./context"
+import { PostPermissionsSchema, postIdParams, RichTextDocumentSchema, VoiceFamilySchema } from "./schemas"
+
+const AudienceTargetSchema = z
+  .object({ groupId: z.string().nullable(), voiceFamily: VoiceFamilySchema.nullable() })
+  .openapi("PostAudienceTarget", {
+    description: "Group and Voice family must both match; null matches any. Targets combine with OR."
+  })
+
+const OwnDraftsSchema = z
+  .object({
+    items: z.array(
+      z.object({
+        id: z.string(),
+        title: z.string(),
+        savedAt: instant(),
+        recalled: z.boolean().openapi({ description: "A Recalled Group Post shared with the Group's representatives." })
+      })
+    )
+  })
+  .openapi("OwnDrafts")
+
+const ComposeOptionsSchema = z
+  .object({
+    groups: z
+      .array(z.object({ id: z.string(), active: z.boolean(), label: GroupLabelSchema }))
+      .openapi({ description: "Every Group the options mention, unsorted: clients sort by their own label." }),
+    publisherIds: z.array(z.string()).openapi({ description: "Groups the caller may publish as." }),
+    audiencesByPublisher: z.record(z.string(), z.array(z.string())).openapi({
+      description: 'For each publisher id (`""` for personal), the Groups the caller may address.'
+    })
+  })
+  .openapi("PostComposeOptions", { description: "Presentation only; every write validates its address again." })
+
+const EditablePostSchema = z
+  .object({
+    post: z.object({
+      id: z.string(),
+      title: z.string(),
+      body: RichTextDocumentSchema,
+      state: z.enum(["draft", "published"]),
+      savedAt: instant(),
+      publisherGroupId: z.string().nullable(),
+      audienceAll: z.boolean(),
+      targets: z.array(AudienceTargetSchema),
+      revision: z.int(),
+      identityFixed: z.boolean().openapi({ description: "Once published, a Post's publisher never changes." }),
+      recalled: z.boolean(),
+      permissions: PostPermissionsSchema
+    }),
+    options: ComposeOptionsSchema
+  })
+  .openapi("EditablePost")
+
+const PostAddressFields = {
+  publisherGroupId: z.uuid().nullable(),
+  audienceAll: z.boolean(),
+  targets: postTargetValuesSchema.openapi({ description: "Each target names a Group, a Voice family or both." })
+}
+
+const PostContentSchema = z.object({
+  title: z.string().trim().min(1).max(POST_TITLE_MAX_LENGTH),
+  body: RichTextDocumentSchema,
+  ...PostAddressFields
+})
+
+const revision = z.int().nonnegative().openapi({ description: "The revision the caller loaded." })
+
+const SavedPostSchema = z.object({ id: z.string(), revision: z.int() }).openapi("SavedPost")
+
+const conflictKinds = ["post-changed"] as const
+
+const writeFailures = {
+  400: errorResponses[400],
+  401: errorResponses[401],
+  403: errorResponses[403],
+  404: errorResponses[404],
+  409: {
+    ...domainErrorResponse("PostConflict", conflictKinds),
+    description: "`POST_CHANGED`: the Post changed since the caller loaded `revision`; nothing was saved."
+  },
+  500: { description: "`INTERNAL`: the write failed and nothing was saved.", content: errorResponses[401].content }
+}
+
+/**
+ * The validated content of a write, or the 400 explaining why there is none. A publish, and an
+ * edit of a published Post, must name an audience; a Draft may have none.
+ */
+function readContent(c: Context, input: z.infer<typeof PostContentSchema>, audienceRequired: boolean) {
+  const body = postDocument.parse(JSON.stringify(input.body))
+  const targets = postTargetsSchema.safeParse(input.targets)
+  const issues = [
+    ...(body ? [] : [{ path: ["body"], code: "invalid_value" }]),
+    ...(targets.success ? [] : zodIssues(targets.error, ["targets"]))
+  ]
+  if (!body || !targets.success) return { failure: validationFailure(c, issues) }
+  if (audienceRequired && !input.audienceAll && targets.data.length === 0)
+    return { failure: validationFailure(c, [{ path: ["targets"], code: validationMessageIds.audienceRequired }]) }
+  const content: PostContent = {
+    title: input.title,
+    body,
+    publisherGroupId: input.publisherGroupId,
+    audienceAll: input.audienceAll,
+    targets: targets.data
+  }
+  return { content }
+}
+
+/** The response for a write that did not succeed; a failed write, and anything unforeseen, is 500. */
+function writeFailure(c: Context, result: PostWriteResult<object>) {
+  if (result.status === "unauthorized") return c.json({ code: "FORBIDDEN" as const }, 403)
+  if (result.status === "unavailable") return c.json({ code: "NOT_FOUND" as const }, 404)
+  if (result.status === "conflict") return domainError(c, "post-changed")
+  return c.json({ code: "INTERNAL" as const }, 500)
+}
+
+export function registerPostDraftsRoute(router: ApiRouter) {
+  router.openapi(
+    createRoute({
+      method: "get",
+      path: "/posts/drafts",
+      operationId: "listOwnDrafts",
+      summary: "The caller's private Drafts and the Recalled Group Posts they manage, most recently saved first.",
+      tags: ["posts"],
+      responses: { 200: jsonResponse("The unpublished Posts.", OwnDraftsSchema), 401: errorResponses[401] }
+    }),
+    async (c) => {
+      const { dependencies } = await caller(c)
+      const drafts = await listOwnDrafts(dependencies.database, dependencies.withAccess)
+      return c.json({ items: drafts.map((draft) => ({ ...draft, savedAt: draft.savedAt.toISOString() })) }, 200)
+    }
+  )
+}
+
+export function registerPostComposeOptionsRoute(router: ApiRouter) {
+  router.openapi(
+    createRoute({
+      method: "get",
+      path: "/posts/compose-options",
+      operationId: "getPostComposeOptions",
+      summary: "The publishers and audiences the caller may choose for a new Post.",
+      tags: ["posts"],
+      responses: { 200: jsonResponse("The options.", ComposeOptionsSchema), 401: errorResponses[401] }
+    }),
+    async (c) => {
+      const { dependencies } = await caller(c)
+      return c.json(await getPostComposeOptions(dependencies), 200)
+    }
+  )
+}
+
+export function registerPostComposeRoutes(router: ApiRouter) {
+  router.openapi(
+    createRoute({
+      method: "get",
+      path: "/posts/{postId}/edit",
+      operationId: "getEditablePost",
+      summary: "A Post as the caller may edit it, with the publishers and audiences they may choose.",
+      description:
+        "The caller's own Draft, a Recalled Group Post they manage, or a published Post they may change. Anything else is 404, including another author's Draft to an Admin.",
+      tags: ["posts"],
+      request: { params: postIdParams },
+      responses: {
+        200: jsonResponse("The Post.", EditablePostSchema),
+        401: errorResponses[401],
+        404: errorResponses[404]
+      }
+    }),
+    async (c) => {
+      const { dependencies } = await caller(c)
+      const post = await getEditablePost(c.req.valid("param").postId, dependencies.database, dependencies.withAccess)
+      if (!post) return c.json({ code: "NOT_FOUND" as const }, 404)
+      const options = await getPostComposeOptions({
+        ...dependencies,
+        fixedPublisherId: post.identityFixed ? post.publisherGroupId : null
+      })
+      const { canRepublish, canDiscard, savedAt, ...rest } = post
+      const published = post.state === "published"
+      return c.json(
+        {
+          post: {
+            ...rest,
+            savedAt: savedAt.toISOString(),
+            permissions: {
+              edit: true,
+              publish: !published && (!post.recalled || canRepublish),
+              // Whoever may change a published Post may also recall it.
+              recall: published,
+              discard: canDiscard
+            }
+          },
+          options
+        },
+        200
+      )
+    }
+  )
+
+  router.openapi(
+    createRoute({
+      method: "post",
+      path: "/posts",
+      operationId: "createPost",
+      summary: "Writes a new Post, published at once or kept as the caller's Draft.",
+      description: "A publish must name an audience: `audienceAll`, or at least one target.",
+      tags: ["posts"],
+      request: jsonBody(PostContentSchema.extend({ publish: z.boolean() })),
+      responses: { 201: jsonResponse("The new Post.", SavedPostSchema), ...writeFailures }
+    }),
+    async (c) => {
+      const { dependencies } = await caller(c)
+      const input = c.req.valid("json")
+      const { content, failure } = readContent(c, input, input.publish)
+      if (failure) return failure
+      const result = await createPostCommand(content, input.publish, dependencies)
+      if (result.status !== "success") return writeFailure(c, result)
+      c.var.services.scheduleDelivery()
+      return c.json({ id: result.postId, revision: result.revision }, 201)
+    }
+  )
+
+  router.openapi(
+    createRoute({
+      method: "put",
+      path: "/posts/{postId}/draft",
+      operationId: "saveDraft",
+      summary: "Saves an unpublished Post the caller may edit, and publishes it when `publish` is true.",
+      tags: ["posts"],
+      request: { params: postIdParams, ...jsonBody(PostContentSchema.extend({ publish: z.boolean(), revision })) },
+      responses: { 200: jsonResponse("The saved Post.", SavedPostSchema), ...writeFailures }
+    }),
+    async (c) => {
+      const { dependencies } = await caller(c)
+      const input = c.req.valid("json")
+      const { content, failure } = readContent(c, input, input.publish)
+      if (failure) return failure
+      const result = await saveDraftCommand(
+        c.req.valid("param").postId,
+        content,
+        input.publish,
+        input.revision,
+        dependencies
+      )
+      if (result.status !== "success") return writeFailure(c, result)
+      c.var.services.scheduleDelivery()
+      return c.json({ id: result.postId, revision: result.revision }, 200)
+    }
+  )
+
+  router.openapi(
+    createRoute({
+      method: "put",
+      path: "/posts/{postId}/published",
+      operationId: "editPublishedPost",
+      summary: "Changes a published Post in place; readers see the change at once.",
+      tags: ["posts"],
+      request: { params: postIdParams, ...jsonBody(PostContentSchema.extend({ revision })) },
+      responses: { 200: jsonResponse("The saved Post.", SavedPostSchema), ...writeFailures }
+    }),
+    async (c) => {
+      const { dependencies } = await caller(c)
+      const input = c.req.valid("json")
+      const { content, failure } = readContent(c, input, true)
+      if (failure) return failure
+      const result = await editPublishedPostCommand(c.req.valid("param").postId, content, input.revision, dependencies)
+      if (result.status !== "success") return writeFailure(c, result)
+      c.var.services.scheduleDelivery()
+      return c.json({ id: result.postId, revision: result.revision }, 200)
+    }
+  )
+
+  router.openapi(
+    createRoute({
+      method: "post",
+      path: "/posts/{postId}/recall",
+      operationId: "unpublishPost",
+      summary: "Unpublishes a Post: a personal Post goes back to its author's Drafts, a Group Post to its Group.",
+      tags: ["posts"],
+      request: { params: postIdParams, ...jsonBody(z.object({ revision })) },
+      responses: {
+        200: jsonResponse(
+          "Whose unpublished Posts received it.",
+          z
+            .object({ id: z.string(), revision: z.int(), unpublishedTo: z.enum(["own", "author", "group"]) })
+            .openapi("RecalledPost")
+        ),
+        ...writeFailures
+      }
+    }),
+    async (c) => {
+      const { dependencies } = await caller(c)
+      const result = await unpublishPostCommand(c.req.valid("param").postId, c.req.valid("json").revision, dependencies)
+      if (result.status !== "success") return writeFailure(c, result)
+      c.var.services.scheduleDelivery()
+      return c.json({ id: result.postId, revision: result.revision, unpublishedTo: result.unpublishedTo }, 200)
+    }
+  )
+
+  router.openapi(
+    createRoute({
+      method: "post",
+      path: "/posts/{postId}/discard",
+      operationId: "discardDraft",
+      summary: "Throws the caller's private Draft away for good. It is hidden, never deleted.",
+      tags: ["posts"],
+      request: { params: postIdParams, ...jsonBody(z.object({ revision })) },
+      responses: { 204: { description: "Discarded." }, ...writeFailures }
+    }),
+    async (c) => {
+      const { dependencies } = await caller(c)
+      const result = await discardDraftCommand(c.req.valid("param").postId, c.req.valid("json").revision, dependencies)
+      if (result.status !== "success") return writeFailure(c, result)
+      return c.body(null, 204)
+    }
+  )
+}
