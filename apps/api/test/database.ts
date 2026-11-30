@@ -1,5 +1,5 @@
 import { describe, test } from "bun:test"
-import { Client } from "pg"
+import { Client, DatabaseError } from "pg"
 import type { db as applicationDb } from "@/core/db"
 import { createDb } from "@/core/db/client"
 import { migrateDatabase } from "@/core/db/migrate"
@@ -34,20 +34,28 @@ export function describeWithDatabase<T extends TestDatabase>(
  * suite still runs on a machine without Postgres. It never creates a database anywhere but locally.
  */
 export async function createTestDatabase(migrationsFolder = "drizzle"): Promise<TestDatabase | undefined> {
+  const required = process.env.REQUIRE_TEST_DATABASE === "1"
   const baseUrl = process.env.POSTGRES_URL
-  if (!baseUrl || !isLocalDatabase(baseUrl)) return undefined
+  if (!baseUrl || !isLocalDatabase(baseUrl)) {
+    if (required) throw new Error("Database tests require POSTGRES_URL to point to local PostgreSQL.")
+    return undefined
+  }
 
   const name = `csk_hub_test_${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`
   const admin = new Client({ connectionString: baseUrl, connectionTimeoutMillis: 2_000 })
   try {
     await admin.connect()
-    await admin.query(`CREATE DATABASE "${name}"`)
   } catch (error) {
-    console.warn(`Skipping database tests: no local database is reachable (${(error as Error).message}).`)
     await admin.end().catch(() => undefined)
+    if (required || error instanceof DatabaseError) throw error
+    console.warn("Skipping database tests: no local PostgreSQL is reachable.")
     return undefined
   }
-  await admin.end()
+  try {
+    await admin.query(`CREATE DATABASE "${name}"`)
+  } finally {
+    await admin.end()
+  }
 
   const url = new URL(baseUrl)
   url.pathname = `/${name}`
