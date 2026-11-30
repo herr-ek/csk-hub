@@ -2,7 +2,7 @@ import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-uti
 import type { ActivityToastText } from "@csk-hub/shared/core/realtime/toast-text"
 import { and, eq, isNull, or, sql } from "drizzle-orm"
 import { env } from "@/core/config/env"
-import { type Database, db, type Transaction } from "@/core/db"
+import type { Database, Transaction } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { user } from "@/core/db/schema/auth"
 import {
@@ -86,8 +86,8 @@ export async function queueConversationActivity(tx: Transaction, conversationId:
 }
 
 /** Rechecks current authority at stream delivery, acknowledgement, and push dispatch. */
-export async function canReceiveConversationActivity(userId: string, conversationId: string) {
-  const members = await activeConversationUsers(db, conversationId)
+export async function canReceiveConversationActivity(database: Database, userId: string, conversationId: string) {
+  const members = await activeConversationUsers(database, conversationId)
   return members.some(({ id }) => id === userId)
 }
 
@@ -114,8 +114,8 @@ export async function acknowledgeConversationActivity(
 }
 
 /** Whether the existing authoritative cursor makes a Message notification unnecessary. */
-export async function hasOpenedMessage(userId: string, conversationId: string, sequence: number) {
-  const [state] = await db
+export async function hasOpenedMessage(database: Database, userId: string, conversationId: string, sequence: number) {
+  const [state] = await database
     .select({ sequence: conversationReadState.lastReadSequence })
     .from(conversationReadState)
     .where(and(eq(conversationReadState.userId, userId), eq(conversationReadState.conversationId, conversationId)))
