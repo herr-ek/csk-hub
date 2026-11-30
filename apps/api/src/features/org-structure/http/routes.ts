@@ -266,22 +266,22 @@ orgStructureRouter.openapi(routes.getChoirPositionsRoster, async (c) =>
 orgStructureRouter.openapi(routes.placeSinger, async (c) => {
   const { choirId } = c.req.valid("param")
   const input = c.req.valid("json")
-  return runCommand(c, (tx) => placeSinger(tx, { ...input, choirId }))
+  return runCommand(c, (database) => placeSinger(database, { ...input, choirId }))
 })
 
 orgStructureRouter.openapi(routes.changeSingerVoice, async (c) => {
   const { choirId, userId } = c.req.valid("param")
   const { voice, startDate, endAppointments } = c.req.valid("json")
-  return runCommand(c, (tx) =>
-    changeVoice(tx, { userId, choirId, voice, date: startDate, endAppointments: endAppointments === true })
+  return runCommand(c, (database) =>
+    changeVoice(database, { userId, choirId, voice, date: startDate, endAppointments: endAppointments === true })
   )
 })
 
 orgStructureRouter.openapi(routes.leaveChoir, async (c) => {
   const { choirId, userId } = c.req.valid("param")
   const { lastDay, endAppointments } = c.req.valid("json")
-  return runCommand(c, (tx) =>
-    endMembership(tx, {
+  return runCommand(c, (database) =>
+    endMembership(database, {
       userId,
       groupId: choirId,
       endDate: dayAfter(lastDay),
@@ -292,15 +292,17 @@ orgStructureRouter.openapi(routes.leaveChoir, async (c) => {
 
 orgStructureRouter.openapi(routes.fillPosition, async (c) => {
   const { lastDay, ...input } = c.req.valid("json")
-  return runCommand(c, (tx) => fillPosition(tx, { ...input, endDate: lastDay ? dayAfter(lastDay) : undefined }))
+  return runCommand(c, (database) =>
+    fillPosition(database, { ...input, endDate: lastDay ? dayAfter(lastDay) : undefined })
+  )
 })
 
 orgStructureRouter.openapi(routes.endAppointment, async (c) => {
   const { appointmentId } = c.req.valid("param")
   const { lastDay } = c.req.valid("json")
-  return runCommand(c, (tx) =>
+  return runCommand(c, (database) =>
     lastDay
-      ? endAppointment(tx, { appointmentId, endDate: dayAfter(lastDay) })
-      : cancelPreparedAppointment(tx, { appointmentId, today: cskToday() })
+      ? endAppointment(database, { appointmentId, endDate: dayAfter(lastDay) })
+      : cancelPreparedAppointment(database, { appointmentId, today: cskToday() })
   )
 })

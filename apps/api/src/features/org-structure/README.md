@@ -64,7 +64,7 @@ Authorization adoption follows the [authorization guide](../../../../../docs/aut
 `lockGroupAuthorizationFacts` coordinates the User advisory lock and Group archive locks for
 Events. `listMembershipsOfUser` supplies dated direct and appointment-derived Memberships for
 Event audiences, including archived Groups and excluding periods ending at the requested boundary.
-Admin commands authorize before parsing and again inside the transaction used by the command;
+Admin routes authorize before parsing and again before invoking a command;
 the Admin pages' reads rely on their routes for the `org.manage` boundary (see [Admin pages](#admin-pages)).
 
 Admin forms accept the inclusive last day and store the following day as the exclusive end.
@@ -153,7 +153,7 @@ The pages reach the module through the routes in [`http/`](http/routes.ts), unde
 and Choir Positions, [`group-routes.ts`](http/group-routes.ts) for committees, Other Groups and gig
 groups, and [`history-routes.ts`](http/history-routes.ts) for Group history. A middleware on that
 prefix refuses anyone without `org.manage` before a request's input is read, and `runCommand`
-([`organisation.ts`](http/organisation.ts)) checks again inside the command's transaction. Reads
+([`organisation.ts`](http/organisation.ts)) checks again before invoking the command. Reads
 come from [`read-models/`](read-models/rosters.ts), which check no permission; their shapes are the read models in `@csk-hub/shared/features/org-structure/model`, named
 for the contract in [`http/schemas.ts`](http/schemas.ts). A refused command answers 409 with its
 `OrgStructureViolation` as the code (`group-name-taken` travels as `GROUP_NAME_TAKEN`). Admin forms send

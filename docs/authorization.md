@@ -39,8 +39,8 @@ delivery cannot make that later effect atomic with session revocation.
   the Event lock and refuse the operation if it changed. Instance reads hold an Event shared lock while
   loading the protected data. See [Event access](../apps/api/src/features/events/access.ts) and
   [delegation tests](../apps/api/src/features/events/read-models/event-delegation.test.ts).
-- **Organisation and profile.** Organisation commands recheck `org.manage` inside their
-  transaction. Profile writes take a User `FOR NO KEY UPDATE` lock before the transactional
+- **Organisation and profile.** Organisation routes recheck `org.manage` before invoking a
+  command. Profile writes take a User `FOR NO KEY UPDATE` lock before the transactional
   guard to avoid concurrent shared-lock upgrades. See the
   [organisation guide](../apps/api/src/features/org-structure/README.md#integration).
 - **Messaging.** `app.access` establishes fresh active identity. Conversation Membership

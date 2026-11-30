@@ -228,8 +228,8 @@ export function registerGroupRoutes(router: OrganisationRouter) {
     // The schema requires one of the two ways to name the Group.
     const target =
       type !== undefined && organisationYear !== undefined ? { type, organisationYear } : { groupId: groupId as string }
-    return runCommand(c, (tx) =>
-      addGroupMembers(tx, {
+    return runCommand(c, (database) =>
+      addGroupMembers(database, {
         target,
         members: userIds.map((userId) => ({ userId, voiceFamily })),
         startDate,
@@ -241,25 +241,25 @@ export function registerGroupRoutes(router: OrganisationRouter) {
   router.openapi(routes.removeGroupMember, async (c) => {
     const { membershipId } = c.req.valid("param")
     const { lastDay } = c.req.valid("json")
-    return runCommand(c, (tx) =>
-      removeDirectMembership(tx, { membershipId, date: lastDay ? dayAfter(lastDay) : cskToday() })
+    return runCommand(c, (database) =>
+      removeDirectMembership(database, { membershipId, date: lastDay ? dayAfter(lastDay) : cskToday() })
     )
   })
 
   router.openapi(routes.createOtherGroup, async (c) => {
     const { name } = c.req.valid("json")
-    return runCommand(c, (tx) => createOrganisationGroup(tx, { name, type: GroupType.Other }))
+    return runCommand(c, (database) => createOrganisationGroup(database, { name, type: GroupType.Other }))
   })
 
   router.openapi(routes.renameGroup, async (c) => {
     const { groupId } = c.req.valid("param")
     const { name } = c.req.valid("json")
-    return runCommand(c, (tx) => renameGroup(tx, groupId, name))
+    return runCommand(c, (database) => renameGroup(database, groupId, name))
   })
 
   router.openapi(routes.archiveGroup, async (c) => {
     const { groupId } = c.req.valid("param")
-    return runCommand(c, (tx) => archiveGroup(tx, groupId))
+    return runCommand(c, (database) => archiveGroup(database, groupId))
   })
 
   router.openapi(routes.getGigGroups, async (c) =>
@@ -274,12 +274,12 @@ export function registerGroupRoutes(router: OrganisationRouter) {
 
   router.openapi(routes.createGigGroup, async (c) => {
     const { name } = c.req.valid("json")
-    return runCommand(c, (tx) => createOrganisationGroup(tx, { name, type: GroupType.GigGroup }))
+    return runCommand(c, (database) => createOrganisationGroup(database, { name, type: GroupType.GigGroup }))
   })
 
   router.openapi(routes.refillGigGroup, async (c) => {
     const { groupId } = c.req.valid("param")
     const input = c.req.valid("json")
-    return runCommand(c, (tx) => refillGigGroup(tx, { ...input, groupId }))
+    return runCommand(c, (database) => refillGigGroup(database, { ...input, groupId }))
   })
 }

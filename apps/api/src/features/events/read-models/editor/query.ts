@@ -2,11 +2,14 @@ import type { EventFormValues } from "@csk-hub/shared/features/events/form-value
 import { addDays, type EventStatus, stockholmDate, stockholmLocalDateTime } from "@csk-hub/shared/features/events/model"
 import { type AnyColumn, asc, eq, inArray, isNull, or, sql } from "drizzle-orm"
 import { AuthorizationDeniedError } from "@/core/authz"
+import type { Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event, eventDetail, eventTarget, gig, location, rehearsal, socialEvent } from "@/core/db/schema/events"
 import { listActiveGroups, listGroupLabelParts } from "@/features/org-structure"
 import { type EventsAccess, getEventManagementScope, managedEventGroupIds, withEventPermission } from "../../access"
 import { getEventDeletionImpact } from "../../lifecycle"
+
+type KeptOptions = { locationIds?: string[]; groupIds?: string[]; userIds?: string[]; organiserGroupId?: string | null }
 
 export type EventFormOptions = Awaited<ReturnType<typeof getEventFormOptions>>
 
@@ -15,48 +18,47 @@ export type EventFormOptions = Awaited<ReturnType<typeof getEventFormOptions>>
  * one the Event already uses, so editing it never silently drops a value. Groups come unsorted,
  * with the parts a client names them by: clients sort by their own label.
  */
-export async function getEventFormOptions(
-  { database, authorize }: EventsAccess,
-  kept: { locationIds?: string[]; groupIds?: string[]; userIds?: string[]; organiserGroupId?: string | null } = {}
-) {
-  return database.transaction(async (database) => {
-    const { access, facts } = await getEventManagementScope(database, authorize)
-    const groupIds = managedEventGroupIds(access, facts)
-    const locations = await database
-      .select({ id: location.id, name: location.name, active: location.active })
-      .from(location)
-      .where(or(eq(location.active, true), keep(location.id, kept.locationIds)))
-      .orderBy(asc(location.name))
-    const active = await listActiveGroups(database, kept.groupIds)
-    const labels = await listGroupLabelParts(
-      database,
-      active.map(({ id }) => id)
-    )
-    const groups = active.flatMap((group) => {
-      const label = labels.get(group.id)
-      return label ? [{ id: group.id, active: group.active, label }] : []
-    })
-    const users = await database
-      .select({
-        id: user.id,
-        name: user.name,
-        email: access.actor?.isAdmin ? user.email : sql<string | null>`null`
-      })
-      .from(user)
-      .where(or(isNull(user.banned), eq(user.banned, false), keep(user.id, kept.userIds)))
-      .orderBy(asc(user.name))
+export async function getEventFormOptions({ database, authorize }: EventsAccess, kept: KeptOptions = {}) {
+  return database.transaction((tx) => loadEventFormOptions(tx, authorize, kept))
+}
 
-    return {
-      canCreate: access.actor?.isAdmin === true || groupIds.length > 0,
-      locations,
-      // The Event's own organiser stays offered, as the Board edits Choir rehearsals it cannot organise.
-      organiserGroupIds: groups
-        .filter((group) => access.actor?.isAdmin || groupIds.includes(group.id) || group.id === kept.organiserGroupId)
-        .map(({ id }) => id),
-      groups,
-      users
-    }
+async function loadEventFormOptions(database: Transaction, authorize: EventsAccess["authorize"], kept: KeptOptions) {
+  const { access, facts } = await getEventManagementScope(database, authorize)
+  const groupIds = managedEventGroupIds(access, facts)
+  const locations = await database
+    .select({ id: location.id, name: location.name, active: location.active })
+    .from(location)
+    .where(or(eq(location.active, true), keep(location.id, kept.locationIds)))
+    .orderBy(asc(location.name))
+  const active = await listActiveGroups(database, kept.groupIds)
+  const labels = await listGroupLabelParts(
+    database,
+    active.map(({ id }) => id)
+  )
+  const groups = active.flatMap((group) => {
+    const label = labels.get(group.id)
+    return label ? [{ id: group.id, active: group.active, label }] : []
   })
+  const users = await database
+    .select({
+      id: user.id,
+      name: user.name,
+      email: access.actor?.isAdmin ? user.email : sql<string | null>`null`
+    })
+    .from(user)
+    .where(or(isNull(user.banned), eq(user.banned, false), keep(user.id, kept.userIds)))
+    .orderBy(asc(user.name))
+
+  return {
+    canCreate: access.actor?.isAdmin === true || groupIds.length > 0,
+    locations,
+    // The Event's own organiser stays offered, as the Board edits Choir rehearsals it cannot organise.
+    organiserGroupIds: groups
+      .filter((group) => access.actor?.isAdmin || groupIds.includes(group.id) || group.id === kept.organiserGroupId)
+      .map(({ id }) => id),
+    groups,
+    users
+  }
 }
 
 function keep(column: AnyColumn, ids: string[] | undefined) {
@@ -103,15 +105,12 @@ export async function getEventEditor(eventId: string, { database, authorize }: E
       const groupIds = [stored.organiserGroupId, ...targets.map(({ groupId }) => groupId)].filter((id): id is string =>
         Boolean(id)
       )
-      const options = await getEventFormOptions(
-        { database: db, authorize },
-        {
-          locationIds: stored.locationId ? [stored.locationId] : [],
-          groupIds,
-          userIds,
-          organiserGroupId: stored.organiserGroupId
-        }
-      )
+      const options = await loadEventFormOptions(db, authorize, {
+        locationIds: stored.locationId ? [stored.locationId] : [],
+        groupIds,
+        userIds,
+        organiserGroupId: stored.organiserGroupId
+      })
 
       const values: EventFormValues = {
         type: stored.type,

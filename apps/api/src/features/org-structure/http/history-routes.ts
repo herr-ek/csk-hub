@@ -125,24 +125,24 @@ export function registerHistoryRoutes(router: OrganisationRouter) {
   router.openapi(routes.recordMembership, async (c) => {
     const { groupId } = c.req.valid("param")
     const { lastDay, ...input } = c.req.valid("json")
-    return runCommand(c, (tx) =>
-      addDirectMembership(tx, { ...input, groupId, endDate: lastDay ? dayAfter(lastDay) : undefined })
+    return runCommand(c, (database) =>
+      addDirectMembership(database, { ...input, groupId, endDate: lastDay ? dayAfter(lastDay) : undefined })
     )
   })
 
   router.openapi(routes.correctMembership, async (c) => {
     const { membershipId } = c.req.valid("param")
     const { lastDay, ...input } = c.req.valid("json")
-    return runCommand(c, (tx) =>
-      correctDirectMembership(tx, { ...input, membershipId, endDate: lastDay ? dayAfter(lastDay) : null })
+    return runCommand(c, (database) =>
+      correctDirectMembership(database, { ...input, membershipId, endDate: lastDay ? dayAfter(lastDay) : null })
     )
   })
 
   router.openapi(routes.recordAppointment, async (c) => {
     const { lastDay, organisationYear, ...input } = c.req.valid("json")
     const annual = POSITION_DEFINITIONS[input.positionCode].endPolicy === "annual"
-    return runCommand(c, (tx) =>
-      appointPosition(tx, {
+    return runCommand(c, (database) =>
+      appointPosition(database, {
         ...input,
         organisationYear: annual ? organisationYear : undefined,
         endDate: lastDay ? dayAfter(lastDay) : undefined
@@ -154,11 +154,11 @@ export function registerHistoryRoutes(router: OrganisationRouter) {
     const { appointmentId } = c.req.valid("param")
     const { lastDay, organisationYear, ...input } = c.req.valid("json")
     const endDate = lastDay ? dayAfter(lastDay) : null
-    return runCommand(c, async (tx) => {
+    return runCommand(c, async (database) => {
       if (POSITION_DEFINITIONS[input.positionCode].endPolicy === "fluid")
-        return correctFluidAppointment(tx, { ...input, appointmentId, endDate })
+        return correctFluidAppointment(database, { ...input, appointmentId, endDate })
       if (organisationYear === undefined || endDate === null) return { success: false, error: "period-conflict" }
-      return correctAnnualAppointment(tx, { ...input, appointmentId, organisationYear, endDate })
+      return correctAnnualAppointment(database, { ...input, appointmentId, organisationYear, endDate })
     })
   })
 }
