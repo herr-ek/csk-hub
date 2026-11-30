@@ -229,7 +229,10 @@ accountRouter.openapi(routes.activateAccount, async (c) => {
   const input = activationSchema.safeParse(c.req.valid("json"))
   if (!input.success) return c.json({ code: activationFailure(input.error.issues) }, 400)
   try {
-    await c.var.services.auth.setPassword(c.req.raw.headers, input.data.password)
+    await c.var.services.auth.api.setPassword({
+      headers: c.req.raw.headers,
+      body: { newPassword: input.data.password }
+    })
   } catch (error) {
     const status = getErrorStatus(error)
     const code = getErrorCode(error)
