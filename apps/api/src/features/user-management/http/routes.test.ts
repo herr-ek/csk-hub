@@ -281,10 +281,10 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
   describe("the final remaining Admin", () => {
     let demote: string | undefined
     const racing = createApiHarness(t, {
-      override: (dependencies) => ({
-        ...dependencies,
+      override: (host) => ({
+        ...host,
         resolveRequest: async (...args) => {
-          const resolved = await dependencies.resolveRequest(...args)
+          const resolved = await host.resolveRequest(...args)
           if (demote) await t.db.update(user).set({ role: "user" }).where(eq(user.id, demote))
           demote = undefined
           return resolved
@@ -340,18 +340,15 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
 
   test("does not report a User as created when Better Auth refuses to create them", async () => {
     const failing = createApiHarness(t, {
-      override: (dependencies) => ({
-        ...dependencies,
-        services: {
-          ...dependencies.services,
-          auth: {
-            ...dependencies.services.auth,
-            api: {
-              ...dependencies.services.auth.api,
-              createUser: (async () => {
-                throw new Error("account creation unavailable")
-              }) as never
-            }
+      override: (host) => ({
+        ...host,
+        auth: {
+          ...host.auth,
+          api: {
+            ...host.auth.api,
+            createUser: (async () => {
+              throw new Error("account creation unavailable")
+            }) as never
           }
         }
       })
@@ -369,18 +366,15 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
 
   describe("when the invitation email cannot be sent", () => {
     const failing = createApiHarness(t, {
-      override: (dependencies) => ({
-        ...dependencies,
-        services: {
-          ...dependencies.services,
-          auth: {
-            ...dependencies.services.auth,
-            api: {
-              ...dependencies.services.auth.api,
-              signInMagicLink: (async () => {
-                throw new Error("smtp unavailable")
-              }) as never
-            }
+      override: (host) => ({
+        ...host,
+        auth: {
+          ...host.auth,
+          api: {
+            ...host.auth.api,
+            signInMagicLink: (async () => {
+              throw new Error("smtp unavailable")
+            }) as never
           }
         }
       })

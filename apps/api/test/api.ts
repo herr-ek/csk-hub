@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm"
 import { createApi } from "@/api/app"
 import { createAuth } from "@/core/auth"
 import { user } from "@/core/db/schema/auth"
-import type { ApiDependencies } from "@/core/http"
+import { type ApiHost, createRequestResolver, type RequestResolver } from "@/core/http"
 import type { TestDatabase } from "./database"
 
 export const testOrigin = "http://localhost:3101"
@@ -21,11 +21,11 @@ export function createApiHarness(
   database: TestDatabase,
   {
     origin = testOrigin,
-    override = (dependencies) => dependencies
+    override = (host) => host
   }: {
     origin?: string
-    /** Replaces dependencies, to fail an outside service or to act in the middle of a request. */
-    override?: (dependencies: ApiDependencies) => ApiDependencies
+    /** Replaces parts of the host, to fail an outside service or to act in the middle of a request. */
+    override?: (host: ApiHost & { resolveRequest: RequestResolver }) => ApiHost
   } = {}
 ) {
   const twoFactorCodes: string[] = []
@@ -44,14 +44,14 @@ export function createApiHarness(
   /** How many times routes scheduled post-commit delivery. */
   const delivery = { scheduled: 0 }
   const api = createApi(
-    {
+    override({
       auth,
       database: database.db,
       scheduleDelivery: () => {
         delivery.scheduled++
-      }
-    },
-    override
+      },
+      resolveRequest: createRequestResolver(auth, database.db)
+    })
   )
 
   async function createMember({ role = "user", name = "Singer" }: { role?: "user" | "admin"; name?: string } = {}) {

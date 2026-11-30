@@ -1,4 +1,3 @@
-export { createApiDependencies } from "./dependencies"
 export {
   type ApiErrorCode,
   ApiErrorSchema,
@@ -14,5 +13,6 @@ export {
   zodIssues
 } from "./errors"
 export { CursorQuerySchema, commandResponses, cursorPage, instant, jsonBody, jsonResponse } from "./openapi"
-export type { ApiDependencies, ApiEnv, ApiHost, AuthApi, ResolvedRequest } from "./request-context"
+export type { ApiEnv, ApiHost, ApiServices, AuthApi, RequestResolver, ResolvedRequest } from "./request-context"
+export { createRequestResolver } from "./resolve-request"
 export { type ApiRouter, createRouter, handleApiError } from "./router"
