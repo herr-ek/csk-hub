@@ -5,12 +5,7 @@ import { readFreshSession } from "@/core/auth/request-session"
 import { createAuthorization } from "@/core/authz/authorization"
 import type { ApiDependencies, ApiHost, ConsentRequest } from "./request-context"
 
-export function createApiDependencies({
-  auth,
-  database,
-  secret,
-  scheduleDelivery = () => {}
-}: ApiHost): ApiDependencies {
+export function createApiDependencies({ auth, database, scheduleDelivery = () => {} }: ApiHost): ApiDependencies {
   return {
     services: {
       auth: {
@@ -23,7 +18,6 @@ export function createApiDependencies({
         describeConsentRequest: (oauthQuery, headers) => describeConsentRequest(auth, oauthQuery, headers)
       },
       database,
-      secret,
       scheduleDelivery
     },
     async resolveRequest(headers, responseHeaders) {

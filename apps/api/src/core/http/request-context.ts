@@ -61,7 +61,6 @@ export type AuthApi = {
 export type ApiHost = Readonly<{
   auth: Auth
   database: Database
-  secret: string
   publicOrigin?: string
   scheduleDelivery?: () => void
   shutdown?: AbortSignal
@@ -70,8 +69,6 @@ export type ApiHost = Readonly<{
 type ApiServices = Readonly<{
   auth: ApiAuth
   database: Database
-  /** Member ID derives its encryption key from the server secret. */
-  secret: string
   /** Starts outbox delivery after a write commits. */
   scheduleDelivery: () => void
 }>

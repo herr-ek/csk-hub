@@ -19,7 +19,6 @@ const shutdown = new AbortController()
 const api = createApi({
   auth: createConfiguredAuth(db),
   database: db,
-  secret: env.BETTER_AUTH_SECRET,
   publicOrigin: new URL(env.BETTER_AUTH_URL).origin,
   scheduleDelivery: worker.wake,
   shutdown: shutdown.signal

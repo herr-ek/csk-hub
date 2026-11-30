@@ -67,8 +67,6 @@ type MemberContext = Readonly<{ member: MemberAttributes | null }>
  * Null resources represent missing records and deny access. Post contexts include existing resources, relationship facts and proposed publication values.
  */
 export type PermissionContext = {
-  "memberId.issue": undefined
-  "memberId.verify": undefined
   "app.access": undefined
   "post.create": undefined
   "post.read": PostContext
