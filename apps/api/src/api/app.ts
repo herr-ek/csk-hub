@@ -132,7 +132,9 @@ export function getApiContract(api: Api) {
     for (const operation of [operations.post, operations.put, operations.patch, operations.delete]) {
       if (operation) {
         operation.responses[413] ??= {
-          description: "The request body exceeds 1 MiB.",
+          description:
+            "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. " +
+            "The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
           content: { "application/json": { schema: { $ref: "#/components/schemas/ApiError" } } }
         }
       }

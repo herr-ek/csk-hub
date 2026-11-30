@@ -20,9 +20,10 @@ them, and `apps/api/src/core/http` holds the one implementation of each:
   `PAYLOAD_TOO_LARGE`, `INTERNAL`) or a feature's. Clients branch and translate on the code; there
   is no human-readable message in the contract. Validation failures are 400 and add
   `issues: [{ path, code }]`, where `code` is the validation message ID the schema names, or else
-  the Zod issue code. A body over 1 MiB is 413 `PAYLOAD_TOO_LARGE`. Authorization denials disclose
-  nothing: no actor is 401, any other denial 403, and a feature answers 404 where existence itself
-  is private.
+  the Zod issue code. The application body limit returns 413 `PAYLOAD_TOO_LARGE` above 1 MiB.
+  The standalone server returns an empty 413 above its 2 MiB transport limit. Authorization denials
+  disclose nothing: no actor is 401, any other denial 403, and a feature answers 404 where existence
+  itself is private.
 - **Feature codes on other statuses.** Where a feature's screens tell failures apart that the
   shared codes merge, it may answer its own documented code on 400, 401, 403, 404 or 500 instead:
   Messaging answers its error kinds on 400, 401, 403, 404 and 409; account activation answers

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { MAX_REQUEST_BODY_BYTES } from "./app"
 
 const serverEntry = new URL("server.ts", import.meta.url).pathname
 
@@ -53,6 +54,22 @@ describe("standalone API", () => {
       expect(await unknown.json()).toEqual({ code: "NOT_FOUND" })
       const metadata = await fetch(`${base}/.well-known/oauth-authorization-server/api/auth`)
       expect(await metadata.json()).toMatchObject({ issuer: "http://hub.test/api/auth" })
+
+      function post(bytes: number) {
+        return fetch(`${base}/api/v1/posts`, {
+          method: "POST",
+          headers: { origin: "http://hub.test", "content-type": "application/json" },
+          body: new Uint8Array(bytes)
+        })
+      }
+
+      const applicationLimit = await post(MAX_REQUEST_BODY_BYTES + 1)
+      expect(applicationLimit.status).toBe(413)
+      expect(await applicationLimit.json()).toEqual({ code: "PAYLOAD_TOO_LARGE" })
+
+      const transportLimit = await post(2 * MAX_REQUEST_BODY_BYTES + 1)
+      expect(transportLimit.status).toBe(413)
+      expect(await transportLimit.text()).toBe("")
     } finally {
       server.kill("SIGTERM")
     }

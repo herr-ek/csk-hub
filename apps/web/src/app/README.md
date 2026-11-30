@@ -8,11 +8,11 @@ them.
 | File | Holds |
 | --- | --- |
 | `main.tsx` | Start-up: locale, query client, router, theme, service worker. |
-| `AppRouter.tsx` | The route tree: session and access guards, layouts, the "Page not found" catch-all. |
+| `AppRouter.tsx` | Route tree assembly, the "Page not found" catch-all, and session recovery. |
 | `pages.ts` | `Page` (one page's path, lazy screen and loader) and the loader helpers `load`, `requireCapability`, `requireUuid`. |
 | `routes/<area>.ts` | Each area's pages. News uses native typed routes and the other areas use page lists. |
-| `AppLayouts.tsx` | The signed-in shell (`AppLayout`), the sign-in layout (`PublicLayout`) and the error screens. |
-| `query-client.ts` | Cache defaults and the session reload on a 401. |
+| `AppLayouts.tsx` | Root and layout routes, session and access guards, and error screens. |
+| `query-client.ts` | Cache defaults, session-scoped reads, and 401 detection. |
 | `screens/` | Public screens the shell owns itself. |
 
 Run it with `bun run dev` (web on 3100, API on 3101; Vite proxies `/api` and `/.well-known`).
@@ -59,7 +59,8 @@ the upcoming Events read and the unfiltered News feed when available.
    feature's `queries` module from outside it.
 2. **Screen.** Export the screen (and optionally a skeleton for its first load) from the feature's
    `index.ts`. Read the data with `useSuspenseQuery(sameQuery)`; read path and query parameters
-   with `useParam` and `useSearchParams` from `core/navigation/Routing`. Set the tab title with
+   with `useParam` and `useSearchParams` from `core/navigation/Routing` for a `Page` list, or use
+   the typed route's hooks for native route declarations. Set the tab title with
    `usePageTitle`. Start the main column with `PageBreadcrumb` for pages in the menu hierarchy.
 3. **Route.** Add the page to its area file in `routes/`, creating `routes/<area>.ts` and listing
    it in `routes/index.ts` for a new area:

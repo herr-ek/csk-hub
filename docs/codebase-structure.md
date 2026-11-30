@@ -69,9 +69,9 @@ the write commits.
 
 ## HTTP API
 
-`apps/api/src/api/app.ts` assembles the API with `createApi(dependencies)`, which reads no
-configuration, opens no listener and connects to nothing; `src/api/server.ts` binds the
-configured Better Auth instance and database and serves it with `Bun.serve`. Better Auth is
+`apps/api/src/api/app.ts` assembles the API with `createApi(host)`. The host supplies the configured
+Better Auth instance and database. `src/api/server.ts` provides the host and serves the API with
+`Bun.serve`. Contract generation uses `createApi()` without a host. Better Auth is
 mounted unchanged at `/api/auth/*`, outside the contract, from the one `createAuth(settings)` in
 `core/auth`. Application operations live under `/api/v1`.
 

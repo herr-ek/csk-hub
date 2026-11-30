@@ -148,7 +148,9 @@ deploy/publish-image.sh --ref HEAD --no-push           # build and check only, i
 Publishing checks out exactly that commit in a temporary worktree, runs lint, typecheck and the
 tests, builds both targets for `PLATFORM` (default `linux/amd64`) and pushes
 `IMAGE-api:sha-<commit>` and `IMAGE-web:sha-<commit>` (default `IMAGE` is
-`ghcr.io/herr-ek/csk-hub`). It needs `VITE_VAPID_PUBLIC_KEY` and an existing registry login.
+`ghcr.io/herr-ek/csk-hub`). The checks require a local PostgreSQL URL in `.env` (or `ENV_FILE`)
+and credentials that can create disposable databases. Publishing needs `VITE_VAPID_PUBLIC_KEY`
+and an existing registry login.
 `--deploy` calls `deploy-image.sh`, which posts the stack's Portainer webhook
 (`PORTAINER_WEBHOOK_URL`, a credential kept out of the repository) with both image references.
 Neither script has been run against a registry or Portainer.

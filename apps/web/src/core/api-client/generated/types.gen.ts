@@ -2095,7 +2095,7 @@ export type AcknowledgeActivityErrors = {
      */
     404: unknown;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -2178,7 +2178,7 @@ export type UpdateLocalePreferenceErrors = {
      */
     401: ApiError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -2211,7 +2211,7 @@ export type GetPushSubscriptionStatusErrors = {
      */
     401: ApiError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -2244,7 +2244,7 @@ export type RegisterPushSubscriptionErrors = {
      */
     401: ApiError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -2277,7 +2277,7 @@ export type SendTestPushNotificationErrors = {
      */
     401: ApiError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -2310,7 +2310,7 @@ export type RemovePushSubscriptionErrors = {
      */
     401: ApiError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -2343,7 +2343,7 @@ export type ActivateAccountErrors = {
      */
     401: ActivationError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -2376,7 +2376,7 @@ export type DescribeConsentRequestErrors = {
      */
     401: ApiError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -2446,7 +2446,7 @@ export type UpdateOidcClientErrors = {
      */
     404: ApiError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -2587,7 +2587,7 @@ export type UpdateProfileErrors = {
      */
     404: ApiError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -2668,7 +2668,7 @@ export type StartConversationErrors = {
      */
     409: MessagingError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -2815,7 +2815,7 @@ export type SendMessageErrors = {
      */
     409: MessagingError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -2857,7 +2857,7 @@ export type MarkConversationReadErrors = {
      */
     403: MessagingError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -2906,7 +2906,7 @@ export type AddGroupConversationMembersErrors = {
      */
     409: MessagingError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -2951,7 +2951,7 @@ export type RenameGroupConversationErrors = {
      */
     404: MessagingError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -2990,7 +2990,7 @@ export type LeaveGroupConversationErrors = {
      */
     404: MessagingError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -3084,7 +3084,7 @@ export type CreatePostErrors = {
      */
     409: PostConflict;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
     /**
@@ -3320,7 +3320,7 @@ export type SaveDraftErrors = {
      */
     409: PostConflict;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
     /**
@@ -3387,7 +3387,7 @@ export type EditPublishedPostErrors = {
      */
     409: PostConflict;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
     /**
@@ -3443,7 +3443,7 @@ export type UnpublishPostErrors = {
      */
     409: PostConflict;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
     /**
@@ -3499,7 +3499,7 @@ export type DiscardDraftErrors = {
      */
     409: PostConflict;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
     /**
@@ -3534,7 +3534,7 @@ export type MarkPostReadErrors = {
      */
     401: ApiError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -3600,7 +3600,7 @@ export type CreateEventErrors = {
      */
     409: EventViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -3732,7 +3732,7 @@ export type CreateLocationErrors = {
      */
     409: EventViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -3775,7 +3775,7 @@ export type UpdateLocationErrors = {
      */
     409: EventViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -3818,7 +3818,7 @@ export type ArchiveLocationErrors = {
      */
     409: EventViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -3888,7 +3888,7 @@ export type CreateAbsenceReasonErrors = {
      */
     409: EventViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -3931,7 +3931,7 @@ export type RenameAbsenceReasonErrors = {
      */
     409: EventViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -3974,7 +3974,7 @@ export type ArchiveAbsenceReasonErrors = {
      */
     409: EventViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -4051,7 +4051,7 @@ export type PreviewRehearsalSeriesErrors = {
      */
     409: EventViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -4092,7 +4092,7 @@ export type CreateRehearsalSeriesErrors = {
      */
     409: EventViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -4133,7 +4133,7 @@ export type PublishRehearsalDraftsErrors = {
      */
     409: EventViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -4176,7 +4176,7 @@ export type DeleteEventErrors = {
      */
     409: EventViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -4250,7 +4250,7 @@ export type UpdateEventErrors = {
      */
     409: EventViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -4324,7 +4324,7 @@ export type ChangeEventStatusErrors = {
      */
     409: EventViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -4367,7 +4367,7 @@ export type SetEventLocationErrors = {
      */
     409: EventViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -4410,7 +4410,7 @@ export type RespondToEventErrors = {
      */
     409: EventViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -4518,7 +4518,7 @@ export type AddOrganisationGroupMembersErrors = {
      */
     409: OrgStructureViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -4561,7 +4561,7 @@ export type RemoveGroupMemberErrors = {
      */
     409: OrgStructureViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -4602,7 +4602,7 @@ export type CreateOtherGroupErrors = {
      */
     409: OrgStructureViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -4645,7 +4645,7 @@ export type RenameGroupErrors = {
      */
     409: OrgStructureViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -4688,7 +4688,7 @@ export type ArchiveGroupErrors = {
      */
     409: OrgStructureViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -4758,7 +4758,7 @@ export type CreateGigGroupErrors = {
      */
     409: OrgStructureViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -4840,7 +4840,7 @@ export type RefillGigGroupErrors = {
      */
     409: OrgStructureViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -4922,7 +4922,7 @@ export type RecordMembershipErrors = {
      */
     409: OrgStructureViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -4965,7 +4965,7 @@ export type CorrectMembershipErrors = {
      */
     409: OrgStructureViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -5006,7 +5006,7 @@ export type RecordAppointmentErrors = {
      */
     409: OrgStructureViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -5049,7 +5049,7 @@ export type CorrectAppointmentErrors = {
      */
     409: OrgStructureViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -5188,7 +5188,7 @@ export type PlaceSingerErrors = {
      */
     409: OrgStructureViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -5232,7 +5232,7 @@ export type ChangeSingerVoiceErrors = {
      */
     409: OrgStructureViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -5276,7 +5276,7 @@ export type LeaveChoirErrors = {
      */
     409: OrgStructureViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -5317,7 +5317,7 @@ export type FillPositionErrors = {
      */
     409: OrgStructureViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -5360,7 +5360,7 @@ export type EndAppointmentErrors = {
      */
     409: OrgStructureViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -5430,7 +5430,7 @@ export type InviteUserErrors = {
      */
     409: EmailExists;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
     /**
@@ -5471,7 +5471,7 @@ export type FindExistingUserEmailsErrors = {
      */
     403: ApiError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -5508,7 +5508,7 @@ export type ImportUsersErrors = {
      */
     403: ApiError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
@@ -5555,7 +5555,7 @@ export type ActivateUserErrors = {
      */
     409: UserCommandViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
     /**
@@ -5606,7 +5606,7 @@ export type DeactivateUserErrors = {
      */
     409: UserCommandViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
     /**
@@ -5657,7 +5657,7 @@ export type EraseUserErrors = {
      */
     409: UserCommandViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
     /**
@@ -5708,7 +5708,7 @@ export type ResendInvitationErrors = {
      */
     409: UserCommandViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
     /**
@@ -5759,7 +5759,7 @@ export type ChangeUserRolesErrors = {
      */
     409: UserCommandViolation;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
     /**
@@ -5803,7 +5803,7 @@ export type SendBroadcastErrors = {
      */
     403: ApiError;
     /**
-     * The request body exceeds 1 MiB.
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
 };
