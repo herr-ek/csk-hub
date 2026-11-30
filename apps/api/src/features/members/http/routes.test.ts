@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from "bun:test"
+import { getMemberProfile, getProfileEditor, listMembers, updateProfile } from "@csk-hub/api-client"
 import {
   cskToday,
   currentOrganisationYear,
@@ -10,12 +11,6 @@ import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { conversation, directConversation } from "@/core/db/schema/messaging"
 import { appointPosition, createChoir, createOrganisationGroup, placeSinger } from "@/features/org-structure"
-import {
-  getMemberProfile,
-  getProfileEditor,
-  listMembers,
-  updateProfile
-} from "../../../../../web/src/core/api-client/generated"
 
 const database = await createTestDatabase()
 afterAll(() => database?.drop())

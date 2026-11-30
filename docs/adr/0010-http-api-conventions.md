@@ -6,7 +6,7 @@ status: proposed
 
 The OpenAPI 3.0.3 contract is generated from Hono Zod OpenAPI route schemas, and the TypeScript
 client from that contract with Hey API. The contract is committed as `apps/api/openapi.json` and the
-client under `apps/web/src/core/api-client/generated`; `bun run api:check` fails when a clean
+client under `packages/api-client/src/generated`; `bun run api:check` fails when a clean
 `bun run api:generate` changes either. The schemas are the source of truth, so these rules apply to
 them, and `apps/api/src/core/http` holds the one implementation of each:
 

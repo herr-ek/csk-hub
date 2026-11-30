@@ -1,4 +1,4 @@
-import type { GroupLabel } from "@/core/api-client/generated"
+import type { GroupLabel } from "@csk-hub/api-client"
 import { useTranslations } from "@/core/i18n/translations"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { PostTime } from "./PostTime"

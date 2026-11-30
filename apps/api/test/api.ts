@@ -1,10 +1,10 @@
 import { expect } from "bun:test"
+import { createClient } from "@csk-hub/api-client/client"
 import { eq } from "drizzle-orm"
 import { createApi } from "@/api/app"
 import { createAuth } from "@/core/auth"
 import { user } from "@/core/db/schema/auth"
 import type { ApiDependencies } from "@/core/http"
-import { createClient } from "../../web/src/core/api-client/generated/client"
 import type { TestDatabase } from "./database"
 
 export const testOrigin = "http://localhost:3101"

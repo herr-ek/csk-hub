@@ -16,7 +16,7 @@
     "vercel-build": "bun build apps/api/src/api/vercel.ts --target=node --external=pg-native --outfile=apps/api/dist/vercel.mjs",
     "tst": "bun test ./deploy --dots && bun run --cwd packages/shared test --dots && bun run --cwd apps/api test --dots && bun run --cwd apps/web test --dots",
     "lint": "biome check",
-    "typecheck": "bun run --cwd packages/shared typecheck && bun run --cwd apps/api typecheck && bun run --cwd apps/web typecheck && tsc --noEmit -p deploy && tsc --noEmit -p e2e",
+    "typecheck": "bun run --cwd packages/shared typecheck && bun run --cwd packages/api-client typecheck && bun run --cwd apps/api typecheck && bun run --cwd apps/web typecheck && tsc --noEmit -p deploy && tsc --noEmit -p e2e",
     "e2e": "bun e2e/run.ts",
     "format": "biome check --write --linter-enabled=false",
     "ops": "bun run --cwd apps/api ops",

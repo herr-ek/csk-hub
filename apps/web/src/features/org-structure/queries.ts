@@ -1,3 +1,14 @@
+import {
+  getAdminOverview,
+  getBoardRoster,
+  getChoirPositionsRoster,
+  getChoirsRoster,
+  getCommitteesRoster,
+  getGigGroup,
+  getGigGroups,
+  getGroupHistory,
+  type OrganisationPermissions
+} from "@csk-hub/api-client"
 import type { IsoDate } from "@csk-hub/shared/core/org-structure"
 import type {
   ChoirStructure,
@@ -13,17 +24,6 @@ import type {
 } from "@csk-hub/shared/features/org-structure/model"
 import { queryOptions } from "@tanstack/react-query"
 import { browserApiClient as client } from "@/core/api-client/browser"
-import {
-  getAdminOverview,
-  getBoardRoster,
-  getChoirPositionsRoster,
-  getChoirsRoster,
-  getCommitteesRoster,
-  getGigGroup,
-  getGigGroups,
-  getGroupHistory,
-  type OrganisationPermissions
-} from "@/core/api-client/generated"
 import { read } from "@/core/api-client/result"
 
 /**

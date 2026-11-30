@@ -1,8 +1,3 @@
-import { type GroupType, ORG_STRUCTURE_VIOLATIONS, type PositionCode } from "@csk-hub/shared/core/org-structure"
-import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
-import { browserApiClient as client } from "@/core/api-client/browser"
-import { useCommandAction } from "@/core/api-client/command"
-import { formFlag, formText, formValue, formValues } from "@/core/api-client/form"
 import {
   addOrganisationGroupMembers,
   archiveGroup,
@@ -21,7 +16,12 @@ import {
   refillGigGroup,
   removeGroupMember,
   renameGroup
-} from "@/core/api-client/generated"
+} from "@csk-hub/api-client"
+import { type GroupType, ORG_STRUCTURE_VIOLATIONS, type PositionCode } from "@csk-hub/shared/core/org-structure"
+import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
+import { browserApiClient as client } from "@/core/api-client/browser"
+import { useCommandAction } from "@/core/api-client/command"
+import { formFlag, formText, formValue, formValues } from "@/core/api-client/form"
 import type { ApiResult } from "@/core/api-client/result"
 import { membersQueryKey } from "@/features/members/queries"
 import { organisationQueryKey } from "../queries"

@@ -1,6 +1,4 @@
 import { afterAll, expect, test } from "bun:test"
-import { createApiHarness } from "@test/api"
-import { createTestDatabase, describeWithDatabase } from "@test/database"
 import {
   addGroupConversationMembers,
   getConversation,
@@ -12,7 +10,9 @@ import {
   searchMessageRecipients,
   sendMessage,
   startConversation
-} from "../../../../../web/src/core/api-client/generated"
+} from "@csk-hub/api-client"
+import { createApiHarness } from "@test/api"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
 
 const database = await createTestDatabase()
 

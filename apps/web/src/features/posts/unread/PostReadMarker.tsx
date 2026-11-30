@@ -1,7 +1,7 @@
+import { markPostRead } from "@csk-hub/api-client"
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect } from "react"
 import { browserApiClient as client } from "@/core/api-client/browser"
-import { markPostRead } from "@/core/api-client/generated"
 import { newsFeedQueryKey, postUnreadQueryKey } from "../queries"
 
 /**

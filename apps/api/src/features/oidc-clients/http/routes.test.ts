@@ -1,8 +1,8 @@
 import { afterAll, expect, test } from "bun:test"
+import { describeConsentRequest } from "@csk-hub/api-client"
 import { createApiHarness, testOrigin } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { withReleasedClaims } from "@/core/auth/oauth/client-claims"
-import { describeConsentRequest } from "../../../../../web/src/core/api-client/generated"
 
 const database = await createTestDatabase()
 afterAll(() => database?.drop())

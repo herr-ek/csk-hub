@@ -4,7 +4,7 @@
  */
 import { $ } from "bun"
 
-const generated = ["apps/api/openapi.json", "apps/web/src/core/api-client/generated"]
+const generated = ["apps/api/openapi.json", "packages/api-client/src/generated"]
 
 $.cwd(new URL("../..", import.meta.url).pathname)
 const changes = (await $`git status --porcelain -- ${generated}`.text()).trim()

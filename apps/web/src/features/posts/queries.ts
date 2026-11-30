@@ -1,6 +1,3 @@
-import { infiniteQueryOptions, type QueryClient, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect } from "react"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import {
   getEditablePost,
   getPost,
@@ -9,7 +6,10 @@ import {
   listLatestPosts,
   listNewsFeed,
   listOwnDrafts
-} from "@/core/api-client/generated"
+} from "@csk-hub/api-client"
+import { infiniteQueryOptions, type QueryClient, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect } from "react"
+import { browserApiClient as client } from "@/core/api-client/browser"
 import { read } from "@/core/api-client/result"
 
 /** Every Posts read, so a Posts change refreshes them together. */

@@ -46,14 +46,16 @@ The repository is a Bun workspace. Each package declares its own dependencies, t
   domain models, form schemas and validation message IDs, the rich-text document
   schema, roles, locales and the enum value lists (`src/shared/enum-values.ts`). It imports nothing
   from the apps and uses relative imports only.
+- `packages/api-client` (`@csk-hub/api-client`): the generated TypeScript SDK and wire types.
+  The web app uses it at runtime, and the API uses it in HTTP tests.
 
 Inside each app, `@/*` is that app's `src`. Both apps import shared code as
-`@csk-hub/shared/<path under packages/shared/src>`. The web app never imports API modules: types
-for API data belong in `packages/shared` or, once the API publishes one, its generated client. Put
-a module in `packages/shared` only when both applications run it.
+`@csk-hub/shared/<path under packages/shared/src>`. The web app imports HTTP request and response
+types from `@csk-hub/api-client` and domain types from `packages/shared`. Put a module in
+`packages/shared` only when both applications run it.
 
-Each package keeps the same `src` layout, so one feature may have files at the same relative path
-in all three, for example its operations in `apps/api/src/features/<name>`, its screens in
+The apps and `packages/shared` keep the same `src` layout, so one feature may have files at the same
+relative path in all three, for example its operations in `apps/api/src/features/<name>`, its screens in
 `apps/web/src/features/<name>` and its model in `packages/shared/src/features/<name>`. The `src/...`
 paths below are relative to whichever package holds the module.
 
@@ -82,8 +84,9 @@ resolved request. A feature defines its routes with `createRoute`, exports its r
 `features/<name>/http/index.ts` and mounts it in `app.ts`. Handlers call `c.var.resolveRequest()`
 once per operation for a fresh actor; never take identity from the request body.
 
-The OpenAPI contract (`apps/api/openapi.json`) and the web app's client
-(`apps/web/src/core/api-client/generated`) are generated and committed. After changing a route,
+The OpenAPI contract (`apps/api/openapi.json`) and the SDK (`packages/api-client/src/generated`)
+are generated and committed. Import SDK operations and types from `@csk-hub/api-client` and the
+fetch client factory from `@csk-hub/api-client/client`. After changing a route,
 run `bun run api:generate`; `bun run api:check` fails when either is stale. The generator runs from
 `tools/openapi-client/`, which has its own `package.json` and lockfile and is not a workspace
 member, because Hey API needs TypeScript 6.
@@ -94,8 +97,8 @@ member, because Hey API needs TypeScript 6.
 composition root: the route tree, the query client, the layouts and each area's list of pages in
 `src/app/routes/`. A feature exports its screens from its `index.ts` and its query options from
 its `queries.ts`; the router imports the queries statically and the screens lazily, so each
-feature is a code chunk of its own. Screens call the API through the generated client
-(`src/core/api-client`) and Better Auth through `authClient`. The
+feature is a code chunk of its own. Screens call SDK operations with `browserApiClient` from
+`src/core/api-client` and call Better Auth through `authClient`. The
 [web shell guide](../apps/web/src/app/README.md) covers the session, the access guards, caching
 and how to add a page.
 
@@ -171,7 +174,8 @@ A feature may carry a `README.md` at its root for rules a reader cannot infer fr
 
 Dependencies should point inward toward stable infrastructure and generic helpers:
 
-- Both apps may import `packages/shared`; it imports neither app. The web app never imports the API.
+- Both apps may import `packages/shared` and `packages/api-client`; neither package imports app code.
+  The web app never imports the API.
 - Feature modules may import `src/core` and `src/shared`.
 - A feature may import another feature only through that feature's public entrypoint.
 - `src/shared` may import other `src/shared` modules, but not `src/core` or `src/features`.

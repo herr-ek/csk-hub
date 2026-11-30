@@ -1,6 +1,6 @@
+import { searchBroadcastRecipients } from "@csk-hub/api-client"
 import { queryOptions } from "@tanstack/react-query"
 import { browserApiClient as client } from "@/core/api-client/browser"
-import { searchBroadcastRecipients } from "@/core/api-client/generated"
 import { read } from "@/core/api-client/result"
 
 export function broadcastRecipientsQuery(search = "") {

@@ -1,6 +1,6 @@
+import { type CurrentCapabilities, getCurrentCapabilities } from "@csk-hub/api-client"
 import { queryOptions, useQuery } from "@tanstack/react-query"
 import { browserApiClient } from "./browser"
-import { type CurrentCapabilities, getCurrentCapabilities } from "./generated"
 import { read } from "./result"
 
 /**

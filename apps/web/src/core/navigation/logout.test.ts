@@ -24,7 +24,7 @@ if (process.env.CSK_LOGOUT_TEST_FILE !== import.meta.path) {
   const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator")
 
   mock.module("@/core/auth/auth-client", () => ({ authClient: { signOut } }))
-  mock.module("@/core/api-client/generated", () => ({
+  mock.module("@csk-hub/api-client", () => ({
     removePushSubscription: async ({ body }: { body: { endpoint: string } }) => ({
       data: { removed: await revoke(body.endpoint) }
     })

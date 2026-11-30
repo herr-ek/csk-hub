@@ -1,5 +1,5 @@
+import type { MemberGroup } from "@csk-hub/api-client"
 import { type PositionCode, positionCodeKey } from "@csk-hub/shared/core/org-structure"
-import type { MemberGroup } from "@/core/api-client/generated"
 import { useTranslations } from "@/core/i18n/translations"
 
 type PositionTitle = Pick<MemberGroup["positions"][number], "positionCode" | "name">

@@ -37,7 +37,7 @@ Implemented User workflows include:
 ## Layout
 
 The repository is a Bun workspace: a [Hono](https://hono.dev/) API in `apps/api`, a Vite single-page
-app in `apps/web` and code both use in `packages/shared` (see
+app in `apps/web`, code both use in `packages/shared` and the generated SDK in `packages/api-client` (see
 [codebase structure](docs/codebase-structure.md#workspace-packages)). The API serves `/api/*` and
 `/.well-known/*`; the web app is static files served beside it under one origin. `bun run dev`
 starts the API on port 3101 and the web app on port 3100, which proxies the API's paths.
@@ -91,7 +91,7 @@ Prerequisites: [Bun](https://bun.sh/), Docker, and OpenSSL.
    bun run api:check
    ```
 
-   `api:check` regenerates the OpenAPI contract and the web app's API client and fails if the
+   `api:check` regenerates the OpenAPI contract and the API client package and fails if the
    committed copies are stale; run `bun run api:generate` and commit the result after changing an
    API route.
 
