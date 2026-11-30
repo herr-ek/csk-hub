@@ -1,0 +1,115 @@
+import { groupMemberIds } from "@csk-hub/shared/features/messaging/model/group-conversation"
+import { createRoute, z } from "@hono/zod-openapi"
+import { type createRouter, errorResponses, jsonBody, jsonResponse } from "@/core/http"
+import { createGroupConversation } from "../group-conversations"
+import { markConversationRead } from "../read-models/conversation/read"
+import { sendMessage, startDirectConversation } from "../sending"
+import { ConversationRefSchema, caller, conversationId, conversationParams } from "./context"
+import { failures } from "./errors"
+
+export function registerMessagesRoutes(router: ReturnType<typeof createRouter>) {
+  router
+    .openapi(
+      createRoute({
+        method: "post",
+        path: "/conversations",
+        operationId: "startConversation",
+        summary: "Starts a Direct Conversation with a first Message (one member) or a named Group Conversation.",
+        description:
+          "Retrying with the same `idempotencyKey` returns the original Conversation instead of creating another.",
+        tags: ["messaging"],
+        request: jsonBody(
+          z.object({
+            memberIds: z.array(z.string()).min(1),
+            text: z
+              .string()
+              .optional()
+              .openapi({ description: "The first Message; required for a Direct Conversation." }),
+            name: z.string().optional().openapi({ description: "Required for a Group Conversation." }),
+            idempotencyKey: z.string()
+          })
+        ),
+        responses: {
+          200: jsonResponse("The Conversation.", ConversationRefSchema),
+          401: errorResponses[401],
+          ...failures(400, 403, 404, 409)
+        }
+      }),
+      async (c) => {
+        const { context } = await caller(c)
+        const input = c.req.valid("json")
+        const memberIds = groupMemberIds(input.memberIds)
+        const result =
+          memberIds.length === 1
+            ? await startDirectConversation(
+                { recipientId: memberIds[0], text: input.text, idempotencyKey: input.idempotencyKey },
+                context
+              )
+            : await createGroupConversation(
+                { name: input.name, memberIds, idempotencyKey: input.idempotencyKey },
+                context
+              )
+        if (!("created" in result) || result.created) c.var.services.scheduleDelivery()
+        return c.json({ conversationId: result.conversationId }, 200)
+      }
+    )
+    .openapi(
+      createRoute({
+        method: "post",
+        path: "/conversations/{conversationId}/messages",
+        operationId: "sendMessage",
+        summary: "Appends a Message. Retrying with the same `idempotencyKey` returns the original Message.",
+        description: "Reusing a key for different text is `IDEMPOTENCY_KEY_REUSED`.",
+        tags: ["messaging"],
+        request: {
+          params: conversationParams,
+          ...jsonBody(z.object({ text: z.string(), idempotencyKey: z.string() }))
+        },
+        responses: {
+          200: jsonResponse(
+            "The Message; `created` is false for a retry.",
+            z
+              .object({ conversationId: z.string(), id: z.string(), sequence: z.int(), created: z.boolean() })
+              .openapi("SentMessage")
+          ),
+          401: errorResponses[401],
+          ...failures(400, 403, 404, 409)
+        }
+      }),
+      async (c) => {
+        const { context } = await caller(c)
+        const input = c.req.valid("json")
+        const result = await sendMessage({ conversationId: conversationId(c), ...input }, context)
+        if (result.created) c.var.services.scheduleDelivery()
+        return c.json(
+          { conversationId: result.conversationId, id: result.id, sequence: result.sequence, created: result.created },
+          200
+        )
+      }
+    )
+    .openapi(
+      createRoute({
+        method: "post",
+        path: "/conversations/{conversationId}/read",
+        operationId: "markConversationRead",
+        summary: "Advances the caller's read cursor to a Message they were shown.",
+        tags: ["messaging"],
+        request: { params: conversationParams, ...jsonBody(z.object({ sequence: z.int(), token: z.string() })) },
+        responses: {
+          200: jsonResponse(
+            "Whether the cursor moved.",
+            z.object({ changed: z.boolean() }).openapi("ConversationReadResult")
+          ),
+          401: errorResponses[401],
+          ...failures(400, 403)
+        }
+      }),
+      async (c) => {
+        const { context } = await caller(c)
+        const { sequence, token } = c.req.valid("json")
+        const changed = await markConversationRead(conversationId(c), sequence, token, context)
+        if (changed) c.var.services.scheduleDelivery()
+        return c.json({ changed }, 200)
+      }
+    )
+}
