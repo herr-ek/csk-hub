@@ -2,7 +2,7 @@ import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-uti
 import type { ActivityToastText } from "@csk-hub/shared/core/realtime/toast-text"
 import { and, eq, isNull, or, sql } from "drizzle-orm"
 import { env } from "@/core/config/env"
-import { db, type Transaction } from "@/core/db"
+import { type Database, db, type Transaction } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { user } from "@/core/db/schema/auth"
 import {
@@ -14,8 +14,8 @@ import {
 import { queueActivity } from "@/core/realtime/outbox"
 import { messageSnippet } from "./message-snippet"
 
-async function activeConversationUsers(tx: Transaction, conversationId: string) {
-  return tx
+async function activeConversationUsers(database: Database, conversationId: string) {
+  return database
     .select({ id: user.id })
     .from(conversationReadState)
     .innerJoin(user, eq(user.id, conversationReadState.userId))
@@ -87,7 +87,7 @@ export async function queueConversationActivity(tx: Transaction, conversationId:
 
 /** Rechecks current authority at stream delivery, acknowledgement, and push dispatch. */
 export async function canReceiveConversationActivity(userId: string, conversationId: string) {
-  const members = await db.transaction((tx) => activeConversationUsers(tx, conversationId))
+  const members = await activeConversationUsers(db, conversationId)
   return members.some(({ id }) => id === userId)
 }
 

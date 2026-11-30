@@ -4,7 +4,7 @@ import type { Context } from "hono"
 import { createMiddleware } from "hono/factory"
 import { createAuthorization, type RequestAuthorization } from "@/core/authz/authorization"
 import type { AuthorizationActor } from "@/core/authz/model"
-import type { Transaction } from "@/core/db"
+import type { Database } from "@/core/db"
 import { type ApiEnv, createRouter, domainError, errorResponses } from "@/core/http"
 
 /*
@@ -35,8 +35,7 @@ export function createOrganisationRouter() {
 export type OrganisationRouter = ReturnType<typeof createOrganisationRouter>
 
 /**
- * Admits only those who may manage the organisation, before their input is read. Commands check
- * again inside their transaction.
+ * Admits only those who may manage the organisation, before their input is read.
  */
 export const organisationManager = createMiddleware<OrganisationEnv>(async (c, next) => {
   const { authorization } = await c.var.resolveRequest()
@@ -50,20 +49,17 @@ export function permissionsOf(c: Context<OrganisationEnv>) {
 }
 
 /**
- * Runs one organisation command in a transaction that first re-resolves the Admin, so a demotion
- * racing the request refuses it. A refused command answers its rule's 409.
+ * Re-resolves the Admin immediately before invoking the command.
  */
 export async function runCommand(
   c: Context<OrganisationEnv>,
-  command: (tx: Transaction) => Promise<OrgStructureResult<unknown>>
+  command: (database: Database) => Promise<OrgStructureResult<unknown>>
 ) {
   const { database } = c.var.services
   const { actor } = c.var.organisation
   const authorization = createAuthorization({ database, readSession: async () => ({ user: { id: actor.userId } }) })
-  const result = await database.transaction(async (tx) => {
-    ;(await authorization.forCurrentRequest(tx)).requirePermission({ action: "org.manage" })
-    return command(tx)
-  })
+  await authorization.requirePermission({ action: "org.manage" })
+  const result = await command(database)
   return result.success ? c.body(null, 204) : domainError(c, result.error)
 }
 

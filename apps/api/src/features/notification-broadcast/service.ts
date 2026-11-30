@@ -21,19 +21,17 @@ export async function notifyUsers(
   if (ids && !ids.length) return { success: false, error: "noRecipients" }
   let queued = 0
   if (env.REDIS_URL) {
-    queued = await database.transaction(async (tx) => {
-      const recipients = await tx
-        .select({ id: user.id })
-        .from(user)
-        .where(and(or(eq(user.banned, false), isNull(user.banned)), ids ? inArray(user.id, ids) : undefined))
-      const inserted = await queueActivity(
-        tx,
-        recipients.map(({ id }) => id),
-        { kind: "notification.created", toast: { title: { key: "notification" }, description: message } },
-        { body: message, href: "/", push: false }
-      )
-      return inserted ? recipients.length : 0
-    })
+    const recipients = await database
+      .select({ id: user.id })
+      .from(user)
+      .where(and(or(eq(user.banned, false), isNull(user.banned)), ids ? inArray(user.id, ids) : undefined))
+    const inserted = await queueActivity(
+      database,
+      recipients.map(({ id }) => id),
+      { kind: "notification.created", toast: { title: { key: "notification" }, description: message } },
+      { body: message, href: "/", push: false }
+    )
+    queued = inserted ? recipients.length : 0
     if (queued) scheduleDelivery()
   }
   const notification = { body: message }
