@@ -83,11 +83,6 @@ export function PrivacyPage() {
           {app.contactEmail}
         </a>
       </section>
-      <section className="space-y-2">
-        <h2 className="font-semibold">{t("idTitle")}</h2>
-        <p>{t("idBody")}</p>
-        <p>{t("appSession")}</p>
-      </section>
     </article>
   )
 }

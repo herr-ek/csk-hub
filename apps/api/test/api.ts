@@ -15,7 +15,7 @@ export type TestMember = { id: string; email: string; name: string }
 
 /**
  * The real API over a disposable database, signed in through Better Auth like a browser. Requests
- * carry the Hub `Origin`, as the web app and native clients do.
+ * carry the Hub `Origin`.
  */
 export function createApiHarness(
   database: TestDatabase,
@@ -47,7 +47,6 @@ export function createApiHarness(
     {
       auth,
       database: database.db,
-      secret,
       scheduleDelivery: () => {
         delivery.scheduled++
       }

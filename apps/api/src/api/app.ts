@@ -12,7 +12,6 @@ import {
 import { createRealtimeRouter } from "@/core/realtime/http"
 import { accountRouter } from "@/features/account/http"
 import { eventsRouter } from "@/features/events/http"
-import { memberIdRouter } from "@/features/member-id"
 import { membersRouter } from "@/features/members/http"
 import { conversationActivityPolicy } from "@/features/messaging/activity"
 import { messagingRouter } from "@/features/messaging/http"
@@ -81,16 +80,12 @@ export function createApi(host?: ApiHost, configure = (dependencies: ApiDependen
 
   api.use(`${APPLICATION_API_PREFIX}/*`, limitBody, async (c, next) => {
     // Session cookies authenticate these requests, so state changes must come from Hub itself:
-    // browsers send Origin on unsafe requests, and Hub's own servers and apps set it.
+    // browsers send Origin on unsafe requests, and Hub's own servers set it.
     if (!SAFE_METHODS.has(c.req.method) && !isHubOrigin(c.req.header("origin"), c.req.url, host?.publicOrigin)) {
       return apiError(c, 403, "FORBIDDEN")
     }
     await next()
   })
-
-  // Frozen paths that predate /api/v1; the installed iPhone app uses them unchanged.
-  api.use("/api/member-id/*", bindRequest)
-  api.route("/api/member-id", memberIdRouter)
 
   // Paths fixed by the browser's EventSource; Messaging decides who may receive what.
   api.use("/api/realtime/*", bindRequest, async (c, next) => {

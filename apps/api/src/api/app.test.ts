@@ -30,7 +30,7 @@ const secret = "api-assembly-test-secret-0123456789abcdef"
 const auth = createAuth({ database: db, baseURL: "http://hub.test", production: false, secret })
 
 function apiWith(overrides: Partial<ApiDependencies> = {}, publicOrigin?: string) {
-  return createApi({ auth, database: db, secret, publicOrigin }, (dependencies) => ({
+  return createApi({ auth, database: db, publicOrigin }, (dependencies) => ({
     ...dependencies,
     ...overrides
   }))
@@ -79,10 +79,8 @@ describe("API assembly", () => {
     const contract = getApiContract(createApi()) as unknown as {
       paths: Record<string, Record<string, Operation>>
     }
-    // Member ID's frozen contract answers its own INVALID_REQUEST instead.
-    const undocumented = Object.entries(contract.paths)
-      .filter(([path]) => !path.startsWith("/api/member-id/"))
-      .flatMap(([, operations]) => Object.values(operations))
+    const undocumented = Object.values(contract.paths)
+      .flatMap((operations) => Object.values(operations))
       .filter((operation) => operation.requestBody || operation.parameters?.some((p) => p.in === "query"))
       .filter(
         (operation) =>
@@ -109,7 +107,7 @@ describe("API assembly", () => {
 
   test("delegates every auth URL to Better Auth unchanged", async () => {
     const seen: string[] = []
-    const api = createApi({ auth, database: db, secret }, (dependencies) => ({
+    const api = createApi({ auth, database: db }, (dependencies) => ({
       ...dependencies,
       services: {
         ...dependencies.services,

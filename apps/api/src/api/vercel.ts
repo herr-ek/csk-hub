@@ -11,7 +11,6 @@ import { createApi } from "./app"
 export const api = createApi({
   auth: createConfiguredAuth(db),
   database: db,
-  secret: env.BETTER_AUTH_SECRET,
   // Vercel-only: a preview answers on its deployment and branch hostnames, so writes must come
   // from the host the request was sent to. Better Auth allows exactly those two hosts.
   publicOrigin: env.ENVIRONMENT === "preview" ? undefined : new URL(env.BETTER_AUTH_URL).origin,

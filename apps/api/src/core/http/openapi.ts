@@ -25,14 +25,9 @@ export function commandResponses(description: string) {
   }
 }
 
-/** An instant as an RFC 3339 UTC string, e.g. `2026-05-01T18:00:00.000Z`. The default for times. */
+/** An instant as an RFC 3339 UTC string, e.g. `2026-05-01T18:00:00.000Z`. */
 export function instant() {
   return z.string().openapi({ format: "date-time" })
-}
-
-/** An instant as Unix milliseconds, only where an installed client already expects numbers. */
-export function unixMillis() {
-  return z.number().int().openapi({ description: "Unix milliseconds." })
 }
 
 const MAX_PAGE_SIZE = 100
