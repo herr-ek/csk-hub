@@ -1,0 +1,87 @@
+# HTTP API
+
+Use this guide when adding or changing a route or reviewing a change to the OpenAPI contract.
+
+## Route implementation
+
+A feature defines its routes with `createRoute`, exports its router from
+`features/<name>/http/index.ts` and mounts it in `apps/api/src/api/app.ts`. Use the shared helpers
+in [`apps/api/src/core/http`](../apps/api/src/core/http) for router creation, request and response
+schemas, errors, command responses, timestamps and cursor pagination. Document each route's
+failures with those helpers.
+
+For protected operations, call `c.var.resolveRequest()` once. It uses the request's session
+cookies and reloads the User so revocation, expiry, deactivation and role changes apply to the
+next operation. Take caller identity from the resolved actor. `GET /api/v1/me` (`getCurrentActor`)
+returns the application contract's actor facts. Use it when refreshing authority after a 401 or
+an account-status event.
+
+## Contract generation
+
+The Hono Zod OpenAPI route schemas generate the committed OpenAPI 3.0.3 contract at
+[`apps/api/openapi.json`](../apps/api/openapi.json). Hey API generates the committed SDK in
+`packages/api-client/src/generated`. Import operations and types from `@csk-hub/api-client` and the
+fetch client factory from `@csk-hub/api-client/client`.
+
+After changing a route, run `bun run api:generate` and commit both generated outputs. Run
+`bun run api:check` to check whether regeneration changes either. The generator in
+[`tools/openapi-client`](../tools/openapi-client) has its own package and lockfile outside the
+workspace because Hey API uses the TypeScript 6 compiler API. Generation installs those pinned
+dependencies on demand.
+
+## Authentication endpoints
+
+Better Auth owns sign-in, session cookies, origin and CSRF checks, passkeys, two-factor, magic
+links, its admin endpoints and OIDC. The API mounts its handler at `/api/auth/*` and serves the
+OIDC discovery documents. Hosts use the same `createAuth(settings)` without framework-specific
+cookie plugins. Use the Better Auth client and its `/api/auth/reference` for these endpoints.
+See the [auth boundary decision](adr/0009-better-auth-stays-outside-the-api-contract.md) and the
+[OIDC integration guide](../apps/api/src/core/auth/oauth/README.md).
+
+## Wire conventions
+
+- **Paths.** Versioned application operations live under `/api/v1`.
+- **Operation IDs.** Give every route a lower camelCase `operationId` with a verb and noun, unique
+  across the API (`getCurrentActor`, `listEvents`, `publishPost`). It names the generated SDK
+  function.
+- **Errors.** Failures return JSON `{ "code": "<CODE>" }` with a stable upper-snake-case code.
+  Use a shared code (`UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`,
+  `PAYLOAD_TOO_LARGE`, `INTERNAL`) or a feature code. Clients branch on the code and supply the
+  display text. Validation failures are 400 and add
+  `issues: [{ path, code }]`, where `code` is the validation message ID the schema names, or else
+  the Zod issue code. The application body limit returns 413 `PAYLOAD_TOO_LARGE` above 1 MiB.
+  The standalone server returns an empty 413 above its 2 MiB transport limit. Use 401 when the
+  request has no actor, 403 when the actor lacks authority, and 404 when existence itself is private.
+- **Feature codes on other statuses.** Where a feature's screens tell failures apart that the
+  shared codes merge, it may supply a documented feature code on 400, 401, 403, 404 or 500 while
+  keeping that HTTP status.
+  Messaging uses feature codes on 400, 401, 403, 404 and 409. Account activation uses password-policy
+  codes on 400 and `INVALID_LINK` on 401. Push uses `INVALID_SUBSCRIPTION` on 400, and broadcasts
+  use `MESSAGE_REQUIRED` and `USER_REQUIRED` on 400. User administration uses `USER_NOT_FOUND`
+  on 404 and `UNAVAILABLE` on 500.
+- **Domain failures.** A command refused by a domain rule answers 409 with the feature's failure
+  kind as its code (`group-name-taken` travels as `GROUP_NAME_TAKEN`), and documents every code it
+  can return.
+- **Commands.** A command with nothing to return answers 204.
+- **Timestamps.** Instants are RFC 3339 strings in UTC with a `Z` suffix (`date-time`).
+  Calendar dates without time are `YYYY-MM-DD` (`date`).
+- **Pagination.** Collections that can grow use opaque cursors without total counts by default.
+  Request `?cursor=&limit=` and return
+  `{ "items": [...], "nextCursor": string | null }`. `null` means the end. Small bounded
+  collections return a plain `items` array. The member directory keeps `?page=` with
+  `{ items, page, totalPages, total }` because its screen shows numbered pages and a count. The
+  screens that show entire collections currently leave them unpaged. These include past managed
+  Events (`listManagedEvents?when=past`), the inbox (`listConversations`), the user list
+  (`listUsers`) and a Group's history (`getGroupHistory`).
+  Paging one later adds a cursor beside its current shape.
+- **Nullability.** Response fields are always present. Declare fields that can have an absent
+  value as `nullable` and return `null` in that case. For an optional request field, omission
+  means "unchanged" and `null` means "clear".
+- **Caching.** Every `/api/v1` response is `Cache-Control: private, no-store`, because each is
+  personalised by the caller's session.
+- **Cross-site writes.** Session cookies authenticate `/api/v1`, so a request with an unsafe
+  method must carry an `Origin` that matches the Hub's public origin. With no public origin
+  configured, the origin's host must match the API's host. The API returns `403 FORBIDDEN` for
+  missing or mismatched origins. Browsers send the header, and Hub's own servers set it.
+- **Permissions.** A response may include `permissions` for the current User as UI hints. They
+  are computed per request, never cached, and every operation re-checks authority.

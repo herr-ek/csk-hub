@@ -82,8 +82,6 @@ not a universal bypass. Unknown actions and invalid/missing resources fail close
 | `group.manageContent`, `group.manageEvents` | Admin for an active Group, or current Position appointee in the exact active non-Choir Group |
 | `group.manageMemberships`, `group.managePositions` | Admin, for an existing active Group |
 | `org.manage`, `user.administer`, `notification.broadcast`, `oidcClient.manage`, `admin.access` | Explicit Admin grants; feature-specific safeguards still apply |
-| `memberId.issue` | Active Users may present their own temporary ID |
-| `memberId.verify` | Active Admins may verify a temporary ID |
 | `event.*` | Exact organiser management and explicit Admin grants; see Events below |
 | `member.read` | Active Users may read other active Users' shared profiles |
 | `member.readEmail` | Profile owner only; no Admin bypass |

@@ -1,10 +1,9 @@
 # Deployment
 
 How CSK Hub is packaged and hosted: two release images (API and web), a Compose stack that runs
-them, the scripts that publish and deploy them, and the Vercel setup. The decision behind this
-layout is
-[ADR 0013](../docs/adr/0013-packaging-lives-in-deploy-and-operations-ship-in-the-image.md).
-Switching between Docker and Vercel needs only environment variables.
+them, the scripts that publish and deploy them, and the Vercel setup. Packaging files live here
+following Bookie's layout. Vercel requires `vercel.json` and `api/index.mjs` at the repository root,
+which also holds `.dockerignore` because it is the Docker build context.
 
 | File | Purpose |
 | --- | --- |
@@ -36,7 +35,8 @@ name in `POSTGRES_URL` and its own `REDIS_KEY_PREFIX`.
 The API and the web app build independently:
 
 - `api` (`--target api`): Bun with the bundled API (`api.js`), the database CLI (`cli.js`) and
-  the migration SQL (`drizzle/`). Reset, seeds and drizzle-kit are not in it.
+  the migration SQL (`drizzle/`). The bundled CLI lets maintainers run the same operations from
+  a container or a workstation. Reset, seeds and drizzle-kit stay in development tooling.
 - `web` (`--target web`): Caddy with the SPA's static build and the `Caddyfile`. It holds no
   secrets.
 
@@ -61,7 +61,8 @@ On every start:
 2. `migrate` applies pending migrations with drizzle-orm's migrator as the schema owner. It then
    creates or updates the role `csk_hub_app` (password `POSTGRES_APP_PASSWORD`) and grants it row
    access to the application tables: it can't create, alter or drop anything, or read the
-   migration ledger. No default data is written.
+   migration ledger. This keeps schema changes under the migration job's credentials. Deploys
+   leave the default org structure to an explicit [database CLI bootstrap](../apps/api/src/cli/README.md#creating-the-org-structure).
 3. `api` starts only if `migrate` exited successfully. After a failed migration it stays stopped,
    and `docker compose logs migrate` says why.
 4. `web` starts once `api` is healthy.
@@ -189,7 +190,7 @@ Leave `ENVIRONMENT` unset so the API uses `VERCEL_ENV`. Don't set `POSTGRES_URL_
 **Leaving `REDIS_URL` unset disables both realtime and push notifications**, which share the
 outbox that Redis serves. In the stack the API process delivers the outbox with a worker of its
 own; on Vercel each write keeps a delivery run of up to 30 seconds alive with `waitUntil()`, so
-work left over waits for the next write (ADR 0015, `apps/api/src/core/realtime/README.md`).
+work left over waits for the next write. See the [real-time delivery guide](../apps/api/src/core/realtime/README.md#on-vercel).
 
 Nothing checks migrations during a build. Before releasing a commit that needs a new schema, run
 `bun run ops migrate --prod` from a maintainer's machine, with `POSTGRES_URL_PROD` set to the

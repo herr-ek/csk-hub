@@ -2,6 +2,13 @@
 
 Use this guide when writing or reviewing code, naming files or migrations, or writing comments. For module placement and dependency boundaries, see [codebase-structure.md](codebase-structure.md).
 
+## Lint and formatting
+
+Biome is the linter and formatter for the API, web app and tooling. Run `bun lint` for checks and
+`bun run format` to apply formatting. Biome enforces translated JSX with `noJsxLiterals`.
+The generated OpenAPI contract, SDK and Drizzle migration directory are excluded from Biome.
+Use `bun run api:check` for the contract and SDK.
+
 ## Comments
 
 Write a comment only when the code cannot convey the reason:
