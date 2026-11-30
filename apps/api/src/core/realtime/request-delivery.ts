@@ -1,4 +1,4 @@
-import { env } from "@/core/config/env"
+import { getEnv } from "@/core/config/env"
 import type { Database } from "@/core/db"
 import { deliverPendingActivity } from "./deliver-pending"
 import type { ActivityDeliveryPolicy } from "./delivery-access"
@@ -37,6 +37,6 @@ export function createRequestDelivery(
   }
 
   return () => {
-    if (env.REDIS_URL) keepAlive(run())
+    if (getEnv().REDIS_URL) keepAlive(run())
   }
 }

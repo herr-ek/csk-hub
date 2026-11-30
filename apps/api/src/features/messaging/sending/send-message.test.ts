@@ -12,14 +12,13 @@ const resolveActiveDirectCounterpart = mock()
 const appendMessage = mock()
 const db = { select: mock(), transaction: mock() }
 
-mock.module("@/core/db", () => ({ db }))
 mock.module("@csk-hub/shared/features/messaging/model/messaging-error", () => ({ MessagingAccessError }))
 mock.module("./direct-recipient", () => ({ requireActiveDirectRecipient, resolveActiveDirectCounterpart }))
 mock.module("./append-message", () => ({ appendMessage }))
 
 const { sendMessage } = await import("./send-message")
 const messaging = {
-  database: (await import("@/core/db")).db,
+  database: db,
   authorize: requirePermission
 } as unknown as import("@/features/messaging/model/context").MessagingContext
 

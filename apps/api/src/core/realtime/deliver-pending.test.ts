@@ -18,7 +18,7 @@ if (!process.env.CSK_DISPATCH_TEST) {
   })
 } else {
   const env = { REDIS_URL: "redis://localhost:6379" }
-  mock.module("@/core/config/env", () => ({ env }))
+  mock.module("@/core/config/env", () => ({ getEnv: () => env }))
   const database = {} as Database
   const policy: ActivityDeliveryPolicy = { canDeliver: async () => true, isAlreadyOpened: async () => false }
   const dispatch = mock(async (_database: Database, _policy: ActivityDeliveryPolicy, _signal?: AbortSignal) => ({

@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test"
 import { createAuth } from "@/core/auth"
 import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz/authorization"
 import { evaluatePermission } from "@/core/authz/policy-registry"
-import { db } from "@/core/db"
+import { getEnv } from "@/core/config/env"
+import { createDb } from "@/core/db"
 import type { ApiDependencies } from "@/core/http"
 import { createApi, getApiContract } from "./app"
 
@@ -25,6 +26,8 @@ function resolvingTo(actor: RequestAuthorization["actor"], impersonatedBy: strin
     sessionUserId: actor?.userId ?? null
   })
 }
+
+const db = createDb(getEnv().POSTGRES_URL)
 
 const secret = "api-assembly-test-secret-0123456789abcdef"
 const auth = createAuth({ database: db, baseURL: "http://hub.test", production: false, secret })

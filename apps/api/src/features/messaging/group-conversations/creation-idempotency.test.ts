@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, mock, test } from "bun:test"
+import { afterAll, describe, expect, test } from "bun:test"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { createTestDatabase } from "@test/database"
 import { and, eq } from "drizzle-orm"
@@ -32,25 +32,23 @@ if (!process.env.CSK_GROUP_CREATION_TEST) {
   const identity = new AsyncLocalStorage<string>()
   let failBeforeCommit = false
   const requirePermission = async () => ({ userId: identity.getStore(), isAdmin: false })
-  mock.module("@/core/db", () => ({
-    db: {
-      transaction: async <T>(work: (tx: Transaction) => Promise<T>) => {
-        if (!database) throw new Error("Local test database is unavailable")
-        return database.db.transaction(async (tx) => {
-          const result = await work(tx)
-          if (failBeforeCommit) {
-            failBeforeCommit = false
-            throw new Error("Simulated failure before commit")
-          }
-          return result
-        })
-      }
+  const db = {
+    transaction: async <T>(work: (tx: Transaction) => Promise<T>) => {
+      if (!database) throw new Error("Local test database is unavailable")
+      return database.db.transaction(async (tx) => {
+        const result = await work(tx)
+        if (failBeforeCommit) {
+          failBeforeCommit = false
+          throw new Error("Simulated failure before commit")
+        }
+        return result
+      })
     }
-  }))
+  }
   const { addGroupConversationMembers, createGroupConversation, leaveGroupConversation, renameGroupConversation } =
     await import("./commands")
   const messaging = {
-    database: (await import("@/core/db")).db,
+    database: db,
     authorize: requirePermission
   } as unknown as import("@/features/messaging/model/context").MessagingContext
 

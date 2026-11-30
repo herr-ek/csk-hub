@@ -1,7 +1,7 @@
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import type { PostAttributes, PostAudienceTarget } from "@/core/authz/model"
 import { postPolicies } from "@/core/authz/post-policies"
-import { env } from "@/core/config/env"
+import { getEnv } from "@/core/config/env"
 import type { Transaction } from "@/core/db"
 import { queueActivity, queuePublicActivity } from "@/core/realtime/outbox"
 import { getPostRefreshFacts } from "@/features/org-structure"
@@ -10,7 +10,7 @@ type Publication = { post: PostAttributes; targets: readonly PostAudienceTarget[
 
 /** Queue one content-free refresh for each active reader of either version of a publication. */
 export async function queuePostRefresh(tx: Transaction, ...publications: Publication[]) {
-  if (!env.REDIS_URL) return
+  if (!getEnv().REDIS_URL) return
   const change = { kind: "posts.changed" } as const
   if (publications.some(({ post }) => post.audienceAll)) {
     await queuePublicActivity(tx, change)

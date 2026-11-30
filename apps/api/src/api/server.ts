@@ -1,7 +1,7 @@
 import { logger } from "@csk-hub/shared/core/logging"
 import { createConfiguredAuth } from "@/core/auth"
-import { env } from "@/core/config/env"
-import { db } from "@/core/db"
+import { getEnv } from "@/core/config/env"
+import { createDb } from "@/core/db"
 import { startActivityWorker } from "@/core/realtime/worker"
 import { conversationActivityPolicy } from "@/features/messaging/activity"
 import { createApi, MAX_REQUEST_BODY_BYTES } from "./app"
@@ -11,6 +11,9 @@ import { createApi, MAX_REQUEST_BODY_BYTES } from "./app"
  * `BETTER_AUTH_URL` is the public origin browsers use; Hub's
  * own servers call the API by service name and send that origin.
  */
+
+const env = getEnv()
+const db = createDb(env.POSTGRES_URL)
 
 // Outbox delivery runs here, independently of requests; writes wake it after they commit.
 const worker = startActivityWorker(db, conversationActivityPolicy)

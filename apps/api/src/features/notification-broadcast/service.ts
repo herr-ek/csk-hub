@@ -1,5 +1,5 @@
 import { and, eq, ilike, inArray, isNull, or } from "drizzle-orm"
-import { env } from "@/core/config/env"
+import { getEnv } from "@/core/config/env"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { listUsersWithActiveSubscriptions, sendToAll, sendToUsers } from "@/core/notifications"
@@ -20,7 +20,7 @@ export async function notifyUsers(
   const ids = userIds ? [...new Set(userIds)] : undefined
   if (ids && !ids.length) return { success: false, error: "noRecipients" }
   let queued = 0
-  if (env.REDIS_URL) {
+  if (getEnv().REDIS_URL) {
     const recipients = await database
       .select({ id: user.id })
       .from(user)
@@ -43,7 +43,8 @@ export async function notifyUsers(
 
 /** Returns at most 25. */
 export async function searchNotificationRecipients(database: Database, search: string) {
-  if (!env.REDIS_URL) return { users: await listUsersWithActiveSubscriptions(database, search), requiresPush: true }
+  if (!getEnv().REDIS_URL)
+    return { users: await listUsersWithActiveSubscriptions(database, search), requiresPush: true }
   const normalized = search.trim()
   const pattern = `%${normalized.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")}%`
   const users = await database

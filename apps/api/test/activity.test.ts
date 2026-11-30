@@ -50,7 +50,6 @@ if (!process.env.CSK_ACTIVITY_TEST) {
     const fixtureUsers: string[] = []
     const fixtureConversations: string[] = []
     const identity = new AsyncLocalStorage<{ userId: string; sessionId: string }>()
-    mock.module("@/core/db", () => ({ db: testDatabase.db }))
     const push = mock(
       async (): Promise<NotificationDeliveryResult> => ({
         success: true,
@@ -66,7 +65,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
       sendToAll: push,
       sendToUsers: push
     }))
-    const { env } = await import("@/core/config/env")
+    const env = (await import("@/core/config/env")).getEnv()
     const { queueActivity } = await import("@/core/realtime/outbox")
     const { activityEventSchema, activityReadySchema } = await import("@csk-hub/shared/core/realtime/events")
     const { activityStreamKey } = await import("@/core/realtime/broker")

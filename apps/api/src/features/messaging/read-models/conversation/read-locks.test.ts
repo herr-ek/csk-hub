@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, mock, test } from "bun:test"
+import { afterAll, describe, expect, test } from "bun:test"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { createTestDatabase } from "@test/database"
 import { and, eq, sql } from "drizzle-orm"
@@ -35,25 +35,23 @@ if (!process.env.CSK_MESSAGING_READ_LOCK_TEST) {
   let holdNextTransaction: { ready: () => void; release: Promise<void> } | undefined
 
   const requirePermission = async () => ({ userId: identity.getStore(), isAdmin: false })
-  mock.module("@/core/db", () => ({
-    db: {
-      select: (...args: Parameters<typeof testDb.select>) => testDb.select(...args),
-      transaction: async (work: (tx: Transaction) => Promise<unknown>) => {
-        const hold = holdNextTransaction
-        holdNextTransaction = undefined
-        return testDb.transaction(async (tx) => {
-          await tx.execute(sql`SET LOCAL lock_timeout = '300ms'`)
-          await tx.execute(sql`SET LOCAL statement_timeout = '2s'`)
-          const result = await work(tx)
-          if (hold) {
-            hold.ready()
-            await hold.release
-          }
-          return result
-        })
-      }
+  const db = {
+    select: (...args: Parameters<typeof testDb.select>) => testDb.select(...args),
+    transaction: async (work: (tx: Transaction) => Promise<unknown>) => {
+      const hold = holdNextTransaction
+      holdNextTransaction = undefined
+      return testDb.transaction(async (tx) => {
+        await tx.execute(sql`SET LOCAL lock_timeout = '300ms'`)
+        await tx.execute(sql`SET LOCAL statement_timeout = '2s'`)
+        const result = await work(tx)
+        if (hold) {
+          hold.ready()
+          await hold.release
+        }
+        return result
+      })
     }
-  }))
+  }
 
   const { sendMessage } = await import("../../sending")
   const { leaveGroupConversation } = await import("../../group-conversations")
@@ -61,7 +59,7 @@ if (!process.env.CSK_MESSAGING_READ_LOCK_TEST) {
   const { markConversationRead } = await import("./read")
   const { createReadToken } = await import("./read-token")
   const messaging = {
-    database: (await import("@/core/db")).db,
+    database: db,
     authorize: requirePermission
   } as unknown as import("@/features/messaging/model/context").MessagingContext
 

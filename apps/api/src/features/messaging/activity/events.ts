@@ -1,7 +1,7 @@
 import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import type { ActivityToastText } from "@csk-hub/shared/core/realtime/toast-text"
 import { and, eq, isNull, or, sql } from "drizzle-orm"
-import { env } from "@/core/config/env"
+import { getEnv } from "@/core/config/env"
 import type { Database, Transaction } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { user } from "@/core/db/schema/auth"
@@ -47,7 +47,7 @@ export async function queueMessageActivity(
     text: string
   }
 ) {
-  if (!env.REDIS_URL) return
+  if (!getEnv().REDIS_URL) return
   const members = await activeConversationUsers(tx, input.conversationId)
   const [author] = await tx.select({ name: user.name }).from(user).where(eq(user.id, input.authorUserId))
   const [group] = await tx
@@ -75,7 +75,7 @@ export async function queueMessageActivity(
 
 /** Current members receive group changes; the departing User gets only a personal invalidation. */
 export async function queueConversationActivity(tx: Transaction, conversationId: string, departedUserId?: string) {
-  if (!env.REDIS_URL) return
+  if (!getEnv().REDIS_URL) return
   const members = await activeConversationUsers(tx, conversationId)
   await queueActivity(
     tx,
@@ -98,7 +98,7 @@ export async function acknowledgeConversationActivity(
   conversationId: string,
   sequence: number
 ) {
-  if (!env.REDIS_URL) return
+  if (!getEnv().REDIS_URL) return
   await tx
     .update(activityDelivery)
     .set({ acknowledgedAt: new Date() })
