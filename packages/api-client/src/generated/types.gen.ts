@@ -766,243 +766,6 @@ export type EventManagementCapabilities = {
     scheduleRehearsals: boolean;
 };
 
-export type ManagedEvents = {
-    items: Array<ManagedEvent>;
-    permissions: EventManagementCapabilities;
-};
-
-export type ManagedEvent = {
-    id: string;
-    title: string;
-    type: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
-    status: 'Draft' | 'Published' | 'Cancelled';
-    startsAt: string;
-    endsAt: string;
-    allDay: boolean;
-    organiserGroup: {
-        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
-        name: string | null;
-        organisationYear: number | null;
-        choirName: string | null;
-        sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
-    } | null;
-    targets: Array<{
-        group: {
-            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
-            name: string | null;
-            organisationYear: number | null;
-            choirName: string | null;
-            sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
-        } | null;
-        voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
-    }>;
-};
-
-/**
- * Presentation only; every write validates its choices again.
- */
-export type EventFormOptions = {
-    locations: Array<{
-        id: string;
-        name: string;
-        active: boolean;
-    }>;
-    /**
-     * Every Group the form may name, unsorted: clients sort by their own label.
-     */
-    groups: Array<{
-        id: string;
-        active: boolean;
-        label: GroupLabel;
-    }>;
-    /**
-     * The Groups offered as the Organiser group.
-     */
-    organiserGroupIds: Array<string>;
-    /**
-     * Emails only for Admins; null for everyone else.
-     */
-    users: Array<{
-        id: string;
-        name: string;
-        email: string | null;
-    }>;
-};
-
-/**
- * Active ones first.
- */
-export type Locations = {
-    items: Array<{
-        id: string;
-        name: string;
-        address: string | null;
-        mapUrl: string | null;
-        active: boolean;
-        eventCount: number;
-    }>;
-};
-
-export type CreatedLocation = {
-    id: string;
-};
-
-export type EventViolation = {
-    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_EMPTY' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR';
-};
-
-export type LocationInput = {
-    name: string;
-    address?: string;
-    mapUrl?: string;
-};
-
-/**
- * Active ones first.
- */
-export type AbsenceReasons = {
-    items: Array<{
-        id: string;
-        label: string;
-        active: boolean;
-        responseCount: number;
-    }>;
-};
-
-export type CreatedAbsenceReason = {
-    id: string;
-};
-
-export type AbsenceReasonInput = {
-    label: string;
-};
-
-export type RehearsalSchedule = {
-    /**
-     * The active Choirs, unsorted.
-     */
-    choirs: Array<{
-        id: string;
-        label: GroupLabel;
-    }>;
-    locations: Array<{
-        id: string;
-        name: string;
-        active: boolean;
-    }>;
-    rehearsals: Array<{
-        id: string;
-        title: string;
-        status: 'Draft' | 'Published' | 'Cancelled';
-        startsAt: string;
-        endsAt: string;
-        locationId: string | null;
-        locationText: string | null;
-        seriesName: string;
-        choirGroupId: string;
-        choir: GroupLabel;
-    }>;
-    /**
-     * Today in Europe/Stockholm, the earliest day a Series may start.
-     */
-    today: string;
-};
-
-export type RehearsalSeriesPreview = {
-    dates: Array<{
-        date: string;
-        taken: boolean;
-    }>;
-};
-
-export type RehearsalSeriesPreviewInput = {
-    choirGroupId: string;
-    /**
-     * ISO weekday: 1 is Monday.
-     */
-    weekday: number;
-    firstDay: string;
-    lastDay: string;
-};
-
-export type CreatedRehearsalSeries = {
-    seriesId: string;
-    count: number;
-};
-
-export type RehearsalSeriesInput = {
-    name: string;
-    choirGroupId: string;
-    title: string;
-    dates: Array<string>;
-    /**
-     * Stockholm wall-clock `HH:mm`, the same on every date.
-     */
-    startTime: string;
-    endTime: string;
-    locationId: string | null;
-};
-
-export type PublishedRehearsals = {
-    published: number;
-};
-
-export type PublishRehearsalDraftsInput = {
-    eventIds: Array<string>;
-};
-
-export type CreatedEvent = {
-    id: string;
-};
-
-/**
- * The Event form. Times are Stockholm wall-clock `YYYY-MM-DDTHH:mm`, days `YYYY-MM-DD`; a missing field is blank.
- */
-export type EventForm = {
-    type?: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
-    title: string;
-    /**
-     * An Event description: the editor's document (ProseMirror JSON) with emphasis, lists and links; null when empty.
-     */
-    description?: {
-        [key: string]: unknown;
-    } | null;
-    schedule: {
-        allDay: false;
-        startsAt?: string;
-        endsAt?: string;
-    } | {
-        allDay: true;
-        firstDay?: string;
-        lastDay?: string;
-    };
-    callTime?: string;
-    respondBy?: string;
-    participationMode?: 'None' | 'ResponseRequired' | 'ResponseRequiredStrict' | 'Registration';
-    locationId?: string;
-    locationText?: string;
-    organiserGroupId?: string;
-    rehearsal: {
-        leaderUserId?: string;
-    };
-    gig: {
-        responsibleUserId?: string;
-        contactName?: string;
-        contactDetails?: string;
-    };
-    social: {
-        costInfo?: string;
-    };
-    targets: Array<{
-        groupId?: string;
-        voiceFamily?: 'S' | 'A' | 'T' | 'B';
-    }>;
-    details: Array<{
-        label: string;
-        value: string;
-    }>;
-};
-
 /**
  * An Event as its Audience reads it. A Gig's external contact is never part of it.
  */
@@ -1103,6 +866,125 @@ export type EventPage = {
     } | null;
 };
 
+export type ManagedEvents = {
+    items: Array<ManagedEvent>;
+    permissions: EventManagementCapabilities;
+};
+
+export type ManagedEvent = {
+    id: string;
+    title: string;
+    type: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+    status: 'Draft' | 'Published' | 'Cancelled';
+    startsAt: string;
+    endsAt: string;
+    allDay: boolean;
+    organiserGroup: {
+        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+        name: string | null;
+        organisationYear: number | null;
+        choirName: string | null;
+        sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    } | null;
+    targets: Array<{
+        group: {
+            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+            name: string | null;
+            organisationYear: number | null;
+            choirName: string | null;
+            sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        } | null;
+        voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+    }>;
+};
+
+/**
+ * Presentation only; every write validates its choices again.
+ */
+export type EventFormOptions = {
+    locations: Array<{
+        id: string;
+        name: string;
+        active: boolean;
+    }>;
+    /**
+     * Every Group the form may name, unsorted: clients sort by their own label.
+     */
+    groups: Array<{
+        id: string;
+        active: boolean;
+        label: GroupLabel;
+    }>;
+    /**
+     * The Groups offered as the Organiser group.
+     */
+    organiserGroupIds: Array<string>;
+    /**
+     * Emails only for Admins; null for everyone else.
+     */
+    users: Array<{
+        id: string;
+        name: string;
+        email: string | null;
+    }>;
+};
+
+export type CreatedEvent = {
+    id: string;
+};
+
+export type EventViolation = {
+    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_EMPTY' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR';
+};
+
+/**
+ * The Event form. Times are Stockholm wall-clock `YYYY-MM-DDTHH:mm`, days `YYYY-MM-DD`; a missing field is blank.
+ */
+export type EventForm = {
+    type?: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+    title: string;
+    /**
+     * An Event description: the editor's document (ProseMirror JSON) with emphasis, lists and links; null when empty.
+     */
+    description?: {
+        [key: string]: unknown;
+    } | null;
+    schedule: {
+        allDay: false;
+        startsAt?: string;
+        endsAt?: string;
+    } | {
+        allDay: true;
+        firstDay?: string;
+        lastDay?: string;
+    };
+    callTime?: string;
+    respondBy?: string;
+    participationMode?: 'None' | 'ResponseRequired' | 'ResponseRequiredStrict' | 'Registration';
+    locationId?: string;
+    locationText?: string;
+    organiserGroupId?: string;
+    rehearsal: {
+        leaderUserId?: string;
+    };
+    gig: {
+        responsibleUserId?: string;
+        contactName?: string;
+        contactDetails?: string;
+    };
+    social: {
+        costInfo?: string;
+    };
+    targets: Array<{
+        groupId?: string;
+        voiceFamily?: 'S' | 'A' | 'T' | 'B';
+    }>;
+    details: Array<{
+        label: string;
+        value: string;
+    }>;
+};
+
 export type EventEditor = {
     id: string;
     title: string;
@@ -1191,6 +1073,124 @@ export type EventStatusChange = {
 
 export type EventLocationChange = {
     locationId: string | null;
+};
+
+/**
+ * Active ones first.
+ */
+export type Locations = {
+    items: Array<{
+        id: string;
+        name: string;
+        address: string | null;
+        mapUrl: string | null;
+        active: boolean;
+        eventCount: number;
+    }>;
+};
+
+export type CreatedLocation = {
+    id: string;
+};
+
+export type LocationInput = {
+    name: string;
+    address?: string;
+    mapUrl?: string;
+};
+
+/**
+ * Active ones first.
+ */
+export type AbsenceReasons = {
+    items: Array<{
+        id: string;
+        label: string;
+        active: boolean;
+        responseCount: number;
+    }>;
+};
+
+export type CreatedAbsenceReason = {
+    id: string;
+};
+
+export type AbsenceReasonInput = {
+    label: string;
+};
+
+export type RehearsalSchedule = {
+    /**
+     * The active Choirs, unsorted.
+     */
+    choirs: Array<{
+        id: string;
+        label: GroupLabel;
+    }>;
+    locations: Array<{
+        id: string;
+        name: string;
+        active: boolean;
+    }>;
+    rehearsals: Array<{
+        id: string;
+        title: string;
+        status: 'Draft' | 'Published' | 'Cancelled';
+        startsAt: string;
+        endsAt: string;
+        locationId: string | null;
+        locationText: string | null;
+        seriesName: string;
+        choirGroupId: string;
+        choir: GroupLabel;
+    }>;
+    /**
+     * Today in Europe/Stockholm, the earliest day a Series may start.
+     */
+    today: string;
+};
+
+export type RehearsalSeriesPreview = {
+    dates: Array<{
+        date: string;
+        taken: boolean;
+    }>;
+};
+
+export type RehearsalSeriesPreviewInput = {
+    choirGroupId: string;
+    /**
+     * ISO weekday: 1 is Monday.
+     */
+    weekday: number;
+    firstDay: string;
+    lastDay: string;
+};
+
+export type CreatedRehearsalSeries = {
+    seriesId: string;
+    count: number;
+};
+
+export type RehearsalSeriesInput = {
+    name: string;
+    choirGroupId: string;
+    title: string;
+    dates: Array<string>;
+    /**
+     * Stockholm wall-clock `HH:mm`, the same on every date.
+     */
+    startTime: string;
+    endTime: string;
+    locationId: string | null;
+};
+
+export type PublishedRehearsals = {
+    published: number;
+};
+
+export type PublishRehearsalDraftsInput = {
+    eventIds: Array<string>;
 };
 
 export type EventResponseSaved = {
@@ -3442,6 +3442,123 @@ export type CreateEventResponses = {
 
 export type CreateEventResponse = CreateEventResponses[keyof CreateEventResponses];
 
+export type DeleteEventData = {
+    body?: never;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}';
+};
+
+export type DeleteEventErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type DeleteEventError = DeleteEventErrors[keyof DeleteEventErrors];
+
+export type DeleteEventResponses = {
+    /**
+     * Deleted.
+     */
+    204: void;
+};
+
+export type DeleteEventResponse = DeleteEventResponses[keyof DeleteEventResponses];
+
+export type GetEventPageData = {
+    body?: never;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}';
+};
+
+export type GetEventPageErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetEventPageError = GetEventPageErrors[keyof GetEventPageErrors];
+
+export type GetEventPageResponses = {
+    /**
+     * The Event.
+     */
+    200: EventPage;
+};
+
+export type GetEventPageResponse = GetEventPageResponses[keyof GetEventPageResponses];
+
+export type UpdateEventData = {
+    body: EventForm;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}';
+};
+
+export type UpdateEventErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type UpdateEventError = UpdateEventErrors[keyof UpdateEventErrors];
+
+export type UpdateEventResponses = {
+    /**
+     * Saved.
+     */
+    204: void;
+};
+
+export type UpdateEventResponse = UpdateEventResponses[keyof UpdateEventResponses];
+
 export type ListManagedEventsData = {
     body?: never;
     path?: never;
@@ -3503,6 +3620,123 @@ export type GetEventFormOptionsResponses = {
 };
 
 export type GetEventFormOptionsResponse = GetEventFormOptionsResponses[keyof GetEventFormOptionsResponses];
+
+export type GetEventEditorData = {
+    body?: never;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/editor';
+};
+
+export type GetEventEditorErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetEventEditorError = GetEventEditorErrors[keyof GetEventEditorErrors];
+
+export type GetEventEditorResponses = {
+    /**
+     * The Event.
+     */
+    200: EventEditor;
+};
+
+export type GetEventEditorResponse = GetEventEditorResponses[keyof GetEventEditorResponses];
+
+export type ChangeEventStatusData = {
+    body: EventStatusChange;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/status';
+};
+
+export type ChangeEventStatusErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type ChangeEventStatusError = ChangeEventStatusErrors[keyof ChangeEventStatusErrors];
+
+export type ChangeEventStatusResponses = {
+    /**
+     * Changed.
+     */
+    204: void;
+};
+
+export type ChangeEventStatusResponse = ChangeEventStatusResponses[keyof ChangeEventStatusResponses];
+
+export type SetEventLocationData = {
+    body: EventLocationChange;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/location';
+};
+
+export type SetEventLocationErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type SetEventLocationError = SetEventLocationErrors[keyof SetEventLocationErrors];
+
+export type SetEventLocationResponses = {
+    /**
+     * Saved.
+     */
+    204: void;
+};
+
+export type SetEventLocationResponse = SetEventLocationResponses[keyof SetEventLocationResponses];
 
 export type ListLocationsData = {
     body?: never;
@@ -3974,240 +4208,6 @@ export type PublishRehearsalDraftsResponses = {
 };
 
 export type PublishRehearsalDraftsResponse = PublishRehearsalDraftsResponses[keyof PublishRehearsalDraftsResponses];
-
-export type DeleteEventData = {
-    body?: never;
-    path: {
-        eventId: string;
-    };
-    query?: never;
-    url: '/api/v1/events/{eventId}';
-};
-
-export type DeleteEventErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An Events rule refused the operation; nothing was saved.
-     */
-    409: EventViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type DeleteEventError = DeleteEventErrors[keyof DeleteEventErrors];
-
-export type DeleteEventResponses = {
-    /**
-     * Deleted.
-     */
-    204: void;
-};
-
-export type DeleteEventResponse = DeleteEventResponses[keyof DeleteEventResponses];
-
-export type GetEventPageData = {
-    body?: never;
-    path: {
-        eventId: string;
-    };
-    query?: never;
-    url: '/api/v1/events/{eventId}';
-};
-
-export type GetEventPageErrors = {
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The resource does not exist or is not visible to the current User.
-     */
-    404: ApiError;
-};
-
-export type GetEventPageError = GetEventPageErrors[keyof GetEventPageErrors];
-
-export type GetEventPageResponses = {
-    /**
-     * The Event.
-     */
-    200: EventPage;
-};
-
-export type GetEventPageResponse = GetEventPageResponses[keyof GetEventPageResponses];
-
-export type UpdateEventData = {
-    body: EventForm;
-    path: {
-        eventId: string;
-    };
-    query?: never;
-    url: '/api/v1/events/{eventId}';
-};
-
-export type UpdateEventErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An Events rule refused the operation; nothing was saved.
-     */
-    409: EventViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type UpdateEventError = UpdateEventErrors[keyof UpdateEventErrors];
-
-export type UpdateEventResponses = {
-    /**
-     * Saved.
-     */
-    204: void;
-};
-
-export type UpdateEventResponse = UpdateEventResponses[keyof UpdateEventResponses];
-
-export type GetEventEditorData = {
-    body?: never;
-    path: {
-        eventId: string;
-    };
-    query?: never;
-    url: '/api/v1/events/{eventId}/editor';
-};
-
-export type GetEventEditorErrors = {
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The resource does not exist or is not visible to the current User.
-     */
-    404: ApiError;
-};
-
-export type GetEventEditorError = GetEventEditorErrors[keyof GetEventEditorErrors];
-
-export type GetEventEditorResponses = {
-    /**
-     * The Event.
-     */
-    200: EventEditor;
-};
-
-export type GetEventEditorResponse = GetEventEditorResponses[keyof GetEventEditorResponses];
-
-export type ChangeEventStatusData = {
-    body: EventStatusChange;
-    path: {
-        eventId: string;
-    };
-    query?: never;
-    url: '/api/v1/events/{eventId}/status';
-};
-
-export type ChangeEventStatusErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An Events rule refused the operation; nothing was saved.
-     */
-    409: EventViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type ChangeEventStatusError = ChangeEventStatusErrors[keyof ChangeEventStatusErrors];
-
-export type ChangeEventStatusResponses = {
-    /**
-     * Changed.
-     */
-    204: void;
-};
-
-export type ChangeEventStatusResponse = ChangeEventStatusResponses[keyof ChangeEventStatusResponses];
-
-export type SetEventLocationData = {
-    body: EventLocationChange;
-    path: {
-        eventId: string;
-    };
-    query?: never;
-    url: '/api/v1/events/{eventId}/location';
-};
-
-export type SetEventLocationErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An Events rule refused the operation; nothing was saved.
-     */
-    409: EventViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type SetEventLocationError = SetEventLocationErrors[keyof SetEventLocationErrors];
-
-export type SetEventLocationResponses = {
-    /**
-     * Saved.
-     */
-    204: void;
-};
-
-export type SetEventLocationResponse = SetEventLocationResponses[keyof SetEventLocationResponses];
 
 export type RespondToEventData = {
     body: EventResponseInput;

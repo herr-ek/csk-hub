@@ -577,7 +577,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     expect((await t.db.select().from(event).where(eq(event.id, sectional)))[0]?.status).toBe("Draft")
   })
 
-  test("fixed Event paths reach their collection handlers before the Event page route", async () => {
+  test("fixed Event paths reach their collection handlers", async () => {
     const admin = await h.signedIn({ role: "admin" })
     for (const [path, expected] of [
       ["managed", { items: expect.any(Array) }],

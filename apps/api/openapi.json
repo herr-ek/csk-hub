@@ -2700,957 +2700,6 @@
         ],
         "description": "UI hints; every operation checks again."
       },
-      "ManagedEvents": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ManagedEvent"
-            }
-          },
-          "permissions": {
-            "$ref": "#/components/schemas/EventManagementCapabilities"
-          }
-        },
-        "required": [
-          "items",
-          "permissions"
-        ]
-      },
-      "ManagedEvent": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "Rehearsal",
-              "Gig",
-              "Concert",
-              "Social",
-              "Rephelg",
-              "Körmöte",
-              "Booking",
-              "Meeting",
-              "Other"
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "Draft",
-              "Published",
-              "Cancelled"
-            ]
-          },
-          "startsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "endsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "allDay": {
-            "type": "boolean"
-          },
-          "organiserGroup": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "type": {
-                "type": "string",
-                "enum": [
-                  "choir",
-                  "section",
-                  "board",
-                  "gig-group",
-                  "gig-committee",
-                  "social-committee",
-                  "concert-committee",
-                  "recruitment-committee",
-                  "tour-committee",
-                  "nomination-committee",
-                  "web-team",
-                  "parents-meeting",
-                  "archives",
-                  "memorisation-committee",
-                  "other"
-                ]
-              },
-              "name": {
-                "type": "string",
-                "nullable": true
-              },
-              "organisationYear": {
-                "type": "integer",
-                "nullable": true
-              },
-              "choirName": {
-                "type": "string",
-                "nullable": true
-              },
-              "sectionVoice": {
-                "type": "string",
-                "nullable": true,
-                "enum": [
-                  "S",
-                  "A",
-                  "T",
-                  "B",
-                  "S1",
-                  "S2",
-                  "A1",
-                  "A2",
-                  "T1",
-                  "T2",
-                  "B1",
-                  "B2",
-                  null
-                ]
-              }
-            },
-            "required": [
-              "type",
-              "name",
-              "organisationYear",
-              "choirName",
-              "sectionVoice"
-            ]
-          },
-          "targets": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "group": {
-                  "type": "object",
-                  "nullable": true,
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "enum": [
-                        "choir",
-                        "section",
-                        "board",
-                        "gig-group",
-                        "gig-committee",
-                        "social-committee",
-                        "concert-committee",
-                        "recruitment-committee",
-                        "tour-committee",
-                        "nomination-committee",
-                        "web-team",
-                        "parents-meeting",
-                        "archives",
-                        "memorisation-committee",
-                        "other"
-                      ]
-                    },
-                    "name": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "organisationYear": {
-                      "type": "integer",
-                      "nullable": true
-                    },
-                    "choirName": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "sectionVoice": {
-                      "type": "string",
-                      "nullable": true,
-                      "enum": [
-                        "S",
-                        "A",
-                        "T",
-                        "B",
-                        "S1",
-                        "S2",
-                        "A1",
-                        "A2",
-                        "T1",
-                        "T2",
-                        "B1",
-                        "B2",
-                        null
-                      ]
-                    }
-                  },
-                  "required": [
-                    "type",
-                    "name",
-                    "organisationYear",
-                    "choirName",
-                    "sectionVoice"
-                  ]
-                },
-                "voiceFamily": {
-                  "type": "string",
-                  "nullable": true,
-                  "enum": [
-                    "S",
-                    "A",
-                    "T",
-                    "B",
-                    null
-                  ]
-                }
-              },
-              "required": [
-                "group",
-                "voiceFamily"
-              ]
-            }
-          }
-        },
-        "required": [
-          "id",
-          "title",
-          "type",
-          "status",
-          "startsAt",
-          "endsAt",
-          "allDay",
-          "organiserGroup",
-          "targets"
-        ]
-      },
-      "EventFormOptions": {
-        "type": "object",
-        "properties": {
-          "locations": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "active": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "active"
-              ]
-            }
-          },
-          "groups": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "active": {
-                  "type": "boolean"
-                },
-                "label": {
-                  "$ref": "#/components/schemas/GroupLabel"
-                }
-              },
-              "required": [
-                "id",
-                "active",
-                "label"
-              ]
-            },
-            "description": "Every Group the form may name, unsorted: clients sort by their own label."
-          },
-          "organiserGroupIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "The Groups offered as the Organiser group."
-          },
-          "users": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "email": {
-                  "type": "string",
-                  "nullable": true
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "email"
-              ]
-            },
-            "description": "Emails only for Admins; null for everyone else."
-          }
-        },
-        "required": [
-          "locations",
-          "groups",
-          "organiserGroupIds",
-          "users"
-        ],
-        "description": "Presentation only; every write validates its choices again."
-      },
-      "Locations": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "address": {
-                  "type": "string",
-                  "nullable": true
-                },
-                "mapUrl": {
-                  "type": "string",
-                  "nullable": true
-                },
-                "active": {
-                  "type": "boolean"
-                },
-                "eventCount": {
-                  "type": "integer"
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "address",
-                "mapUrl",
-                "active",
-                "eventCount"
-              ]
-            }
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "description": "Active ones first."
-      },
-      "CreatedLocation": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id"
-        ]
-      },
-      "EventViolation": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "enum": [
-              "EVENT_NOT_FOUND",
-              "TITLE_REQUIRED",
-              "DESCRIPTION_INVALID",
-              "INVALID_DATE",
-              "ENDS_BEFORE_START",
-              "CALL_TIME_AFTER_START",
-              "RESPOND_BY_AFTER_START",
-              "RESPOND_BY_WITHOUT_PARTICIPATION",
-              "PARTICIPATION_MODE_LOCKED",
-              "STATUS_CHANGE_NOT_ALLOWED",
-              "LOCATION_NOT_FOUND",
-              "LOCATION_ARCHIVED",
-              "LOCATION_NAME_REQUIRED",
-              "LOCATION_NAME_TAKEN",
-              "INVALID_MAP_URL",
-              "ORGANISER_GROUP_NOT_FOUND",
-              "ORGANISER_GROUP_ARCHIVED",
-              "TARGET_GROUP_NOT_FOUND",
-              "TARGET_GROUP_ARCHIVED",
-              "TARGET_EMPTY",
-              "TARGET_DUPLICATE",
-              "DETAIL_INCOMPLETE",
-              "USER_NOT_FOUND",
-              "NOT_IN_AUDIENCE",
-              "RESPONSES_CLOSED",
-              "EVENT_STARTED",
-              "MAYBE_NOT_ALLOWED",
-              "ABSENCE_REASON_REQUIRED",
-              "ABSENCE_REASON_CONFLICT",
-              "REASON_ONLY_WITH_NO",
-              "ABSENCE_REASON_NOT_FOUND",
-              "ABSENCE_REASON_ARCHIVED",
-              "ABSENCE_REASON_LABEL_REQUIRED",
-              "ABSENCE_REASON_LABEL_TAKEN",
-              "LAST_DAY_BEFORE_FIRST",
-              "DATE_IN_PAST",
-              "NO_DATES",
-              "TOO_MANY_DATES",
-              "SERIES_NAME_REQUIRED",
-              "NOT_A_CHOIR"
-            ]
-          }
-        },
-        "required": [
-          "code"
-        ]
-      },
-      "LocationInput": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "address": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "mapUrl": {
-            "type": "string",
-            "maxLength": 2000
-          }
-        },
-        "required": [
-          "name"
-        ]
-      },
-      "AbsenceReasons": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "label": {
-                  "type": "string"
-                },
-                "active": {
-                  "type": "boolean"
-                },
-                "responseCount": {
-                  "type": "integer"
-                }
-              },
-              "required": [
-                "id",
-                "label",
-                "active",
-                "responseCount"
-              ]
-            }
-          }
-        },
-        "required": [
-          "items"
-        ],
-        "description": "Active ones first."
-      },
-      "CreatedAbsenceReason": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id"
-        ]
-      },
-      "AbsenceReasonInput": {
-        "type": "object",
-        "properties": {
-          "label": {
-            "type": "string",
-            "maxLength": 200
-          }
-        },
-        "required": [
-          "label"
-        ]
-      },
-      "RehearsalSchedule": {
-        "type": "object",
-        "properties": {
-          "choirs": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "label": {
-                  "$ref": "#/components/schemas/GroupLabel"
-                }
-              },
-              "required": [
-                "id",
-                "label"
-              ]
-            },
-            "description": "The active Choirs, unsorted."
-          },
-          "locations": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "active": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "active"
-              ]
-            }
-          },
-          "rehearsals": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "title": {
-                  "type": "string"
-                },
-                "status": {
-                  "type": "string",
-                  "enum": [
-                    "Draft",
-                    "Published",
-                    "Cancelled"
-                  ]
-                },
-                "startsAt": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "endsAt": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "locationId": {
-                  "type": "string",
-                  "nullable": true
-                },
-                "locationText": {
-                  "type": "string",
-                  "nullable": true
-                },
-                "seriesName": {
-                  "type": "string"
-                },
-                "choirGroupId": {
-                  "type": "string"
-                },
-                "choir": {
-                  "$ref": "#/components/schemas/GroupLabel"
-                }
-              },
-              "required": [
-                "id",
-                "title",
-                "status",
-                "startsAt",
-                "endsAt",
-                "locationId",
-                "locationText",
-                "seriesName",
-                "choirGroupId",
-                "choir"
-              ]
-            }
-          },
-          "today": {
-            "type": "string",
-            "description": "Today in Europe/Stockholm, the earliest day a Series may start."
-          }
-        },
-        "required": [
-          "choirs",
-          "locations",
-          "rehearsals",
-          "today"
-        ]
-      },
-      "RehearsalSeriesPreview": {
-        "type": "object",
-        "properties": {
-          "dates": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "date": {
-                  "type": "string"
-                },
-                "taken": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "date",
-                "taken"
-              ]
-            }
-          }
-        },
-        "required": [
-          "dates"
-        ]
-      },
-      "RehearsalSeriesPreviewInput": {
-        "type": "object",
-        "properties": {
-          "choirGroupId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "weekday": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 7,
-            "description": "ISO weekday: 1 is Monday."
-          },
-          "firstDay": {
-            "type": "string"
-          },
-          "lastDay": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "choirGroupId",
-          "weekday",
-          "firstDay",
-          "lastDay"
-        ]
-      },
-      "CreatedRehearsalSeries": {
-        "type": "object",
-        "properties": {
-          "seriesId": {
-            "type": "string"
-          },
-          "count": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "seriesId",
-          "count"
-        ]
-      },
-      "RehearsalSeriesInput": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "choirGroupId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "title": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "dates": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 26
-          },
-          "startTime": {
-            "type": "string",
-            "description": "Stockholm wall-clock `HH:mm`, the same on every date."
-          },
-          "endTime": {
-            "type": "string"
-          },
-          "locationId": {
-            "type": "string",
-            "nullable": true,
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "name",
-          "choirGroupId",
-          "title",
-          "dates",
-          "startTime",
-          "endTime",
-          "locationId"
-        ]
-      },
-      "PublishedRehearsals": {
-        "type": "object",
-        "properties": {
-          "published": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "published"
-        ]
-      },
-      "PublishRehearsalDraftsInput": {
-        "type": "object",
-        "properties": {
-          "eventIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "minItems": 1,
-            "maxItems": 200
-          }
-        },
-        "required": [
-          "eventIds"
-        ]
-      },
-      "CreatedEvent": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id"
-        ]
-      },
-      "EventForm": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "Rehearsal",
-              "Gig",
-              "Concert",
-              "Social",
-              "Rephelg",
-              "Körmöte",
-              "Booking",
-              "Meeting",
-              "Other"
-            ]
-          },
-          "title": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "description": {
-            "type": "object",
-            "nullable": true,
-            "additionalProperties": {
-              "nullable": true
-            },
-            "description": "An Event description: the editor's document (ProseMirror JSON) with emphasis, lists and links; null when empty."
-          },
-          "schedule": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "allDay": {
-                    "type": "boolean",
-                    "enum": [
-                      false
-                    ]
-                  },
-                  "startsAt": {
-                    "type": "string"
-                  },
-                  "endsAt": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "allDay"
-                ]
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "allDay": {
-                    "type": "boolean",
-                    "enum": [
-                      true
-                    ]
-                  },
-                  "firstDay": {
-                    "type": "string"
-                  },
-                  "lastDay": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "allDay"
-                ]
-              }
-            ]
-          },
-          "callTime": {
-            "type": "string"
-          },
-          "respondBy": {
-            "type": "string"
-          },
-          "participationMode": {
-            "type": "string",
-            "enum": [
-              "None",
-              "ResponseRequired",
-              "ResponseRequiredStrict",
-              "Registration"
-            ]
-          },
-          "locationId": {
-            "type": "string"
-          },
-          "locationText": {
-            "type": "string",
-            "maxLength": 200
-          },
-          "organiserGroupId": {
-            "type": "string"
-          },
-          "rehearsal": {
-            "type": "object",
-            "properties": {
-              "leaderUserId": {
-                "type": "string"
-              }
-            }
-          },
-          "gig": {
-            "type": "object",
-            "properties": {
-              "responsibleUserId": {
-                "type": "string"
-              },
-              "contactName": {
-                "type": "string",
-                "maxLength": 200
-              },
-              "contactDetails": {
-                "type": "string",
-                "maxLength": 1000
-              }
-            }
-          },
-          "social": {
-            "type": "object",
-            "properties": {
-              "costInfo": {
-                "type": "string",
-                "maxLength": 1000
-              }
-            }
-          },
-          "targets": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "groupId": {
-                  "type": "string"
-                },
-                "voiceFamily": {
-                  "type": "string",
-                  "enum": [
-                    "S",
-                    "A",
-                    "T",
-                    "B"
-                  ]
-                }
-              }
-            },
-            "maxItems": 50
-          },
-          "details": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "label": {
-                  "type": "string",
-                  "maxLength": 80
-                },
-                "value": {
-                  "type": "string",
-                  "maxLength": 1000
-                }
-              },
-              "required": [
-                "label",
-                "value"
-              ]
-            },
-            "maxItems": 50
-          }
-        },
-        "required": [
-          "title",
-          "schedule",
-          "rehearsal",
-          "gig",
-          "social",
-          "targets",
-          "details"
-        ],
-        "description": "The Event form. Times are Stockholm wall-clock `YYYY-MM-DDTHH:mm`, days `YYYY-MM-DD`; a missing field is blank."
-      },
       "EventPage": {
         "type": "object",
         "properties": {
@@ -4097,6 +3146,567 @@
         ],
         "description": "An Event as its Audience reads it. A Gig's external contact is never part of it."
       },
+      "ManagedEvents": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ManagedEvent"
+            }
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/EventManagementCapabilities"
+          }
+        },
+        "required": [
+          "items",
+          "permissions"
+        ]
+      },
+      "ManagedEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Rehearsal",
+              "Gig",
+              "Concert",
+              "Social",
+              "Rephelg",
+              "Körmöte",
+              "Booking",
+              "Meeting",
+              "Other"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Draft",
+              "Published",
+              "Cancelled"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "allDay": {
+            "type": "boolean"
+          },
+          "organiserGroup": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "choir",
+                  "section",
+                  "board",
+                  "gig-group",
+                  "gig-committee",
+                  "social-committee",
+                  "concert-committee",
+                  "recruitment-committee",
+                  "tour-committee",
+                  "nomination-committee",
+                  "web-team",
+                  "parents-meeting",
+                  "archives",
+                  "memorisation-committee",
+                  "other"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              },
+              "organisationYear": {
+                "type": "integer",
+                "nullable": true
+              },
+              "choirName": {
+                "type": "string",
+                "nullable": true
+              },
+              "sectionVoice": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "S",
+                  "A",
+                  "T",
+                  "B",
+                  "S1",
+                  "S2",
+                  "A1",
+                  "A2",
+                  "T1",
+                  "T2",
+                  "B1",
+                  "B2",
+                  null
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "name",
+              "organisationYear",
+              "choirName",
+              "sectionVoice"
+            ]
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "group": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "choir",
+                        "section",
+                        "board",
+                        "gig-group",
+                        "gig-committee",
+                        "social-committee",
+                        "concert-committee",
+                        "recruitment-committee",
+                        "tour-committee",
+                        "nomination-committee",
+                        "web-team",
+                        "parents-meeting",
+                        "archives",
+                        "memorisation-committee",
+                        "other"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "organisationYear": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "choirName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "sectionVoice": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "S",
+                        "A",
+                        "T",
+                        "B",
+                        "S1",
+                        "S2",
+                        "A1",
+                        "A2",
+                        "T1",
+                        "T2",
+                        "B1",
+                        "B2",
+                        null
+                      ]
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "name",
+                    "organisationYear",
+                    "choirName",
+                    "sectionVoice"
+                  ]
+                },
+                "voiceFamily": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "S",
+                    "A",
+                    "T",
+                    "B",
+                    null
+                  ]
+                }
+              },
+              "required": [
+                "group",
+                "voiceFamily"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "type",
+          "status",
+          "startsAt",
+          "endsAt",
+          "allDay",
+          "organiserGroup",
+          "targets"
+        ]
+      },
+      "EventFormOptions": {
+        "type": "object",
+        "properties": {
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "active": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "active"
+              ]
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "label": {
+                  "$ref": "#/components/schemas/GroupLabel"
+                }
+              },
+              "required": [
+                "id",
+                "active",
+                "label"
+              ]
+            },
+            "description": "Every Group the form may name, unsorted: clients sort by their own label."
+          },
+          "organiserGroupIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The Groups offered as the Organiser group."
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "email"
+              ]
+            },
+            "description": "Emails only for Admins; null for everyone else."
+          }
+        },
+        "required": [
+          "locations",
+          "groups",
+          "organiserGroupIds",
+          "users"
+        ],
+        "description": "Presentation only; every write validates its choices again."
+      },
+      "CreatedEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "EventViolation": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "EVENT_NOT_FOUND",
+              "TITLE_REQUIRED",
+              "DESCRIPTION_INVALID",
+              "INVALID_DATE",
+              "ENDS_BEFORE_START",
+              "CALL_TIME_AFTER_START",
+              "RESPOND_BY_AFTER_START",
+              "RESPOND_BY_WITHOUT_PARTICIPATION",
+              "PARTICIPATION_MODE_LOCKED",
+              "STATUS_CHANGE_NOT_ALLOWED",
+              "LOCATION_NOT_FOUND",
+              "LOCATION_ARCHIVED",
+              "LOCATION_NAME_REQUIRED",
+              "LOCATION_NAME_TAKEN",
+              "INVALID_MAP_URL",
+              "ORGANISER_GROUP_NOT_FOUND",
+              "ORGANISER_GROUP_ARCHIVED",
+              "TARGET_GROUP_NOT_FOUND",
+              "TARGET_GROUP_ARCHIVED",
+              "TARGET_EMPTY",
+              "TARGET_DUPLICATE",
+              "DETAIL_INCOMPLETE",
+              "USER_NOT_FOUND",
+              "NOT_IN_AUDIENCE",
+              "RESPONSES_CLOSED",
+              "EVENT_STARTED",
+              "MAYBE_NOT_ALLOWED",
+              "ABSENCE_REASON_REQUIRED",
+              "ABSENCE_REASON_CONFLICT",
+              "REASON_ONLY_WITH_NO",
+              "ABSENCE_REASON_NOT_FOUND",
+              "ABSENCE_REASON_ARCHIVED",
+              "ABSENCE_REASON_LABEL_REQUIRED",
+              "ABSENCE_REASON_LABEL_TAKEN",
+              "LAST_DAY_BEFORE_FIRST",
+              "DATE_IN_PAST",
+              "NO_DATES",
+              "TOO_MANY_DATES",
+              "SERIES_NAME_REQUIRED",
+              "NOT_A_CHOIR"
+            ]
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "EventForm": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "Rehearsal",
+              "Gig",
+              "Concert",
+              "Social",
+              "Rephelg",
+              "Körmöte",
+              "Booking",
+              "Meeting",
+              "Other"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": {
+              "nullable": true
+            },
+            "description": "An Event description: the editor's document (ProseMirror JSON) with emphasis, lists and links; null when empty."
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "allDay": {
+                    "type": "boolean",
+                    "enum": [
+                      false
+                    ]
+                  },
+                  "startsAt": {
+                    "type": "string"
+                  },
+                  "endsAt": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "allDay"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "allDay": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "firstDay": {
+                    "type": "string"
+                  },
+                  "lastDay": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "allDay"
+                ]
+              }
+            ]
+          },
+          "callTime": {
+            "type": "string"
+          },
+          "respondBy": {
+            "type": "string"
+          },
+          "participationMode": {
+            "type": "string",
+            "enum": [
+              "None",
+              "ResponseRequired",
+              "ResponseRequiredStrict",
+              "Registration"
+            ]
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "locationText": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "organiserGroupId": {
+            "type": "string"
+          },
+          "rehearsal": {
+            "type": "object",
+            "properties": {
+              "leaderUserId": {
+                "type": "string"
+              }
+            }
+          },
+          "gig": {
+            "type": "object",
+            "properties": {
+              "responsibleUserId": {
+                "type": "string"
+              },
+              "contactName": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "contactDetails": {
+                "type": "string",
+                "maxLength": 1000
+              }
+            }
+          },
+          "social": {
+            "type": "object",
+            "properties": {
+              "costInfo": {
+                "type": "string",
+                "maxLength": 1000
+              }
+            }
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "groupId": {
+                  "type": "string"
+                },
+                "voiceFamily": {
+                  "type": "string",
+                  "enum": [
+                    "S",
+                    "A",
+                    "T",
+                    "B"
+                  ]
+                }
+              }
+            },
+            "maxItems": 50
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "value": {
+                  "type": "string",
+                  "maxLength": 1000
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "maxItems": 50
+          }
+        },
+        "required": [
+          "title",
+          "schedule",
+          "rehearsal",
+          "gig",
+          "social",
+          "targets",
+          "details"
+        ],
+        "description": "The Event form. Times are Stockholm wall-clock `YYYY-MM-DDTHH:mm`, days `YYYY-MM-DD`; a missing field is blank."
+      },
       "EventEditor": {
         "type": "object",
         "properties": {
@@ -4430,6 +4040,396 @@
         },
         "required": [
           "locationId"
+        ]
+      },
+      "Locations": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "address": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "mapUrl": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "eventCount": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "address",
+                "mapUrl",
+                "active",
+                "eventCount"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "description": "Active ones first."
+      },
+      "CreatedLocation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "LocationInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "mapUrl": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "AbsenceReasons": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "responseCount": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "active",
+                "responseCount"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "description": "Active ones first."
+      },
+      "CreatedAbsenceReason": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "AbsenceReasonInput": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "label"
+        ]
+      },
+      "RehearsalSchedule": {
+        "type": "object",
+        "properties": {
+          "choirs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "$ref": "#/components/schemas/GroupLabel"
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ]
+            },
+            "description": "The active Choirs, unsorted."
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "active": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "active"
+              ]
+            }
+          },
+          "rehearsals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "Draft",
+                    "Published",
+                    "Cancelled"
+                  ]
+                },
+                "startsAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endsAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "locationId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "locationText": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "seriesName": {
+                  "type": "string"
+                },
+                "choirGroupId": {
+                  "type": "string"
+                },
+                "choir": {
+                  "$ref": "#/components/schemas/GroupLabel"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "status",
+                "startsAt",
+                "endsAt",
+                "locationId",
+                "locationText",
+                "seriesName",
+                "choirGroupId",
+                "choir"
+              ]
+            }
+          },
+          "today": {
+            "type": "string",
+            "description": "Today in Europe/Stockholm, the earliest day a Series may start."
+          }
+        },
+        "required": [
+          "choirs",
+          "locations",
+          "rehearsals",
+          "today"
+        ]
+      },
+      "RehearsalSeriesPreview": {
+        "type": "object",
+        "properties": {
+          "dates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string"
+                },
+                "taken": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "date",
+                "taken"
+              ]
+            }
+          }
+        },
+        "required": [
+          "dates"
+        ]
+      },
+      "RehearsalSeriesPreviewInput": {
+        "type": "object",
+        "properties": {
+          "choirGroupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "weekday": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7,
+            "description": "ISO weekday: 1 is Monday."
+          },
+          "firstDay": {
+            "type": "string"
+          },
+          "lastDay": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "choirGroupId",
+          "weekday",
+          "firstDay",
+          "lastDay"
+        ]
+      },
+      "CreatedRehearsalSeries": {
+        "type": "object",
+        "properties": {
+          "seriesId": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seriesId",
+          "count"
+        ]
+      },
+      "RehearsalSeriesInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "choirGroupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "dates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 26
+          },
+          "startTime": {
+            "type": "string",
+            "description": "Stockholm wall-clock `HH:mm`, the same on every date."
+          },
+          "endTime": {
+            "type": "string"
+          },
+          "locationId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "name",
+          "choirGroupId",
+          "title",
+          "dates",
+          "startTime",
+          "endTime",
+          "locationId"
+        ]
+      },
+      "PublishedRehearsals": {
+        "type": "object",
+        "properties": {
+          "published": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "published"
+        ]
+      },
+      "PublishRehearsalDraftsInput": {
+        "type": "object",
+        "properties": {
+          "eventIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1,
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "eventIds"
         ]
       },
       "EventResponseSaved": {
@@ -9936,6 +9936,215 @@
         }
       }
     },
+    "/api/v1/events/{eventId}": {
+      "get": {
+        "operationId": "getEventPage",
+        "summary": "An Event as its Audience reads it, with the caller's own Response.",
+        "description": "A Draft, and any Event outside the caller's Audience unless they are an Admin or manage it, is 404 like a missing one.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Event.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateEvent",
+        "summary": "Saves the whole Event form as one change. The status is untouched.",
+        "description": "The caller must manage the Event both as it is and as it would be after the change.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventForm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteEvent",
+        "summary": "Deletes an Event in any status with everything recorded for it; the editor's `impact` says what.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/events/managed": {
       "get": {
         "operationId": "listManagedEvents",
@@ -10054,6 +10263,228 @@
           },
           "403": {
             "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/editor": {
+      "get": {
+        "operationId": "getEventEditor",
+        "summary": "An Event as its managers edit it, with the form's options and what deleting it would remove.",
+        "description": "404 for an Event the caller may not manage, as for a missing one.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Event.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventEditor"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/status": {
+      "post": {
+        "operationId": "changeEventStatus",
+        "summary": "Publishes, cancels or reinstates an Event. A Published Event never returns to Draft.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventStatusChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Changed."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/location": {
+      "put": {
+        "operationId": "setEventLocation",
+        "summary": "Changes only an Event's Location, keeping everything else it has.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventLocationChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -10890,437 +11321,6 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "An Events rule refused the operation; nothing was saved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EventViolation"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/events/{eventId}": {
-      "get": {
-        "operationId": "getEventPage",
-        "summary": "An Event as its Audience reads it, with the caller's own Response.",
-        "description": "A Draft, and any Event outside the caller's Audience unless they are an Admin or manage it, is 404 like a missing one.",
-        "tags": [
-          "events"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "required": true,
-            "name": "eventId",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The Event.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EventPage"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The resource does not exist or is not visible to the current User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "operationId": "updateEvent",
-        "summary": "Saves the whole Event form as one change. The status is untouched.",
-        "description": "The caller must manage the Event both as it is and as it would be after the change.",
-        "tags": [
-          "events"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "eventId",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EventForm"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Saved."
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "An Events rule refused the operation; nothing was saved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EventViolation"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "deleteEvent",
-        "summary": "Deletes an Event in any status with everything recorded for it; the editor's `impact` says what.",
-        "tags": [
-          "events"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "eventId",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Deleted."
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "An Events rule refused the operation; nothing was saved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EventViolation"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/events/{eventId}/editor": {
-      "get": {
-        "operationId": "getEventEditor",
-        "summary": "An Event as its managers edit it, with the form's options and what deleting it would remove.",
-        "description": "404 for an Event the caller may not manage, as for a missing one.",
-        "tags": [
-          "events"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "required": true,
-            "name": "eventId",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The Event.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EventEditor"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The resource does not exist or is not visible to the current User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/events/{eventId}/status": {
-      "post": {
-        "operationId": "changeEventStatus",
-        "summary": "Publishes, cancels or reinstates an Event. A Published Event never returns to Draft.",
-        "tags": [
-          "events"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "eventId",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EventStatusChange"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Changed."
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "An Events rule refused the operation; nothing was saved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EventViolation"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/events/{eventId}/location": {
-      "put": {
-        "operationId": "setEventLocation",
-        "summary": "Changes only an Event's Location, keeping everything else it has.",
-        "tags": [
-          "events"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "eventId",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EventLocationChange"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Saved."
           },
           "400": {
             "description": "The request failed validation.",

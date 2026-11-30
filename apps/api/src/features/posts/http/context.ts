@@ -14,5 +14,5 @@ export async function caller(c: Context<ApiEnv>) {
     database: c.var.services.database,
     readSession: async () => ({ user: { id: actor.userId } })
   }).withCurrentRequest
-  return { authorization, actor, dependencies: { database: c.var.services.database, withAccess } }
+  return { authorization, actor, access: { database: c.var.services.database, withAccess } }
 }

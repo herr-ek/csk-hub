@@ -122,7 +122,7 @@ function readForm(c: Context, body: z.infer<typeof EventFormBodySchema>) {
   return { failure: validationFailure(c, zodIssues(parsed.error)) }
 }
 
-export function registerEventCollectionRoutes(router: ApiRouter) {
+export function registerEventRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "get",
@@ -176,9 +176,7 @@ export function registerEventCollectionRoutes(router: ApiRouter) {
       return c.json(options, 200)
     }
   )
-}
 
-export function registerCreateEventRoute(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "post",
@@ -207,9 +205,7 @@ export function registerCreateEventRoute(router: ApiRouter) {
       return c.json({ id: result.data.id }, 201)
     }
   )
-}
 
-export function registerEventManagementRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "get",

@@ -63,15 +63,18 @@ export function createApi(host?: ApiHost) {
     api.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw))
   }
 
-  const services: ApiServices | undefined = host && {
-    auth: host.auth,
-    database: host.database,
-    scheduleDelivery: host.scheduleDelivery ?? (() => {})
+  const bound = host && {
+    services: {
+      auth: host.auth,
+      database: host.database,
+      scheduleDelivery: host.scheduleDelivery ?? (() => {})
+    } satisfies ApiServices,
+    resolveRequest: host.resolveRequest ?? createRequestResolver(host.auth, host.database)
   }
-  const resolveRequest = host && (host.resolveRequest ?? createRequestResolver(host.auth, host.database))
 
   const bindRequest = createMiddleware<ApiEnv>(async (c, next) => {
-    if (!services || !resolveRequest) return next()
+    if (!bound) return next()
+    const { services, resolveRequest } = bound
     const sessionCookies = new Headers()
     c.set("services", services)
     c.set("resolveRequest", () => resolveRequest(c.req.raw.headers, sessionCookies))

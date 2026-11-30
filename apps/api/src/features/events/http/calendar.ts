@@ -1,6 +1,6 @@
 import { REHEARSAL_KINDS } from "@csk-hub/shared/features/events/model"
-import { createRoute, z } from "@hono/zod-openapi"
-import { type ApiRouter, errorResponses, instant, jsonResponse } from "@/core/http"
+import { createRoute, type RouteHandler, z } from "@hono/zod-openapi"
+import { type ApiEnv, type ApiRouter, errorResponses, instant, jsonResponse } from "@/core/http"
 import { NullableGroupLabelSchema } from "@/features/org-structure"
 import { getEventManagementCapabilities } from "../access"
 import { getCurrentEventPage, listCurrentUpcomingEvents } from "../calendar/query"
@@ -95,7 +95,7 @@ function isoOrNull(date: Date | null) {
   return date ? date.toISOString() : null
 }
 
-export function registerUpcomingEventsRoute(router: ApiRouter) {
+export function registerCalendarRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "get",
@@ -125,47 +125,52 @@ export function registerUpcomingEventsRoute(router: ApiRouter) {
       )
     }
   )
+
+  // OpenAPI describes the parameter separately from Hono's UUID matcher.
+  router.openAPIRegistry.registerPath(eventPageRoute)
+  router.get(eventPagePath, getEventPage)
 }
 
-export function registerEventPageRoute(router: ApiRouter) {
-  router.openapi(
-    createRoute({
-      method: "get",
-      path: "/events/{eventId}",
-      operationId: "getEventPage",
-      summary: "An Event as its Audience reads it, with the caller's own Response.",
-      description:
-        "A Draft, and any Event outside the caller's Audience unless they are an Admin or manage it, is 404 like a missing one.",
-      tags: ["events"],
-      request: { params: eventIdParams },
-      responses: {
-        200: jsonResponse("The Event.", EventPageSchema),
-        401: errorResponses[401],
-        404: errorResponses[404]
+const eventPageRoute = createRoute({
+  method: "get",
+  path: "/events/{eventId}",
+  operationId: "getEventPage",
+  summary: "An Event as its Audience reads it, with the caller's own Response.",
+  description:
+    "A Draft, and any Event outside the caller's Audience unless they are an Admin or manage it, is 404 like a missing one.",
+  tags: ["events"],
+  request: { params: eventIdParams },
+  responses: {
+    200: jsonResponse("The Event.", EventPageSchema),
+    401: errorResponses[401],
+    404: errorResponses[404]
+  }
+})
+
+const eventPagePath = "/events/:eventId{[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}"
+
+const getEventPage: RouteHandler<typeof eventPageRoute, ApiEnv, Record<string, never>, typeof eventPagePath> = async (
+  c
+) => {
+  const { access } = await caller(c)
+  const page = await getCurrentEventPage(c.req.param("eventId"), new Date(), access)
+  if (!page) return c.json({ code: "NOT_FOUND" as const }, 404)
+  const { canManage, responses, ...rest } = page
+  return c.json(
+    {
+      ...rest,
+      startsAt: iso(page.startsAt),
+      endsAt: iso(page.endsAt),
+      callTime: isoOrNull(page.callTime),
+      permissions: { manage: canManage, respond: responses?.canRespond ?? false },
+      responses: responses && {
+        mode: responses.mode,
+        respondBy: isoOrNull(responses.respondBy),
+        own: responses.own && { ...responses.own, respondedAt: iso(responses.own.respondedAt) },
+        reasons: responses.reasons,
+        summary: responses.summary
       }
-    }),
-    async (c) => {
-      const { access } = await caller(c)
-      const page = await getCurrentEventPage(c.req.valid("param").eventId, new Date(), access)
-      if (!page) return c.json({ code: "NOT_FOUND" as const }, 404)
-      const { canManage, responses, ...rest } = page
-      return c.json(
-        {
-          ...rest,
-          startsAt: iso(page.startsAt),
-          endsAt: iso(page.endsAt),
-          callTime: isoOrNull(page.callTime),
-          permissions: { manage: canManage, respond: responses?.canRespond ?? false },
-          responses: responses && {
-            mode: responses.mode,
-            respondBy: isoOrNull(responses.respondBy),
-            own: responses.own && { ...responses.own, respondedAt: iso(responses.own.respondedAt) },
-            reasons: responses.reasons,
-            summary: responses.summary
-          }
-        },
-        200
-      )
-    }
+    },
+    200
   )
 }

@@ -111,13 +111,13 @@ export function registerPostFeedRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const { authorization, actor, dependencies } = await caller(c)
+      const { authorization, actor, access } = await caller(c)
       const { cursor, limit, query } = c.req.valid("query")
       const after = cursor ? decodeNewsFeedCursor(cursor) : null
       if (cursor && !after) return validationFailure(c, [{ path: ["cursor"], code: "invalid_value" }])
       const [page, unread] = await Promise.all([
-        listNewsFeed({ query: query || undefined, after, limit }, dependencies.database, dependencies.withAccess),
-        listUnreadPostIds(dependencies.database, actor.userId)
+        listNewsFeed({ query: query || undefined, after, limit }, access.database, access.withAccess),
+        listUnreadPostIds(access.database, actor.userId)
       ])
       return c.json(
         {
@@ -145,8 +145,8 @@ export function registerPostFeedRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const { dependencies } = await caller(c)
-      const posts = await listLatestPosts(c.req.valid("query").limit, dependencies.database, dependencies.withAccess)
+      const { access } = await caller(c)
+      const posts = await listLatestPosts(c.req.valid("query").limit, access.database, access.withAccess)
       return c.json({ items: posts.map(publishedFields) }, 200)
     }
   )
@@ -165,8 +165,8 @@ export function registerPublishedPostRoute(router: ApiRouter) {
       responses: { 200: jsonResponse("The Post.", PostViewSchema), 401: errorResponses[401], 404: errorResponses[404] }
     }),
     async (c) => {
-      const { dependencies } = await caller(c)
-      const post = await getPublishedPost(c.req.valid("param").postId, dependencies.database, dependencies.withAccess)
+      const { access } = await caller(c)
+      const post = await getPublishedPost(c.req.valid("param").postId, access.database, access.withAccess)
       if (!post) return c.json({ code: "NOT_FOUND" as const }, 404)
       return c.json(
         {
