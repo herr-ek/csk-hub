@@ -22,22 +22,6 @@ export type E2EFixtures = {
   tenor: E2EUser
   /** An Admin. */
   admin: E2EUser
-  /** A member with an authenticator app as their second factor. */
-  secure: E2EUser & { totpSecret: string }
-  /** A member whose journeys save their locale. Do not sign in as them elsewhere. */
-  changer: E2EUser
-  /** A member whose journeys reset their password. Do not sign in as them elsewhere. */
-  forgetful: E2EUser
-  /** A member whose journey deactivates them. Do not sign in as them elsewhere. */
-  leaving: E2EUser
-  /** A member deactivated while their session survives. Do not sign in as them elsewhere. */
-  stranded: E2EUser
-  /** A member whose settings journey saves their locale. Do not sign in as them elsewhere. */
-  polyglot: E2EUser
-  /** A member whose settings journeys change sign-in methods, sessions and push bindings. */
-  keyholder: E2EUser
-  /** An invited member who has not set a password yet. Activation journeys use them once. */
-  invitee: E2EUser
   /** A member who sends in the messaging journeys, so only they change these two members' unread counts. */
   writer: E2EUser
   /** The member who reads and answers `writer`. */

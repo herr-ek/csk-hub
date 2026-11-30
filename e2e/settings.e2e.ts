@@ -1,12 +1,12 @@
 import { createECDH, randomBytes } from "node:crypto"
-import { expect, type Page, test } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
 import { E2E_PASSWORD } from "./fixtures"
-import { chooseLocale, fixtures, signIn, sql, submitLogin, submitRateLimited } from "./support"
+import { chooseLocale, signIn, sql, submitLogin, submitRateLimited } from "./support"
 import { totp } from "./totp"
+import { test } from "./user-fixtures"
 
-const { polyglot, keyholder } = fixtures
-
-test("a member changes language in settings, and it stays after signing out and in", async ({ page }) => {
+test("a member changes language in settings, and it stays after signing out and in", async ({ page, users }) => {
+  const polyglot = await users.create("Polyglot Pia")
   await chooseLocale(page, "en")
   await page.goto("/me/settings")
   await expect(page).toHaveURL(/\/login\?returnTo=%2Fme%2Fsettings$/)
@@ -53,7 +53,8 @@ async function addVirtualAuthenticator(page: Page) {
   })
 }
 
-test("a member manages their password, passkeys, sessions and authenticator app", async ({ page }) => {
+test("a member manages their password, passkeys, sessions and authenticator app", async ({ page, users }) => {
+  const keyholder = await users.create("Keyholder Kim")
   await addVirtualAuthenticator(page)
   await signIn(page, keyholder)
   await page.goto("/me/settings")
@@ -171,7 +172,11 @@ async function stubPushManager(page: Page, subscription: { endpoint: string; p25
   }, subscription)
 }
 
-test("a member is refused, then allows push notifications, and signing out removes the binding", async ({ page }) => {
+test("a member is refused, then allows push notifications, and signing out removes the binding", async ({
+  page,
+  users
+}) => {
+  const keyholder = await users.create("Keyholder Kim")
   const endpoint = `https://fcm.googleapis.com/fcm/send/journey-${crypto.randomUUID()}`
   await stubPushManager(page, {
     endpoint,
