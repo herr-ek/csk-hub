@@ -59,6 +59,27 @@ argument to `db`: a caller inside a transaction that forgets to pass `tx` would 
 silently run outside it. Route handlers pass `c.var.services.database`, and tests pass their test
 database.
 
+#### Choosing a transaction boundary
+
+PostgreSQL runs each standalone statement atomically. Open an explicit transaction when the
+operation needs one of these guarantees.
+
+- **Writes commit together.** Save the Post, its Targets and its refresh event as one unit.
+- **A check stays valid through a write.** Use a conditional write when the predicate fits in
+  the statement. For a separate check, take the appropriate lock before checking and hold it
+  through the write. The lock must also constrain concurrent changes to the checked facts.
+  A profile edit holds a User row lock through the active-status check and capability write.
+- **Several reads share one snapshot.** Use a read-only `REPEATABLE READ` transaction.
+  Under PostgreSQL's default `READ COMMITTED`, each statement gets its own snapshot.
+- **A lock spans several statements.** Keep the protected work inside the transaction.
+  For example, the advisory lock in `setVoiceCapabilities` serializes replacements for one
+  User and is released when the transaction ends.
+
+Open the transaction at the boundary that owns the guarantee and pass it to the helpers.
+Use a nested transaction (savepoint) when a caller needs to roll back one step and continue
+or retry within the outer transaction. See [authorization boundaries](authorization.md#transaction-boundaries)
+for the locking and snapshot rules used by individual features.
+
 ### Function Declarations And Arrow Functions
 
 Prefer named `function` declarations for module-level functions, exported operations, React components, and hooks. They make the main operations easy to identify and support declaration hoisting. Use `async function` for asynchronous operations.
