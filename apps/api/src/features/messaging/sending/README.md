@@ -112,7 +112,7 @@ After locking the sender/key pair and the Conversation, `appendMessage` looks up
 
 The database unique index is the final protection against duplicate persisted keys. The policy's
 original rationale is recorded in
-[`ADR 0005`](../../../../../../docs/adr/0005-message-idempotency-is-per-sender.md).
+[`ADR 0016`](../../../../../../docs/adr/0016-message-idempotency-is-per-sender.md).
 
 ## Error and retry behavior
 
