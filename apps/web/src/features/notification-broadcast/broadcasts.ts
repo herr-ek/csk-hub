@@ -1,5 +1,5 @@
+import { type BroadcastResult, sendBroadcast } from "@csk-hub/api-client"
 import { browserApiClient as client } from "@/core/api-client/browser"
-import { type BroadcastResult, sendBroadcast } from "@/core/api-client/generated"
 import { ApiRequestError, errorKind } from "@/core/api-client/result"
 
 type BroadcastOutcome = BroadcastResult | { success: false; error: "messageRequired" | "userRequired" }

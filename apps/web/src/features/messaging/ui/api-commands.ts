@@ -1,6 +1,3 @@
-import { messagingErrorKinds } from "@csk-hub/shared/features/messaging/model/messaging-error"
-import { browserApiClient } from "@/core/api-client/browser"
-import { formText, formValues } from "@/core/api-client/form"
 import {
   addGroupConversationMembers,
   leaveGroupConversation,
@@ -8,7 +5,10 @@ import {
   searchMessageRecipients,
   sendMessage,
   startConversation
-} from "@/core/api-client/generated"
+} from "@csk-hub/api-client"
+import { messagingErrorKinds } from "@csk-hub/shared/features/messaging/model/messaging-error"
+import { browserApiClient } from "@/core/api-client/browser"
+import { formText, formValues } from "@/core/api-client/form"
 import { type ApiResult, errorKind, read } from "@/core/api-client/result"
 import type { MessageCommandState } from "./composer/message-command-state"
 

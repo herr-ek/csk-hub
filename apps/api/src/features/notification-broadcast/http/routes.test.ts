@@ -1,10 +1,10 @@
 import { afterAll, expect, test } from "bun:test"
+import { registerPushSubscription } from "@csk-hub/api-client"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { eq } from "drizzle-orm"
 import { env } from "@/core/config/env"
 import { activityDelivery } from "@/core/db/schema/activity"
-import { registerPushSubscription } from "../../../../../web/src/core/api-client/generated"
 
 const database = await createTestDatabase()
 

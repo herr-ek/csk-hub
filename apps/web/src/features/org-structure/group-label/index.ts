@@ -1,5 +1,5 @@
+import type { GroupLabel } from "@csk-hub/api-client"
 import { formatGroupLabel, type GroupLabelInput } from "@csk-hub/shared/core/org-structure"
-import type { GroupLabel } from "@/core/api-client/generated"
 import { useTranslations } from "@/core/i18n/translations"
 
 /** Names Groups in the reader's locale from the label parts the API sends. */

@@ -14,7 +14,7 @@
       "!**/*.md",
       "!apps/api/drizzle",
       "!apps/api/openapi.json",
-      "!apps/web/src/core/api-client/generated"
+      "!packages/api-client/src/generated"
     ]
   },
   "formatter": {

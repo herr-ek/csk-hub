@@ -1,4 +1,4 @@
-import type { PostComposeOptions as ApiComposeOptions, PostAudienceTarget } from "@/core/api-client/generated"
+import type { PostComposeOptions as ApiComposeOptions, PostAudienceTarget } from "@csk-hub/api-client"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 
 /** Who a Post is from and to, as the form edits it. */

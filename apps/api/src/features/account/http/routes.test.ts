@@ -1,10 +1,5 @@
 import { afterAll, expect, spyOn, test } from "bun:test"
 import { createECDH } from "node:crypto"
-import { cookieHeader, createApiHarness } from "@test/api"
-import { createTestDatabase, describeWithDatabase } from "@test/database"
-import { sql } from "drizzle-orm"
-import webpush from "web-push"
-import { pushSubscription } from "@/core/db/schema/notifications"
 import {
   activateAccount,
   getCurrentCapabilities,
@@ -13,7 +8,12 @@ import {
   removePushSubscription,
   sendTestPushNotification,
   updateLocalePreference
-} from "../../../../../web/src/core/api-client/generated"
+} from "@csk-hub/api-client"
+import { cookieHeader, createApiHarness } from "@test/api"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { sql } from "drizzle-orm"
+import webpush from "web-push"
+import { pushSubscription } from "@/core/db/schema/notifications"
 
 const database = await createTestDatabase()
 afterAll(() => database?.drop())

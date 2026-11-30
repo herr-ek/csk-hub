@@ -1,6 +1,6 @@
+import { describeConsentRequest, listOidcClients } from "@csk-hub/api-client"
 import { queryOptions } from "@tanstack/react-query"
 import { browserApiClient } from "@/core/api-client/browser"
-import { describeConsentRequest, listOidcClients } from "@/core/api-client/generated"
 import { ApiRequestError, read } from "@/core/api-client/result"
 
 /**

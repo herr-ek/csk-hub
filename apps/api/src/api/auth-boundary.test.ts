@@ -1,10 +1,10 @@
 import { afterAll, expect, test } from "bun:test"
+import { getCurrentActor } from "@csk-hub/api-client"
 import { clearedCookies, cookieHeader, createApiHarness, sessionCookieNames, testOrigin } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { eq } from "drizzle-orm"
 import { withReleasedClaims } from "@/core/auth/oauth/client-claims"
 import { session, user } from "@/core/db/schema/auth"
-import { getCurrentActor } from "../../../web/src/core/api-client/generated"
 
 const database = await createTestDatabase()
 afterAll(() => database?.drop())

@@ -38,6 +38,7 @@
         "zod": "^4.6.4",
       },
       "devDependencies": {
+        "@csk-hub/api-client": "workspace:*",
         "@types/bun": "^1.4.2",
         "@types/node": "^26.5.1",
         "@types/nodemailer": "^8.0.1",
@@ -58,6 +59,7 @@
         "@base-ui/react": "^1.8.0",
         "@better-auth/oauth-provider": "1.7.25",
         "@better-auth/passkey": "1.7.25",
+        "@csk-hub/api-client": "workspace:*",
         "@csk-hub/shared": "workspace:*",
         "@fontsource-variable/geist-mono": "^5.3.0",
         "@fontsource-variable/inter": "^5.3.0",
@@ -110,6 +112,13 @@
         "tailwindcss": "^4",
         "typescript": "^7.0.2",
         "vite": "8.3.8",
+      },
+    },
+    "packages/api-client": {
+      "name": "@csk-hub/api-client",
+      "version": "0.1.0",
+      "devDependencies": {
+        "typescript": "^7.0.2",
       },
     },
     "packages/shared": {
@@ -274,6 +283,8 @@
     "@clack/prompts": ["@clack/prompts@1.8.1", "", { "dependencies": { "@clack/core": "1.5.1", "fast-string-width": "^3.0.2", "fast-wrap-ansi": "^0.2.0", "sisteransi": "^1.0.5" } }, "sha512-dlT1m5e/0yUL0kRNcQn7yGLVThkgbB0Ga/1AmfDDC/8ik6AIiSf2QLQO2zPYvefsHP0aFgxO93cVLCCfDp7kzQ=="],
 
     "@csk-hub/api": ["@csk-hub/api@workspace:apps/api"],
+
+    "@csk-hub/api-client": ["@csk-hub/api-client@workspace:packages/api-client"],
 
     "@csk-hub/shared": ["@csk-hub/shared@workspace:packages/shared"],
 

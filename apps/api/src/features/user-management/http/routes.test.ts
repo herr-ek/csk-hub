@@ -1,9 +1,4 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { logger } from "@csk-hub/shared/core/logging"
-import { createApiHarness } from "@test/api"
-import { createTestDatabase, describeWithDatabase } from "@test/database"
-import { eq, ne } from "drizzle-orm"
-import { user, verification } from "@/core/db/schema/auth"
 import {
   activateUser,
   changeUserRoles,
@@ -15,7 +10,12 @@ import {
   inviteUser,
   listUsers,
   resendInvitation
-} from "../../../../../web/src/core/api-client/generated"
+} from "@csk-hub/api-client"
+import { logger } from "@csk-hub/shared/core/logging"
+import { createApiHarness } from "@test/api"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { eq, ne } from "drizzle-orm"
+import { user, verification } from "@/core/db/schema/auth"
 
 const database = await createTestDatabase()
 

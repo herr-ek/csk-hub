@@ -1,3 +1,12 @@
+import {
+  createPost as createPostRequest,
+  discardDraft as discardDraftRequest,
+  editPublishedPost as editPublishedPostRequest,
+  type PostAudienceTarget,
+  type RichTextDocument,
+  saveDraft as saveDraftRequest,
+  unpublishPost as unpublishPostRequest
+} from "@csk-hub/api-client"
 import { newsPostEditPath, newsPostPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import {
@@ -10,15 +19,6 @@ import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { useQueryClient } from "@tanstack/react-query"
 import { browserApiClient as client } from "@/core/api-client/browser"
 import { formText } from "@/core/api-client/form"
-import {
-  createPost as createPostRequest,
-  discardDraft as discardDraftRequest,
-  editPublishedPost as editPublishedPostRequest,
-  type PostAudienceTarget,
-  type RichTextDocument,
-  saveDraft as saveDraftRequest,
-  unpublishPost as unpublishPostRequest
-} from "@/core/api-client/generated"
 import { type ApiResult, errorKind } from "@/core/api-client/result"
 import { useTranslations } from "@/core/i18n/translations"
 import { useAppRouter } from "@/core/navigation/Routing"

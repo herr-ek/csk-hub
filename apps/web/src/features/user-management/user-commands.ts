@@ -1,9 +1,3 @@
-import type { ImportUserRow } from "@csk-hub/shared/features/user-management/import/schemas"
-import { USER_COMMAND_VIOLATIONS, type UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
-import { accessRoleNames } from "@csk-hub/shared/shared/roles"
-import { browserApiClient as client } from "@/core/api-client/browser"
-import { runCommand } from "@/core/api-client/command"
-import { formValue, formValues } from "@/core/api-client/form"
 import {
   activateUser,
   changeUserRoles,
@@ -15,7 +9,13 @@ import {
   findExistingUserEmails as lookupEmails,
   resendInvitation,
   type UserImportResult
-} from "@/core/api-client/generated"
+} from "@csk-hub/api-client"
+import type { ImportUserRow } from "@csk-hub/shared/features/user-management/import/schemas"
+import { USER_COMMAND_VIOLATIONS, type UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
+import { accessRoleNames } from "@csk-hub/shared/shared/roles"
+import { browserApiClient as client } from "@/core/api-client/browser"
+import { runCommand } from "@/core/api-client/command"
+import { formValue, formValues } from "@/core/api-client/form"
 import { type ApiResult, errorKind, read } from "@/core/api-client/result"
 
 export type UserAction = "activate" | "deactivate" | "delete" | "invite" | "role"

@@ -8,7 +8,7 @@ Missing photos and accounts without Choir affiliations are allowed.
 
 The endpoints are a Hono router (`http/routes.ts`) mounted by `src/api/app.ts` at `/api/member-id`,
 outside `/api/v1`. Their schemas are published in `apps/api/openapi.json` with the generated client
-in `apps/web/src/core/api-client/generated` (`getMemberIdSession`, `issueMemberId`,
+in `@csk-hub/api-client` (`getMemberIdSession`, `issueMemberId`,
 `verifyMemberId`), but the representations below predate the `/api/v1` conventions and stay frozen,
 including Unix-millisecond timestamps and these codes.
 

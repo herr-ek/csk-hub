@@ -34,6 +34,7 @@
     "zod": "^4.6.4"
   },
   "devDependencies": {
+    "@csk-hub/api-client": "workspace:*",
     "@types/bun": "^1.4.2",
     "@types/node": "^26.5.1",
     "@types/nodemailer": "^8.0.1",

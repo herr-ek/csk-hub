@@ -1,15 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test"
 import {
-  cskToday,
-  currentOrganisationYear,
-  GroupType,
-  organisationYearPeriod,
-  PositionCode
-} from "@csk-hub/shared/core/org-structure"
-import { createApiHarness } from "@test/api"
-import { createTestDatabase, describeWithDatabase } from "@test/database"
-import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
-import {
   createPost,
   discardDraft,
   editPublishedPost,
@@ -23,7 +13,17 @@ import {
   markPostRead,
   saveDraft,
   unpublishPost
-} from "../../../../../web/src/core/api-client/generated"
+} from "@csk-hub/api-client"
+import {
+  cskToday,
+  currentOrganisationYear,
+  GroupType,
+  organisationYearPeriod,
+  PositionCode
+} from "@csk-hub/shared/core/org-structure"
+import { createApiHarness } from "@test/api"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 
 const database = await createTestDatabase()
 const today = cskToday()

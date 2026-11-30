@@ -1,4 +1,6 @@
 import { afterAll, afterEach, describe, expect, type Mock, setSystemTime, test } from "bun:test"
+import { getMemberIdSession, issueMemberId, verifyMemberId } from "@csk-hub/api-client"
+import { createClient } from "@csk-hub/api-client/client"
 import { logger } from "@csk-hub/shared/core/logging"
 import { clearedCookies, sessionCookieNames } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
@@ -8,8 +10,6 @@ import { createAuth } from "@/core/auth/create-auth"
 import { session, user } from "@/core/db/schema/auth"
 import { directMembership } from "@/core/db/schema/org-structure"
 import { createChoir } from "@/features/org-structure"
-import { getMemberIdSession, issueMemberId, verifyMemberId } from "../../../../../web/src/core/api-client/generated"
-import { createClient } from "../../../../../web/src/core/api-client/generated/client"
 
 const database = await createTestDatabase()
 const origin = "http://localhost:3000"

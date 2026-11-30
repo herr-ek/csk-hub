@@ -1,6 +1,6 @@
+import { updateLocalePreference } from "@csk-hub/api-client"
 import type { Locale } from "@csk-hub/shared/core/i18n/locales"
 import { browserApiClient } from "@/core/api-client/browser"
-import { updateLocalePreference } from "@/core/api-client/generated"
 
 /** A valid cookie is authoritative; the saved locale only initializes browsers without one. */
 export function resolveLocalePreference(

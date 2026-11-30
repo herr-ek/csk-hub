@@ -1,3 +1,4 @@
+import { type OidcClient, type OidcClientCommand, type OidcClientUpdate, updateOidcClient } from "@csk-hub/api-client"
 import {
   type ClaimGroupId,
   claimGroups,
@@ -8,12 +9,6 @@ import {
 import { useQueryClient } from "@tanstack/react-query"
 import { useState, useTransition } from "react"
 import { browserApiClient } from "@/core/api-client/browser"
-import {
-  type OidcClient,
-  type OidcClientCommand,
-  type OidcClientUpdate,
-  updateOidcClient
-} from "@/core/api-client/generated"
 import { read } from "@/core/api-client/result"
 import { useTranslations } from "@/core/i18n/translations"
 import { InputField } from "@/shared/forms/fields"

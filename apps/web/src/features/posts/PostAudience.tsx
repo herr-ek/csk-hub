@@ -1,4 +1,4 @@
-import type { PostReaderTarget } from "@/core/api-client/generated"
+import type { PostReaderTarget } from "@csk-hub/api-client"
 import { useTranslations } from "@/core/i18n/translations"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { Badge } from "@/shared/ui/base/badge"
