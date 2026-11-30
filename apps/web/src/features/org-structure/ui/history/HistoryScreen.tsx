@@ -5,7 +5,7 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { Link, useParam } from "@/core/navigation/Routing"
+import { Link } from "@/core/navigation/Routing"
 import { committeePath, gigGroupPath } from "@/features/org-structure/ui/command-state"
 import { Badge } from "@/shared/ui/base/badge"
 import { buttonVariants } from "@/shared/ui/base/button"
@@ -35,8 +35,8 @@ function managedOn({ id, type, organisationYear }: GroupHistory["group"]) {
   }
 }
 
-export function GroupHistoryScreen() {
-  const history = useSuspenseQuery(groupHistoryQuery(useParam("groupId"))).data
+export function GroupHistoryScreen({ groupId }: { groupId: string }) {
+  const history = useSuspenseQuery(groupHistoryQuery(groupId)).data
   const t = useTranslations("OrgAdmin.history")
   const groups = useTranslations("Groups")
   const routes = useTranslations("Navigation.routes")

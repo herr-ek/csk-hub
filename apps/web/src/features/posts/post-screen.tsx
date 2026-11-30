@@ -3,7 +3,7 @@ import { useTranslations } from "@/core/i18n/translations"
 import { newsPostEditPath } from "@/core/navigation/navigation-utils"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { Link, useParam } from "@/core/navigation/Routing"
+import { Link } from "@/core/navigation/Routing"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { buttonVariants } from "@/shared/ui/base/button"
@@ -44,8 +44,8 @@ function PostControls({
   )
 }
 
-export function PostScreen() {
-  const { data: post } = useSuspenseQuery(postQuery(useParam("postId")))
+export function PostScreen({ postId }: { postId: string }) {
+  const { data: post } = useSuspenseQuery(postQuery(postId))
   const namedTargets = useNamedTargets()
   usePageTitle(post.title)
 

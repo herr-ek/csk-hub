@@ -3,7 +3,6 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { useParam } from "@/core/navigation/Routing"
 import { Badge } from "@/shared/ui/base/badge"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
@@ -14,8 +13,8 @@ import { PeopleProvider } from "../PeopleContext"
 import { SlotRow } from "../positions/SlotRow"
 import { LineUp } from "./LineUp"
 
-export function GigGroupScreen() {
-  const { data } = useSuspenseQuery(gigGroupQuery(useParam("groupId")))
+export function GigGroupScreen({ groupId }: { groupId: string }) {
+  const { data } = useSuspenseQuery(gigGroupQuery(groupId))
   const t = useTranslations("Groups")
   usePageTitle(data.gigGroup.name)
   const { gigGroup, people, today } = data

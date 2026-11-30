@@ -1,21 +1,24 @@
-import type { Page } from "../pages"
-import { accountPages } from "./account"
-import { adminPages } from "./admin"
-import { eventPages } from "./events"
-import { homePages } from "./home"
-import { memberPages } from "./members"
-import { messagingPages } from "./messaging"
-import { oauthPages } from "./oauth"
-import { publicPages } from "./public"
+import type { SignedInRoute } from "../AppLayouts"
+import { accountRoutes } from "./account"
+import { adminRoutes } from "./admin"
+import { eventRoutes } from "./events"
+import { homeRoutes } from "./home"
+import { memberRoutes } from "./members"
+import { messagingRoutes } from "./messaging"
+import { oauthRoutes } from "./oauth"
+import { postRoutes } from "./posts"
 
-export const signedInPages: Page[] = [
-  ...homePages,
-  ...accountPages,
-  ...memberPages,
-  ...messagingPages,
-  ...eventPages,
-  ...adminPages,
-  ...oauthPages
-]
+export function signedInRoutes(parent: SignedInRoute) {
+  return [
+    ...homeRoutes(parent),
+    ...accountRoutes(parent),
+    ...memberRoutes(parent),
+    ...messagingRoutes(parent),
+    ...eventRoutes(parent),
+    ...adminRoutes(parent),
+    ...oauthRoutes(parent),
+    ...postRoutes(parent)
+  ] as const
+}
 
-export { publicPages }
+export { publicRoutes } from "./public"

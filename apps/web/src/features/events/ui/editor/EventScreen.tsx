@@ -4,7 +4,6 @@ import { browserApiClient as client } from "@/core/api-client/browser"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { useParam } from "@/core/navigation/Routing"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { eventEditorQuery } from "../../queries"
 import { useEventAction } from "../commands"
@@ -16,8 +15,8 @@ import { readEventForm } from "./form-input"
 import { FormSkeleton } from "./NewEventScreen"
 
 /** An Event's management page: its lifecycle, its Responses for Admins, and the form. */
-export function EventScreen() {
-  const { data: editor } = useSuspenseQuery(eventEditorQuery(useParam("eventId")))
+export function EventScreen({ eventId }: { eventId: string }) {
+  const { data: editor } = useSuspenseQuery(eventEditorQuery(eventId))
   const t = useTranslations("Events")
   usePageTitle(editor.title)
   const action = useEventAction((formData) =>

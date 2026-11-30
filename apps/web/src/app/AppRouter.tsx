@@ -1,36 +1,14 @@
 import type { QueryClient } from "@tanstack/react-query"
-import { createLazyRoute, createRoute, createRouter } from "@tanstack/react-router"
+import { createRoute, createRouter } from "@tanstack/react-router"
 import { reloadSession, sessionQuery, sessionScope } from "@/core/auth/session"
 import { appLayout, appPages, NotFoundScreen, PendingScreen, publicLayout, RouteError, rootRoute } from "./AppLayouts"
-import type { Page } from "./pages"
-import { publicPages, signedInPages } from "./routes"
-import { postRoutes } from "./routes/posts"
+import { publicRoutes, signedInRoutes } from "./routes"
 
 const unknownPath = createRoute({ getParentRoute: () => appPages, path: "$", component: NotFoundScreen })
 
-function page(parent: typeof appPages | typeof publicLayout, { path, screen, loader }: Page) {
-  return createRoute({
-    getParentRoute: () => parent,
-    path,
-    loaderDeps: ({ search }) => ({ search: search as Record<string, string | string[] | undefined> }),
-    loader: loader
-      ? ({ context, location, params, deps }) =>
-          loader({ context, location, params: params as Record<string, string>, search: deps.search })
-      : undefined
-  }).lazy(() =>
-    screen().then(({ component, pending }) => createLazyRoute(path)({ component, pendingComponent: pending }))
-  )
-}
-
 const routeTree = rootRoute.addChildren([
-  appLayout.addChildren([
-    appPages.addChildren([
-      ...signedInPages.map((definition) => page(appPages, definition)),
-      ...postRoutes(appPages),
-      unknownPath
-    ])
-  ]),
-  publicLayout.addChildren(publicPages.map((definition) => page(publicLayout, definition)))
+  appLayout.addChildren([appPages.addChildren([...signedInRoutes(appPages), unknownPath])]),
+  publicLayout.addChildren(publicRoutes(publicLayout))
 ])
 
 /**

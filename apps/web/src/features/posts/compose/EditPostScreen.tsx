@@ -3,7 +3,6 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
 import { newsPostPath } from "@/core/navigation/navigation-utils"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { useParam } from "@/core/navigation/Routing"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { PostTime } from "../PostTime"
@@ -13,11 +12,11 @@ import { useComposeOptions } from "./post-address"
 import { usePostCommands } from "./submit"
 
 /** Someone else's draft, and a Post the reader may not change, look like no Post at all. */
-export function EditPostScreen() {
+export function EditPostScreen({ postId }: { postId: string }) {
   const t = useTranslations("Posts")
   const {
     data: { post, options }
-  } = useSuspenseQuery(editablePostQuery(useParam("postId")))
+  } = useSuspenseQuery(editablePostQuery(postId))
   const composeOptions = useComposeOptions()(options)
   const commands = usePostCommands()
   const draft = post.state === "draft"
