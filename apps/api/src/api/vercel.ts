@@ -1,11 +1,14 @@
 // The Vercel Function's API, bundled by `vercel-build`; the Docker stack runs the standalone server.
 import { waitUntil } from "@vercel/functions"
 import { createConfiguredAuth } from "@/core/auth"
-import { env } from "@/core/config/env"
-import { db } from "@/core/db"
+import { getEnv } from "@/core/config/env"
+import { createDb } from "@/core/db"
 import { createRequestDelivery } from "@/core/realtime/request-delivery"
 import { conversationActivityPolicy } from "@/features/messaging/activity"
 import { createApi } from "./app"
+
+const env = getEnv()
+const db = createDb(env.POSTGRES_URL)
 
 /** Vercel invokes this app's fetch handler per request, in whichever instance it picks. */
 export const api = createApi({

@@ -1,6 +1,6 @@
 import { logger } from "@csk-hub/shared/core/logging"
 import { and, eq, inArray, isNull, lt, lte, or, type SQL, sql } from "drizzle-orm"
-import { env } from "@/core/config/env"
+import { getEnv } from "@/core/config/env"
 import type { Database } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { sendToUser } from "@/core/notifications"
@@ -122,7 +122,7 @@ async function dispatchOne(
 
 /** Claims concurrent waves atomically, prioritizing Conversation changes; abort finishes only the current wave. */
 export async function dispatchActivity(database: Database, policy: ActivityDeliveryPolicy, signal?: AbortSignal) {
-  if (!env.REDIS_URL) return { processed: 0 }
+  if (!getEnv().REDIS_URL) return { processed: 0 }
   let processed = 0
   let broker: Promise<ActivityBroker> | undefined
   const deadline = Date.now() + 20_000

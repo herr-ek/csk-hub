@@ -18,11 +18,10 @@ const db = {
   select: mock(),
   transaction: mock()
 }
-mock.module("@/core/db", () => ({ db }))
 
 const { startDirectConversation } = await import("./start-direct-conversation")
 const messaging = {
-  database: (await import("@/core/db")).db,
+  database: db,
   authorize: requirePermission
 } as unknown as import("@/features/messaging/model/context").MessagingContext
 

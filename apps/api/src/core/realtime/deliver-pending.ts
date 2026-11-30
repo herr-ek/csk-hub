@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises"
 import { logger } from "@csk-hub/shared/core/logging"
 import { getErrorCode, getErrorName } from "@csk-hub/shared/shared/errors"
-import { env } from "@/core/config/env"
+import { getEnv } from "@/core/config/env"
 import type { Database } from "@/core/db"
 import type { ActivityDeliveryPolicy } from "./delivery-access"
 import { dispatchActivity, nextActivityDelay, pruneActivity } from "./dispatch"
@@ -20,7 +20,7 @@ export async function deliverPendingActivity(
   signal = AbortSignal.timeout(30_000),
   wakeup?: DispatchWakeup
 ) {
-  if (!env.REDIS_URL || signal.aborted) return
+  if (!getEnv().REDIS_URL || signal.aborted) return
   // Opportunistic retention, at most hourly per instance; delivery must survive cleanup failure.
   if (Date.now() >= maintenanceAt) {
     maintenanceAt = Date.now() + 3_600_000

@@ -1,6 +1,6 @@
 import { logger } from "@csk-hub/shared/core/logging"
 import { getErrorCode, getErrorName } from "@csk-hub/shared/shared/errors"
-import { env } from "@/core/config/env"
+import { getEnv } from "@/core/config/env"
 import type { Database } from "@/core/db"
 import { deliverPendingActivity } from "./deliver-pending"
 import type { ActivityDeliveryPolicy } from "./delivery-access"
@@ -29,7 +29,7 @@ export function startActivityWorker(
   policy: ActivityDeliveryPolicy,
   { idlePollMs = 5_000, reportEveryMs = 60_000 }: { idlePollMs?: number; reportEveryMs?: number } = {}
 ): ActivityWorker {
-  if (!env.REDIS_URL) return { wake() {}, stop: async () => {} }
+  if (!getEnv().REDIS_URL) return { wake() {}, stop: async () => {} }
   const stopping = new AbortController()
   const wakeup = new DispatchWakeup()
   let reportAt = 0

@@ -2,7 +2,7 @@ import { stockholmDate } from "@csk-hub/shared/features/events/model"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { and, eq, inArray, isNull, ne, or, type SQL } from "drizzle-orm"
 import { evaluatePermission } from "@/core/authz/policy-registry"
-import { env } from "@/core/config/env"
+import { getEnv } from "@/core/config/env"
 import type { Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event, eventTarget } from "@/core/db/schema/events"
@@ -11,7 +11,7 @@ import { getGroupAuthorizationFacts, listMembershipsOnDate } from "@/features/or
 import { eventGroupContext, targetFacts } from "./access"
 
 export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
-  if (!env.REDIS_URL) return []
+  if (!getEnv().REDIS_URL) return []
   const events = await tx
     .select({
       id: event.id,

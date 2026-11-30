@@ -2,7 +2,7 @@
 import { currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-structure"
 import { and, asc, eq, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm"
 import type { PgInsertValue } from "drizzle-orm/pg-core"
-import type { db as applicationDb } from "@/core/db"
+import type { Database } from "@/core/db"
 import type { Db } from "@/core/db/client"
 import { user } from "@/core/db/schema/auth"
 import {
@@ -27,7 +27,6 @@ import { runSeed } from "./run"
  * from the Event's Audience. Needs the example groups.
  */
 
-type Database = typeof applicationDb | Parameters<Parameters<typeof applicationDb.transaction>[0]>[0]
 // Column values may be SQL, so the database can read Stockholm wall-clock times.
 type EventValues = PgInsertValue<typeof event> & { title: string }
 

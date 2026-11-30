@@ -3,12 +3,14 @@ import { addDays, stockholmDate } from "@csk-hub/shared/features/events/model"
 import { createApiHarness } from "@test/api"
 import { describeWithDatabase } from "@test/database"
 import { eq, inArray } from "drizzle-orm"
-import { env } from "@/core/config/env"
+import { getEnv } from "@/core/config/env"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { event } from "@/core/db/schema/events"
 import { directMembership } from "@/core/db/schema/org-structure"
 import { changeEventStatus, createEvent, type EventInput } from ".."
 import { createEventsTestDatabase, expectSuccess, uniqueName } from "../test-support"
+
+const env = getEnv()
 
 const database = await createEventsTestDatabase()
 

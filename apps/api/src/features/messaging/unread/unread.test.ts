@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, expect, mock, test } from "bun:test"
+import { afterAll, beforeEach, expect, test } from "bun:test"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { and, eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
@@ -12,8 +12,6 @@ import {
 } from "@/core/db/schema/messaging"
 
 const database = await createTestDatabase()
-
-mock.module("@/core/db", () => ({ db: database?.db }))
 
 const { countUnreadConversations } = await import("./service")
 

@@ -15,8 +15,7 @@ if (!process.env.CSK_STREAM_RECOVERY_TEST) {
     if (code !== 0) throw new Error(`${stdout}\n${stderr}`)
   })
 } else {
-  mock.module("@/core/config/env", () => ({ env: { REDIS_URL: "redis://localhost:6379" } }))
-  mock.module("@/core/db", () => ({ db: {} }))
+  mock.module("@/core/config/env", () => ({ getEnv: () => ({ REDIS_URL: "redis://localhost:6379" }) }))
   mock.module("./access", () => ({
     isActivitySessionActive: async () => true
   }))

@@ -1,10 +1,11 @@
 import nodemailer from "nodemailer"
-import { env } from "@/core/config/env"
+import { getEnv } from "@/core/config/env"
 import type { EmailBatchResult, EmailClientOptions, EmailMessage, EmailSendResult, SmtpConfig } from "./types"
 
 const DEFAULT_CONCURRENCY = 5
 
 export function createSmtpConfig(): SmtpConfig | null {
+  const env = getEnv()
   if (!env.SMTP_USER || !env.SMTP_PASSWORD || !env.SMTP_FROM) return null
 
   return {
@@ -18,7 +19,7 @@ export function createSmtpConfig(): SmtpConfig | null {
 }
 
 export function createEmailClient(options: EmailClientOptions = {}) {
-  const mode = options.mode ?? env.EMAIL_MODE
+  const mode = options.mode ?? getEnv().EMAIL_MODE
   const log = options.logger ?? console
   const smtp = options.smtp ?? createSmtpConfig()
 

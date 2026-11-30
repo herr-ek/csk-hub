@@ -34,11 +34,10 @@ const tx = {
 }
 const db = { transaction: mock(async (callback: (transaction: typeof tx) => unknown) => callback(tx)) }
 const requirePermission = mock(async () => ({ userId: "creator", isAdmin: false }))
-mock.module("@/core/db", () => ({ db }))
 const { addGroupConversationMembers, createGroupConversation, leaveGroupConversation, renameGroupConversation } =
   await import("./commands")
 const messaging = {
-  database: (await import("@/core/db")).db,
+  database: db,
   authorize: requirePermission
 } as unknown as import("@/features/messaging/model/context").MessagingContext
 

@@ -1,8 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
-import { env } from "@/core/config/env"
+import { getEnv } from "@/core/config/env"
 
 function signature(value: string) {
-  return createHmac("sha256", env.BETTER_AUTH_SECRET).update(value).digest("base64url")
+  return createHmac("sha256", getEnv().BETTER_AUTH_SECRET).update(value).digest("base64url")
 }
 
 export function createReadToken(conversationId: string, userId: string, sequence: number) {

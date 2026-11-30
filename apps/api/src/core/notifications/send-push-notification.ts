@@ -3,7 +3,7 @@ import { app } from "@csk-hub/shared/core/config/app"
 import { parseSafeInternalPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { and, eq, getTableColumns, inArray, isNull, or, sql } from "drizzle-orm"
 import webpush from "web-push"
-import { env } from "@/core/config/env"
+import { getEnv } from "@/core/config/env"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { pushSubscription } from "@/core/db/schema/notifications"
@@ -65,9 +65,9 @@ async function deliverOne(database: Database, stored: StoredSubscription, payloa
         timeout: SOCKET_IDLE_TIMEOUT_MS,
         agent,
         vapidDetails: {
-          subject: `mailto:${env.CONTACT_EMAIL}`,
-          publicKey: env.VAPID_PUBLIC_KEY,
-          privateKey: env.VAPID_PRIVATE_KEY
+          subject: `mailto:${getEnv().CONTACT_EMAIL}`,
+          publicKey: getEnv().VAPID_PUBLIC_KEY,
+          privateKey: getEnv().VAPID_PRIVATE_KEY
         }
       }),
       REQUEST_DEADLINE_MS

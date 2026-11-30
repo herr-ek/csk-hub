@@ -46,22 +46,6 @@ describe("database client", () => {
       }
     })
 
-    test("the default client takes its configuration from the first use, not the import", async () => {
-      const result = await runWithoutEnv(`
-        const { db } = await import("@/core/db")
-        const { sql } = await import("drizzle-orm")
-        process.env.POSTGRES_URL = ${JSON.stringify(url)}
-        process.env.BETTER_AUTH_SECRET = "test"
-        process.env.VAPID_PUBLIC_KEY = "test"
-        process.env.VAPID_PRIVATE_KEY = "test"
-        const { rows } = await db.execute(sql\`select current_database() as name\`)
-        const inTransaction = await db.transaction(async (tx) => (await tx.execute(sql\`select 1 as one\`)).rows)
-        console.log(rows[0].name, inTransaction[0].one, typeof db.query.user.findFirst)
-        await db.$client.end()
-      `)
-
-      expect(result).toMatchObject({ stdout: `${name} 1 function`, code: 0 })
-    })
 
     afterAll(drop)
   })

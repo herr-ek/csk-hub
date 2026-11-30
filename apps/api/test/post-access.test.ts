@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test"
+import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import {
   cskToday,
   currentOrganisationYear,
@@ -12,7 +12,7 @@ import { Pool } from "pg"
 import { createAuthorization } from "@/core/authz/authorization"
 import type { PostAddress } from "@/core/authz/model"
 import { evaluatePermission } from "@/core/authz/policy-registry"
-import { env } from "@/core/config/env"
+import { getEnv } from "@/core/config/env"
 import { activityDelivery } from "@/core/db/schema/activity"
 import * as authSchema from "@/core/db/schema/auth"
 import { user } from "@/core/db/schema/auth"
@@ -22,11 +22,12 @@ import { voiceCapability } from "@/core/db/schema/voice"
 import { getPostAuthorizationFacts, lockCurrentGroupAuthorizationFacts } from "@/features/org-structure"
 import { createTestDatabase } from "./database"
 
+const env = getEnv()
+
 const today = cskToday()
 const organisationYear = currentOrganisationYear(today)
 const boardPeriod = organisationYearPeriod(organisationYear)
 const database = await createTestDatabase()
-if (database) mock.module("@/core/db", () => ({ db: database.db }))
 const commands = await import("@/features/posts/compose/commands")
 const reads = await import("@/features/posts/service")
 const unread = await import("@/features/posts/unread/service")

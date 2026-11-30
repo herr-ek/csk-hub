@@ -1,5 +1,4 @@
 import { z } from "zod"
-import { lazy } from "./lazy"
 
 /** Compose and a copied `.env.example` set unconfigured optional variables to an empty string. */
 function emptyAsUnset<T extends z.ZodType>(schema: T) {
@@ -72,11 +71,18 @@ function readEnv() {
   return parsed.data
 }
 
-/** Validated on first use, so that importing a module reads no configuration. */
-const env = lazy(readEnv)
+type Env = z.infer<typeof envSchema>
 
-function isProduction() {
-  return env.ENVIRONMENT === "production"
+let env: Env | undefined
+
+/** The validated configuration, read on first call so that importing a module reads none. */
+function getEnv() {
+  env ??= readEnv()
+  return env
 }
 
-export { env, isProduction }
+function isProduction() {
+  return getEnv().ENVIRONMENT === "production"
+}
+
+export { type Env, getEnv, isProduction }

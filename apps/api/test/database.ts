@@ -1,13 +1,12 @@
 import { describe, test } from "bun:test"
 import { Client, DatabaseError } from "pg"
-import type { db as applicationDb } from "@/core/db"
-import { createDb } from "@/core/db/client"
+import { createDb, type Db } from "@/core/db/client"
 import { migrateDatabase } from "@/core/db/migrate"
 import { isLocalDatabase } from "@/core/db/tls"
 
 export type TestDatabase = {
   /** Typed as the application client, so modules that take one accept it. */
-  db: typeof applicationDb
+  db: Db
   /** For code that connects on its own, such as the ops commands. */
   url: string
   drop: () => Promise<void>
