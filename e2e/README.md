@@ -25,6 +25,8 @@ stack's HTTPS origin. Each run seeds fresh addresses, but a freshly reset stack 
 start: journeys may expect to see only their own Users. Sign-in rate limits stay on in the stack,
 so `submitLogin` waits out a 429.
 
+`bun run pr:full` runs these journeys after the regular repository checks and requires local PostgreSQL and Redis.
+
 ## Files
 
 | File | Holds |

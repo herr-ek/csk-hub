@@ -25,6 +25,7 @@
     "api:generate": "bun run --cwd apps/api contract && bun install --cwd tools/openapi-client --frozen-lockfile && bun run --cwd tools/openapi-client generate",
     "api:check": "bun run api:generate && bun tools/openapi-client/check.ts",
     "pr": "bun run tst && bun lint && bun typecheck && bun run api:check",
+    "pr:full": "REQUIRE_TEST_DATABASE=1 REQUIRE_TEST_REDIS=1 bun run pr && REDIS_URL=redis://localhost:6379 bun --env-file=.env run e2e --forbid-only",
     "fallow": "bunx fallow"
   },
   "devDependencies": {
