@@ -2,8 +2,7 @@ import { type OrgStructureResult, shiftDate } from "@csk-hub/shared/core/org-str
 import { z } from "@hono/zod-openapi"
 import type { Context } from "hono"
 import { createMiddleware } from "hono/factory"
-import { createAuthorization, type RequestAuthorization } from "@/core/authz/authorization"
-import type { AuthorizationActor } from "@/core/authz/model"
+import type { RequestAuthorization } from "@/core/authz/authorization"
 import type { Database } from "@/core/db"
 import { type ApiEnv, createRouter, domainError, errorResponses } from "@/core/http"
 
@@ -12,10 +11,9 @@ import { type ApiEnv, createRouter, domainError, errorResponses } from "@/core/h
  * and failures their operations have in common.
  */
 
-/** What the `/organisation/*` guard hands each handler: the Admin it let through. */
 export type OrganisationEnv = ApiEnv & {
   Variables: ApiEnv["Variables"] & {
-    organisation: { actor: AuthorizationActor; authorization: RequestAuthorization }
+    organisationAuthorization: RequestAuthorization
   }
 }
 
@@ -39,27 +37,20 @@ export type OrganisationRouter = ReturnType<typeof createOrganisationRouter>
  */
 export const organisationManager = createMiddleware<OrganisationEnv>(async (c, next) => {
   const { authorization } = await c.var.resolveRequest()
-  const actor = authorization.requirePermission({ action: "org.manage" })
-  c.set("organisation", { actor, authorization })
+  authorization.requirePermission({ action: "org.manage" })
+  c.set("organisationAuthorization", authorization)
   await next()
 })
 
 export function permissionsOf(c: Context<OrganisationEnv>) {
-  return { manage: c.var.organisation.authorization.can({ action: "org.manage" }) }
+  return { manage: c.var.organisationAuthorization.can({ action: "org.manage" }) }
 }
 
-/**
- * Re-resolves the Admin immediately before invoking the command.
- */
 export async function runCommand(
   c: Context<OrganisationEnv>,
   command: (database: Database) => Promise<OrgStructureResult<unknown>>
 ) {
-  const { database } = c.var.services
-  const { actor } = c.var.organisation
-  const authorization = createAuthorization({ database, readSession: async () => ({ user: { id: actor.userId } }) })
-  await authorization.requirePermission({ action: "org.manage" })
-  const result = await command(database)
+  const result = await command(c.var.services.database)
   return result.success ? c.body(null, 204) : domainError(c, result.error)
 }
 

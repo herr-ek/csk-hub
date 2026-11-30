@@ -402,6 +402,32 @@ export const createEvent = <ThrowOnError extends boolean = false>(options: Optio
 });
 
 /**
+ * Deletes an Event in any status with everything recorded for it; the editor's `impact` says what.
+ */
+export const deleteEvent = <ThrowOnError extends boolean = false>(options: Options<DeleteEventData, ThrowOnError>): RequestResult<DeleteEventResponses, DeleteEventErrors, ThrowOnError> => (options.client ?? client).delete<DeleteEventResponses, DeleteEventErrors, ThrowOnError>({ url: '/api/v1/events/{eventId}', ...options });
+
+/**
+ * An Event as its Audience reads it, with the caller's own Response.
+ *
+ * A Draft, and any Event outside the caller's Audience unless they are an Admin or manage it, is 404 like a missing one.
+ */
+export const getEventPage = <ThrowOnError extends boolean = false>(options: Options<GetEventPageData, ThrowOnError>): RequestResult<GetEventPageResponses, GetEventPageErrors, ThrowOnError> => (options.client ?? client).get<GetEventPageResponses, GetEventPageErrors, ThrowOnError>({ url: '/api/v1/events/{eventId}', ...options });
+
+/**
+ * Saves the whole Event form as one change. The status is untouched.
+ *
+ * The caller must manage the Event both as it is and as it would be after the change.
+ */
+export const updateEvent = <ThrowOnError extends boolean = false>(options: Options<UpdateEventData, ThrowOnError>): RequestResult<UpdateEventResponses, UpdateEventErrors, ThrowOnError> => (options.client ?? client).put<UpdateEventResponses, UpdateEventErrors, ThrowOnError>({
+    url: '/api/v1/events/{eventId}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * The Events the caller may manage, upcoming soonest first or past most recent first.
  */
 export const listManagedEvents = <ThrowOnError extends boolean = false>(options?: Options<ListManagedEventsData, ThrowOnError>): RequestResult<ListManagedEventsResponses, ListManagedEventsErrors, ThrowOnError> => (options?.client ?? client).get<ListManagedEventsResponses, ListManagedEventsErrors, ThrowOnError>({ url: '/api/v1/events/managed', ...options });
@@ -410,6 +436,37 @@ export const listManagedEvents = <ThrowOnError extends boolean = false>(options?
  * What the new Event form may choose from. Refused to a caller who may create no Event.
  */
 export const getEventFormOptions = <ThrowOnError extends boolean = false>(options?: Options<GetEventFormOptionsData, ThrowOnError>): RequestResult<GetEventFormOptionsResponses, GetEventFormOptionsErrors, ThrowOnError> => (options?.client ?? client).get<GetEventFormOptionsResponses, GetEventFormOptionsErrors, ThrowOnError>({ url: '/api/v1/events/form-options', ...options });
+
+/**
+ * An Event as its managers edit it, with the form's options and what deleting it would remove.
+ *
+ * 404 for an Event the caller may not manage, as for a missing one.
+ */
+export const getEventEditor = <ThrowOnError extends boolean = false>(options: Options<GetEventEditorData, ThrowOnError>): RequestResult<GetEventEditorResponses, GetEventEditorErrors, ThrowOnError> => (options.client ?? client).get<GetEventEditorResponses, GetEventEditorErrors, ThrowOnError>({ url: '/api/v1/events/{eventId}/editor', ...options });
+
+/**
+ * Publishes, cancels or reinstates an Event. A Published Event never returns to Draft.
+ */
+export const changeEventStatus = <ThrowOnError extends boolean = false>(options: Options<ChangeEventStatusData, ThrowOnError>): RequestResult<ChangeEventStatusResponses, ChangeEventStatusErrors, ThrowOnError> => (options.client ?? client).post<ChangeEventStatusResponses, ChangeEventStatusErrors, ThrowOnError>({
+    url: '/api/v1/events/{eventId}/status',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Changes only an Event's Location, keeping everything else it has.
+ */
+export const setEventLocation = <ThrowOnError extends boolean = false>(options: Options<SetEventLocationData, ThrowOnError>): RequestResult<SetEventLocationResponses, SetEventLocationErrors, ThrowOnError> => (options.client ?? client).put<SetEventLocationResponses, SetEventLocationErrors, ThrowOnError>({
+    url: '/api/v1/events/{eventId}/location',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Every Location with how many Events use it. Admin-only.
@@ -515,63 +572,6 @@ export const createRehearsalSeries = <ThrowOnError extends boolean = false>(opti
  */
 export const publishRehearsalDrafts = <ThrowOnError extends boolean = false>(options: Options<PublishRehearsalDraftsData, ThrowOnError>): RequestResult<PublishRehearsalDraftsResponses, PublishRehearsalDraftsErrors, ThrowOnError> => (options.client ?? client).post<PublishRehearsalDraftsResponses, PublishRehearsalDraftsErrors, ThrowOnError>({
     url: '/api/v1/events/rehearsal-schedule/publish',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Deletes an Event in any status with everything recorded for it; the editor's `impact` says what.
- */
-export const deleteEvent = <ThrowOnError extends boolean = false>(options: Options<DeleteEventData, ThrowOnError>): RequestResult<DeleteEventResponses, DeleteEventErrors, ThrowOnError> => (options.client ?? client).delete<DeleteEventResponses, DeleteEventErrors, ThrowOnError>({ url: '/api/v1/events/{eventId}', ...options });
-
-/**
- * An Event as its Audience reads it, with the caller's own Response.
- *
- * A Draft, and any Event outside the caller's Audience unless they are an Admin or manage it, is 404 like a missing one.
- */
-export const getEventPage = <ThrowOnError extends boolean = false>(options: Options<GetEventPageData, ThrowOnError>): RequestResult<GetEventPageResponses, GetEventPageErrors, ThrowOnError> => (options.client ?? client).get<GetEventPageResponses, GetEventPageErrors, ThrowOnError>({ url: '/api/v1/events/{eventId}', ...options });
-
-/**
- * Saves the whole Event form as one change. The status is untouched.
- *
- * The caller must manage the Event both as it is and as it would be after the change.
- */
-export const updateEvent = <ThrowOnError extends boolean = false>(options: Options<UpdateEventData, ThrowOnError>): RequestResult<UpdateEventResponses, UpdateEventErrors, ThrowOnError> => (options.client ?? client).put<UpdateEventResponses, UpdateEventErrors, ThrowOnError>({
-    url: '/api/v1/events/{eventId}',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * An Event as its managers edit it, with the form's options and what deleting it would remove.
- *
- * 404 for an Event the caller may not manage, as for a missing one.
- */
-export const getEventEditor = <ThrowOnError extends boolean = false>(options: Options<GetEventEditorData, ThrowOnError>): RequestResult<GetEventEditorResponses, GetEventEditorErrors, ThrowOnError> => (options.client ?? client).get<GetEventEditorResponses, GetEventEditorErrors, ThrowOnError>({ url: '/api/v1/events/{eventId}/editor', ...options });
-
-/**
- * Publishes, cancels or reinstates an Event. A Published Event never returns to Draft.
- */
-export const changeEventStatus = <ThrowOnError extends boolean = false>(options: Options<ChangeEventStatusData, ThrowOnError>): RequestResult<ChangeEventStatusResponses, ChangeEventStatusErrors, ThrowOnError> => (options.client ?? client).post<ChangeEventStatusResponses, ChangeEventStatusErrors, ThrowOnError>({
-    url: '/api/v1/events/{eventId}/status',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Changes only an Event's Location, keeping everything else it has.
- */
-export const setEventLocation = <ThrowOnError extends boolean = false>(options: Options<SetEventLocationData, ThrowOnError>): RequestResult<SetEventLocationResponses, SetEventLocationErrors, ThrowOnError> => (options.client ?? client).put<SetEventLocationResponses, SetEventLocationErrors, ThrowOnError>({
-    url: '/api/v1/events/{eventId}/location',
     ...options,
     headers: {
         'Content-Type': 'application/json',

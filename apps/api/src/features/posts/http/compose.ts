@@ -156,8 +156,8 @@ export function registerPostDraftsRoute(router: ApiRouter) {
       responses: { 200: jsonResponse("The unpublished Posts.", OwnDraftsSchema), 401: errorResponses[401] }
     }),
     async (c) => {
-      const { dependencies } = await caller(c)
-      const drafts = await listOwnDrafts(dependencies.database, dependencies.withAccess)
+      const { access } = await caller(c)
+      const drafts = await listOwnDrafts(access.database, access.withAccess)
       return c.json({ items: drafts.map((draft) => ({ ...draft, savedAt: draft.savedAt.toISOString() })) }, 200)
     }
   )
@@ -174,8 +174,8 @@ export function registerPostComposeOptionsRoute(router: ApiRouter) {
       responses: { 200: jsonResponse("The options.", ComposeOptionsSchema), 401: errorResponses[401] }
     }),
     async (c) => {
-      const { dependencies } = await caller(c)
-      return c.json(await getPostComposeOptions(dependencies), 200)
+      const { access } = await caller(c)
+      return c.json(await getPostComposeOptions(access), 200)
     }
   )
 }
@@ -198,11 +198,11 @@ export function registerPostComposeRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const { dependencies } = await caller(c)
-      const post = await getEditablePost(c.req.valid("param").postId, dependencies.database, dependencies.withAccess)
+      const { access } = await caller(c)
+      const post = await getEditablePost(c.req.valid("param").postId, access.database, access.withAccess)
       if (!post) return c.json({ code: "NOT_FOUND" as const }, 404)
       const options = await getPostComposeOptions({
-        ...dependencies,
+        ...access,
         fixedPublisherId: post.identityFixed ? post.publisherGroupId : null
       })
       const { canRepublish, canDiscard, savedAt, ...rest } = post
@@ -239,11 +239,11 @@ export function registerPostComposeRoutes(router: ApiRouter) {
       responses: { 201: jsonResponse("The new Post.", SavedPostSchema), ...writeFailures }
     }),
     async (c) => {
-      const { dependencies } = await caller(c)
+      const { access } = await caller(c)
       const input = c.req.valid("json")
       const { content, failure } = readContent(c, input, input.publish)
       if (failure) return failure
-      const result = await createPostCommand(content, input.publish, dependencies)
+      const result = await createPostCommand(content, input.publish, access)
       if (result.status !== "success") return writeFailure(c, result)
       c.var.services.scheduleDelivery()
       return c.json({ id: result.postId, revision: result.revision }, 201)
@@ -261,17 +261,11 @@ export function registerPostComposeRoutes(router: ApiRouter) {
       responses: { 200: jsonResponse("The saved Post.", SavedPostSchema), ...writeFailures }
     }),
     async (c) => {
-      const { dependencies } = await caller(c)
+      const { access } = await caller(c)
       const input = c.req.valid("json")
       const { content, failure } = readContent(c, input, input.publish)
       if (failure) return failure
-      const result = await saveDraftCommand(
-        c.req.valid("param").postId,
-        content,
-        input.publish,
-        input.revision,
-        dependencies
-      )
+      const result = await saveDraftCommand(c.req.valid("param").postId, content, input.publish, input.revision, access)
       if (result.status !== "success") return writeFailure(c, result)
       c.var.services.scheduleDelivery()
       return c.json({ id: result.postId, revision: result.revision }, 200)
@@ -289,11 +283,11 @@ export function registerPostComposeRoutes(router: ApiRouter) {
       responses: { 200: jsonResponse("The saved Post.", SavedPostSchema), ...writeFailures }
     }),
     async (c) => {
-      const { dependencies } = await caller(c)
+      const { access } = await caller(c)
       const input = c.req.valid("json")
       const { content, failure } = readContent(c, input, true)
       if (failure) return failure
-      const result = await editPublishedPostCommand(c.req.valid("param").postId, content, input.revision, dependencies)
+      const result = await editPublishedPostCommand(c.req.valid("param").postId, content, input.revision, access)
       if (result.status !== "success") return writeFailure(c, result)
       c.var.services.scheduleDelivery()
       return c.json({ id: result.postId, revision: result.revision }, 200)
@@ -319,8 +313,8 @@ export function registerPostComposeRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const { dependencies } = await caller(c)
-      const result = await unpublishPostCommand(c.req.valid("param").postId, c.req.valid("json").revision, dependencies)
+      const { access } = await caller(c)
+      const result = await unpublishPostCommand(c.req.valid("param").postId, c.req.valid("json").revision, access)
       if (result.status !== "success") return writeFailure(c, result)
       c.var.services.scheduleDelivery()
       return c.json({ id: result.postId, revision: result.revision, unpublishedTo: result.unpublishedTo }, 200)
@@ -338,8 +332,8 @@ export function registerPostComposeRoutes(router: ApiRouter) {
       responses: { 204: { description: "Discarded." }, ...writeFailures }
     }),
     async (c) => {
-      const { dependencies } = await caller(c)
-      const result = await discardDraftCommand(c.req.valid("param").postId, c.req.valid("json").revision, dependencies)
+      const { access } = await caller(c)
+      const result = await discardDraftCommand(c.req.valid("param").postId, c.req.valid("json").revision, access)
       if (result.status !== "success") return writeFailure(c, result)
       return c.body(null, 204)
     }
