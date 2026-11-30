@@ -348,9 +348,9 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
             ...dependencies.services.auth,
             api: {
               ...dependencies.services.auth.api,
-              createUser: async () => {
+              createUser: (async () => {
                 throw new Error("account creation unavailable")
-              }
+              }) as never
             }
           }
         }
@@ -377,9 +377,9 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
             ...dependencies.services.auth,
             api: {
               ...dependencies.services.auth.api,
-              signInMagicLink: async () => {
+              signInMagicLink: (async () => {
                 throw new Error("smtp unavailable")
-              }
+              }) as never
             }
           }
         }

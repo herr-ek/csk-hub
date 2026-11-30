@@ -1,3 +1,4 @@
+import { oauthProviderAuthServerMetadata } from "@better-auth/oauth-provider"
 import { bodyLimit } from "hono/body-limit"
 import { createMiddleware } from "hono/factory"
 import {
@@ -57,8 +58,9 @@ export function createApi(host?: ApiHost, configure = (dependencies: ApiDependen
 
   if (dependencies) {
     const { auth } = dependencies.services
+    const authorizationServerMetadata = oauthProviderAuthServerMetadata(auth)
     // RFC 8414 places this document at the root even though the issuer is mounted at /api/auth.
-    api.get("/.well-known/oauth-authorization-server/api/auth", (c) => auth.authorizationServerMetadata(c.req.raw))
+    api.get("/.well-known/oauth-authorization-server/api/auth", (c) => authorizationServerMetadata(c.req.raw))
     api.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw))
   }
 

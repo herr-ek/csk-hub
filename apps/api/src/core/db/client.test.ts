@@ -46,7 +46,6 @@ describe("database client", () => {
       }
     })
 
-
     afterAll(drop)
   })
 })

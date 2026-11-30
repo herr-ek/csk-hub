@@ -17,26 +17,6 @@ export type ResolvedRequest = Readonly<{
   sessionUserId: string | null
 }>
 
-/** What an OIDC consent screen shows about a signed authorization request. */
-export type ConsentRequest = Readonly<{ clientName: string; redirectHost: string; scopes: string[] }>
-
-/** Better Auth's request handlers, mounted unchanged, and the few server calls routes make. */
-type ApiAuth = Readonly<{
-  api: AuthApi
-  handler: (request: Request) => Promise<Response>
-  authorizationServerMetadata: (request: Request) => Promise<Response>
-  /**
-   * Sets the first password of the User whose session the headers carry. Throws Better Auth's
-   * error when there is no valid session.
-   */
-  setPassword: (headers: Headers, newPassword: string) => Promise<void>
-  /**
-   * The client and scopes of a signed OAuth authorization query, as the provider redirected to the
-   * consent page with it. Null when the signature does not verify or the client is unknown.
-   */
-  describeConsentRequest: (oauthQuery: string, headers: Headers) => Promise<ConsentRequest | null>
-}>
-
 /**
  * Better Auth operations used by Hub administration routes. Pass the caller’s headers so
  * Better Auth can check the caller’s session and role on protected operations.
@@ -67,7 +47,7 @@ export type ApiHost = Readonly<{
 }>
 
 type ApiServices = Readonly<{
-  auth: ApiAuth
+  auth: Auth
   database: Database
   /** Starts outbox delivery after a write commits. */
   scheduleDelivery: () => void
