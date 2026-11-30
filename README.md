@@ -95,6 +95,11 @@ Prerequisites: [Bun](https://bun.sh/), Docker, and OpenSSL.
    committed copies are stale; run `bun run api:generate` and commit the result after changing an
    API route.
 
+   Run `bun run pr:full` for the complete pre-merge check. Start the local PostgreSQL and
+   Redis services in step 3 and install the browser once with `bunx playwright install chromium`.
+   This command requires both services and runs the browser journeys with realtime enabled.
+   `bun run pr` is the quicker check and allows skips when the integration services are absent.
+
 6. Run the browser journeys (Playwright) against the API and the web app on a disposable
    database, or against the Compose stack with `--stack`; see [`e2e/README.md`](e2e/README.md):
 

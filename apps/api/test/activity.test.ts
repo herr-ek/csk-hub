@@ -14,15 +14,11 @@ if (!process.env.CSK_ACTIVITY_TEST) {
   test("real-time delivery against isolated PostgreSQL and local Redis", async () => {
     const child = Bun.spawn([process.execPath, "test", "--isolate", import.meta.path], {
       env: { ...process.env, CSK_ACTIVITY_TEST: "1" },
-      stdout: "pipe",
-      stderr: "pipe"
+      stdout: "inherit",
+      stderr: "inherit"
     })
-    const [stdout, stderr, code] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited
-    ])
-    if (code !== 0) throw new Error(`${stdout}\n${stderr}`)
+    const code = await child.exited
+    if (code !== 0) throw new Error(`Activity integration suite exited with status ${code}.`)
   }, 60_000)
 } else {
   // Never connect integration tests to a remote broker, even when production env is present.
@@ -44,6 +40,9 @@ if (!process.env.CSK_ACTIVITY_TEST) {
   if (!database || !redisAvailable) {
     if (redis.isOpen) redis.destroy()
     await database?.drop()
+    if (!redisAvailable && process.env.REQUIRE_TEST_REDIS === "1") {
+      throw new Error("Activity integration tests require local Redis on port 6379.")
+    }
     test.skip("requires local PostgreSQL and Redis (docker compose -f deploy/compose.dev.yml up -d)", () => {})
   } else {
     const testDatabase = database
