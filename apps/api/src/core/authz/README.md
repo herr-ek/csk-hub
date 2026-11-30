@@ -22,7 +22,7 @@ Locations and Admin routes. See the adoption guide for the explicit policy list.
 | --- | --- |
 | `README.md` | Calling the module and adding policies |
 | `model.ts` | The action catalogue, required resource facts and policy types |
-| `app-policies.ts`, `post-policies.ts`, `group-policies.ts`, `event-policies.ts`, `member-policies.ts`, `member-id-policies.ts`, `admin-policies.ts` | The permission rules for each subject |
+| `app-policies.ts`, `post-policies.ts`, `group-policies.ts`, `event-policies.ts`, `member-policies.ts`, `admin-policies.ts` | The permission rules for each subject |
 | `policy-registry.ts` | Static registration and pure policy evaluation |
 | `authorization.ts` | Fresh actor resolution, operation snapshots and denial errors |
 | `index.ts` | Application entrypoint |

@@ -203,6 +203,7 @@ environment variables are required. Local and Docker builds load no analytics.
 bun run tst         # run the test suite
 bun run typecheck   # TypeScript checks
 bun run lint        # Biome checks
+bun run format      # apply Biome formatting
 bun run build       # production build
 bun --env-file=.env run e2e   # browser journeys (Playwright)
 bun run pr          # tests, lint, typecheck and api:check

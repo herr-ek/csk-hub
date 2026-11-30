@@ -65,8 +65,8 @@ local commit, or its idle poll (five seconds), which finds work committed by oth
 
 Each wave atomically claims up to five rows with `UPDATE ... RETURNING` and a
 `FOR UPDATE SKIP LOCKED` subquery, then processes them concurrently. Conversation changes
-take priority over public fan-out. Up to 50 rows are processed per batch. Ninety-second leases
-coordinate any number of runners: a runner never claims a leased row, and an abandoned lease
+take priority over public fan-out. Each dispatch processes up to 50 rows and stops claiming new
+work after 20 seconds. Ninety-second leases coordinate runners. An abandoned lease
 becomes claimable when it expires. Transient database failures retry with backoff (one to eight
 seconds). Publication and push failures keep their own retry deadlines, doubling from two
 seconds to at most a minute per attempt. Publication retries until the record is delivered or

@@ -73,23 +73,9 @@ the write commits.
 
 `apps/api/src/api/app.ts` assembles the API with `createApi(host)`. The host supplies the configured
 Better Auth instance and database. `src/api/server.ts` provides the host and serves the API with
-`Bun.serve`. Contract generation uses `createApi()` without a host. Better Auth is
-mounted unchanged at `/api/auth/*`, outside the contract, from the one `createAuth(settings)` in
-`core/auth`. Application operations live under `/api/v1`.
-
-Shared HTTP conventions live in `apps/api/src/core/http`, one implementation each: the router
-factory (`createRouter`), JSON request and response documentation, command responses, the stable
-error codes and the domain-failure mapping, timestamp and cursor-pagination schemas, and the
-resolved request. A feature defines its routes with `createRoute`, exports its router from
-`features/<name>/http/index.ts` and mounts it in `app.ts`. Handlers call `c.var.resolveRequest()`
-once per operation for a fresh actor; never take identity from the request body.
-
-The OpenAPI contract (`apps/api/openapi.json`) and the SDK (`packages/api-client/src/generated`)
-are generated and committed. Import SDK operations and types from `@csk-hub/api-client` and the
-fetch client factory from `@csk-hub/api-client/client`. After changing a route,
-run `bun run api:generate`; `bun run api:check` fails when either is stale. The generator runs from
-`tools/openapi-client/`, which has its own `package.json` and lockfile and is not a workspace
-member, because Hey API needs TypeScript 6.
+`Bun.serve`. Contract generation uses `createApi()` without a host. Application operations live
+under `/api/v1` and Better Auth owns `/api/auth/*`. See the [HTTP API guide](http-api.md) for route
+structure, wire conventions and SDK generation.
 
 ## Web App
 
