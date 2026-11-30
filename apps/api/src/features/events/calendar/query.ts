@@ -15,6 +15,7 @@ import { and, asc, eq, gt, inArray, ne } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { z } from "zod"
 import { evaluatePermission } from "@/core/authz/policy-registry"
+import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import {
   event,
@@ -35,7 +36,6 @@ import {
 } from "@/features/org-structure"
 import { type EventsAccess, eventGroupContext } from "../access"
 import { type AudienceTarget, inAudience } from "../audience"
-import type { EventsDatabase } from "../operation"
 import { listActiveAudience, listPickableAbsenceReasons, listResponses } from "../responses"
 
 /** `group` holds the parts a client names the Target group by. */
@@ -65,7 +65,7 @@ export type UpcomingEvents = { events: UpcomingEvent[] }
  * computed from each Event's Targets and the User's Memberships on the Event's start date.
  */
 export async function listUpcomingEventsForUser(
-  database: EventsDatabase,
+  database: Database,
   userId: string,
   now: Date,
   isAdmin = false
@@ -161,7 +161,7 @@ const responsible = alias(user, "responsible")
  * contact is personal data for organisers only and is never read here.
  */
 export async function getEventPage(
-  database: EventsDatabase,
+  database: Database,
   eventId: string,
   viewer: EventPageViewer,
   now: Date = new Date()
@@ -263,7 +263,7 @@ export async function getEventPage(
  * Audience; an organiser outside it may only look.
  */
 async function responsesForAudience(
-  database: EventsDatabase,
+  database: Database,
   row: {
     id: string
     status: EventStatus
@@ -305,7 +305,7 @@ async function responsesForAudience(
   }
 }
 
-async function targetsOf(database: EventsDatabase, eventIds: string[]) {
+async function targetsOf(database: Database, eventIds: string[]) {
   const byEvent = new Map<string, CalendarTarget[]>()
   if (eventIds.length === 0) return byEvent
   const rows = await database

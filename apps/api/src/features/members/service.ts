@@ -1,7 +1,7 @@
 import type { IsoDate } from "@csk-hub/shared/core/org-structure"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { and, asc, count, eq, ilike, isNull, ne, or } from "drizzle-orm"
-import type { db } from "@/core/db"
+import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import {
   cskToday,
@@ -11,7 +11,6 @@ import {
 import { listVoiceCapabilities } from "@/features/voice"
 import { buildAffiliations } from "./affiliations"
 
-export type MemberDatabase = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]
 export const DIRECTORY_PAGE_SIZE = 24
 const activeUser = () => or(eq(user.banned, false), isNull(user.banned))
 
@@ -22,7 +21,7 @@ export class InactiveViewerError extends Error {
   }
 }
 
-export async function requireActiveViewer(database: MemberDatabase, viewerId: string, lock = false) {
+export async function requireActiveViewer(database: Database, viewerId: string, lock = false) {
   const query = database
     .select({ id: user.id, banned: user.banned })
     .from(user)
@@ -35,7 +34,7 @@ export async function requireActiveViewer(database: MemberDatabase, viewerId: st
 
 /** Reads the current database state and returns email only to the profile's owner. */
 export async function getMemberProfile(
-  database: MemberDatabase,
+  database: Database,
   viewerId: string,
   memberId: string,
   date: IsoDate = cskToday()
@@ -69,7 +68,7 @@ export async function getMemberProfile(
 
 /** Other active Users, with literal name/username search and deterministic paging. */
 export async function listMemberDirectory(
-  database: MemberDatabase,
+  database: Database,
   viewerId: string,
   options: { query?: string; page?: number }
 ) {

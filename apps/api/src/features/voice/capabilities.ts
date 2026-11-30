@@ -1,9 +1,7 @@
 import { isVoiceDivision, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { eq, sql } from "drizzle-orm"
-import type { db } from "@/core/db"
+import type { Database } from "@/core/db"
 import { voiceCapability } from "@/core/db/schema/voice"
-
-export type VoiceDatabase = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 export type SetVoiceCapabilitiesResult = { success: true } | { success: false; error: "capability-not-a-division" }
 
@@ -12,7 +10,7 @@ export type SetVoiceCapabilitiesResult = { success: true } | { success: false; e
  * someone who can sing B can sing B1 and B2. Given a transaction, it nests as a savepoint.
  */
 export async function setVoiceCapabilities(
-  database: VoiceDatabase,
+  database: Database,
   userId: string,
   voices: VoiceDivision[]
 ): Promise<SetVoiceCapabilitiesResult> {
@@ -29,7 +27,7 @@ export async function setVoiceCapabilities(
   return { success: true }
 }
 
-export async function listVoiceCapabilities(database: VoiceDatabase, userId: string): Promise<VoiceDivision[]> {
+export async function listVoiceCapabilities(database: Database, userId: string): Promise<VoiceDivision[]> {
   const rows = await database
     .select({ voice: voiceCapability.voice })
     .from(voiceCapability)

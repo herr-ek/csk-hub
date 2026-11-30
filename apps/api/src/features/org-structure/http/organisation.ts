@@ -4,8 +4,8 @@ import type { Context } from "hono"
 import { createMiddleware } from "hono/factory"
 import { createAuthorization, type RequestAuthorization } from "@/core/authz/authorization"
 import type { AuthorizationActor } from "@/core/authz/model"
+import type { Transaction } from "@/core/db"
 import { type ApiEnv, createRouter, domainError, errorResponses } from "@/core/http"
-import type { OrgStructureTransaction } from "../operation"
 
 /*
  * What every `/organisation/*` router shares: the Admin guard, the command runner and the inputs
@@ -55,7 +55,7 @@ export function permissionsOf(c: Context<OrganisationEnv>) {
  */
 export async function runCommand(
   c: Context<OrganisationEnv>,
-  command: (tx: OrgStructureTransaction) => Promise<OrgStructureResult<unknown>>
+  command: (tx: Transaction) => Promise<OrgStructureResult<unknown>>
 ) {
   const { database } = c.var.services
   const { actor } = c.var.organisation

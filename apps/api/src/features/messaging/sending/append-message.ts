@@ -1,10 +1,8 @@
 import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { and, eq, sql } from "drizzle-orm"
-import type { db } from "@/core/db"
+import type { Transaction } from "@/core/db"
 import { conversation, conversationReadState, message } from "@/core/db/schema/messaging"
 import { queueMessageActivity } from "../activity"
-
-export type MessageTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
 /** The caller establishes permission to send. */
 type AppendMessageInput = {
@@ -14,22 +12,19 @@ type AppendMessageInput = {
   idempotencyKey: string
 }
 
-async function lockSendIntent(
-  tx: MessageTransaction,
-  input: Pick<AppendMessageInput, "authorUserId" | "idempotencyKey">
-) {
+async function lockSendIntent(tx: Transaction, input: Pick<AppendMessageInput, "authorUserId" | "idempotencyKey">) {
   // A retry uses the same key. Locking that key means two concurrent retries become one result,
   // even if a buggy client sends them to different Conversations.
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`${input.authorUserId}:${input.idempotencyKey}`}))`)
 }
 
-async function lockConversation(tx: MessageTransaction, conversationId: string) {
+async function lockConversation(tx: Transaction, conversationId: string) {
   // One Conversation row is the queue for its Messages. This lock keeps sequence allocation in
   // order, while sends in every other Conversation can continue normally.
   await tx.select({ id: conversation.id }).from(conversation).where(eq(conversation.id, conversationId)).for("update")
 }
 
-async function findPreviousSend(tx: MessageTransaction, input: AppendMessageInput) {
+async function findPreviousSend(tx: Transaction, input: AppendMessageInput) {
   const [retry] = await tx
     .select({
       id: message.id,
@@ -56,7 +51,7 @@ async function findPreviousSend(tx: MessageTransaction, input: AppendMessageInpu
  * transaction and has already established that the author may send in the Conversation.
  */
 export async function appendMessage(
-  tx: MessageTransaction,
+  tx: Transaction,
   input: AppendMessageInput,
   authorizeWhileLocked?: () => Promise<void>
 ) {

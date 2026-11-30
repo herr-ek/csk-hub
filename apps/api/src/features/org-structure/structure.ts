@@ -1,12 +1,13 @@
 import { GROUP_POLICIES, GroupType, hasExplicitGroupName, sectionName } from "@csk-hub/shared/core/org-structure"
 import { contains, type Voice } from "@csk-hub/shared/features/voice/model"
 import { and, eq } from "drizzle-orm"
+import type { Database } from "@/core/db"
 import { choir, group, section } from "@/core/db/schema/org-structure"
-import { type OrgStructureDatabase, RuleViolation, runOrgStructureCommand } from "./operation"
+import { RuleViolation, runOrgStructureCommand } from "./operation"
 
 export const SECTIONS_PER_CHOIR = 4
 
-export function renameGroup(database: OrgStructureDatabase, groupId: string, name: string) {
+export function renameGroup(database: Database, groupId: string, name: string) {
   return runOrgStructureCommand(database, async (tx) => {
     const [current] = await tx.select().from(group).where(eq(group.id, groupId)).for("update")
     if (!current) throw new RuleViolation("group-not-found")
@@ -27,7 +28,7 @@ type CreateChoirInput = {
  * Creates a Choir together with its four Sections and the Voice each Section sings. No two Sections
  * overlap: one singing B rules out another singing B1.
  */
-export function createChoir(database: OrgStructureDatabase, input: CreateChoirInput) {
+export function createChoir(database: Database, input: CreateChoirInput) {
   return runOrgStructureCommand(database, async (tx) => {
     if (input.sections.length !== SECTIONS_PER_CHOIR) throw new RuleViolation("section-count")
     const overlapping = input.sections.some((a, i) =>
@@ -62,7 +63,7 @@ export function createChoir(database: OrgStructureDatabase, input: CreateChoirIn
  * archives its Sections with it, and a Section is never archived on its own. Memberships and
  * appointments retain their dates. Annual Groups complete automatically with their organisational year.
  */
-export function archiveGroup(database: OrgStructureDatabase, groupId: string) {
+export function archiveGroup(database: Database, groupId: string) {
   return runOrgStructureCommand(database, async (tx) => {
     const [row] = await tx.select().from(group).where(eq(group.id, groupId)).for("update")
     if (!row) throw new RuleViolation("group-not-found")

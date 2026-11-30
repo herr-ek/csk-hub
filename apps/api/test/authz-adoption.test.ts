@@ -1,6 +1,7 @@
 import { afterAll, expect, test } from "bun:test"
 import { eq, sql } from "drizzle-orm"
-import { type AuthorizationDatabase, AuthorizationDeniedError, createAuthorization } from "@/core/authz/authorization"
+import { AuthorizationDeniedError, createAuthorization } from "@/core/authz/authorization"
+import type { Database } from "@/core/db"
 import { session, user } from "@/core/db/schema/auth"
 import { post } from "@/core/db/schema/posts"
 import { createPost } from "@/features/posts/lifecycle"
@@ -30,20 +31,17 @@ describeWithDatabase("adopted Post authorization", database, (t) => {
   }
 
   async function notice(authorId: string, publish: boolean) {
-    return createPost(
-      {
-        authorId,
-        publish,
-        content: {
-          title: "Notice",
-          body: { type: "doc", content: [{ type: "paragraph" }] },
-          publisherGroupId: null,
-          audienceAll: true,
-          targets: []
-        }
-      },
-      t.db
-    )
+    return createPost(t.db, {
+      authorId,
+      publish,
+      content: {
+        title: "Notice",
+        body: { type: "doc", content: [{ type: "paragraph" }] },
+        publisherGroupId: null,
+        audienceAll: true,
+        targets: []
+      }
+    })
   }
 
   test("read entrypoints derive Draft identity and enforce personal ownership", async () => {
@@ -67,7 +65,7 @@ describeWithDatabase("adopted Post authorization", database, (t) => {
   test("feature-owned Post locks serialize with recall; subsequent reads reject deactivation and revocation", async () => {
     const owner = await actor()
     const published = await notice(owner.userId, true)
-    async function blocked(write: (tx: AuthorizationDatabase) => Promise<unknown>) {
+    async function blocked(write: (tx: Database) => Promise<unknown>) {
       await expect(
         t.db.transaction(async (other) => {
           await other.execute(sql`SET LOCAL lock_timeout = '100ms'`)

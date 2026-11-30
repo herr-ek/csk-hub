@@ -74,7 +74,7 @@ export const currentActorRouter = createRouter()
       .from(user)
       .where(eq(user.id, actor.userId))
     if (!profile) return c.json({ code: "UNAUTHENTICATED" as const }, 401)
-    const { locale } = await getUserPreferences(actor.userId, c.var.services.database)
+    const { locale } = await getUserPreferences(c.var.services.database, actor.userId)
     return c.json(
       {
         user: profile,

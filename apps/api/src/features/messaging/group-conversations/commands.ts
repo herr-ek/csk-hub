@@ -2,14 +2,14 @@ import { createHash } from "node:crypto"
 import { groupMemberIds, normalizeGroupName } from "@csk-hub/shared/features/messaging/model/group-conversation"
 import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { and, eq, inArray, sql } from "drizzle-orm"
+import type { Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { conversation, conversationReadState, groupConversation, groupMembership } from "@/core/db/schema/messaging"
 import { queueConversationActivity } from "../activity"
 import type { MessagingContext } from "../model/context"
-import type { MessageTransaction } from "../sending"
 import { lockGroupConversation, requireActiveGroupMember } from "./access"
 
-async function requireActiveUsers(tx: MessageTransaction, ids: string[]) {
+async function requireActiveUsers(tx: Transaction, ids: string[]) {
   // Stable order avoids deadlocks when concurrent additions overlap.
   const members = await tx
     .select({ id: user.id, banned: user.banned })

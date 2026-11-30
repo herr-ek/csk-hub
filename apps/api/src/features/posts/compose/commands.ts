@@ -1,7 +1,8 @@
 import { logger } from "@csk-hub/shared/core/logging"
 import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { eq } from "drizzle-orm"
-import { AUTHORIZATION_DENIED, type AuthorizationDatabase, type PermissionRequest } from "@/core/authz"
+import { AUTHORIZATION_DENIED, type PermissionRequest } from "@/core/authz"
+import type { Database } from "@/core/db"
 import { post, postTarget } from "@/core/db/schema/posts"
 import { getPostScope, type PostAccess } from "../access"
 import * as lifecycle from "../lifecycle"
@@ -17,7 +18,7 @@ export type PostWriteResult<Success extends object = object> =
   | { status: "unavailable" }
   | { status: "conflict" }
 
-export type PostCommandDependencies = { database: AuthorizationDatabase; withAccess: PostAccess }
+export type PostCommandDependencies = { database: Database; withAccess: PostAccess }
 type Dependencies = PostCommandDependencies
 type PostAction = "post.create" | "post.update" | "post.publish" | "post.unpublish" | "post.discard"
 
@@ -27,7 +28,7 @@ async function writePost<Saved extends { id: string }>(
   revision: number | undefined,
   content: lifecycle.PostContent | undefined,
   publishing: boolean,
-  write: (actorId: string, tx: AuthorizationDatabase) => Promise<Saved | null>,
+  write: (actorId: string, tx: Database) => Promise<Saved | null>,
   { database, withAccess }: Dependencies
 ): Promise<PostWriteResult<Omit<Saved, "id">>> {
   try {
@@ -94,7 +95,7 @@ export async function createPostCommand(
     undefined,
     content,
     publish,
-    (authorId, tx) => lifecycle.createPost({ authorId, content, publish }, tx),
+    (authorId, tx) => lifecycle.createPost(tx, { authorId, content, publish }),
     dependencies
   )
 }
@@ -113,7 +114,7 @@ export async function saveDraftCommand(
     revision,
     content,
     publish,
-    (authorId, tx) => lifecycle.saveDraft({ postId, authorId, content, publish }, tx),
+    (authorId, tx) => lifecycle.saveDraft(tx, { postId, authorId, content, publish }),
     dependencies
   )
 }
@@ -130,7 +131,7 @@ export async function editPublishedPostCommand(
     revision,
     content,
     false,
-    (actorId, tx) => lifecycle.editPublishedPost({ postId, actorId, content }, tx),
+    (actorId, tx) => lifecycle.editPublishedPost(tx, { postId, actorId, content }),
     dependencies
   )
 }
@@ -147,7 +148,7 @@ export async function unpublishPostCommand(
     undefined,
     false,
     async (actorId, tx) => {
-      const recalled = await lifecycle.unpublishPost(postId, tx)
+      const recalled = await lifecycle.unpublishPost(tx, postId)
       return recalled
         ? {
             id: postId,
@@ -174,7 +175,7 @@ export async function discardDraftCommand(
     revision,
     undefined,
     false,
-    async (authorId, tx) => ((await lifecycle.discardDraft({ postId, authorId }, tx)) ? { id: postId } : null),
+    async (authorId, tx) => ((await lifecycle.discardDraft(tx, { postId, authorId })) ? { id: postId } : null),
     dependencies
   )
 }

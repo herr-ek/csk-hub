@@ -5,7 +5,7 @@ import { getBaseURL } from "./base-url"
 import { createAuth } from "./create-auth"
 
 /** Better Auth configured from the application environment, as the API process and scripts run it. */
-export function createConfiguredAuth(database: Database = db) {
+export function createConfiguredAuth(database: Database) {
   return createAuth({
     database,
     baseURL: getBaseURL(env),
@@ -15,4 +15,4 @@ export function createConfiguredAuth(database: Database = db) {
 }
 
 /** The configured instance for scripts and Better Auth's CLI, created on first use. */
-export const auth = lazy(() => createConfiguredAuth())
+export const auth = lazy(() => createConfiguredAuth(db))

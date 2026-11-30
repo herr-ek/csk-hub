@@ -2,10 +2,10 @@ import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/docume
 import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm"
 import type { PostAddress, PostAudienceTarget } from "@/core/authz/model"
 import { samePostTargets } from "@/core/authz/post-audience"
-import { db } from "@/core/db"
+import type { Database } from "@/core/db"
 import { post, postTarget } from "@/core/db/schema/posts"
 import { queuePostRefresh } from "./refresh"
-import { isPostId, type PostsDatabase } from "./service"
+import { isPostId } from "./service"
 
 /** Validated content with its publisher and audience, which never default to all of CSK. */
 export type PostContent = { title: string; body: RichTextDocument } & PostAddress
@@ -21,7 +21,7 @@ const publicationColumns = {
   audienceAll: post.audienceAll
 }
 
-function findPublicationForUpdate(tx: PostsDatabase, id: string) {
+function findPublicationForUpdate(tx: Database, id: string) {
   return tx
     .select(publicationColumns)
     .from(post)
@@ -29,22 +29,22 @@ function findPublicationForUpdate(tx: PostsDatabase, id: string) {
     .for("update")
 }
 
-function readTargets(tx: PostsDatabase, id: string) {
+function readTargets(tx: Database, id: string) {
   return tx
     .select({ groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
     .from(postTarget)
     .where(eq(postTarget.postId, id))
 }
 
-async function replaceTargets(database: PostsDatabase, postId: string, targets: PostAudienceTarget[]) {
+async function replaceTargets(database: Database, postId: string, targets: PostAudienceTarget[]) {
   await database.delete(postTarget).where(eq(postTarget.postId, postId))
   if (targets.length) await database.insert(postTarget).values(targets.map((target) => ({ postId, ...target })))
 }
 
 /** Persistence only: callers authorize and lock organisational facts in the enclosing transaction. */
 export async function createPost(
-  input: { authorId: string; content: PostContent; publish: boolean },
-  database: PostsDatabase = db
+  database: Database,
+  input: { authorId: string; content: PostContent; publish: boolean }
 ): Promise<SavedPost> {
   return database.transaction(async (tx) => {
     const { targets, title, body, publisherGroupId, audienceAll } = input.content
@@ -63,8 +63,8 @@ export async function createPost(
 }
 
 async function saveContent(
-  input: { postId: string; actorId: string; content: PostContent; publish: boolean; draft: boolean },
-  database: PostsDatabase
+  database: Database,
+  input: { postId: string; actorId: string; content: PostContent; publish: boolean; draft: boolean }
 ): Promise<SavedPost | null> {
   if (!isPostId(input.postId)) return null
   return database.transaction(async (tx) => {
@@ -108,23 +108,23 @@ async function saveContent(
 
 /** Save an authorized private Draft or shared Recalled Group Post, optionally publishing it. */
 export async function saveDraft(
-  input: { postId: string; authorId: string; content: PostContent; publish: boolean },
-  database: PostsDatabase = db
+  database: Database,
+  input: { postId: string; authorId: string; content: PostContent; publish: boolean }
 ): Promise<SavedPost | null> {
-  return saveContent({ ...input, actorId: input.authorId, draft: true }, database)
+  return saveContent(database, { ...input, actorId: input.authorId, draft: true })
 }
 
 /** Preserve original authorship and record the acting editor for meaningful Group Post edits. */
 export async function editPublishedPost(
-  input: { postId: string; content: PostContent; actorId: string },
-  database: PostsDatabase = db
+  database: Database,
+  input: { postId: string; content: PostContent; actorId: string }
 ): Promise<SavedPost | null> {
-  return saveContent({ ...input, draft: false, publish: false }, database)
+  return saveContent(database, { ...input, draft: false, publish: false })
 }
 
 export async function unpublishPost(
-  postId: string,
-  database: PostsDatabase = db
+  database: Database,
+  postId: string
 ): Promise<{ authorId: string | null; publisherGroupId: string | null } | null> {
   if (!isPostId(postId)) return null
   return database.transaction(async (tx) => {
@@ -146,10 +146,7 @@ export async function unpublishPost(
 }
 
 /** The row remains, hidden from application views. */
-export async function discardDraft(
-  input: { postId: string; authorId: string },
-  database: PostsDatabase = db
-): Promise<boolean> {
+export async function discardDraft(database: Database, input: { postId: string; authorId: string }): Promise<boolean> {
   if (!isPostId(input.postId)) return false
   const discarded = await database
     .update(post)

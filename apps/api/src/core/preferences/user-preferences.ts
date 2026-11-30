@@ -1,5 +1,5 @@
 import { eq, sql } from "drizzle-orm"
-import { type Database, db } from "@/core/db"
+import type { Database } from "@/core/db"
 import { userPreferences } from "@/core/db/schema/user-preferences"
 import {
   type UserPreferences,
@@ -9,7 +9,7 @@ import {
 } from "./schema"
 
 /** Missing fields and rows receive defaults; malformed documents resolve to all defaults. */
-export async function getUserPreferences(userId: string, database: Database = db): Promise<UserPreferences> {
+export async function getUserPreferences(database: Database, userId: string): Promise<UserPreferences> {
   const [record] = await database
     .select({ preferences: userPreferences.preferences })
     .from(userPreferences)
@@ -24,9 +24,9 @@ export async function getUserPreferences(userId: string, database: Database = db
  * the validated update instead of being merged into another invalid value.
  */
 export async function updateUserPreferences(
+  database: Database,
   userId: string,
-  input: UserPreferencesUpdate,
-  database: Database = db
+  input: UserPreferencesUpdate
 ): Promise<void> {
   const preferences = userPreferencesUpdateSchema.parse(input)
 

@@ -90,7 +90,7 @@ async function dispatchOne(
       ) {
         updates.pushCompletedAt = sql`now()`
       } else if (current.body) {
-        const result = await sendToUser(current.userId, {
+        const result = await sendToUser(db, current.userId, {
           body: current.body,
           url: current.href ?? undefined,
           tag: current.id

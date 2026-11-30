@@ -23,10 +23,10 @@ import { tenureStatus, yearPhase } from "@csk-hub/shared/features/org-structure/
 import { compareVoices, isVoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, or } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
+import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
-import type { OrgStructureDatabase } from "./operation"
 
 export type {
   ChoirStructure,
@@ -50,7 +50,7 @@ function coversDate(date: IsoDate) {
   )
 }
 
-export async function listPeople(database: OrgStructureDatabase, date: IsoDate): Promise<Person[]> {
+export async function listPeople(database: Database, date: IsoDate): Promise<Person[]> {
   const owningChoir = alias(group, "person_owning_choir")
   const [users, memberships, capabilities] = await Promise.all([
     database.select({ id: user.id, name: user.name }).from(user).where(activeUser).orderBy(asc(user.name)),
@@ -114,7 +114,7 @@ export async function listPeople(database: OrgStructureDatabase, date: IsoDate):
 }
 
 /** The active Choirs and their Sections, in reference order: MK, DK, KK, highest Voice first. */
-export async function listChoirs(database: OrgStructureDatabase): Promise<ChoirStructure[]> {
+export async function listChoirs(database: Database): Promise<ChoirStructure[]> {
   const [choirs, sections] = await Promise.all([
     database
       .select({ id: group.id, name: group.name })
@@ -148,11 +148,7 @@ function choirOrder({ sections }: ChoirStructure) {
  * Every Position and who holds it in a year, vacant ones included, except Gigledare, who belong to
  * their gig groups. Ongoing Positions list today's and planned holders whatever the year.
  */
-export async function listPositionSlots(
-  database: OrgStructureDatabase,
-  year: number,
-  today: IsoDate
-): Promise<PositionSlot[]> {
+export async function listPositionSlots(database: Database, year: number, today: IsoDate): Promise<PositionSlot[]> {
   const [choirs, annualGroups, appointments] = await Promise.all([
     listChoirs(database),
     database.select({ id: group.id, type: group.type }).from(group).where(eq(group.organisationYear, year)),
@@ -214,7 +210,7 @@ export async function listPositionSlots(
 }
 
 /** The years an Admin can step through, oldest first: every set-up year, and always the current and next. */
-export async function listOrganisationYears(database: OrgStructureDatabase, today: IsoDate): Promise<number[]> {
+export async function listOrganisationYears(database: Database, today: IsoDate): Promise<number[]> {
   const current = currentOrganisationYear(today)
   const rows = await database
     .selectDistinct({ year: group.organisationYear })
@@ -225,7 +221,7 @@ export async function listOrganisationYears(database: OrgStructureDatabase, toda
     .sort((a, b) => a - b)
 }
 
-export async function isYearSetUp(database: OrgStructureDatabase, year: number) {
+export async function isYearSetUp(database: Database, year: number) {
   const [row] = await database.select({ id: group.id }).from(group).where(eq(group.organisationYear, year)).limit(1)
   return row !== undefined
 }
@@ -235,11 +231,7 @@ export async function isYearSetUp(database: OrgStructureDatabase, year: number) 
  * and active Other Groups. A committee whose year is not set up is listed without a Group. Inactive Users
  * are left out, except in a finished year.
  */
-export async function listCommittees(
-  database: OrgStructureDatabase,
-  year: number,
-  today: IsoDate
-): Promise<Committee[]> {
+export async function listCommittees(database: Database, year: number, today: IsoDate): Promise<Committee[]> {
   const groups = await database
     .select()
     .from(group)
@@ -291,7 +283,7 @@ export async function listCommittees(
   ]
 }
 
-async function listRosterMembers(database: OrgStructureDatabase, groupIds: string[], choirsOn: IsoDate) {
+async function listRosterMembers(database: Database, groupIds: string[], choirsOn: IsoDate) {
   if (groupIds.length === 0) return []
   const rows = await database
     .select({ membership: directMembership, name: user.name, banned: user.banned })
@@ -326,11 +318,7 @@ async function listRosterMembers(database: OrgStructureDatabase, groupIds: strin
 }
 
 /** Null when it is not a gig group. */
-export async function getGigGroup(
-  database: OrgStructureDatabase,
-  groupId: string,
-  today: IsoDate
-): Promise<GigGroup | null> {
+export async function getGigGroup(database: Database, groupId: string, today: IsoDate): Promise<GigGroup | null> {
   const [row] = await database
     .select()
     .from(group)
@@ -376,7 +364,7 @@ export async function getGigGroup(
 }
 
 /** Includes archived gig groups. */
-export async function listGigGroups(database: OrgStructureDatabase, today: IsoDate): Promise<GigGroupSummary[]> {
+export async function listGigGroups(database: Database, today: IsoDate): Promise<GigGroupSummary[]> {
   const groups = await database
     .select({ id: group.id, name: group.name, active: group.active })
     .from(group)
@@ -398,10 +386,7 @@ export async function listGigGroups(database: OrgStructureDatabase, today: IsoDa
 }
 
 /** Current and planned appointments that end with a singer's place in their Choir or Section. */
-export async function listDependentAppointments(
-  database: OrgStructureDatabase,
-  today: IsoDate
-): Promise<DependentAppointment[]> {
+export async function listDependentAppointments(database: Database, today: IsoDate): Promise<DependentAppointment[]> {
   const rows = await database
     .select({
       userId: positionAppointment.userId,

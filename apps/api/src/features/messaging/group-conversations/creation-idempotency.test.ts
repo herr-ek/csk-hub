@@ -2,6 +2,7 @@ import { afterAll, describe, expect, mock, test } from "bun:test"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { createTestDatabase } from "@test/database"
 import { and, eq } from "drizzle-orm"
+import type { Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import {
   conversation,
@@ -10,7 +11,6 @@ import {
   groupMembership,
   message
 } from "@/core/db/schema/messaging"
-import type { MessageTransaction } from "../sending"
 
 // Run real commands in a separate process so other messaging tests cannot replace them.
 if (!process.env.CSK_GROUP_CREATION_TEST) {
@@ -34,7 +34,7 @@ if (!process.env.CSK_GROUP_CREATION_TEST) {
   const requirePermission = async () => ({ userId: identity.getStore(), isAdmin: false })
   mock.module("@/core/db", () => ({
     db: {
-      transaction: async <T>(work: (tx: MessageTransaction) => Promise<T>) => {
+      transaction: async <T>(work: (tx: Transaction) => Promise<T>) => {
         if (!database) throw new Error("Local test database is unavailable")
         return database.db.transaction(async (tx) => {
           const result = await work(tx)

@@ -17,20 +17,14 @@ import {
 } from "@csk-hub/shared/features/voice/model"
 import { and, desc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
+import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
 import { appointmentMemberships } from "./appointment-memberships"
 import { cskToday } from "./effective-reads"
 import { requireActiveGroup, requireGroup } from "./lookup"
-import {
-  lockUser,
-  type OrgStructureDatabase,
-  type OrgStructureTransaction,
-  RuleViolation,
-  requireDate,
-  runOrgStructureCommand
-} from "./operation"
+import { lockUser, RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
 
 type Period = { startDate: IsoDate; endDate: IsoDate | null }
 type MembershipInput = {
@@ -48,7 +42,7 @@ type MembershipInput = {
  * capability, or a matching Section Voice on the start date. That is never checked again afterwards.
  * Section placement creates independent Choir participation when missing. Board/Föräldramötet refuse additions.
  */
-export function addDirectMembership(database: OrgStructureDatabase, input: MembershipInput) {
+export function addDirectMembership(database: Database, input: MembershipInput) {
   return runOrgStructureCommand(database, async (tx) => {
     await lockUser(tx, input.userId)
     const values = await membershipValues(tx, input)
@@ -61,7 +55,7 @@ export function addDirectMembership(database: OrgStructureDatabase, input: Membe
 }
 
 /** All explicitly stored periods, including future/history, with stable correction identities. */
-export async function listDirectMemberships(database: OrgStructureDatabase, groupId: string) {
+export async function listDirectMemberships(database: Database, groupId: string) {
   return database
     .select({
       id: directMembership.id,
@@ -80,7 +74,7 @@ export async function listDirectMemberships(database: OrgStructureDatabase, grou
     .orderBy(user.name, directMembership.startDate)
 }
 
-export async function listDirectMembershipsOfUser(database: OrgStructureDatabase, userId: string) {
+export async function listDirectMembershipsOfUser(database: Database, userId: string) {
   const owningChoir = alias(group, "direct_membership_choir")
   const rows = await database
     .select({
@@ -107,7 +101,7 @@ export async function listDirectMembershipsOfUser(database: OrgStructureDatabase
 }
 
 /** Direct participation at an inclusive calendar date; never interprets a null end as current by itself. */
-export async function listDirectMembersAt(database: OrgStructureDatabase, groupId: string, date: IsoDate) {
+export async function listDirectMembersAt(database: Database, groupId: string, date: IsoDate) {
   requireDate(date)
   return (await listDirectMemberships(database, groupId)).filter(
     (row) => row.startDate <= date && (row.endDate === null || date < row.endDate)
@@ -118,7 +112,7 @@ export async function listDirectMembersAt(database: OrgStructureDatabase, groupI
  * Refuses any correction that strands an appointment, Choir-scoped member, or singer placement.
  */
 export function correctDirectMembership(
-  database: OrgStructureDatabase,
+  database: Database,
   input: {
     membershipId: string
     groupId: string
@@ -147,7 +141,7 @@ export function correctDirectMembership(
  * refusing the change.
  */
 export function changeDirectMembership(
-  database: OrgStructureDatabase,
+  database: Database,
   input: {
     membershipId: string
     date: IsoDate
@@ -201,7 +195,7 @@ export function changeDirectMembership(
  * that lose their prerequisite end with `endAppointments`; without it they refuse the removal.
  */
 export function removeDirectMembership(
-  database: OrgStructureDatabase,
+  database: Database,
   input: { membershipId: string; date: IsoDate; endAppointments?: boolean },
   today: IsoDate = cskToday()
 ) {
@@ -223,12 +217,7 @@ export function removeDirectMembership(
 /** Ends, on `date`, each appointment whose prerequisite Membership no longer covers it. One that would
  * not have begun is removed. Appointments already over are left for validation to judge.
  */
-export async function endUncoveredAppointments(
-  tx: OrgStructureTransaction,
-  userId: string,
-  date: IsoDate,
-  today: IsoDate
-) {
+export async function endUncoveredAppointments(tx: Transaction, userId: string, date: IsoDate, today: IsoDate) {
   const appointments = await tx
     .select()
     .from(positionAppointment)
@@ -253,7 +242,7 @@ export async function endUncoveredAppointments(
 }
 
 /** Refuses a gig Voice or recruitment Voice the User neither declares nor sings in a Section. */
-async function requireSungVoice(tx: OrgStructureTransaction, input: typeof directMembership.$inferInsert) {
+async function requireSungVoice(tx: Transaction, input: typeof directMembership.$inferInsert) {
   const target = await requireGroup(tx, input.groupId)
   if (target.type !== GroupType.GigGroup && target.type !== GroupType.RecruitmentCommittee) return
   const accepted = input.voiceFamily ? divisionsOf(input.voiceFamily) : input.voice ? [input.voice] : []
@@ -281,7 +270,7 @@ async function requireSungVoice(tx: OrgStructureTransaction, input: typeof direc
 }
 
 /** Ends a selected period at an exclusive boundary, including a prepared future or historical period. */
-export function endDirectMembership(database: OrgStructureDatabase, input: { membershipId: string; endDate: IsoDate }) {
+export function endDirectMembership(database: Database, input: { membershipId: string; endDate: IsoDate }) {
   return runOrgStructureCommand(database, async (tx) => {
     const current = await membershipForEdit(tx, input.membershipId)
     const endDate = requireDate(input.endDate)
@@ -293,7 +282,7 @@ export function endDirectMembership(database: OrgStructureDatabase, input: { mem
   })
 }
 
-async function membershipForEdit(tx: OrgStructureTransaction, id: string) {
+async function membershipForEdit(tx: Transaction, id: string) {
   const [initial] = await tx.select().from(directMembership).where(eq(directMembership.id, id))
   if (!initial) throw new RuleViolation("not-a-member")
   await lockUser(tx, initial.userId)
@@ -302,11 +291,7 @@ async function membershipForEdit(tx: OrgStructureTransaction, id: string) {
   return current
 }
 
-async function requireAllowedMembershipTransfer(
-  tx: OrgStructureTransaction,
-  originalGroupId: string,
-  targetGroupId: string
-) {
+async function requireAllowedMembershipTransfer(tx: Transaction, originalGroupId: string, targetGroupId: string) {
   const original = await requireGroup(tx, originalGroupId)
   const target = await requireGroup(tx, targetGroupId)
   if (
@@ -316,7 +301,7 @@ async function requireAllowedMembershipTransfer(
     throw new RuleViolation("section-requires-placement")
 }
 
-async function membershipValues(tx: OrgStructureTransaction, input: MembershipInput, correction = false) {
+async function membershipValues(tx: Transaction, input: MembershipInput, correction = false) {
   const target = correction ? await requireGroup(tx, input.groupId) : await requireActiveGroup(tx, input.groupId)
   const policy = GROUP_POLICIES[target.type]
   if (policy.directMembership === "no") throw new RuleViolation("direct-membership-forbidden")
@@ -344,7 +329,7 @@ async function membershipValues(tx: OrgStructureTransaction, input: MembershipIn
   return { userId: input.userId, groupId: input.groupId, startDate, endDate, voice, voiceFamily }
 }
 
-async function ensurePlacementChoir(tx: OrgStructureTransaction, input: typeof directMembership.$inferInsert) {
+async function ensurePlacementChoir(tx: Transaction, input: typeof directMembership.$inferInsert) {
   const target = await requireGroup(tx, input.groupId)
   if (target.type !== GroupType.Section || !target.choirId) return
   await requireActiveGroup(tx, target.choirId)
@@ -364,7 +349,7 @@ function overlaps(a: Period, b: Period) {
 }
 
 /** Checks complete dated dependencies under the user's command lock. */
-export async function validateUserParticipation(tx: OrgStructureTransaction, userId: string) {
+export async function validateUserParticipation(tx: Transaction, userId: string) {
   const direct = await tx
     .select({ membership: directMembership, group })
     .from(directMembership)

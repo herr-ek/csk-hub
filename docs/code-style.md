@@ -50,6 +50,15 @@ Give every new database migration a meaningful kebab-case name describing the ch
 
 Generate a named migration with `bun run db:generate --name=add-group-memberships`. Choose the name when generating it so the SQL filename and migration metadata agree. Preserve names of existing committed migrations.
 
+### Database Access
+
+A function that reads or writes the database takes it as a required first argument, typed
+`Database` from `@/core/db`. A function that must run inside a transaction takes `Transaction`
+instead. Do not declare feature-specific aliases of either type, and do not default the
+argument to `db`: a caller inside a transaction that forgets to pass `tx` would type-check and
+silently run outside it. Route handlers pass `c.var.services.database`, and tests pass their test
+database.
+
 ### Function Declarations And Arrow Functions
 
 Prefer named `function` declarations for module-level functions, exported operations, React components, and hooks. They make the main operations easy to identify and support declaration hoisting. Use `async function` for asynchronous operations.

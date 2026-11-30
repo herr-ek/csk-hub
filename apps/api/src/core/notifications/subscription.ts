@@ -1,5 +1,5 @@
 import { and, eq, ilike, isNull, or } from "drizzle-orm"
-import { type Database, db } from "@/core/db"
+import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { pushSubscription } from "@/core/db/schema/notifications"
 import { parseNotificationSubscription, parsePushEndpoint } from "./subscription-validation"
@@ -10,7 +10,7 @@ import { parseNotificationSubscription, parsePushEndpoint } from "./subscription
  * resets disabled/failure metadata. Callers must authorize the supplied userId.
  * Throws `InvalidNotificationSubscriptionError` for invalid data; persistence failures reject.
  */
-export async function subscribe(userId: string, subscription: unknown, database: Database = db) {
+export async function subscribe(database: Database, userId: string, subscription: unknown) {
   const validated = parseNotificationSubscription(subscription)
   const now = new Date()
   const values = {
@@ -40,7 +40,7 @@ export async function subscribe(userId: string, subscription: unknown, database:
  * Returns whether an owned row was removed. Throws
  * `InvalidNotificationSubscriptionError` for invalid endpoints; persistence failures reject.
  */
-export async function unsubscribe(userId: string, endpoint: string, database: Database = db) {
+export async function unsubscribe(database: Database, userId: string, endpoint: string) {
   const normalizedEndpoint = parsePushEndpoint(endpoint)
   const [deleted] = await database
     .delete(pushSubscription)
@@ -55,7 +55,7 @@ export async function unsubscribe(userId: string, endpoint: string, database: Da
  * revealing another owner's identity. Returns false for absent or disabled bindings.
  * Throws `InvalidNotificationSubscriptionError` for invalid endpoints; lookup failures reject.
  */
-export async function hasActiveSubscription(userId: string, endpoint: string, database: Database = db) {
+export async function hasActiveSubscription(database: Database, userId: string, endpoint: string) {
   const normalizedEndpoint = parsePushEndpoint(endpoint)
   const [subscription] = await database
     .select({ id: pushSubscription.id })
@@ -73,7 +73,7 @@ export async function hasActiveSubscription(userId: string, endpoint: string, da
 }
 
 /** Returns at most 25. */
-export async function listUsersWithActiveSubscriptions(search = "", database: Database = db) {
+export async function listUsersWithActiveSubscriptions(database: Database, search = "") {
   const normalizedSearch = search.trim()
   const pattern = `%${normalizedSearch.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")}%`
   const searchFilter = normalizedSearch ? or(ilike(user.name, pattern), ilike(user.email, pattern)) : undefined

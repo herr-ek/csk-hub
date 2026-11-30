@@ -1,12 +1,12 @@
 import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { eq } from "drizzle-orm"
+import type { Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { directConversation } from "@/core/db/schema/messaging"
 import { canReceiveDirectMessages, getDirectCounterpartId } from "../model/direct-conversation"
-import type { MessageTransaction } from "./append-message"
 
 /** Locks and validates a prospective direct-message recipient. */
-export async function requireActiveDirectRecipient(tx: MessageTransaction, recipientId: string) {
+export async function requireActiveDirectRecipient(tx: Transaction, recipientId: string) {
   const [recipient] = await tx
     .select({ id: user.id, banned: user.banned })
     .from(user)
@@ -27,11 +27,7 @@ export async function requireActiveDirectRecipient(tx: MessageTransaction, recip
  * between authorization and persistence. Direct-pair membership, rather than read state, grants
  * authority to send.
  */
-export async function resolveActiveDirectCounterpart(
-  tx: MessageTransaction,
-  conversationId: string,
-  senderUserId: string
-) {
+export async function resolveActiveDirectCounterpart(tx: Transaction, conversationId: string, senderUserId: string) {
   const [pair] = await tx
     .select({ firstMemberId: directConversation.firstMemberId, secondMemberId: directConversation.secondMemberId })
     .from(directConversation)

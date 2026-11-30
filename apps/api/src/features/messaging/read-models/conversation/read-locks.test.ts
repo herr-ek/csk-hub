@@ -2,6 +2,7 @@ import { afterAll, describe, expect, mock, test } from "bun:test"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { createTestDatabase } from "@test/database"
 import { and, eq, sql } from "drizzle-orm"
+import type { Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import {
   conversation,
@@ -10,7 +11,6 @@ import {
   groupConversation,
   groupMembership
 } from "@/core/db/schema/messaging"
-import type { MessageTransaction } from "../../sending"
 
 // Other messaging tests replace the sending entrypoint. Run these regressions in a fresh
 // process so they exercise real commands, and their database/session mocks stay local.
@@ -38,7 +38,7 @@ if (!process.env.CSK_MESSAGING_READ_LOCK_TEST) {
   mock.module("@/core/db", () => ({
     db: {
       select: (...args: Parameters<typeof testDb.select>) => testDb.select(...args),
-      transaction: async (work: (tx: MessageTransaction) => Promise<unknown>) => {
+      transaction: async (work: (tx: Transaction) => Promise<unknown>) => {
         const hold = holdNextTransaction
         holdNextTransaction = undefined
         return testDb.transaction(async (tx) => {
