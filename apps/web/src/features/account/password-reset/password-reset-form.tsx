@@ -1,5 +1,5 @@
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
-import { passwordPolicy } from "@csk-hub/shared/shared/policy"
+import { minPasswordLength } from "@csk-hub/shared/shared/schemas"
 import { useForm, useSelector } from "@tanstack/react-form"
 import type { SubmitEvent } from "react"
 import { useRef, useState } from "react"
@@ -94,12 +94,12 @@ export function PasswordResetForm({
                 name={field.name}
                 type="password"
                 autoComplete="new-password"
-                minLength={passwordPolicy.minPasswordLength}
+                minLength={minPasswordLength}
                 value={field.state.value}
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}
                 invalid={isInvalid}
-                description={t("passwordHint", { count: passwordPolicy.minPasswordLength })}
+                description={t("passwordHint", { count: minPasswordLength })}
                 errors={isInvalid ? field.state.meta.errors : undefined}
               />
             )
@@ -115,7 +115,7 @@ export function PasswordResetForm({
                 name={field.name}
                 type="password"
                 autoComplete="new-password"
-                minLength={passwordPolicy.minPasswordLength}
+                minLength={minPasswordLength}
                 value={field.state.value}
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}

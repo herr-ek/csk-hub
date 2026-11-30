@@ -1,5 +1,5 @@
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
-import { passwordPolicy } from "@csk-hub/shared/shared/policy"
+import { minPasswordLength } from "@csk-hub/shared/shared/schemas"
 import { useActionState, useEffect } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Link, useAppRouter, useSearchParams } from "@/core/navigation/Routing"
@@ -54,19 +54,19 @@ export function ActivationForm() {
               name="password"
               type="password"
               autoComplete="new-password"
-              minLength={passwordPolicy.minPasswordLength}
+              minLength={minPasswordLength}
             />
             <InputField
               label={t("confirmPassword")}
               name="confirmPassword"
               type="password"
               autoComplete="new-password"
-              minLength={passwordPolicy.minPasswordLength}
+              minLength={minPasswordLength}
             />
             <FieldError>
               {state.status === "error"
                 ? state.kind === "password-too-short"
-                  ? t("errors.password-too-short", { count: passwordPolicy.minPasswordLength })
+                  ? t("errors.password-too-short", { count: minPasswordLength })
                   : t(`errors.${state.kind}`)
                 : undefined}
             </FieldError>

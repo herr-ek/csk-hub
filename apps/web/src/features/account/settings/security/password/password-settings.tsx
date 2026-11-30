@@ -1,4 +1,4 @@
-import { passwordPolicy } from "@csk-hub/shared/shared/policy"
+import { minPasswordLength } from "@csk-hub/shared/shared/schemas"
 import { type AnyFieldApi, useForm, useSelector } from "@tanstack/react-form"
 import { useRef, useState } from "react"
 import type z from "zod"
@@ -93,7 +93,7 @@ export function PasswordSettings() {
                   field={field}
                   label={t("newPassword")}
                   autoComplete="new-password"
-                  minLength={passwordPolicy.minPasswordLength}
+                  minLength={minPasswordLength}
                 />
               )}
             </form.Field>
@@ -103,7 +103,7 @@ export function PasswordSettings() {
                   field={field}
                   label={t("confirmNewPassword")}
                   autoComplete="new-password"
-                  minLength={passwordPolicy.minPasswordLength}
+                  minLength={minPasswordLength}
                 />
               )}
             </form.Field>
