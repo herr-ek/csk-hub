@@ -1,7 +1,7 @@
 import { locales } from "@csk-hub/shared/core/i18n/locales"
-import { getPostLoginPath, loginPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
+import { getPostLoginPath, loginPath } from "@/core/navigation/navigation-utils"
 
 export function canonicalPathname(pathname: string) {
   const path = pathname.replace(/\/+$/, "") || "/"

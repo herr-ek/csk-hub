@@ -1,7 +1,7 @@
-import { isActiveRoute } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { EllipsisIcon } from "lucide-react"
 import { type MouseEvent, type PointerEvent, type RefObject, Suspense, useEffect, useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { isActiveRoute } from "@/core/navigation/navigation-utils"
 import { cn } from "@/shared/utils"
 import { DESTINATIONS, MENUS, visibleDestinations } from "./destinations"
 import { PointerLight, usePointerLight } from "./PointerLight"

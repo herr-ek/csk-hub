@@ -1,5 +1,4 @@
 import type { CurrentCapabilities } from "@csk-hub/api-client"
-import { loginPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import type { QueryClient, UseSuspenseQueryOptions } from "@tanstack/react-query"
 import { notFound, type ParsedLocation, redirect } from "@tanstack/react-router"
 import type { ReactNode } from "react"
@@ -7,6 +6,7 @@ import { z } from "zod"
 import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { isUnauthenticated, isUnavailable } from "@/core/api-client/result"
 import { reloadSession } from "@/core/auth/session"
+import { loginPath } from "@/core/navigation/navigation-utils"
 
 export type RouterContext = { queryClient: QueryClient; reauthenticate: () => Promise<void> }
 

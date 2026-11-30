@@ -7,7 +7,6 @@ import {
   saveDraft as saveDraftRequest,
   unpublishPost as unpublishPostRequest
 } from "@csk-hub/api-client"
-import { newsPostEditPath, newsPostPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import {
   type PostFormInput,
@@ -21,6 +20,7 @@ import { browserApiClient as client } from "@/core/api-client/browser"
 import { formText } from "@/core/api-client/form"
 import { type ApiResult, errorKind } from "@/core/api-client/result"
 import { useTranslations } from "@/core/i18n/translations"
+import { newsPostEditPath, newsPostPath } from "@/core/navigation/navigation-utils"
 import { useAppRouter } from "@/core/navigation/Routing"
 import { toast } from "@/shared/ui/base/toast"
 import { postsQueryKey } from "../queries"

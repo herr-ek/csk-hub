@@ -6,7 +6,6 @@ import {
   type OAuthCatalogue,
   signInScope
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
-import { getOAuthResumePath } from "@csk-hub/shared/core/auth/oauth/continuation"
 import {
   cskToday,
   currentOrganisationYear,
@@ -332,13 +331,8 @@ describe.skipIf(!database)("Hub OIDC provider", () => {
     const verified = await request("/two-factor/verify-otp", { code: otp, oauth_query }, cookie)
     expect(await verified.json()).toMatchObject({ redirect: true, url: expect.stringContaining("code=") })
 
-    const sessionCookie = cookies(verified)
-    const sessionResponse = await request("/get-session", undefined, sessionCookie)
-    const session: typeof auth.$Infer.Session | null = await sessionResponse.json()
-    if (!session) throw new Error("Expected a session after two-factor verification")
-    const resume = getOAuthResumePath(login.search, new Date(session.session.createdAt))
-    if (!resume) throw new Error("Expected an authorization URL for the recovered session")
-    const resumed = await auth.handler(new Request(new URL(resume, origin), { headers: { cookie: sessionCookie } }))
+    // If the browser loses the verification response, it retries authorization with the new session cookie.
+    const resumed = await request(authorization(client.client_id), undefined, cookies(verified))
     const callback = new URL(resumed.headers.get("location") as string, origin)
     expect(callback.origin).toBe("http://localhost:8787")
     expect(callback.searchParams.get("state")).toBe("test-state")
