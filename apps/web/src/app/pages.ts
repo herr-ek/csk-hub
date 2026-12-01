@@ -7,7 +7,11 @@ import { isUnauthenticated, isUnavailable } from "@/core/api-client/result"
 import { reloadSession } from "@/core/auth/session"
 import { loginPath } from "@/core/navigation/navigation-utils"
 
-export type RouterContext = { queryClient: QueryClient; reauthenticate: () => Promise<void> }
+export type RouterContext = {
+  queryClient: QueryClient
+  reauthenticate: () => Promise<void>
+  sessionChanged: () => Promise<void>
+}
 
 // biome-ignore lint/suspicious/noExplicitAny: each page's query keys have their own tuple type.
 type Loadable = Pick<UseSuspenseQueryOptions<unknown, Error, unknown, any>, "queryKey" | "queryFn">

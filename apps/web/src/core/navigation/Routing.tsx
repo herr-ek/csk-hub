@@ -1,7 +1,7 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query"
 import { Link as RouterLink, useLocation, useRouter } from "@tanstack/react-router"
 import { type ComponentProps, useMemo } from "react"
-import { reloadSession, sessionQuery } from "@/core/auth/session"
+import { sessionQuery } from "@/core/auth/session"
 
 const LINK_ORIGIN = "http://csk-hub.local"
 
@@ -74,7 +74,7 @@ export function useAppRouter() {
       refresh: () => refreshReads(queryClient),
       /** After signing in or out: reloads the session, drops the previous identity's reads, then navigates. */
       sessionChanged: async (href: string) => {
-        await reloadSession(queryClient)
+        await router.options.context.sessionChanged()
         await router.navigate({ href, replace: true })
       },
       /** After a 401 or an account-status event: reloads the session and re-checks the current page's access. */

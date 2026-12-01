@@ -22,9 +22,10 @@ Run it with `bun run dev` (web on 3000, API on 3101). Vite proxies `/api` and `/
 
 The Better Auth session loads at start (`sessionQuery` in `core/auth/session.ts`) and is reused
 by every navigation. It is reloaded every hour while the app is open, which is how Better Auth
-extends a session in use: API reads never extend it. Otherwise only sign-in, sign-out, a 401 from
-a query or a command, and an account-status event reload it: call `useAppRouter().sessionChanged(href)` after signing in or
-out, `reauthenticate()` after a 401 you handle yourself. When a reload finds a different identity or role, the app clears the old reads and rechecks
+extends a session in use: API reads never extend it. Call `useAppRouter().sessionChanged(href)`
+after signing in or out to reload the session in this tab and notify other open tabs to reload theirs.
+Call `reauthenticate()` after a 401 you handle yourself. An account-status event also reloads the
+session. When a reload finds a different identity or role, the app clears the old reads and rechecks
 the current route. A background refresh that confirms 403 or 404 discards cached data for that read.
 
 The router applies `core/auth/route-access.ts` before any page loads:

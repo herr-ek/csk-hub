@@ -37,11 +37,11 @@ export function stringifySearch(search: Record<string, unknown>): string {
  * The web app's router. A link's destination code and data load on intent (hover, focus or touch);
  * cached data decides freshness, so the router keeps no separate preload cache.
  */
-export function createAppRouter(queryClient: QueryClient) {
+export function createAppRouter(queryClient: QueryClient, notifySessionChange: () => void) {
   let recovery: Promise<void> | undefined
   const router = createRouter({
     routeTree,
-    context: { queryClient, reauthenticate },
+    context: { queryClient, reauthenticate, sessionChanged },
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
     defaultPendingMs: 150,
@@ -65,6 +65,11 @@ export function createAppRouter(queryClient: QueryClient) {
     const session = await reloadSession(queryClient)
     // A changed scope already rechecks routing when the session query succeeds.
     if (previous === sessionScope(session)) await router.invalidate()
+  }
+
+  async function sessionChanged() {
+    notifySessionChange()
+    await reloadSession(queryClient)
   }
 
   return router

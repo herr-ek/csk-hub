@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test"
-import { chooseLocale, fixtures, primaryNavigation, signIn, skeletons, sql } from "./support"
+import { chooseLocale, fixtures, mark, marker, primaryNavigation, signIn, skeletons, sql } from "./support"
 import { test } from "./user-fixtures"
 
 const { admin, alto, tenor } = fixtures
@@ -85,20 +85,42 @@ test("a legacy public URL keeps its query and fragment when canonicalized", asyn
   }
 })
 
-test("a session refreshed after another tab signs in shows the new account", async ({ page, context }) => {
-  await page.clock.install()
+test("switching accounts in another tab refreshes the session and cached profile", async ({ page, context }) => {
   await signIn(page, alto)
-  await page.goto("/me")
-  await expect(page.getByRole("heading", { name: alto.name, exact: true })).toBeVisible()
+  await page.goto(`/members/${alto.id}`)
+  const heading = page.getByRole("heading", { name: alto.name, exact: true })
+  const editProfile = page.getByRole("link", { name: "Edit profile" })
+  await expect(heading).toBeVisible()
+  await expect(editProfile).toBeVisible()
+  await mark(page)
 
   const otherTab = await context.newPage()
   await context.clearCookies()
-  await signIn(otherTab, tenor)
-  await page.clock.fastForward(60 * 60 * 1000)
+  let releaseProfile: () => void = () => {}
+  const profileResponse = new Promise<void>((resolve) => {
+    releaseProfile = resolve
+  })
+  const profilePath = `/api/v1/members/${alto.id}`
+  await page.route(
+    (url) => url.pathname === profilePath,
+    async (route) => {
+      await profileResponse
+      await route.continue()
+    }
+  )
+  try {
+    await signIn(otherTab, tenor)
+    await expect(heading).toHaveCount(0)
+    await expect(editProfile).toHaveCount(0)
+    await page.getByRole("button", { name: "My account" }).click()
+    await expect(page.getByText(tenor.name, { exact: true })).toBeVisible()
+  } finally {
+    releaseProfile()
+  }
 
-  await expect(page.getByRole("heading", { name: tenor.name, exact: true })).toBeVisible()
-  await expect(page.getByRole("heading", { name: alto.name, exact: true })).toHaveCount(0)
-  await otherTab.close()
+  await expect(heading).toBeVisible()
+  await expect(editProfile).toHaveCount(0)
+  expect(await marker(page)).toBe("same document")
 })
 
 test("Home opens instantly from News while the Home reads refresh", async ({ page }) => {

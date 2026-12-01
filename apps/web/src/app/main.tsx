@@ -7,6 +7,7 @@ import { ThemeProvider } from "@wrksz/themes"
 import { lazy, StrictMode, Suspense } from "react"
 import { createRoot } from "react-dom/client"
 import { browserApiClient, reloadSessionOnUnauthenticatedCommand } from "@/core/api-client/browser"
+import { sessionQuery } from "@/core/auth/session"
 import { applyDocumentLocale, I18nProvider, initialBrowserLocale, loadMessages } from "@/core/i18n/I18nProvider"
 import { Toaster } from "@/shared/ui/base/toast"
 import { createAppRouter } from "./AppRouter"
@@ -24,7 +25,10 @@ function onUnauthenticated() {
   void router.options.context.reauthenticate().catch(() => {})
 }
 const queryClient = createQueryClient(onUnauthenticated, () => void router.invalidate())
-const router = createAppRouter(queryClient)
+const sessionChanges = new BroadcastChannel("csk-hub:session-change")
+const router = createAppRouter(queryClient, () => sessionChanges.postMessage(null))
+sessionChanges.addEventListener("message", () => void queryClient.refetchQueries({ queryKey: sessionQuery.queryKey }))
+import.meta.hot?.dispose(() => sessionChanges.close())
 reloadSessionOnUnauthenticatedCommand(browserApiClient, onUnauthenticated)
 
 const locale = initialBrowserLocale()
