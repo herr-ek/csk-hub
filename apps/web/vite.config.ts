@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => {
   const envDir = path("../..")
   const env = { ...loadEnv(mode, envDir, ""), ...process.env }
   // Event streams pass through unbuffered; the API sees the browser's own Origin.
-  const proxy = { target: env.API_DEV_ORIGIN ?? "http://localhost:3101", xfwd: true }
+  const proxy = { target: env.API_DEV_ORIGIN || `http://localhost:${env.PORT || 3101}`, xfwd: true }
   return {
     plugins: [webOnly, tailwindcss(), react(), babel({ presets: [reactCompilerPreset()] })],
     resolve: {
@@ -41,7 +41,7 @@ export default defineConfig(({ mode }) => {
     define: { "import.meta.env.VERCEL_ANALYTICS": JSON.stringify(env.VERCEL === "1") },
     build: { outDir: "dist", emptyOutDir: true, sourcemap: true },
     server: {
-      port: Number(env.WEB_DEV_PORT ?? 3000),
+      port: Number(env.WEB_DEV_PORT || 3000),
       strictPort: true,
       proxy: { "/api": proxy, "/.well-known": proxy }
     }

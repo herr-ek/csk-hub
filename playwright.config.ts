@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test"
 import { E2E_API_PORT, E2E_ORIGIN, E2E_PORT } from "./e2e/fixtures"
 
-const stack = Boolean(process.env.E2E_BASE_URL)
+const stack = process.env.E2E_STACK === "1"
 
 /**
  * Browser journeys against the web app and the API. Run them with `bun run e2e`, never directly:
@@ -17,7 +17,7 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 15_000 },
   reporter: "list",
-  outputDir: "e2e/.results",
+  outputDir: process.env.E2E_OUTPUT_DIR ?? "e2e/.results",
   use: {
     baseURL: E2E_ORIGIN,
     ...devices["Desktop Chrome"],
@@ -56,7 +56,7 @@ export default defineConfig({
           env: {
             API_DEV_ORIGIN: `http://localhost:${E2E_API_PORT}`,
             // The push journey stubs the browser's push service, so any decodable key will do.
-            VITE_VAPID_PUBLIC_KEY: process.env.VITE_VAPID_PUBLIC_KEY || "AQAB"
+            VITE_VAPID_PUBLIC_KEY: "AQAB"
           }
         }
       ]

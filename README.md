@@ -85,14 +85,14 @@ Prerequisites: [Bun](https://bun.sh/), Docker, and OpenSSL.
 5. Run the checks:
 
    ```bash
-   bun run tst
+   bun test
    bun lint
    bun typecheck
    bun run api:check
    ```
 
-   `api:check` regenerates the OpenAPI contract and the API client package and fails if the
-   committed copies are stale; run `bun run api:generate` and commit the result after changing an
+   `api:check` regenerates the OpenAPI contract and SDK into a temporary directory and compares
+   them with the working tree. Run `bun run api:generate` to update the files after changing an
    API route.
 
    Run `bun run pr:full` for the complete pre-merge check. Start the local PostgreSQL and
@@ -205,7 +205,8 @@ environment variables are required. Local and Docker builds load no analytics.
 ## Checks and useful commands
 
 ```bash
-bun run tst         # run the test suite
+bun test            # run the deploy, shared, API, and web test suites
+bun run tst         # the same suites with the dots reporter
 bun run typecheck   # TypeScript checks
 bun run lint        # Biome checks
 bun run format      # apply Biome formatting

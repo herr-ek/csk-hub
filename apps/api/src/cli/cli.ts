@@ -53,7 +53,7 @@ export type DevelopmentCommands = {
   studio: (database: DatabaseTarget) => Promise<number>
 }
 
-const USAGE = `Usage: bun run ops [command] [--prod] [--yes]   (in the release image: bun cli.js)
+const USAGE = `Usage: bun run ops [command] [--prod] [--yes] [--help]   (in the release image: bun cli.js)
 
   status                                     migration status of POSTGRES_URL and POSTGRES_URL_PROD
   migrate                                    apply pending migrations
@@ -78,6 +78,7 @@ export async function runCli(argv: string[], development?: DevelopmentCommands):
     const { values, positionals } = parseArgs({
       args: argv,
       options: {
+        help: { type: "boolean", short: "h" },
         prod: { type: "boolean", default: false },
         yes: { type: "boolean", short: "y", default: false },
         email: { type: "string" },
@@ -86,6 +87,10 @@ export async function runCli(argv: string[], development?: DevelopmentCommands):
       allowPositionals: true,
       strict: true
     })
+    if (values.help) {
+      console.log(USAGE)
+      return 0
+    }
     if (positionals.length === 0) return await menu(values, development)
     const [command, rest] = parseCommand(positionals)
     return await run(command, rest, values, development)

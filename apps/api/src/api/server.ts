@@ -29,7 +29,7 @@ const api = createApi({
 
 const server = Bun.serve({
   hostname: "0.0.0.0",
-  port: Number(process.env.PORT ?? 3101),
+  port: Number(process.env.PORT || 3101),
   // Seconds without traffic before Bun closes a connection: above the event stream's 15-second
   // heartbeat, so idle streams stay open.
   idleTimeout: 60,

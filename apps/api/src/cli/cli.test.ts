@@ -24,6 +24,13 @@ const PRODUCTION_CAPABLE = [
 
 const LOCAL_ONLY = ["reset", "seed-users", "seed-groups", "seed-posts", "seed-events", "seed-demo"]
 
+test.each(["--help", "-h"])("prints usage and exits successfully for %s without a database", async (flag) => {
+  const { code, output } = await runCli([flag], {})
+
+  expect(code).toBe(0)
+  expect(output).toContain("Usage: bun run ops")
+})
+
 describe("production guard", () => {
   describe.each(PRODUCTION_CAPABLE)("%s %s", (...command) => {
     test.each([

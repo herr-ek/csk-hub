@@ -17,7 +17,8 @@ bun run e2e --stack                              # the same journeys through the
 Users, starts the API and Vite on ports of their own (`E2E_PORT`, default 3200, and the port
 after it), so the journeys run beside `bun run dev`, and drops the database at the end. It needs
 `POSTGRES_URL` and `BETTER_AUTH_SECRET` from the env file; with `REDIS_URL` set, the API gets a
-Redis key prefix of its own.
+Redis key prefix of its own. The dev web server uses a fixture VAPID public key because the push
+journey stubs browser push.
 
 **Stack mode** (`--stack`) reads `deploy/local.env` (or `STACK_ENV`), seeds the fixture Users
 into the stack's own database, which `compose.local.yml` publishes on 127.0.0.1, and opens the
@@ -61,4 +62,5 @@ invalid, expired or denied path, and localized navigation or direct links where 
   publishing refreshes Home. The independent delivery journey queues an outbox row with `sql`,
   so the API's worker must find it without a request.
 
-`e2e/.results` keeps traces of failed journeys (`bunx playwright show-trace <trace.zip>`).
+Each run gets its own directory under `e2e/.results`. Open a failed journey's trace with
+`bunx playwright show-trace <trace.zip>`.

@@ -17,7 +17,7 @@
 import { randomUUID } from "node:crypto"
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { basename, join } from "node:path"
 import { parseEnv } from "node:util"
 import { createAuth } from "../apps/api/src/core/auth/create-auth"
 import { withReleasedClaims } from "../apps/api/src/core/auth/oauth/client-claims"
@@ -29,6 +29,7 @@ import { seedUser, sessionHeaders, type UserOptions } from "./seed-users"
 const args = process.argv.slice(2)
 const stack = args.includes("--stack")
 const playwrightArgs = args.filter((arg) => arg !== "--stack")
+const results = join(import.meta.dir, ".results")
 
 type Target = {
   url: string
@@ -70,10 +71,10 @@ function stackTarget(): Target {
     throw new Error(`${file} lacks BETTER_AUTH_URL, POSTGRES_PASSWORD or BETTER_AUTH_SECRET.`)
   }
   return {
-    url: `postgresql://csk_hub:${POSTGRES_PASSWORD}@127.0.0.1:${DB_PORT}/${POSTGRES_DB}?sslmode=disable`,
+    url: `postgresql://csk_hub:${encodeURIComponent(POSTGRES_PASSWORD)}@127.0.0.1:${DB_PORT}/${encodeURIComponent(POSTGRES_DB)}?sslmode=disable`,
     origin: BETTER_AUTH_URL,
     secret: BETTER_AUTH_SECRET,
-    environment: { E2E_BASE_URL: BETTER_AUTH_URL, E2E_STACK: "1" },
+    environment: {},
     drop: async () => {}
   }
 }
@@ -123,6 +124,10 @@ try {
     env: {
       ...process.env,
       ...target.environment,
+      E2E_STACK: stack ? "1" : "",
+      E2E_BASE_URL: target.origin,
+      E2E_OUTPUT_DIR: join(results, basename(fixturesDir)),
+      PLAYWRIGHT_LAST_RUN_OUTPUT_FILE: process.env.PLAYWRIGHT_LAST_RUN_OUTPUT_FILE ?? join(results, ".last-run.json"),
       E2E_DATABASE_URL: target.url,
       E2E_AUTH_SECRET: target.secret,
       E2E_FIXTURES: fixturesFile

@@ -14,10 +14,12 @@ const envSchema = z
 
     POSTGRES_URL: z.string(),
 
-    REDIS_URL: z
-      .string()
-      .regex(/^rediss?:\/\//)
-      .optional(),
+    REDIS_URL: emptyAsUnset(
+      z
+        .string()
+        .regex(/^rediss?:\/\//)
+        .optional()
+    ),
     REDIS_KEY_PREFIX: z
       .string()
       .regex(/^[a-zA-Z0-9:_-]{1,80}$/)
@@ -36,8 +38,8 @@ const envSchema = z
     LOG_DATABASE: z.enum(["true", "false"]).default("false"),
 
     // TODO: Validate these more precisely
-    VAPID_PUBLIC_KEY: z.string(),
-    VAPID_PRIVATE_KEY: z.string(),
+    VAPID_PUBLIC_KEY: z.string().default(""),
+    VAPID_PRIVATE_KEY: z.string().default(""),
     CONTACT_EMAIL: emptyAsUnset(z.email().default("webmaster@choir.chs.chalmers.se"))
   })
   .superRefine((data, context) => {

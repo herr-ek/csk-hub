@@ -17,10 +17,12 @@ Inside each app, `@/*` resolves to that app's `src`. Both apps import shared cod
 `@csk-hub/shared/<path under src>`. Keep a module in its owning app until both apps run it.
 Use the API client for wire types and shared modules for domain types.
 
-`bun run tst` runs the deployment, shared, API, and web suites. From an app or
-`packages/shared`, `bun run test` runs its suite. The API test script loads the
-repository's `.env`. The generated client is covered by typechecking, contract
-regeneration, and API HTTP tests.
+Run `bun test` from the repository root to run the deployment, shared, API, and web suites.
+`bun run tst` uses the dots reporter. The root runner launches each workspace suite in its own
+directory. To filter workspace tests by file or name, run `bun run test` from that workspace and
+pass the Bun test arguments there. The API test script loads the repository's `.env` for local
+integration services and its test preload forces log-mode email. Typechecking, contract
+regeneration, and API HTTP tests cover the generated client.
 
 ## Feature modules
 
