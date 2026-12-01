@@ -134,15 +134,21 @@ export type Api = ReturnType<typeof createApi>
 export function getApiContract(api: Api) {
   const document = api.getOpenAPIDocument({ openapi: "3.0.3", info: openApiInfo })
   for (const [path, operations] of Object.entries(document.paths)) {
-    if (!path.startsWith(`${APPLICATION_API_PREFIX}/`) && path !== REALTIME_ACK_PATH) continue
+    const isApplicationPath = path.startsWith(`${APPLICATION_API_PREFIX}/`)
+    if (!isApplicationPath && path !== REALTIME_ACK_PATH) continue
     for (const operation of [operations.post, operations.put, operations.patch, operations.delete]) {
-      if (operation) {
-        operation.responses[413] ??= {
-          description:
-            "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. " +
-            "The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+      if (!operation) continue
+      if (isApplicationPath) {
+        operation.responses[403] ??= {
+          description: "The request's Origin is missing or does not match the Hub. Returns `FORBIDDEN`.",
           content: { "application/json": { schema: { $ref: "#/components/schemas/ApiError" } } }
         }
+      }
+      operation.responses[413] ??= {
+        description:
+          "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. " +
+          "The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+        content: { "application/json": { schema: { $ref: "#/components/schemas/ApiError" } } }
       }
     }
   }

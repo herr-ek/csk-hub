@@ -83,12 +83,13 @@ function SignedInLayout() {
 
 /** Sign-in, recovery and information pages. A signed-in member's locale choice is saved for them. */
 export function PublicLayout() {
-  const signedIn = Boolean(useSession())
+  const session = useSession()
   return (
     <CenteredPage>
+      {session && <SavedLocale key={sessionScope(session)} />}
       <div className="flex w-full items-center gap-4 justify-between">
         <ThemeSwitch />
-        <LocaleSwitcher persistLocale={signedIn ? saveLocalePreference : undefined} />
+        <LocaleSwitcher persistLocale={session ? saveLocalePreference : undefined} />
       </div>
       <Outlet />
     </CenteredPage>

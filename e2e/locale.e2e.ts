@@ -30,10 +30,16 @@ test("a signed-in member's choice is saved, and a new browser starts in it", asy
   const stored = await sql("select preferences from user_preferences where user_id = $1", [changer.id])
   expect(stored.rows[0]?.preferences).toMatchObject({ locale: "de" })
 
-  // Another browser, without a choice of its own, signs in in English and then follows the saved locale.
+  // Clear the English cookie set by the sign-in helper before opening either page directly.
   const other = await browser.newPage()
   try {
     await signIn(other, changer)
+    await other.context().clearCookies({ name: "NEXT_LOCALE" })
+    await other.goto("/privacy")
+    await expect(other.getByRole("heading", { level: 1, name: "Datenschutzerklärung" })).toBeVisible()
+    await expect(other.locator("html")).toHaveAttribute("lang", "de")
+    expect((await other.context().cookies()).find((cookie) => cookie.name === "NEXT_LOCALE")?.value).toBe("de")
+
     await other.context().clearCookies({ name: "NEXT_LOCALE" })
     await other.goto("/")
     await expect(other.getByRole("heading", { level: 1, name: `Hallo ${changer.name.split(" ")[0]}` })).toBeVisible()

@@ -105,6 +105,18 @@ describe("API assembly", () => {
     ).toEqual([])
   })
 
+  test("documents the Origin refusal on every application write", () => {
+    const { paths } = getApiContract(createApi())
+    const operations = Object.entries(paths)
+      .filter(([path]) => path.startsWith("/api/v1/"))
+      .flatMap(([, path]) => [path.post, path.put, path.patch, path.delete])
+      .filter((operation) => operation !== undefined)
+    expect(operations.length).toBeGreaterThan(0)
+    expect(
+      operations.filter((operation) => !operation.responses[403]).map((operation) => operation.operationId)
+    ).toEqual([])
+  })
+
   test("delegates every auth URL to Better Auth unchanged", async () => {
     const seen: string[] = []
     const api = apiWith({

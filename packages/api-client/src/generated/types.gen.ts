@@ -2004,6 +2004,10 @@ export type UpdateLocalePreferenceErrors = {
      */
     401: ApiError;
     /**
+     * The request's Origin is missing or does not match the Hub. Returns `FORBIDDEN`.
+     */
+    403: ApiError;
+    /**
      * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
@@ -2036,6 +2040,10 @@ export type GetPushSubscriptionStatusErrors = {
      * No active signed-in User.
      */
     401: ApiError;
+    /**
+     * The request's Origin is missing or does not match the Hub. Returns `FORBIDDEN`.
+     */
+    403: ApiError;
     /**
      * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
@@ -2070,6 +2078,10 @@ export type RegisterPushSubscriptionErrors = {
      */
     401: ApiError;
     /**
+     * The request's Origin is missing or does not match the Hub. Returns `FORBIDDEN`.
+     */
+    403: ApiError;
+    /**
      * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
@@ -2102,6 +2114,10 @@ export type SendTestPushNotificationErrors = {
      * No active signed-in User.
      */
     401: ApiError;
+    /**
+     * The request's Origin is missing or does not match the Hub. Returns `FORBIDDEN`.
+     */
+    403: ApiError;
     /**
      * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
@@ -2136,6 +2152,10 @@ export type RemovePushSubscriptionErrors = {
      */
     401: ApiError;
     /**
+     * The request's Origin is missing or does not match the Hub. Returns `FORBIDDEN`.
+     */
+    403: ApiError;
+    /**
      * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
@@ -2169,6 +2189,10 @@ export type ActivateAccountErrors = {
      */
     401: ActivationError;
     /**
+     * The request's Origin is missing or does not match the Hub. Returns `FORBIDDEN`.
+     */
+    403: ApiError;
+    /**
      * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
     413: ApiError;
@@ -2201,6 +2225,10 @@ export type DescribeConsentRequestErrors = {
      * No active signed-in User.
      */
     401: ApiError;
+    /**
+     * The request's Origin is missing or does not match the Hub. Returns `FORBIDDEN`.
+     */
+    403: ApiError;
     /**
      * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
@@ -3359,6 +3387,10 @@ export type MarkPostReadErrors = {
      * No active signed-in User.
      */
     401: ApiError;
+    /**
+     * The request's Origin is missing or does not match the Hub. Returns `FORBIDDEN`.
+     */
+    403: ApiError;
     /**
      * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
      */
