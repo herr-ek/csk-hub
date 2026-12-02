@@ -15,15 +15,10 @@ if (!process.env.CSK_STREAM_RECOVERY_TEST) {
     if (code !== 0) throw new Error(`${stdout}\n${stderr}`)
   })
 } else {
-  mock.module("@/core/config/env", () => ({ getEnv: () => ({ REDIS_URL: "redis://localhost:6379" }) }))
   mock.module("./access", () => ({
     isActivitySessionActive: async () => true
   }))
   const connect = mock()
-  mock.module("@/core/realtime/broker", () => ({
-    connectActivityBroker: connect,
-    activityStreamKey: () => "recipient-stream"
-  }))
   const { streamActivity } = await import("./stream")
   const policy = { canDeliver: async () => true, isAlreadyOpened: async () => false }
   afterEach(() => connect.mockReset())
@@ -31,6 +26,7 @@ if (!process.env.CSK_STREAM_RECOVERY_TEST) {
   async function expectReconnectResponse() {
     const response = await streamActivity(policy, {
       database: {} as never,
+      connectBroker: connect,
       identity: { userId: "recipient", sessionId: "session" },
       lastEventId: undefined,
       signal: new AbortController().signal

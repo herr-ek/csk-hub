@@ -1,11 +1,15 @@
 import { logger } from "@csk-hub/shared/core/logging"
 import { and, eq, inArray, isNull, lt, lte, or, type SQL, sql } from "drizzle-orm"
-import { getEnv } from "@/core/config/env"
 import type { Database } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { sendToUser } from "@/core/notifications"
-import { type ActivityBroker, connectActivityBroker, publishActivity } from "@/core/realtime/broker"
-import { type ActivityDeliveryPolicy, type Delivery, isDeliveryAllowed } from "./delivery-access"
+import { type ActivityBroker, publishActivity } from "./broker"
+import {
+  type ActivityDeliveryDeps,
+  type ActivityDeliveryPolicy,
+  type Delivery,
+  isDeliveryAllowed
+} from "./delivery-access"
 
 const DISPATCH_CONCURRENCY = 5
 
@@ -120,9 +124,14 @@ async function dispatchOne(
   }
 }
 
-/** Claims concurrent waves atomically, prioritizing Conversation changes; abort finishes only the current wave. */
-export async function dispatchActivity(database: Database, policy: ActivityDeliveryPolicy, signal?: AbortSignal) {
-  if (!getEnv().REDIS_URL) return { processed: 0 }
+/**
+ * Claims concurrent waves atomically, prioritizing Conversation changes; abort finishes only the
+ * current wave. Opens one broker connection for the dispatch, when it first publishes.
+ */
+export async function dispatchActivity(
+  { database, policy, connectBroker }: ActivityDeliveryDeps,
+  signal?: AbortSignal
+) {
   let processed = 0
   let broker: Promise<ActivityBroker> | undefined
   const deadline = Date.now() + 20_000
@@ -133,7 +142,7 @@ export async function dispatchActivity(database: Database, policy: ActivityDeliv
       const attempts = await Promise.allSettled(
         deliveries.map((delivery) =>
           dispatchOne(database, policy, delivery, async (userId, deliveryId) => {
-            broker ??= connectActivityBroker()
+            broker ??= connectBroker()
             await publishActivity(await broker, userId, deliveryId)
           })
         )

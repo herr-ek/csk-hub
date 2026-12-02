@@ -19,7 +19,7 @@ import { APPLICATION_API_PREFIX, applicationRoutes, REALTIME_ACK_PATH, REALTIME_
 
 /** The API, served for `host`. `getApiContract` (`contract.ts`) documents the same routes. */
 export function createApi(host: ApiHost) {
-  const { auth, publicOrigin, shutdown } = host
+  const { auth, connectBroker, publicOrigin, shutdown } = host
   const bind = bindRequest(host)
   const authorizationServerMetadata = oauthProviderAuthServerMetadata(auth)
 
@@ -32,7 +32,7 @@ export function createApi(host: ApiHost) {
       .use(`${APPLICATION_API_PREFIX}/*`, bind, noStore, limitBody, requireHubOriginForWrites(publicOrigin))
       .use(`${REALTIME_PREFIX}/*`, bind, requireHubOriginForStream(publicOrigin))
       .use(REALTIME_ACK_PATH, limitBody)
-      .route(REALTIME_PREFIX, createRealtimeRouter(conversationActivityPolicy, shutdown))
+      .route(REALTIME_PREFIX, createRealtimeRouter({ policy: conversationActivityPolicy, connectBroker, shutdown }))
       .route(APPLICATION_API_PREFIX, applicationRoutes)
       .notFound((c) => apiError(c, 404, "NOT_FOUND"))
       .onError(apiErrorHandler(domainErrors))

@@ -17,7 +17,7 @@ const apiErrorContent = { "application/json": { schema: { $ref: "#/components/sc
  */
 export function getApiContract() {
   const routes = createRouter()
-    .route(REALTIME_PREFIX, createRealtimeRouter(conversationActivityPolicy))
+    .route(REALTIME_PREFIX, createRealtimeRouter({ policy: conversationActivityPolicy, connectBroker: null }))
     .route(APPLICATION_API_PREFIX, applicationRoutes)
   const document = routes.getOpenAPIDocument({ openapi: "3.0.3", info: openApiInfo })
 

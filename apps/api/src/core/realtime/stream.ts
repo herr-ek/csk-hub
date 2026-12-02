@@ -6,8 +6,8 @@ import {
 import { and, eq } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
-import { activityStreamKey, connectActivityBroker } from "@/core/realtime/broker"
 import { type ActivitySession, isActivitySessionActive } from "./access"
+import { type ActivityBroker, activityStreamKey, type ConnectActivityBroker } from "./broker"
 import { type ActivityDeliveryPolicy, isDeliveryAllowed } from "./delivery-access"
 import { PUSH_GRACE_MS } from "./outbox"
 import { resolveActivityCursor } from "./stream-cursor"
@@ -35,21 +35,29 @@ function unavailableStream() {
 
 /**
  * Streams only the authenticated User's activity; channel selection never comes from the browser.
- * The caller resolves `identity` from the request's own session. The stream ends when `signal`
- * aborts (the client left or the host is shutting down) and rotates after four minutes.
+ * The caller resolves `identity` from the request's own session. The stream reads on a connection
+ * of its own from `connectBroker`. It ends when `signal` aborts (the client left or the host is
+ * shutting down) and rotates after four minutes.
  */
 export async function streamActivity(
   policy: ActivityDeliveryPolicy,
   {
     database,
+    connectBroker,
     identity,
     lastEventId,
     signal
-  }: { database: Database; identity: ActivitySession; lastEventId: string | undefined; signal: AbortSignal }
+  }: {
+    database: Database
+    connectBroker: ConnectActivityBroker
+    identity: ActivitySession
+    lastEventId: string | undefined
+    signal: AbortSignal
+  }
 ) {
-  let broker: Awaited<ReturnType<typeof connectActivityBroker>>
+  let broker: ActivityBroker
   try {
-    broker = await connectActivityBroker()
+    broker = await connectBroker()
   } catch {
     return unavailableStream()
   }

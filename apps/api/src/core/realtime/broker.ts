@@ -8,11 +8,13 @@ export function activityStreamKey(userId: string) {
   return `${getEnv().REDIS_KEY_PREFIX}:activity:${identity}`
 }
 
-/** Each blocking reader owns its connection; never share it with publishers or other tabs. */
-export async function connectActivityBroker() {
-  if (!getEnv().REDIS_URL) throw new Error("Realtime is not configured")
+/**
+ * Opens a new connection to Redis at `url`. Only the host calls it, to build the
+ * `ConnectActivityBroker` everything else receives.
+ */
+export async function connectActivityBroker(url: string) {
   const client = createClient({
-    url: getEnv().REDIS_URL,
+    url,
     socket: { connectTimeout: 2_000, reconnectStrategy: false },
     disableOfflineQueue: true,
     commandsQueueMaxLength: 100
@@ -28,6 +30,13 @@ export async function connectActivityBroker() {
 }
 
 export type ActivityBroker = Awaited<ReturnType<typeof connectActivityBroker>>
+
+/**
+ * Opens a new broker connection on each call; the caller closes it. Each blocking reader owns its
+ * connection; never share it with publishers or other tabs. The host builds it from `REDIS_URL`,
+ * and passes `null` instead when realtime is off.
+ */
+export type ConnectActivityBroker = () => Promise<ActivityBroker>
 
 /** Bounded, expiring per-User streams. Duplicate publications retain the same delivery identity. */
 export async function publishActivity(client: ActivityBroker, userId: string, deliveryId: string) {

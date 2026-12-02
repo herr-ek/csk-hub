@@ -14,7 +14,7 @@ const { host } = createHost(env, {
   // Vercel-only: there is no long-running process for a worker, so each write keeps a bounded
   // delivery run alive past its response with waitUntil(). Best effort: pending work waits for
   // the next write.
-  startDelivery: (database, policy) => ({ wake: createRequestDelivery(database, policy, waitUntil) })
+  startDelivery: (deps) => ({ wake: createRequestDelivery(deps, waitUntil) })
 })
 
 /** Vercel invokes this app's fetch handler per request, in whichever instance it picks. */

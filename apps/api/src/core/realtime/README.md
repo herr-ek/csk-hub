@@ -16,8 +16,11 @@ worker. It imports no features. The event contracts (`events.ts`, `toast-text.ts
 `packages/shared/src/core/realtime`, so the web app reads the same schemas. The web app's
 connection lives in `apps/web/src/core/realtime`.
 
-`createRealtimeRouter(policy, shutdown)` (`http.ts`) binds the HTTP endpoints to required feature
-checks for current delivery access and authoritative read state. The API (`src/api/app.ts`)
+`createRealtimeRouter({ policy, connectBroker, shutdown })` (`http.ts`) binds the HTTP endpoints
+to required feature checks for current delivery access and authoritative read state. Only the
+host (`createHost` in `src/api/host.ts`) connects to Redis: it builds `connectBroker` from
+`REDIS_URL` and hands it to the router and to outbox delivery. Without `REDIS_URL` it starts no
+delivery and the stream answers 204. The API (`src/api/app.ts`)
 mounts it at `/api/realtime` with `conversationActivityPolicy` from the public
 `features/messaging/activity` entrypoint, behind the Hub Origin rule: unsafe requests must carry
 Hub's Origin, and a stream request that sends an Origin must send Hub's.
@@ -90,7 +93,7 @@ message text or credentials.
 ## On Vercel
 
 Vercel-only: there is no long-running process, so `src/api/vercel.ts` has `createHost` start
-`createRequestDelivery(database, policy, waitUntil)` (`request-delivery.ts`) as `scheduleDelivery`. Each
+`createRequestDelivery(deps, waitUntil)` (`request-delivery.ts`) as `scheduleDelivery`. Each
 write starts, or wakes, one delivery run per instance, bounded to 30 seconds, and hands it to
 `waitUntil()` so the instance keeps running after the response. Concurrent writes share the run;
 a write after the window expired waits for the current wave, then starts a fresh window. The
@@ -206,8 +209,8 @@ recovery on startup, abandoned leases, polling for work committed elsewhere, two
 runners delivering each record once, the eight-second push grace, acknowledgement during that
 grace, push retry with backoff, stopping without leaving leases, and pending-work metrics.
 `deliver-pending.test.ts` runs without local services and covers the worker's wake and stop,
-wake/query races, retry backoff, waiting for deadlines, the per-request (Vercel) run and disabled
-realtime. `deploy/local-stack.sh validate` checks unbuffered streaming, restart and abandoned
+wake/query races, retry backoff, waiting for deadlines, the per-request (Vercel) run; `src/api/host.test.ts`
+covers disabled realtime and the broker the host passes on. `deploy/local-stack.sh validate` checks unbuffered streaming, restart and abandoned
 leases, two runners, acknowledgement suppression, push retry and replay after a Redis outage
 through the proxy. The e2e journeys cover a delivered notification on an open page and a
 deactivation signing the member out.

@@ -202,10 +202,9 @@ contract.
 `scheduleDelivery` option, because both delivery modes need the database the host creates: the
 server passes `startActivityWorker` and stops the returned worker; Vercel wraps
 `createRequestDelivery`. `ApiHost.scheduleDelivery` and `resolveRequest` are now required, and
-`ApiServices` is a `Pick` of `ApiHost`. Left over: A7 step 3 (Redis broker and mail sender behind
-the host) was not done. The broker is reached through `connectActivityBroker` and `getEnv()` from
-realtime, every feature's `refresh.ts`, messaging activity and broadcasts, so it can't move
-without the change across features that the "Not in scope" note below rules out.
+`ApiServices` is a `Pick` of `ApiHost`. A7 step 3 (Redis broker and mail sender behind the host)
+was done later; see A7's status. The features' "realtime enabled" checks still read `REDIS_URL`,
+as the "Not in scope" note below allows.
 
 **Problem.** `api/server.ts` and `api/vercel.ts` both repeat the start-up wiring: env, then
 `createDb`, then `createConfiguredAuth`, then `conversationActivityPolicy`. Also, `ApiHost` and
@@ -256,8 +255,17 @@ Watch out: messaging deliberately answers 404 for a conversation the caller may 
 ### A7. One convention for service dependencies (done)
 
 **Status.** Done for the services the A1 handlers call. Left over: the core helpers they call
-(`core/notifications`, `core/preferences`) keep positional arguments, and step 3 (Redis broker
-and mail sender behind the host) is still open after A5; see A5's status.
+(`core/notifications`, `core/preferences`) keep positional arguments.
+
+Step 3 is done too. `createHost` builds `connectBroker` from `REDIS_URL` (`null` when unset) and
+passes it to outbox delivery (`startDelivery(deps)`, `ActivityDeliveryDeps`) and, through
+`ApiHost.connectBroker`, to the realtime router; without it, no delivery starts and the stream
+answers 204. Each stream and each dispatch opens its own connection. `createAuth` takes one
+`mailer` (`AuthMailer` from `core/email`) in place of its lazy imports and `sendTwoFactorOtp`;
+the host, the CLI and Better Auth's schema config pass `authMailer`, tests `createTestMailer()`
+(`test/mailer.ts`). `createHost` accepts `connectBroker` and `mailer` overrides for tests
+(`api/host.test.ts`). Left over: the "realtime enabled" checks in `core/realtime/outbox.ts` and
+the features still read `REDIS_URL` from config; they decide whether to queue, not how to connect.
 
 **Context.** How dependencies reach the code is sound and should stay:
 - **Long-lived services** (`auth`, `database`, `scheduleDelivery`) are built once in the entry

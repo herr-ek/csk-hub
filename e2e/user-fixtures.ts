@@ -2,6 +2,7 @@ import { test as base } from "@playwright/test"
 import { createAuth } from "../apps/api/src/core/auth/create-auth"
 import { createDb } from "../apps/api/src/core/db/client"
 import { isLocalDatabase } from "../apps/api/src/core/db/tls"
+import { authMailer } from "../apps/api/src/core/email"
 import type { E2EUser } from "./fixtures"
 import { enableTotp, seedUser, type UserOptions } from "./seed-users"
 import { required } from "./support"
@@ -21,7 +22,13 @@ export const test = base.extend<{ users: Users }>({
     const userIds: string[] = []
     const verificationIds: string[] = []
     try {
-      const auth = createAuth({ database, baseURL: baseURL ?? required("E2E_BASE_URL"), production: false, secret })
+      const auth = createAuth({
+        database,
+        baseURL: baseURL ?? required("E2E_BASE_URL"),
+        production: false,
+        secret,
+        mailer: authMailer
+      })
 
       async function create(name: string, options?: UserOptions) {
         const user = await seedUser(database, auth, name, "journey", options)

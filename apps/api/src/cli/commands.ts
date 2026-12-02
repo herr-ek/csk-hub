@@ -4,6 +4,7 @@ import { type Auth, createAuth } from "@/core/auth/create-auth"
 import type { Db } from "@/core/db/client"
 import { migrateDatabase } from "@/core/db/migrate"
 import { provisionRuntimeRole } from "@/core/db/runtime-role"
+import { authMailer } from "@/core/email"
 import { bootstrapOrgStructure } from "@/features/org-structure/defaults"
 import { type AdminOutcome, bootstrapAdmin, recoverAdmin } from "./admin"
 import { migrationsFolder } from "./migrations-folder"
@@ -55,7 +56,7 @@ export async function loadAdminAuth() {
   const baseURL = getBaseURL(env)
   const origin = typeof baseURL === "string" ? baseURL : (baseURL as { fallback?: string }).fallback
   console.log(`Email links will point to ${origin} (BETTER_AUTH_URL); EMAIL_MODE is ${env.EMAIL_MODE}.`)
-  return (database: Db): Auth => createAuth({ database, baseURL, production: isProduction() })
+  return (database: Db): Auth => createAuth({ database, baseURL, production: isProduction(), mailer: authMailer })
 }
 
 export async function adminBootstrap(

@@ -22,11 +22,13 @@ if (!process.env.CSK_ACTIVITY_TEST) {
   }, 60_000)
 } else {
   // Never connect integration tests to a remote broker, even when production env is present.
-  process.env.REDIS_URL = "redis://localhost:6379"
+  const redisUrl = "redis://localhost:6379"
+  // Features queue activity only while REDIS_URL is set; the broker itself is passed in below.
+  process.env.REDIS_URL = redisUrl
   process.env.REDIS_KEY_PREFIX = `test:activity:${crypto.randomUUID()}`
   const database = await createTestDatabase()
   const redis = createClient({
-    url: process.env.REDIS_URL,
+    url: redisUrl,
     socket: { connectTimeout: 1_000, reconnectStrategy: false }
   })
   redis.on("error", () => {})
@@ -67,7 +69,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
     const env = (await import("@/core/config/env")).getEnv()
     const { queueActivity } = await import("@/core/realtime/outbox")
     const { activityEventSchema, activityReadySchema } = await import("@csk-hub/shared/core/realtime/events")
-    const { activityStreamKey } = await import("@/core/realtime/broker")
+    const { activityStreamKey, connectActivityBroker } = await import("@/core/realtime/broker")
     const sending = await import("@/features/messaging/sending")
     const groups = await import("@/features/messaging/group-conversations")
     const reading = await import("@/features/messaging/read-models/conversation/read")
@@ -93,9 +95,12 @@ if (!process.env.CSK_ACTIVITY_TEST) {
       await import("@/core/realtime/dispatch")
     const { startActivityWorker } = await import("@/core/realtime/worker")
     const { conversationActivityPolicy } = await import("@/features/messaging/activity")
+    const connectBroker = () => connectActivityBroker(redisUrl)
+    /** What the host gives outbox delivery: this database, Messaging's policy and local Redis. */
+    const outbox = { database: testDatabase.db, policy: conversationActivityPolicy, connectBroker }
     // Streams and acknowledgements go through the real API, signed in through Better Auth.
     const { createApiHarness, testOrigin } = await import("@test/api")
-    const harness = createApiHarness(testDatabase)
+    const harness = createApiHarness(testDatabase, { override: (host) => ({ ...host, connectBroker }) })
     const broadcast = { database: testDatabase.db, scheduleDelivery: () => {} }
     const { notifyUsers, searchNotificationRecipients } = await import("@/features/notification-broadcast/service")
     const { createPost, saveDraft, unpublishPost } = await import("@/features/posts/lifecycle")
@@ -194,9 +199,9 @@ if (!process.env.CSK_ACTIVITY_TEST) {
     /** Runs `use` with a supervised worker, as the API process runs one, and always stops it. */
     async function withWorker(
       use: (worker: ReturnType<typeof startActivityWorker>) => Promise<unknown>,
-      options?: Parameters<typeof startActivityWorker>[2]
+      options?: Parameters<typeof startActivityWorker>[1]
     ) {
-      const worker = startActivityWorker(testDatabase.db, conversationActivityPolicy, options)
+      const worker = startActivityWorker(outbox, options)
       try {
         await use(worker)
       } finally {
@@ -272,7 +277,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         const stream = await streamAs(recipient)
         try {
           expect(await stream.read()).toContain("event: ready")
-          expect((await dispatchActivity(testDatabase.db, conversationActivityPolicy)).processed).toBe(2)
+          expect((await dispatchActivity(outbox)).processed).toBe(2)
           expect((await messageDelivery(recipient.userId)).publishedAt).not.toBeNull()
           const update = await stream.read()
           expect(update).toContain("event: activity")
@@ -314,7 +319,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         const stream = await streamAs(recipient)
         try {
           await stream.read()
-          await dispatchActivity(testDatabase.db, conversationActivityPolicy)
+          await dispatchActivity(outbox)
           // Group creation can arrive in a separate SSE chunk before its first Message.
           let update = ""
           while (!update.includes('"kind":"message.created"')) update += await stream.read()
@@ -324,7 +329,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           stream.close()
         }
         await makePushDue()
-        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
+        await dispatchActivity(outbox)
         expect(push).toHaveBeenCalledWith(testDatabase.db, recipient.userId, {
           body: text.trim(),
           url: delivery.href,
@@ -338,7 +343,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         const response = await acknowledge(recipient, delivery.id)
         expect(response.status).toBe(204)
         await makePushDue()
-        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
+        await dispatchActivity(outbox)
         expect(push).not.toHaveBeenCalled()
         const [cursor] = await testDatabase.db
           .select()
@@ -360,7 +365,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         const token = createReadToken(sent.conversationId, recipient.userId, sent.sequence)
         await identity.run(recipient, () => markConversationRead(sent.conversationId, sent.sequence, token))
         await makePushDue()
-        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
+        await dispatchActivity(outbox)
         expect(push).not.toHaveBeenCalled()
         expect((await messageDelivery(recipient.userId)).acknowledgedAt).not.toBeNull()
       })
@@ -397,7 +402,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           const ready = parseFrame(await stream.read())
           expect(ready.event).toBe("ready")
           expect(activityReadySchema.parse(ready.data)).toEqual({ reset: true })
-          await dispatchActivity(testDatabase.db, conversationActivityPolicy)
+          await dispatchActivity(outbox)
           const activity = parseFrame(await stream.read())
           expect(activity.event).toBe("activity")
           expect(activity.id).toMatch(/^\d+-\d+$/)
@@ -414,10 +419,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
       test("concurrent dispatches lease fallback once; presentation carries a Conversation link", async () => {
         const { recipient, sent } = await direct()
         await makePushDue()
-        await Promise.all([
-          dispatchActivity(testDatabase.db, conversationActivityPolicy),
-          dispatchActivity(testDatabase.db, conversationActivityPolicy)
-        ])
+        await Promise.all([dispatchActivity(outbox), dispatchActivity(outbox)])
         expect(push).toHaveBeenCalledTimes(1)
         expect(push).toHaveBeenCalledWith(
           testDatabase.db,
@@ -432,17 +434,11 @@ if (!process.env.CSK_ACTIVITY_TEST) {
       test("broker failure preserves publication for retry while offline push still works", async () => {
         const { recipient } = await direct()
         await makePushDue()
-        const configured = env.REDIS_URL
-        env.REDIS_URL = "redis://127.0.0.1:1"
-        try {
-          await dispatchActivity(testDatabase.db, conversationActivityPolicy)
-        } finally {
-          env.REDIS_URL = configured
-        }
+        await dispatchActivity({ ...outbox, connectBroker: () => connectActivityBroker("redis://127.0.0.1:1") })
         expect(push).toHaveBeenCalledTimes(1)
         expect((await messageDelivery(recipient.userId)).publishedAt).toBeNull()
         await testDatabase.db.update(activityDelivery).set({ publishAfter: new Date(0) })
-        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
+        await dispatchActivity(outbox)
         expect((await messageDelivery(recipient.userId)).publishedAt).not.toBeNull()
         expect(push).toHaveBeenCalledTimes(1)
       })
@@ -458,7 +454,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         }
         push.mockResolvedValue(failed)
         await makePushDue()
-        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
+        await dispatchActivity(outbox)
         const retried = await messageDelivery(recipient.userId)
         expect(retried.pushCompletedAt).toBeNull()
         // The database clock scheduled the retry, so compare with it rather than this process's clock.
@@ -473,7 +469,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           .set({ attempts: MAX_DELIVERY_ATTEMPTS - 1 })
           .where(eq(activityDelivery.id, retried.id))
         await makePushDue()
-        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
+        await dispatchActivity(outbox)
         expect(push).toHaveBeenCalledTimes(2)
         expect((await messageDelivery(recipient.userId)).pushCompletedAt).not.toBeNull()
       })
@@ -498,7 +494,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         )
         await identity.run(recipient, () => leaveGroupConversation(group.conversationId))
         await makePushDue()
-        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
+        await dispatchActivity(outbox)
         expect(push).not.toHaveBeenCalled()
         expect(await redis.exists(activityStreamKey(recipient.userId))).toBe(1) // personal departure invalidation only
         const entries = await redis.xRange(activityStreamKey(recipient.userId), "-", "+")
@@ -508,7 +504,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
 
       test("reconnect replays retained events and invalid cursors still reconcile", async () => {
         const { recipient } = await direct()
-        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
+        await dispatchActivity(outbox)
         const replay = await streamAs(recipient, "0-0")
         try {
           expect(await replay.read()).toContain("event: ready")
@@ -526,7 +522,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
 
       test("routine reconnects avoid resetting, but trimmed history requests a reset", async () => {
         const { recipient } = await direct()
-        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
+        await dispatchActivity(outbox)
         const key = activityStreamKey(recipient.userId)
         const entries = await redis.xRange(key, "-", "+")
         const cursor = entries?.[0]?.id
@@ -561,7 +557,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           .update(activityDelivery)
           .set({ publishAfter: sql`now() - interval '1 minute'` })
           .where(eq(activityDelivery.id, (await messageDelivery(recipient.userId)).id))
-        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
+        await dispatchActivity(outbox)
         expect((await messageDelivery(recipient.userId)).publishedAt).not.toBeNull()
         const rows = await testDatabase.db.select().from(activityDelivery)
         expect(rows.filter((row) => row.change.kind === "posts.changed" && !row.publishedAt).length).toBeGreaterThan(0)
@@ -586,7 +582,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           active--
           return { success: true, accepted: 1, failed: 0, failureCategories: {} }
         })
-        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
+        await dispatchActivity(outbox)
         expect(push).toHaveBeenCalledTimes(12)
         expect(maximum).toBeGreaterThan(1)
         expect(maximum).toBeLessThanOrEqual(5)
@@ -613,7 +609,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         const stream = await streamAs(recipients[0])
         try {
           await stream.read()
-          await dispatchActivity(testDatabase.db, conversationActivityPolicy)
+          await dispatchActivity(outbox)
           const update = await stream.read()
           expect(update).toContain('"toast":{"title":{"key":"notification"},"description":"Rehearsal moved"}')
           expect(push).toHaveBeenCalledTimes(1)
@@ -628,7 +624,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         try {
           await stream.read()
           await testDatabase.db.delete(session).where(eq(session.id, recipient.sessionId))
-          await dispatchActivity(testDatabase.db, conversationActivityPolicy)
+          await dispatchActivity(outbox)
           const next = await stream.read()
           expect(next).not.toContain("message.created")
           // The client reloads its session at once instead of reconnecting into a refusal.
@@ -701,7 +697,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
 
       test("the next deadline respects active leases and ignores acknowledged push", async () => {
         const { recipient } = await direct()
-        await dispatchActivity(testDatabase.db, conversationActivityPolicy)
+        await dispatchActivity(outbox)
         const delivery = await messageDelivery(recipient.userId)
         await testDatabase.db
           .update(activityDelivery)
@@ -863,7 +859,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
 
       test("a stopped worker leaves no lease behind and claims nothing more", async () => {
         const member = await singer()
-        const worker = startActivityWorker(testDatabase.db, conversationActivityPolicy)
+        const worker = startActivityWorker(outbox)
         await worker.stop()
         const id = await enqueue(member.userId)
         worker.wake()

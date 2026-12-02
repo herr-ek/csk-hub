@@ -19,6 +19,7 @@ import { eq } from "drizzle-orm"
 import * as schema from "@/core/db/schema/auth"
 import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import { createTestDatabase } from "../../../../test/database"
+import { createTestMailer } from "../../../../test/mailer"
 import { createAuthPlugins } from "../auth-plugins"
 import { readClaimSettings, readClientMetadata, withReleasedClaims } from "./client-claims"
 import { createOAuthProvider, oauthDisabledPaths } from "./provider"
@@ -33,7 +34,9 @@ function claimName(id: ClaimGroupId): string {
 
 describe.skipIf(!database)("Hub OIDC provider", () => {
   const t = database as NonNullable<typeof database>
-  let otp = ""
+  const { mailer, sent } = createTestMailer()
+  /** The latest two-factor code Better Auth sent. */
+  const otp = () => sent.findLast(({ kind }) => kind === "sendTwoFactorOtp")?.otp ?? ""
   const origin = "http://localhost:3000"
   const auth = betterAuth({
     baseURL: origin,
@@ -41,11 +44,7 @@ describe.skipIf(!database)("Hub OIDC provider", () => {
     database: drizzleAdapter(t?.db, { provider: "pg", schema }),
     disabledPaths: ["/token", ...oauthDisabledPaths],
     emailAndPassword: { enabled: true },
-    plugins: [
-      ...createAuthPlugins(t?.db, true, async ({ otp: value }) => {
-        otp = value
-      })
-    ]
+    plugins: [...createAuthPlugins(t?.db, true, mailer)]
   })
   afterAll(() => t.drop())
 
@@ -166,7 +165,7 @@ describe.skipIf(!database)("Hub OIDC provider", () => {
     const preview = betterAuth({
       ...auth.options,
       baseURL: { allowedHosts: [new URL(deployment).host, branch], fallback: deployment, protocol: "https" },
-      plugins: [...createAuthPlugins(t.db, true, async () => {})]
+      plugins: [...createAuthPlugins(t.db, true, createTestMailer().mailer)]
     })
     const metadata = await preview.api.getOpenIdConfig({ headers: new Headers({ host: branch }) })
     expect(metadata.issuer).toBe(`https://${branch}/api/auth`)
@@ -313,7 +312,7 @@ describe.skipIf(!database)("Hub OIDC provider", () => {
     const client = await register(owner.headers)
     await auth.api.enableTwoFactor({ headers: member.headers, body: { password: member.password } })
     await auth.api.sendTwoFactorOTP({ headers: member.headers })
-    await auth.api.verifyTwoFactorOTP({ headers: member.headers, body: { code: otp } })
+    await auth.api.verifyTwoFactorOTP({ headers: member.headers, body: { code: otp() } })
     const start = await request(authorization(client.client_id, { prompt: "login", max_age: "0" }))
     const login = new URL(start.headers.get("location") as string, origin)
     const oauth_query = login.search.slice(1)
@@ -328,7 +327,7 @@ describe.skipIf(!database)("Hub OIDC provider", () => {
     expect(await password.json()).toMatchObject({ twoFactorRedirect: true })
     const cookie = cookies(password)
     expect((await request("/two-factor/send-otp", { oauth_query }, cookie)).status).toBe(200)
-    const verified = await request("/two-factor/verify-otp", { code: otp, oauth_query }, cookie)
+    const verified = await request("/two-factor/verify-otp", { code: otp(), oauth_query }, cookie)
     expect(await verified.json()).toMatchObject({ redirect: true, url: expect.stringContaining("code=") })
 
     // If the browser loses the verification response, it retries authorization with the new session cookie.

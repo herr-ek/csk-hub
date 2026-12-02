@@ -22,6 +22,7 @@ import { parseEnv } from "node:util"
 import { createAuth } from "../apps/api/src/core/auth/create-auth"
 import { withReleasedClaims } from "../apps/api/src/core/auth/oauth/client-claims"
 import { createDb } from "../apps/api/src/core/db/client"
+import { authMailer } from "../apps/api/src/core/email"
 import { createTestDatabase } from "../apps/api/test/database"
 import { E2E_OIDC_REDIRECT_URI, E2E_PORT, type E2EFixtures } from "./fixtures"
 import { seedUser, sessionHeaders, type UserOptions } from "./seed-users"
@@ -84,7 +85,13 @@ let exitCode = 1
 let fixturesDir: string | undefined
 try {
   const database = createDb(target.url)
-  const auth = createAuth({ database, baseURL: target.origin, production: false, secret: target.secret })
+  const auth = createAuth({
+    database,
+    baseURL: target.origin,
+    production: false,
+    secret: target.secret,
+    mailer: authMailer
+  })
   function seed(name: string, handle: string, options?: UserOptions) {
     return seedUser(database, auth, name, handle, options)
   }

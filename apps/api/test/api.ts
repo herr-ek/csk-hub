@@ -6,6 +6,7 @@ import { createAuth } from "@/core/auth"
 import { user } from "@/core/db/schema/auth"
 import { type ApiHost, createRequestResolver } from "@/core/http"
 import type { TestDatabase } from "./database"
+import { createTestMailer } from "./mailer"
 
 export const testOrigin = "http://localhost:3101"
 const password = "api-test-password"
@@ -28,7 +29,7 @@ export function createApiHarness(
     override?: (host: ApiHost) => ApiHost
   } = {}
 ) {
-  const twoFactorCodes: string[] = []
+  const { mailer, sent: mail } = createTestMailer()
   const auth = createAuth({
     database: database.db,
     baseURL: origin,
@@ -37,9 +38,7 @@ export function createApiHarness(
     secret,
     // Better Auth otherwise skips origin checks under NODE_ENV=test.
     advanced: { disableOriginCheck: false },
-    sendTwoFactorOtp: async ({ otp }) => {
-      twoFactorCodes.push(otp)
-    }
+    mailer
   })
   /** How many times routes scheduled post-commit delivery. */
   const delivery = { scheduled: 0 }
@@ -47,6 +46,7 @@ export function createApiHarness(
     override({
       auth,
       database: database.db,
+      connectBroker: null,
       scheduleDelivery: () => {
         delivery.scheduled++
       },
@@ -109,7 +109,8 @@ export function createApiHarness(
     auth,
     db: database.db,
     delivery,
-    twoFactorCodes,
+    /** Better Auth's emails, recorded instead of sent. */
+    mail,
     createMember,
     request,
     signIn,

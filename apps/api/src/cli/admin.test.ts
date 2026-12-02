@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeEach, expect, spyOn, test } from "bun:test"
 import { eq } from "drizzle-orm"
 import { createAuth } from "@/core/auth/create-auth"
 import { account, user } from "@/core/db/schema/auth"
+import { authMailer } from "@/core/email"
 import { createTestDatabase, describeWithDatabase } from "../../test/database"
 import { bootstrapAdmin, recoverAdmin } from "./admin"
 
@@ -15,7 +16,8 @@ describeWithDatabase("admin bootstrap and recovery", database, (t) => {
     database: t.db,
     baseURL: origin,
     production: true,
-    secret: "admin-cli-disposable-test-secret"
+    secret: "admin-cli-disposable-test-secret",
+    mailer: authMailer
   })
 
   // EMAIL_MODE=log delivers by printing the message; that is the email the person would receive.

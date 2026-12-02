@@ -74,8 +74,9 @@ Every exported API service or command takes `(deps, input)`:
   `saveDraftCommand(access, { postId, content, publish, revision })`.
 
 Pass infrastructure with state or side effects as a dependency: the database, Better Auth,
-the delivery scheduler, and later the Redis broker and the mail sender. The API's host
-(`createHost` in `api/host.ts`) builds them once, and tests replace them. Services take
+the delivery scheduler, the Redis broker (`connectBroker`) and the mail sender (Better Auth's
+`mailer`). The API's host (`createHost` in `api/host.ts`) builds them once and is the only module
+that decides how they connect; tests replace them through the host or the function they test. Services take
 `database` as an argument instead of importing a global, so they can run inside a caller's
 transaction and on a test database. Read-only
 configuration (`getEnv()`) and the logger may be imported directly.

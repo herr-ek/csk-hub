@@ -38,7 +38,7 @@ async function stop(signal: string) {
   // Event streams end so browsers reconnect to another runner; the worker finishes its wave and
   // releases its leases; in-flight requests finish; then the database pool closes.
   shutdown.abort()
-  await delivery.stop()
+  await delivery?.stop()
   await server.stop()
   await database.$client.end().catch(() => {})
   process.exit(0)

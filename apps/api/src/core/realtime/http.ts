@@ -1,10 +1,10 @@
 import { activityStreamFrameSchema } from "@csk-hub/shared/core/realtime/events"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
-import { getEnv } from "@/core/config/env"
 import { type ApiEnv, createRouter, ValidationErrorSchema } from "@/core/http"
 import { type ActivitySession, isActivitySessionActive } from "./access"
 import { acknowledgeActivity } from "./acknowledge"
+import type { ConnectActivityBroker } from "./broker"
 import type { ActivityDeliveryPolicy } from "./delivery-access"
 import { streamActivity } from "./stream"
 
@@ -80,19 +80,29 @@ async function resolveActivitySession(c: Context<ApiEnv>): Promise<ActivitySessi
   return (await isActivitySessionActive(c.var.services.database, identity)) ? identity : null
 }
 
+type RealtimeRouterOptions = {
+  /** The feature checks for current delivery access and authoritative read state. */
+  policy: ActivityDeliveryPolicy
+  /** Opens each stream's broker connection; `null` turns the stream off (204). */
+  connectBroker: ConnectActivityBroker | null
+  /** Ends open streams when it aborts. */
+  shutdown?: AbortSignal
+}
+
 /**
  * Real-time delivery over HTTP, bound to a feature delivery policy: the event stream and
  * acknowledgements. Mount it at `/api/realtime` behind the Hub Origin guard; the proxy in front
- * must neither buffer nor compress it. Streams end when `shutdown` aborts.
+ * must neither buffer nor compress it.
  */
-export function createRealtimeRouter(policy: ActivityDeliveryPolicy, shutdown?: AbortSignal) {
+export function createRealtimeRouter({ policy, connectBroker, shutdown }: RealtimeRouterOptions) {
   return createRouter()
     .openapi(streamActivityRoute, async (c) => {
-      if (!getEnv().REDIS_URL) return c.body(null, 204)
+      if (!connectBroker) return c.body(null, 204)
       const identity = await resolveActivitySession(c)
       if (!identity) return c.body(null, 204)
       return streamActivity(policy, {
         database: c.var.services.database,
+        connectBroker,
         identity,
         lastEventId: c.req.header("last-event-id"),
         signal: shutdown ? AbortSignal.any([c.req.raw.signal, shutdown]) : c.req.raw.signal

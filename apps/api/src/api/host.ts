@@ -1,8 +1,10 @@
 import { createConfiguredAuth } from "@/core/auth"
 import type { Env } from "@/core/config/env"
-import { createDb, type Db } from "@/core/db"
+import { createDb } from "@/core/db"
+import { type AuthMailer, authMailer } from "@/core/email"
 import { type ApiHost, createRequestResolver } from "@/core/http"
-import type { ActivityDeliveryPolicy } from "@/core/realtime/delivery-access"
+import { type ConnectActivityBroker, connectActivityBroker } from "@/core/realtime/broker"
+import type { ActivityDeliveryDeps } from "@/core/realtime/delivery-access"
 import { conversationActivityPolicy } from "@/features/messaging/activity"
 
 /** How a process delivers the outbox. `wake` starts delivery after a write commits. */
@@ -11,26 +13,49 @@ type Delivery = { wake: () => void }
 type HostOptions<D extends Delivery> = {
   /** The origin writes must come from; `undefined` accepts the host each request was sent to. */
   publicOrigin: string | undefined
-  /** Starts this process's outbox delivery for the database and the activity policy. */
-  startDelivery: (database: Db, policy: ActivityDeliveryPolicy) => D
+  /** Starts this process's outbox delivery. The host calls it only when realtime is on. */
+  startDelivery: (deps: ActivityDeliveryDeps) => D
   /** Ends open event streams when the process stops. */
   shutdown?: AbortSignal
+  /** Tests only: replaces the Redis connection `REDIS_URL` configures; `null` turns realtime off. */
+  connectBroker?: ConnectActivityBroker | null
+  /** Tests only: replaces the email client that sends Better Auth's emails. */
+  mailer?: AuthMailer
+}
+
+/** Connects to Redis at `REDIS_URL`, a new connection per call; `null` when it is unset. */
+function brokerFromEnv(redisUrl: string | undefined): ConnectActivityBroker | null {
+  return redisUrl ? () => connectActivityBroker(redisUrl) : null
 }
 
 /**
  * Builds the services an entry point serves the API with, once, from the application's
- * environment: the database, Better Auth, session resolution and delivery of Conversation
- * activity. Returns the database and the delivery beside the host, so a process can stop them.
+ * environment: the database, Better Auth and the emails it sends, session resolution, the
+ * activity broker and delivery of Conversation activity. This is the one place that decides how
+ * they connect. Returns the database and the delivery beside the host, so a process can stop
+ * them; without Redis there is no delivery.
  */
-export function createHost<D extends Delivery>(env: Env, { publicOrigin, startDelivery, shutdown }: HostOptions<D>) {
+export function createHost<D extends Delivery>(
+  env: Env,
+  {
+    publicOrigin,
+    startDelivery,
+    shutdown,
+    connectBroker = brokerFromEnv(env.REDIS_URL),
+    mailer = authMailer
+  }: HostOptions<D>
+) {
   const database = createDb(env.POSTGRES_URL)
-  const auth = createConfiguredAuth(database)
-  const delivery = startDelivery(database, conversationActivityPolicy)
+  const auth = createConfiguredAuth(database, mailer)
+  const delivery = connectBroker
+    ? startDelivery({ database, policy: conversationActivityPolicy, connectBroker })
+    : undefined
   const host: ApiHost = {
     auth,
     database,
     publicOrigin,
-    scheduleDelivery: delivery.wake,
+    connectBroker,
+    scheduleDelivery: delivery?.wake ?? (() => {}),
     shutdown,
     resolveRequest: createRequestResolver(auth, database)
   }

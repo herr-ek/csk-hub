@@ -63,3 +63,19 @@ export async function sendMagicLinkEmail({ email, url }: { email: string; url: s
   await dispatch({ to: email, subject: template.subject, body: template.body })
   logger.info("auth.magic-link.dispatched", { email })
 }
+
+/** The emails Better Auth sends. `createAuth` takes them as its `mailer`, so tests can replace them. */
+export type AuthMailer = {
+  sendResetPassword: typeof sendResetPasswordEmail
+  sendVerificationOtp: typeof sendVerificationOtpEmail
+  sendTwoFactorOtp: typeof sendTwoFactorOtpEmail
+  sendMagicLink: typeof sendMagicLinkEmail
+}
+
+/** Sends Better Auth's emails through the configured email client (`EMAIL_MODE`). */
+export const authMailer: AuthMailer = {
+  sendResetPassword: sendResetPasswordEmail,
+  sendVerificationOtp: sendVerificationOtpEmail,
+  sendTwoFactorOtp: sendTwoFactorOtpEmail,
+  sendMagicLink: sendMagicLinkEmail
+}

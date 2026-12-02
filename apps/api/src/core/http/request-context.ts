@@ -3,6 +3,7 @@ import type { Auth } from "@/core/auth/create-auth"
 import type { RequestAuthorization } from "@/core/authz/authorization"
 import type { AuthorizationActor } from "@/core/authz/model"
 import type { Database } from "@/core/db"
+import type { ConnectActivityBroker } from "@/core/realtime/broker"
 
 /** Trusted facts for one protected operation, resolved from the request's own credentials. */
 export type ResolvedRequest = Readonly<{
@@ -49,6 +50,8 @@ export type ApiHost = Readonly<{
   database: Database
   /** The origin state-changing requests must come from; without it, the request's own host. */
   publicOrigin?: string
+  /** Opens a connection to the activity broker for each event stream; `null` when realtime is off. */
+  connectBroker: ConnectActivityBroker | null
   /** Starts outbox delivery after a write commits. */
   scheduleDelivery: () => void
   /** Ends open event streams when the process stops. */

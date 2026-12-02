@@ -1,9 +1,7 @@
 import { logger } from "@csk-hub/shared/core/logging"
 import { getErrorCode, getErrorName } from "@csk-hub/shared/shared/errors"
-import { getEnv } from "@/core/config/env"
-import type { Database } from "@/core/db"
 import { deliverPendingActivity } from "./deliver-pending"
-import type { ActivityDeliveryPolicy } from "./delivery-access"
+import type { ActivityDeliveryDeps } from "./delivery-access"
 import { pendingActivityStats } from "./dispatch"
 import { DispatchWakeup } from "./dispatch-wakeup"
 
@@ -22,14 +20,12 @@ export type ActivityWorker = {
  * pending work as soon as it starts, waits for the next publication, push, retry or lease-expiry
  * deadline, and otherwise polls every `idlePollMs` for work committed by other processes. Leases
  * coordinate any number of runners. Every `reportEveryMs` it logs the pending count and the age of
- * the oldest pending record. Without Redis it does nothing.
+ * the oldest pending record.
  */
 export function startActivityWorker(
-  database: Database,
-  policy: ActivityDeliveryPolicy,
+  deps: ActivityDeliveryDeps,
   { idlePollMs = 5_000, reportEveryMs = 60_000 }: { idlePollMs?: number; reportEveryMs?: number } = {}
 ): ActivityWorker {
-  if (!getEnv().REDIS_URL) return { wake() {}, stop: async () => {} }
   const stopping = new AbortController()
   const wakeup = new DispatchWakeup()
   let reportAt = 0
@@ -38,7 +34,7 @@ export function startActivityWorker(
     if (Date.now() < reportAt) return
     reportAt = Date.now() + reportEveryMs
     try {
-      const { pending, oldestAgeMs } = await pendingActivityStats(database)
+      const { pending, oldestAgeMs } = await pendingActivityStats(deps.database)
       if (oldestAgeMs >= BACKLOG_AGE_MS) logger.warn("realtime.worker.backlog", { pending, oldestAgeMs })
       else logger.info("realtime.worker.pending", { pending, oldestAgeMs })
     } catch (error) {
@@ -51,7 +47,7 @@ export function startActivityWorker(
     while (!stopping.signal.aborted) {
       const observed = wakeup.revision
       try {
-        await deliverPendingActivity(database, policy, stopping.signal, wakeup)
+        await deliverPendingActivity(deps, stopping.signal, wakeup)
       } catch (error) {
         logger.error("realtime.worker.failed", { errorCode: getErrorCode(error), errorName: getErrorName(error) })
       }

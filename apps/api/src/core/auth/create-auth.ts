@@ -4,6 +4,7 @@ import { type BetterAuthOptions, betterAuth } from "better-auth"
 import { testUtils } from "better-auth/plugins"
 import type { Database } from "@/core/db"
 import * as schema from "@/core/db/schema/auth"
+import type { AuthMailer } from "@/core/email"
 import { createAuthPlugins } from "./auth-plugins"
 import { oauthDisabledPaths } from "./oauth/provider"
 
@@ -18,12 +19,8 @@ export type AuthSettings = {
   secret?: string
   /** Tests only: Better Auth skips origin checks under NODE_ENV=test unless this re-enables them. */
   advanced?: BetterAuthOptions["advanced"]
-  sendTwoFactorOtp?: (data: { user: { email: string }; otp: string }) => Promise<void>
-}
-
-async function sendTwoFactorOtpEmail({ user, otp }: { user: { email: string }; otp: string }) {
-  const { sendTwoFactorOtpEmail } = await import("@/core/email")
-  await sendTwoFactorOtpEmail({ email: user.email, otp })
+  /** Sends Better Auth's emails: `authMailer` from `@/core/email`, or a test's replacement. */
+  mailer: AuthMailer
 }
 
 /**
@@ -38,7 +35,7 @@ export function createAuth({
   allowLocalCallbacks = false,
   secret,
   advanced,
-  sendTwoFactorOtp = sendTwoFactorOtpEmail
+  mailer
 }: AuthSettings) {
   return betterAuth({
     appName: app.name,
@@ -54,10 +51,7 @@ export function createAuth({
       enabled: true,
       disableSignUp: true,
       requireEmailVerification: production,
-      sendResetPassword: async ({ user, url }) => {
-        const { sendResetPasswordEmail } = await import("@/core/email")
-        await sendResetPasswordEmail({ user, url })
-      },
+      sendResetPassword: ({ user, url }) => mailer.sendResetPassword({ user, url }),
       revokeSessionsOnPasswordReset: true
     },
     session: {
@@ -66,10 +60,7 @@ export function createAuth({
         maxAge: 300
       }
     },
-    plugins: [
-      ...createAuthPlugins(database, allowLocalCallbacks, sendTwoFactorOtp),
-      ...(production ? [] : [testUtils()])
-    ]
+    plugins: [...createAuthPlugins(database, allowLocalCallbacks, mailer), ...(production ? [] : [testUtils()])]
   } satisfies BetterAuthOptions)
 }
 
