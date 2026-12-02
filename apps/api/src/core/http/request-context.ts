@@ -42,26 +42,22 @@ export type AuthApi = {
 /** Resolves the request with these headers; Set-Cookie headers for the response go in `responseHeaders`. */
 export type RequestResolver = (headers: Headers, responseHeaders: Headers) => Promise<ResolvedRequest>
 
-/** What the hosting process gives the API. */
+/** What the hosting process gives the API: built once by `createHost`, or by a test. */
 export type ApiHost = Readonly<{
   auth: Auth
   database: Database
   /** The origin state-changing requests must come from; without it, the request's own host. */
   publicOrigin?: string
   /** Starts outbox delivery after a write commits. */
-  scheduleDelivery?: () => void
+  scheduleDelivery: () => void
   /** Ends open event streams when the process stops. */
   shutdown?: AbortSignal
-  /** Replaces session resolution; tests use it to fix or intercept the actor. */
-  resolveRequest?: RequestResolver
+  /** Reads a request's session; tests replace it to fix or intercept the actor. */
+  resolveRequest: RequestResolver
 }>
 
-export type ApiServices = Readonly<{
-  auth: Auth
-  database: Database
-  /** Starts outbox delivery after a write commits. */
-  scheduleDelivery: () => void
-}>
+/** The host's long-lived services, as handlers read them from `c.var.services`. */
+export type ApiServices = Pick<ApiHost, "auth" | "database" | "scheduleDelivery">
 
 export type ApiEnv = {
   Variables: {

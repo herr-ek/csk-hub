@@ -1,0 +1,39 @@
+import { createRouter } from "@/core/http"
+import { accountRouter } from "@/features/account/http"
+import { eventsRouter } from "@/features/events/http"
+import { membersRouter } from "@/features/members/http"
+import { messagingRouter } from "@/features/messaging/http"
+import { broadcastsRouter } from "@/features/notification-broadcast/http"
+import { oauthConsentRouter, oidcClientAdministrationRouter } from "@/features/oidc-clients/http"
+import { orgStructureRouter } from "@/features/org-structure/http"
+import { postsRouter } from "@/features/posts/http"
+import { currentActorRouter } from "@/features/session/http"
+import { usersRouter } from "@/features/user-management/http"
+
+/** Where the application routes are mounted. */
+export const APPLICATION_API_PREFIX = "/api/v1"
+/** Where the realtime router is mounted: paths fixed by the browser's EventSource. */
+export const REALTIME_PREFIX = "/api/realtime"
+export const REALTIME_ACK_PATH = `${REALTIME_PREFIX}/ack`
+
+/**
+ * Every feature's routes, mounted under `APPLICATION_API_PREFIX`. The order is the contract's
+ * path order.
+ *
+ * Every operation here declares `requireMember`, which admits only an active User, except:
+ * - `activateAccount`, which runs on the magic-link session before the User has a password;
+ * - `removePushSubscription`, which a User no longer active may still call when signing out.
+ * Realtime, mounted beside these, resolves the request itself, so it can answer 204 instead of 401.
+ */
+export const applicationRoutes = createRouter()
+  .route("/", currentActorRouter)
+  .route("/", accountRouter)
+  .route("/", oauthConsentRouter)
+  .route("/", oidcClientAdministrationRouter)
+  .route("/", membersRouter)
+  .route("/", messagingRouter)
+  .route("/", postsRouter)
+  .route("/", eventsRouter)
+  .route("/", orgStructureRouter)
+  .route("/", usersRouter)
+  .route("/", broadcastsRouter)

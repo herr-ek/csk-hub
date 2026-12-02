@@ -89,8 +89,8 @@ message text or credentials.
 
 ## On Vercel
 
-Vercel-only: there is no long-running process, so `src/api/vercel.ts` passes
-`createRequestDelivery(policy, waitUntil)` (`request-delivery.ts`) as `scheduleDelivery`. Each
+Vercel-only: there is no long-running process, so `src/api/vercel.ts` has `createHost` start
+`createRequestDelivery(database, policy, waitUntil)` (`request-delivery.ts`) as `scheduleDelivery`. Each
 write starts, or wakes, one delivery run per instance, bounded to 30 seconds, and hands it to
 `waitUntil()` so the instance keeps running after the response. Concurrent writes share the run;
 a write after the window expired waits for the current wave, then starts a fresh window. The

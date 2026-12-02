@@ -5,7 +5,7 @@ Use this guide when adding or changing a route or reviewing a change to the Open
 ## Route implementation
 
 A feature defines its routes with `createRoute`, exports its router from
-`features/<name>/http/index.ts` and mounts it in `apps/api/src/api/app.ts`. Use the shared helpers
+`features/<name>/http/index.ts` and adds it to `applicationRoutes` in `apps/api/src/api/routes.ts`. Use the shared helpers
 in [`apps/api/src/core/http`](../apps/api/src/core/http) for router creation, request and response
 schemas, errors, command responses, timestamps and cursor pagination. Document each route's
 failures with those helpers.
@@ -41,7 +41,7 @@ adapter: `postAccess(database, actor)`, `eventsAccess(database, actor)` or
 [codebase structure](codebase-structure.md#service-dependencies) describes.
 
 Only routes that must answer without an active User call `c.var.resolveRequest()` themselves.
-The comment where `api/app.ts` mounts the routers lists them. No handler forwards Set-Cookie
+The comment on `applicationRoutes` in `api/routes.ts` lists them. No handler forwards Set-Cookie
 headers: the `bindRequest` middleware does that for every request.
 
 Answer failures with the helpers in `core/http/errors.ts`, never with an inline
@@ -55,6 +55,26 @@ override only the `description` when a route says more, as in
 
 `GET /api/v1/me` (`getCurrentActor`) returns the application contract's actor facts. Use it
 when refreshing authority after a 401 or an account-status event.
+
+## API assembly
+
+`apps/api/src/api` composes the API; each file has one job:
+
+- `routes.ts`: `applicationRoutes`, every feature router, mounted at `/api/v1`. Their order is
+  the order of paths in `openapi.json`.
+- `app.ts`: `createApi(host)` mounts Better Auth, applies the request middleware from
+  `core/http/middleware` (`bindRequest`, `noStore`, `limitBody`, `requireHubOriginForWrites`
+  and `requireHubOriginForStream`), mounts realtime and `applicationRoutes`, and answers unknown
+  paths and unexpected errors.
+- `contract.ts`: `getApiContract()`, built from the same routes without a host, and documents
+  the answers the middleware adds to writes (403 and 413).
+- `host.ts`: `createHost(env, …)` builds the `ApiHost` once: the database, Better Auth, session
+  resolution and outbox delivery.
+- `server.ts` (standalone Bun) and `vercel.ts` (the Vercel Function) call `createHost` and
+  `createApi`, and keep only what differs between them: how delivery runs, the public origin and,
+  on the server, shutdown.
+
+Tests build the API with [`createApiHarness`](../apps/api/test/api.ts), which passes its own host.
 
 ## Contract generation
 

@@ -17,7 +17,10 @@ export {
   zodIssues
 } from "./errors"
 export { bindRequest } from "./middleware/bind-request"
+export { limitBody, MAX_REQUEST_BODY_BYTES } from "./middleware/body-limit"
+export { noStore } from "./middleware/no-store"
 export { requireMember } from "./middleware/require-member"
+export { isHubOrigin, requireHubOriginForStream, requireHubOriginForWrites } from "./middleware/same-origin"
 export { CursorQuerySchema, commandResponses, cursorPage, instant, jsonBody, jsonResponse } from "./openapi"
 export type {
   ApiEnv,

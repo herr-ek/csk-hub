@@ -57,8 +57,9 @@ suites for the enforced boundaries.
 
 ## HTTP and web
 
-`apps/api/src/api/app.ts` assembles the Hono API. Use the [HTTP API guide](http-api.md)
-for route implementation, authority resolution, and SDK generation. Routes schedule
+`apps/api/src/api` assembles the Hono API: `createHost` builds the services once, and
+`createApi(host)` composes the middleware and routers. Use the [HTTP API guide](http-api.md#api-assembly)
+for the files, route implementation, authority resolution, and SDK generation. Routes schedule
 delivery through `c.var.services.scheduleDelivery()` after their write commits. See the
 [authorization guide](authorization.md) for transaction boundaries.
 
@@ -73,9 +74,10 @@ Every exported API service or command takes `(deps, input)`:
   `saveDraftCommand(access, { postId, content, publish, revision })`.
 
 Pass infrastructure with state or side effects as a dependency: the database, Better Auth,
-the delivery scheduler, and later the Redis broker and the mail sender. The API's host builds
-them once, and tests replace them. Services take `database` as an argument instead of importing
-a global, so they can run inside a caller's transaction and on a test database. Read-only
+the delivery scheduler, and later the Redis broker and the mail sender. The API's host
+(`createHost` in `api/host.ts`) builds them once, and tests replace them. Services take
+`database` as an argument instead of importing a global, so they can run inside a caller's
+transaction and on a test database. Read-only
 configuration (`getEnv()`) and the logger may be imported directly.
 
 `apps/web/src/app` composes routes, layouts, and the query client. Keep routes thin.

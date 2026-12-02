@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm"
 import { createApi } from "@/api/app"
 import { createAuth } from "@/core/auth"
 import { user } from "@/core/db/schema/auth"
-import { type ApiHost, createRequestResolver, type RequestResolver } from "@/core/http"
+import { type ApiHost, createRequestResolver } from "@/core/http"
 import type { TestDatabase } from "./database"
 
 export const testOrigin = "http://localhost:3101"
@@ -25,7 +25,7 @@ export function createApiHarness(
   }: {
     origin?: string
     /** Replaces parts of the host, to fail an outside service or to act in the middle of a request. */
-    override?: (host: ApiHost & { resolveRequest: RequestResolver }) => ApiHost
+    override?: (host: ApiHost) => ApiHost
   } = {}
 ) {
   const twoFactorCodes: string[] = []

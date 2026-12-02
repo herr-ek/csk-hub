@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { MAX_REQUEST_BODY_BYTES } from "./app"
+import { MAX_REQUEST_BODY_BYTES } from "@/core/http"
 
 const serverEntry = new URL("server.ts", import.meta.url).pathname
 

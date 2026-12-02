@@ -156,7 +156,14 @@ Then:
 **Done when** `grep -rn 'c.json({ code: "' apps/api/src/features` returns nothing and the
 contract is unchanged (`bun run api:check` passes without regenerating anything).
 
-### A4. Split `api/app.ts`
+### A4. Split `api/app.ts` (done)
+
+**Status.** Done with A5; the files are described in `docs/http-api.md` ("API assembly"). The
+body limit moved to `core/http/middleware/body-limit.ts` too, so `MAX_REQUEST_BODY_BYTES` is
+imported from `@/core/http`. `applicationRoutes` keeps its mount order and `getApiContract()`
+mounts realtime before it, as `createApi` does, so `openapi.json` is byte-for-byte unchanged.
+The `Api` type was removed (nothing used it). Left over: A8 still has to reword the body limit's
+"Server Action" comment, now in `body-limit.ts`.
 
 **Problem.** `createApi` (`api/app.ts`) does eight jobs:
 - it mounts Better Auth and the OAuth well-known document;
@@ -188,7 +195,17 @@ contract is unchanged (`bun run api:check` passes without regenerating anything)
 **Done when** `createApi` has no optional host, and `bun run api:check` reports no change to the
 contract.
 
-### A5. One function that builds the host
+### A5. One function that builds the host (done)
+
+**Status.** Done with A4. `createHost(env, { publicOrigin, startDelivery, shutdown? })` returns
+`{ host, database, delivery }`. `startDelivery(database, policy)` replaced the planned
+`scheduleDelivery` option, because both delivery modes need the database the host creates: the
+server passes `startActivityWorker` and stops the returned worker; Vercel wraps
+`createRequestDelivery`. `ApiHost.scheduleDelivery` and `resolveRequest` are now required, and
+`ApiServices` is a `Pick` of `ApiHost`. Left over: A7 step 3 (Redis broker and mail sender behind
+the host) was not done. The broker is reached through `connectActivityBroker` and `getEnv()` from
+realtime, every feature's `refresh.ts`, messaging activity and broadcasts, so it can't move
+without the change across features that the "Not in scope" note below rules out.
 
 **Problem.** `api/server.ts` and `api/vercel.ts` both repeat the start-up wiring: env, then
 `createDb`, then `createConfiguredAuth`, then `conversationActivityPolicy`. Also, `ApiHost` and
@@ -230,7 +247,7 @@ Watch out: messaging deliberately answers 404 for a conversation the caller may 
 
 **Status.** Done for the services the A1 handlers call. Left over: the core helpers they call
 (`core/notifications`, `core/preferences`) keep positional arguments, and step 3 (Redis broker
-and mail sender behind the host) waits for A5.
+and mail sender behind the host) is still open after A5; see A5's status.
 
 **Context.** How dependencies reach the code is sound and should stay:
 - **Long-lived services** (`auth`, `database`, `scheduleDelivery`) are built once in the entry
@@ -279,7 +296,7 @@ These are small and safe to do before merge.
 
 - `.gitignore` lines 18–19 (`# next.js`, `/.next/`) and the two `**/.next` excludes in
   `csk-hub.code-workspace`: delete them.
-- `apps/api/src/api/app.ts:36` explains the 1 MiB body limit as "Next's default limit on a
+- `apps/api/src/core/http/middleware/body-limit.ts` explains the 1 MiB body limit as "Next's default limit on a
   Server Action's body", and `apps/api/src/api/app.test.ts:223` is named "…, as Server Actions
   did". Keep the value, but explain it on its own terms: the largest body any operation needs,
   with headroom.

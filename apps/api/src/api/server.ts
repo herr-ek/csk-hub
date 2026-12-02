@@ -1,10 +1,9 @@
 import { logger } from "@csk-hub/shared/core/logging"
-import { createConfiguredAuth } from "@/core/auth"
 import { getEnv } from "@/core/config/env"
-import { createDb } from "@/core/db"
+import { MAX_REQUEST_BODY_BYTES } from "@/core/http"
 import { startActivityWorker } from "@/core/realtime/worker"
-import { conversationActivityPolicy } from "@/features/messaging/activity"
-import { createApi, MAX_REQUEST_BODY_BYTES } from "./app"
+import { createApi } from "./app"
+import { createHost } from "./host"
 
 /**
  * The standalone API process: Hono on Bun. Configuration is the application's plus `PORT`.
@@ -13,17 +12,12 @@ import { createApi, MAX_REQUEST_BODY_BYTES } from "./app"
  */
 
 const env = getEnv()
-const db = createDb(env.POSTGRES_URL)
-
-// Outbox delivery runs here, independently of requests; writes wake it after they commit.
-const worker = startActivityWorker(db, conversationActivityPolicy)
 const shutdown = new AbortController()
 
-const api = createApi({
-  auth: createConfiguredAuth(db),
-  database: db,
+const { host, database, delivery } = createHost(env, {
   publicOrigin: new URL(env.BETTER_AUTH_URL).origin,
-  scheduleDelivery: worker.wake,
+  // Outbox delivery runs here, independently of requests; writes wake it after they commit.
+  startDelivery: startActivityWorker,
   shutdown: shutdown.signal
 })
 
@@ -35,7 +29,7 @@ const server = Bun.serve({
   idleTimeout: 60,
   // A backstop for every path, Better Auth's included; the API answers its own limit below this.
   maxRequestBodySize: 2 * MAX_REQUEST_BODY_BYTES,
-  fetch: api.fetch
+  fetch: createApi(host).fetch
 })
 logger.info("api.started", { port: server.port })
 
@@ -44,9 +38,9 @@ async function stop(signal: string) {
   // Event streams end so browsers reconnect to another runner; the worker finishes its wave and
   // releases its leases; in-flight requests finish; then the database pool closes.
   shutdown.abort()
-  await worker.stop()
+  await delivery.stop()
   await server.stop()
-  await db.$client.end().catch(() => {})
+  await database.$client.end().catch(() => {})
   process.exit(0)
 }
 

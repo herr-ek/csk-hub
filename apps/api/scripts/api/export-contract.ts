@@ -4,9 +4,9 @@
  */
 import { writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
-import { createApi, getApiContract } from "@/api/app"
+import { getApiContract } from "@/api/contract"
 
 const output = process.argv[2] ?? fileURLToPath(new URL("../../openapi.json", import.meta.url))
 
-await writeFile(output, `${JSON.stringify(getApiContract(createApi()), null, 2)}\n`)
+await writeFile(output, `${JSON.stringify(getApiContract(), null, 2)}\n`)
 console.log(`Wrote ${output}`)
