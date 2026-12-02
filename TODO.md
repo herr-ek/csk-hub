@@ -253,6 +253,43 @@ applies where, and tests can swap the database but not Redis or email.
 **Done when** the convention is documented and the A1 handlers call services as
 `(deps, input)`.
 
+### A8. Remove leftover Next.js references
+
+These are small and safe to do before merge.
+
+- `.gitignore` lines 18–19 (`# next.js`, `/.next/`) and the two `**/.next` excludes in
+  `csk-hub.code-workspace`: delete them.
+- `apps/api/src/api/app.ts:36` explains the 1 MiB body limit as "Next's default limit on a
+  Server Action's body", and `apps/api/src/api/app.test.ts:223` is named "…, as Server Actions
+  did". Keep the value, but explain it on its own terms: the largest body any operation needs,
+  with headroom.
+- `apps/api/src/api/standalone.test.ts` ("bundles without Next.js") and the bans in the
+  architecture tests (`apps/web/architecture.test.ts:52-55`, which bans `next`, `server-only`
+  and `@tanstack/react-form-nextjs`) guard a migration that is finished. `next` can't come back
+  without a `package.json` change that review would catch, so delete these guards.
+- **Keep** the `next-intl`/`use-intl` boundary rules in `apps/api/architecture.test.ts:58`,
+  `apps/web/architecture.test.ts:115` and `packages/shared/architecture.test.ts:70`. They
+  enforce where translation code may live, not the migration; only remove `next-intl` from the
+  regexes.
+
+### A9. Request logging and request IDs in the API
+
+**Problem.** Next.js and Vercel used to log each request. The standalone Bun server
+(`api/server.ts`) and the Caddyfile (`deploy/Caddyfile` has no `log` directive) log nothing per
+request. `handleApiError` (`core/http/router.ts`) logs `api.unhandled_error` with only the path,
+so a failure can't be tied to the request that caused it.
+
+**Do.**
+- Add Hono's `requestId()` middleware (`hono/request-id`) and a small `core/http/middleware/access-log.ts`.
+  It logs `api.request` through the shared logger (`@csk-hub/shared/core/logging`) with the
+  request ID, method, route path, status and duration.
+- Mount both first in `createApi`.
+- Include the request ID in `api.unhandled_error`.
+- Don't log query strings or bodies: they can carry tokens (password reset, OAuth).
+- Skip `/api/realtime/events`, or log it only when the stream closes, so a long-lived stream
+  isn't logged as one slow request.
+- Vercel keeps its own request logs; the middleware is harmless there.
+
 ---
 
 ## Part B: web routing and plumbing (straight after merge)
@@ -456,6 +493,47 @@ to a cookie by default before you finish.
 
 **Done when** `git grep NEXT_LOCALE` only finds the fallback and its tests.
 
+### B7. Breadcrumbs and page titles from the route tree (after B1)
+
+**Problem 1: breadcrumbs keep a second copy of the route tree.**
+`core/navigation/route-hierarchy.ts` declares its own route IDs (`MenuRouteId`) and a parent
+map (`ROUTE_PARENTS`), and `core/navigation/PageBreadcrumb.tsx` turns them into links through
+`ROUTES`. That repeats the hierarchy the URLs already express: `/admin/events/locations` sits
+under `/admin/events`. 21 screens render `<PageBreadcrumb route=… current=…>`.
+
+**Problem 2: page titles are set in effects.** 30 screens call `usePageTitle(...)`
+(`core/navigation/page-title.ts`), which writes `document.title` in a `useEffect`.
+
+**Do.**
+- **Breadcrumbs.** Give each route a crumb, either `staticData: { crumb: "routes.news" }` (a
+  `Navigation` message key) or, for dynamic pages such as a Post, a crumb returned from the
+  loader. Render the breadcrumb once in the layout from `useMatches()`. Delete
+  `route-hierarchy.ts` and the `route` prop.
+- **Check first:** whether any breadcrumb parent differs from the URL parent. Today they all
+  seem to match, e.g. `eventsNew` → `eventsManage` → `events`. If one differs, give that route
+  an explicit parent crumb.
+- **Titles.** Use the route's `head: () => ({ meta: [{ title }] })` option, and render
+  `<HeadContent />` in the root route. Delete `usePageTitle`.
+- **Caveat: titles and crumbs are translated, and `head` and `staticData` can't use hooks.**
+  Either put a translator in the router context (use-intl's `createTranslator` with the active
+  messages, updated when the locale changes), or store message keys and translate where they
+  are rendered. Choose one approach for both titles and crumbs.
+- Keep the title format `Page · CSK Hub` (`app.name`).
+
+### B8. Shrink `ROUTES` to the URLs the server builds (after B2)
+
+**Problem.** `packages/shared/src/core/navigation/site.ts` lists every page path as a string.
+After B2 the web app links with typed `to` and no longer needs these strings. But the API still
+builds some URLs:
+- the account emails and the admin CLI (`apps/api/src/features/user-management/invite-user.ts`,
+  `apps/api/src/cli/admin.ts`): login, activation, password reset;
+- notification links (`conversationPath` in messaging, `"/"` in broadcasts).
+
+**Do.** Reduce `ROUTES` to the paths the server uses, and say so in its comment: "URLs the
+server sends to people (email, push, CLI)". Remove what is left of `ROUTES` from the web app.
+Keep `navigation-utils` helpers such as `loginPath` only where the server or the guards need
+them.
+
 ---
 
 ## Part C: feature code, adopting native APIs
@@ -585,6 +663,79 @@ The hook is used through `core/auth/use-user-unsaved-form.ts`, by
 - Keep the headers, especially `X-Accel-Buffering: no` and `no-transform`.
 - Only do this with e2e coverage of reconnects and shutdown. It is not urgent.
 
+### C6. Remove manual memoization now that the React Compiler is on
+
+**Problem.** `apps/web/vite.config.ts` enables the React Compiler (`reactCompilerPreset()`),
+which memoizes components and hooks automatically. Yet 21 `useCallback`/`useMemo` calls remain
+outside the generated shadcn components (`shared/ui/base/**`, which you should leave alone):
+- `core/api-client/command.ts`
+- `core/i18n/I18nProvider.tsx`
+- `core/navigation/Routing.tsx`
+- `features/account/settings/notifications/push-notification-settings.tsx`
+- `features/account/settings/security/sessions/sessions-settings.tsx`
+- `features/messaging/ui/inbox/member-combobox.tsx`
+- `features/posts/compose/use-unsaved-post.ts`
+- `features/user-management/UserList.tsx`
+- `shared/hooks/use-unsaved-form.ts`
+
+Some comments exist only because of manual memoization, e.g. in `useCommandAction`: "Pass
+options that keep their identity across renders, such as module constants".
+
+**Do.**
+- Remove them one file at a time, along with those comments.
+- Where a value feeds an effect's dependencies (`use-unsaved-form.ts` relies on stable
+  `saving`/`saveFailed`), check the behaviour with that file's tests before and after.
+- If the compiler skips a file (it bails out on code that breaks the rules of React), fix the
+  cause instead of keeping the manual memo.
+- Files that C1 or B2 rewrite anyway (`command.ts`, `Routing.tsx`) can be left to those items.
+- Record in `docs/code-style.md`: no manual `useMemo`/`useCallback` unless a measured problem
+  needs it.
+
+### C7. Theme: avoid the wrong-theme flash and drop the Next.js theme library
+
+**Problem.**
+- `@wrksz/themes` (used in `app/main.tsx` and `core/theme/ThemeSwitch.tsx`/`ThemeButtons.tsx`)
+  describes itself as "theme management library for Next.js", with `next` as an optional peer
+  dependency. Its main job in Next.js is the script it injects before first paint.
+- In this SPA, `apps/web/index.html` has no such script. The `.dark` class (`globals.css`,
+  `@custom-variant dark (&:is(.dark *))`) is only applied once React renders, and `main.tsx`
+  awaits the session and locale before rendering.
+- So a user who chose dark mode while their OS is light **probably** sees a light page on every
+  load. **Confirm in a browser first**: choose dark with the OS in light mode, then reload with
+  network throttling.
+
+**Do (if confirmed).**
+- Add a small inline script in `<head>` of `index.html` that reads the stored choice (the same
+  storage key the library uses today, so existing choices carry over) and sets the `dark` class
+  and `color-scheme` before first paint, falling back to `prefers-color-scheme` for "system".
+- Then either keep the library for the hook, or replace it with a ~30-line
+  `core/theme/use-theme.ts` that does the same:
+  - read and write the stored choice;
+  - follow the system setting with `matchMedia`;
+  - sync between tabs with the `storage` event.
+
+  Prefer replacing it: it is a Next.js library, and the app needs very little of it.
+- Keep `ThemeSwitch`/`ThemeButtons` as they look and behave now.
+
+### C8. Messaging: load older messages in place (product decision)
+
+**Problem.** A Conversation pages back through history with `?before=<sequence>`:
+- `app/routes/messaging.ts:18` loads `conversationQuery(conversationId, beforeSequence(search))`;
+- `features/messaging/ui/conversation/screen.tsx:83` links to the older page.
+
+Each step loads a new route and replaces the message list, the way a server-rendered page
+pages.
+
+**Do (if the maintainer wants it).**
+- Make the conversation a `useSuspenseInfiniteQuery` with `getPreviousPageParam` from
+  `nextBeforeSequence`, so "Show older" adds messages above the current ones and keeps the
+  scroll position.
+- Realtime invalidation (`conversationsQueryKey`) must refetch the newest page without
+  discarding loaded older pages. Check `refetchPage`/`maxPages` behaviour in TanStack Query v5.
+- The read marker (`ReadMarker.tsx`, `readToken`) must still mark the newest message.
+- Remove `beforeSequence` and the `?before=` search param.
+- This changes behaviour: the URL no longer records how far back you are.
+
 ---
 
 ## Part D: considered and rejected (don't redo)
@@ -602,5 +753,7 @@ The hook is used through `core/auth/use-user-unsaved-form.ts`, by
 - **Vite configuration.** It is clean, and the `csk-hub:web-only` plugin that blocks server-only
   imports from the browser bundle is good. The service worker (`public/service-worker.js`,
   36 lines) isn't worth running through the bundler.
+- **i18n.** `use-intl` with typed messages (`core/i18n/use-intl.d.ts`) and locale catalogues
+  loaded on demand is already idiomatic. Only the cookie name changes (B6).
 - **Hono RPC (`hc`) instead of the OpenAPI contract.** The contract-first approach with a
   generated SDK and `api:check` is the right choice here. Keep it.
