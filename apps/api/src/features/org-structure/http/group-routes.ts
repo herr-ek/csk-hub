@@ -228,7 +228,7 @@ export function registerGroupRoutes(router: OrganisationRouter) {
     async (c) => {
       const { groupId } = c.req.valid("param")
       const { name } = c.req.valid("json")
-      return runCommand(c, (database) => renameGroup(database, groupId, name))
+      return runCommand(c, (database) => renameGroup(database, { groupId, name }))
     }
   )
 

@@ -15,6 +15,7 @@ import {
   instant,
   jsonBody,
   jsonResponse,
+  requireMember,
   validationFailure,
   zodIssues
 } from "@/core/http"
@@ -29,7 +30,7 @@ import {
 } from "../compose/commands"
 import type { PostContent } from "../lifecycle"
 import { getEditablePost, getPostComposeOptions, listOwnDrafts } from "../service"
-import { caller } from "./context"
+import { postAccess } from "./context"
 import { PostPermissionsSchema, postIdParams, RichTextDocumentSchema, VoiceFamilySchema } from "./schemas"
 
 const AudienceTargetSchema = z
@@ -149,6 +150,7 @@ export function registerPostDraftsRoute(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "get",
+      middleware: requireMember,
       path: "/posts/drafts",
       operationId: "listOwnDrafts",
       summary: "The caller's private Drafts and the Recalled Group Posts they manage, most recently saved first.",
@@ -156,8 +158,8 @@ export function registerPostDraftsRoute(router: ApiRouter) {
       responses: { 200: jsonResponse("The unpublished Posts.", OwnDraftsSchema), 401: errorResponses[401] }
     }),
     async (c) => {
-      const { access } = await caller(c)
-      const drafts = await listOwnDrafts(access.database, access.withAccess)
+      const access = postAccess(c.var.services.database, c.var.actor)
+      const drafts = await listOwnDrafts(access)
       return c.json({ items: drafts.map((draft) => ({ ...draft, savedAt: draft.savedAt.toISOString() })) }, 200)
     }
   )
@@ -167,6 +169,7 @@ export function registerPostComposeOptionsRoute(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "get",
+      middleware: requireMember,
       path: "/posts/compose-options",
       operationId: "getPostComposeOptions",
       summary: "The publishers and audiences the caller may choose for a new Post.",
@@ -174,7 +177,7 @@ export function registerPostComposeOptionsRoute(router: ApiRouter) {
       responses: { 200: jsonResponse("The options.", ComposeOptionsSchema), 401: errorResponses[401] }
     }),
     async (c) => {
-      const { access } = await caller(c)
+      const access = postAccess(c.var.services.database, c.var.actor)
       return c.json(await getPostComposeOptions(access), 200)
     }
   )
@@ -184,6 +187,7 @@ export function registerPostComposeRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "get",
+      middleware: requireMember,
       path: "/posts/{postId}/edit",
       operationId: "getEditablePost",
       summary: "A Post as the caller may edit it, with the publishers and audiences they may choose.",
@@ -198,11 +202,10 @@ export function registerPostComposeRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const { access } = await caller(c)
-      const post = await getEditablePost(c.req.valid("param").postId, access.database, access.withAccess)
+      const access = postAccess(c.var.services.database, c.var.actor)
+      const post = await getEditablePost(access, c.req.valid("param").postId)
       if (!post) return c.json({ code: "NOT_FOUND" as const }, 404)
-      const options = await getPostComposeOptions({
-        ...access,
+      const options = await getPostComposeOptions(access, {
         fixedPublisherId: post.identityFixed ? post.publisherGroupId : null
       })
       const { canRepublish, canDiscard, savedAt, ...rest } = post
@@ -230,6 +233,7 @@ export function registerPostComposeRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "post",
+      middleware: requireMember,
       path: "/posts",
       operationId: "createPost",
       summary: "Writes a new Post, published at once or kept as the caller's Draft.",
@@ -239,11 +243,11 @@ export function registerPostComposeRoutes(router: ApiRouter) {
       responses: { 201: jsonResponse("The new Post.", SavedPostSchema), ...writeFailures }
     }),
     async (c) => {
-      const { access } = await caller(c)
+      const access = postAccess(c.var.services.database, c.var.actor)
       const input = c.req.valid("json")
       const { content, failure } = readContent(c, input, input.publish)
       if (failure) return failure
-      const result = await createPostCommand(content, input.publish, access)
+      const result = await createPostCommand(access, { content, publish: input.publish })
       if (result.status !== "success") return writeFailure(c, result)
       c.var.services.scheduleDelivery()
       return c.json({ id: result.postId, revision: result.revision }, 201)
@@ -253,6 +257,7 @@ export function registerPostComposeRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "put",
+      middleware: requireMember,
       path: "/posts/{postId}/draft",
       operationId: "saveDraft",
       summary: "Saves an unpublished Post the caller may edit, and publishes it when `publish` is true.",
@@ -261,11 +266,16 @@ export function registerPostComposeRoutes(router: ApiRouter) {
       responses: { 200: jsonResponse("The saved Post.", SavedPostSchema), ...writeFailures }
     }),
     async (c) => {
-      const { access } = await caller(c)
+      const access = postAccess(c.var.services.database, c.var.actor)
       const input = c.req.valid("json")
       const { content, failure } = readContent(c, input, input.publish)
       if (failure) return failure
-      const result = await saveDraftCommand(c.req.valid("param").postId, content, input.publish, input.revision, access)
+      const result = await saveDraftCommand(access, {
+        postId: c.req.valid("param").postId,
+        content,
+        publish: input.publish,
+        revision: input.revision
+      })
       if (result.status !== "success") return writeFailure(c, result)
       c.var.services.scheduleDelivery()
       return c.json({ id: result.postId, revision: result.revision }, 200)
@@ -275,6 +285,7 @@ export function registerPostComposeRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "put",
+      middleware: requireMember,
       path: "/posts/{postId}/published",
       operationId: "editPublishedPost",
       summary: "Changes a published Post in place; readers see the change at once.",
@@ -283,11 +294,15 @@ export function registerPostComposeRoutes(router: ApiRouter) {
       responses: { 200: jsonResponse("The saved Post.", SavedPostSchema), ...writeFailures }
     }),
     async (c) => {
-      const { access } = await caller(c)
+      const access = postAccess(c.var.services.database, c.var.actor)
       const input = c.req.valid("json")
       const { content, failure } = readContent(c, input, true)
       if (failure) return failure
-      const result = await editPublishedPostCommand(c.req.valid("param").postId, content, input.revision, access)
+      const result = await editPublishedPostCommand(access, {
+        postId: c.req.valid("param").postId,
+        content,
+        revision: input.revision
+      })
       if (result.status !== "success") return writeFailure(c, result)
       c.var.services.scheduleDelivery()
       return c.json({ id: result.postId, revision: result.revision }, 200)
@@ -297,6 +312,7 @@ export function registerPostComposeRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "post",
+      middleware: requireMember,
       path: "/posts/{postId}/recall",
       operationId: "unpublishPost",
       summary: "Unpublishes a Post: a personal Post goes back to its author's Drafts, a Group Post to its Group.",
@@ -313,8 +329,11 @@ export function registerPostComposeRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const { access } = await caller(c)
-      const result = await unpublishPostCommand(c.req.valid("param").postId, c.req.valid("json").revision, access)
+      const access = postAccess(c.var.services.database, c.var.actor)
+      const result = await unpublishPostCommand(access, {
+        postId: c.req.valid("param").postId,
+        revision: c.req.valid("json").revision
+      })
       if (result.status !== "success") return writeFailure(c, result)
       c.var.services.scheduleDelivery()
       return c.json({ id: result.postId, revision: result.revision, unpublishedTo: result.unpublishedTo }, 200)
@@ -324,6 +343,7 @@ export function registerPostComposeRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "post",
+      middleware: requireMember,
       path: "/posts/{postId}/discard",
       operationId: "discardDraft",
       summary: "Throws the caller's private Draft away for good. It is hidden, never deleted.",
@@ -332,8 +352,11 @@ export function registerPostComposeRoutes(router: ApiRouter) {
       responses: { 204: { description: "Discarded." }, ...writeFailures }
     }),
     async (c) => {
-      const { access } = await caller(c)
-      const result = await discardDraftCommand(c.req.valid("param").postId, c.req.valid("json").revision, access)
+      const access = postAccess(c.var.services.database, c.var.actor)
+      const result = await discardDraftCommand(access, {
+        postId: c.req.valid("param").postId,
+        revision: c.req.valid("json").revision
+      })
       if (result.status !== "success") return writeFailure(c, result)
       return c.body(null, 204)
     }

@@ -192,7 +192,9 @@ describe("API assembly", () => {
   test("answers malformed JSON with a validation error and no unhandled-error log", async () => {
     const log = spyOn(logger, "error").mockImplementation(() => {})
     try {
-      const response = await apiWith().request("http://hub.test/api/v1/account/locale", {
+      // A member: the route admits its caller before it reads the body.
+      const api = apiWith({ resolveRequest: resolvingTo({ userId: "user-1", isAdmin: false }) })
+      const response = await api.request("http://hub.test/api/v1/account/locale", {
         method: "PUT",
         headers: { origin: "http://hub.test", "content-type": "application/json" },
         body: "{"

@@ -52,14 +52,14 @@ describeWithDatabase("adopted Post authorization", database, (t) => {
     const published = await notice(owner.userId, true)
     const own = owner.access.withCurrentRequest
     const foreign = other.access.withCurrentRequest
-    expect((await listOwnDrafts(t.db, own)).map((p) => p.id)).toEqual([draft.id])
-    expect(await listOwnDrafts(t.db, foreign)).toEqual([])
-    expect(await getEditablePost(published.id, t.db, own)).toMatchObject({ id: published.id })
-    expect(await getEditablePost(published.id, t.db, foreign)).toBeNull()
-    expect(await getEditablePost(draft.id, t.db, admin.access.withCurrentRequest)).toBeNull()
-    expect(await getPublishedPost(draft.id, t.db, foreign)).toBeNull()
+    expect((await listOwnDrafts({ database: t.db, withAccess: own })).map((p) => p.id)).toEqual([draft.id])
+    expect(await listOwnDrafts({ database: t.db, withAccess: foreign })).toEqual([])
+    expect(await getEditablePost({ database: t.db, withAccess: own }, published.id)).toMatchObject({ id: published.id })
+    expect(await getEditablePost({ database: t.db, withAccess: foreign }, published.id)).toBeNull()
+    expect(await getEditablePost({ database: t.db, withAccess: admin.access.withCurrentRequest }, draft.id)).toBeNull()
+    expect(await getPublishedPost({ database: t.db, withAccess: foreign }, draft.id)).toBeNull()
     await t.db.update(user).set({ banned: true }).where(eq(user.id, other.userId))
-    await expect(listNewsFeed({}, t.db, foreign)).rejects.toBeInstanceOf(AuthorizationDeniedError)
+    await expect(listNewsFeed({ database: t.db, withAccess: foreign })).rejects.toBeInstanceOf(AuthorizationDeniedError)
   })
 
   test("feature-owned Post locks serialize with recall; subsequent reads reject deactivation and revocation", async () => {
@@ -79,9 +79,13 @@ describeWithDatabase("adopted Post authorization", database, (t) => {
       await blocked(async (other) => other.update(post).set({ publishedAt: null }).where(eq(post.id, published.id)))
     })
     await t.db.update(user).set({ banned: true }).where(eq(user.id, owner.userId))
-    expect(await getEditablePost(published.id, t.db, owner.access.withCurrentRequest)).toBeNull()
+    expect(
+      await getEditablePost({ database: t.db, withAccess: owner.access.withCurrentRequest }, published.id)
+    ).toBeNull()
     await t.db.update(user).set({ banned: false }).where(eq(user.id, owner.userId))
     await t.db.delete(session).where(eq(session.id, owner.sessionId))
-    expect(await getEditablePost(published.id, t.db, owner.access.withCurrentRequest)).toBeNull()
+    expect(
+      await getEditablePost({ database: t.db, withAccess: owner.access.withCurrentRequest }, published.id)
+    ).toBeNull()
   })
 })

@@ -31,7 +31,8 @@ Locations and Admin routes. See the adoption guide for the explicit policy list.
 ## Calling the module
 
 ```ts
-const { authorization } = await c.var.resolveRequest()
+// In a route declared with `middleware: requireMember`
+const { authorization } = c.var
 
 const mayCreate = authorization.can({ action: "post.create" })
 const mayEdit = authorization.can({ action: "post.update", context: { post } })

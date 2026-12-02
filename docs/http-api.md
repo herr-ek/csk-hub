@@ -10,11 +10,27 @@ in [`apps/api/src/core/http`](../apps/api/src/core/http) for router creation, re
 schemas, errors, command responses, timestamps and cursor pagination. Document each route's
 failures with those helpers.
 
-For protected operations, call `c.var.resolveRequest()` once. It uses the request's session
-cookies and reloads the User so revocation, expiry, deactivation and role changes apply to the
-next operation. Take caller identity from the resolved actor. `GET /api/v1/me` (`getCurrentActor`)
-returns the application contract's actor facts. Use it when refreshing authority after a 401 or
-an account-status event.
+Protected operations declare the `requireMember` middleware in their route:
+`createRoute({ method, middleware: requireMember, path, ... })`. It resolves the request once,
+from its session cookies, and reloads the User, so revocation, expiry, deactivation and role
+changes apply to the next operation. It answers 401 or 403 before the input is validated when
+there is no active User. The handler then reads `c.var.actor`, `c.var.authorization` and
+`c.var.request` (the session facts, such as `impersonatedBy`). Don't add it with a router-wide
+`use()`: every feature router is mounted at the root, so the middleware would run for all paths.
+A router whose paths share a prefix, such as `/organisation/*`, may add it with
+`router.use("/prefix/*", requireMember, ...)`, followed by its own permission check.
+
+Build a feature's access object in the handler from those variables, with the feature's pure
+adapter: `postAccess(database, actor)`, `eventsAccess(database, actor)` or
+`messagingContext(database, actor, authorization)`. Then call services as `(deps, input)`, as
+[codebase structure](codebase-structure.md#service-dependencies) describes.
+
+Only routes that must answer without an active User call `c.var.resolveRequest()` themselves.
+The comment where `api/app.ts` mounts the routers lists them. No handler forwards Set-Cookie
+headers: the `bindRequest` middleware does that for every request.
+
+`GET /api/v1/me` (`getCurrentActor`) returns the application contract's actor facts. Use it
+when refreshing authority after a 401 or an account-status event.
 
 ## Contract generation
 

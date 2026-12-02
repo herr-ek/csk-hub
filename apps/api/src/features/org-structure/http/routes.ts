@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi"
-import { commandResponses, errorResponses, jsonBody, jsonResponse } from "@/core/http"
+import { commandResponses, errorResponses, jsonBody, jsonResponse, requireMember } from "@/core/http"
 import { cancelPreparedAppointment, endAppointment } from "../appointments"
 import { cskToday } from "../effective-reads"
 import { changeVoice, endMembership, placeSinger } from "../membership"
@@ -58,6 +58,7 @@ export const orgStructureRouter = createOrganisationRouter()
 orgStructureRouter.openapi(
   createRoute({
     method: "get",
+    middleware: requireMember,
     path: "/admin/overview",
     operationId: "getAdminOverview",
     summary: "What the Admin overview shows beside its links: what needs attention this year.",
@@ -85,7 +86,7 @@ orgStructureRouter.openapi(
     }
   }),
   async (c) => {
-    const { authorization } = await c.var.resolveRequest()
+    const { authorization } = c.var
     authorization.requirePermission({ action: "admin.access" })
     const attention = authorization.can({ action: "org.manage" })
       ? await getOrgAttention(c.var.services.database)
@@ -94,7 +95,7 @@ orgStructureRouter.openapi(
   }
 )
 
-orgStructureRouter.use("/organisation/*", organisationManager)
+orgStructureRouter.use("/organisation/*", requireMember, organisationManager)
 
 registerGroupRoutes(orgStructureRouter)
 registerHistoryRoutes(orgStructureRouter)

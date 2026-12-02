@@ -85,7 +85,7 @@ export function createEvent(
  * What the Event already had is kept even if it has been archived since: its Location, its
  * Organiser group and its Target groups. Anything newly chosen must be active.
  */
-export function updateEvent(database: Database, eventId: string, input: EventInput) {
+export function updateEvent(database: Database, { eventId, ...input }: EventInput & { eventId: string }) {
   return runEventCommand(database, async (tx) => {
     const [current] = await tx
       .select({ locationId: event.locationId, organiserGroupId: event.organiserGroupId })
@@ -117,7 +117,10 @@ export function updateEvent(database: Database, eventId: string, input: EventInp
  * Changes only the Event's Location, or clears it with null; its free-text place is left as it
  * is. A newly chosen Location must be active; the one the Event already has may stay archived.
  */
-export function setEventLocation(database: Database, eventId: string, locationId: string | null) {
+export function setEventLocation(
+  database: Database,
+  { eventId, locationId }: { eventId: string; locationId: string | null }
+) {
   return runEventCommand(database, async (tx) => {
     const [current] = await tx
       .select({ locationId: event.locationId })

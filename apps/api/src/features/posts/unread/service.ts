@@ -65,7 +65,10 @@ export async function listUnreadPostIds(database: Database, userId: string): Pro
 }
 
 /** Inserts nothing for missing, recalled, discarded or forbidden Posts. Existing markers survive edits. */
-export async function markPostRead(database: Database, userId: string, postId: string): Promise<boolean> {
+export async function markPostRead(
+  database: Database,
+  { userId, postId }: { userId: string; postId: string }
+): Promise<boolean> {
   if (!isPostId(postId)) return false
   return database.transaction(async (tx) => {
     const [reader] = await findReader(tx, userId).for("share")

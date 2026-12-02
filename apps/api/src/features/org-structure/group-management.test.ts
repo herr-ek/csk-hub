@@ -71,7 +71,10 @@ describe.skipIf(!database)("concrete Group management", () => {
         "4000-10-22"
       )
     )
-    expect(await renameGroup(t.db, groupId, "Renamed web")).toEqual({ success: false, error: "group-name-derived" })
+    expect(await renameGroup(t.db, { groupId: groupId, name: "Renamed web" })).toEqual({
+      success: false,
+      error: "group-name-derived"
+    })
     const before = await listDirectMemberships(t.db, groupId)
     expect(
       await updateOrganisationGroup(

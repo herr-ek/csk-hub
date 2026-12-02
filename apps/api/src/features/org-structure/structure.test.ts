@@ -58,7 +58,10 @@ describe.skipIf(!database)("Choir and Group structure", () => {
       success: false,
       error: "group-name-taken"
     })
-    expect(await renameGroup(t.db, first.id, " ")).toEqual({ success: false, error: "invalid-group-name" })
+    expect(await renameGroup(t.db, { groupId: first.id, name: " " })).toEqual({
+      success: false,
+      error: "invalid-group-name"
+    })
     expect(await archiveGroup(t.db, sectionId)).toEqual({ success: false, error: "section-archived-with-choir" })
     expectSuccess(await archiveGroup(t.db, choirId))
     expect(await t.db.select({ active: group.active }).from(group).where(eq(group.id, choirId))).toEqual([

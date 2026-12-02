@@ -6,7 +6,6 @@ import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
 import { createMiddleware } from "hono/factory"
 import {
-  type ApiEnv,
   commandResponses,
   createRouter,
   domainError,
@@ -14,7 +13,9 @@ import {
   errorResponses,
   instant,
   jsonBody,
-  jsonResponse
+  jsonResponse,
+  type MemberEnv,
+  requireMember
 } from "@/core/http"
 import {
   activateUserCommand,
@@ -28,7 +29,7 @@ import {
 import { findExistingEmails, inviteUser, inviteUsers } from "../invite-user"
 import { listUsers } from "../service"
 
-type UsersEnv = ApiEnv & { Variables: ApiEnv["Variables"] & { administration: UserAdministration } }
+type UsersEnv = { Variables: MemberEnv["Variables"] & { administration: UserAdministration } }
 
 const AdministeredUserSchema = z
   .object({
@@ -198,10 +199,9 @@ const routes = {
   })
 }
 
-/** Admits only those who may administer Users, before their input is read. */
+/** Admits only those who may administer Users, before their input is read. Runs after `requireMember`. */
 const userAdministrator = createMiddleware<UsersEnv>(async (c, next) => {
-  const { authorization } = await c.var.resolveRequest()
-  const actor = authorization.requirePermission({ action: "user.administer" })
+  const actor = c.var.authorization.requirePermission({ action: "user.administer" })
   c.set("administration", {
     database: c.var.services.database,
     authApi: c.var.services.auth.api,
@@ -221,7 +221,7 @@ function answer(c: Context<UsersEnv>, result: UserCommandResult) {
 /** User administration, mounted under `/api/v1`. */
 export const usersRouter = createRouter<UsersEnv>()
 
-usersRouter.use("/users/*", userAdministrator)
+usersRouter.use("/users/*", requireMember, userAdministrator)
 
 usersRouter.openapi(routes.listUsers, async (c) => {
   const users = await listUsers(c.var.administration.database)
@@ -274,7 +274,8 @@ usersRouter.openapi(routes.deactivateUser, async (c) =>
 
 usersRouter.openapi(routes.eraseUser, async (c) => {
   const { userId } = c.req.valid("param")
-  return answer(c, await eraseUserCommand(c.var.administration, userId, c.req.valid("json").confirmation))
+  const { confirmation } = c.req.valid("json")
+  return answer(c, await eraseUserCommand(c.var.administration, { userId, confirmation }))
 })
 
 usersRouter.openapi(routes.resendInvitation, async (c) =>
@@ -283,5 +284,6 @@ usersRouter.openapi(routes.resendInvitation, async (c) =>
 
 usersRouter.openapi(routes.changeUserRoles, async (c) => {
   const { userId } = c.req.valid("param")
-  return answer(c, await changeUserRoleCommand(c.var.administration, userId, c.req.valid("json").roles))
+  const { roles } = c.req.valid("json")
+  return answer(c, await changeUserRoleCommand(c.var.administration, { userId, roles }))
 })

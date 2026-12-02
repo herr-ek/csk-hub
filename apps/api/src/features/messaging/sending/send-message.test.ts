@@ -29,7 +29,7 @@ describe("sendMessage", () => {
     db.transaction.mockImplementationOnce((callback: (transaction: typeof tx) => unknown) => callback(tx))
 
     await expect(
-      sendMessage({ conversationId: "conversation-1", text: "Hello", idempotencyKey: "request-1" }, messaging)
+      sendMessage(messaging, { conversationId: "conversation-1", text: "Hello", idempotencyKey: "request-1" })
     ).rejects.toMatchObject({ kind: "conversation-recipient-inactive" })
 
     expect(requirePermission).toHaveBeenCalledTimes(1)

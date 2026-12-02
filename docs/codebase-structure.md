@@ -62,6 +62,22 @@ for route implementation, authority resolution, and SDK generation. Routes sched
 delivery through `c.var.services.scheduleDelivery()` after their write commits. See the
 [authorization guide](authorization.md) for transaction boundaries.
 
+### Service dependencies
+
+Every exported API service or command takes `(deps, input)`:
+
+- `deps` comes first. It is the feature's access object, such as `PostAccess`
+  (`{ database, withAccess }`), `EventsAccess` or `MessagingContext`, or `database` alone when
+  the function needs no actor.
+- `input` holds the operation's arguments, as one object when there is more than one:
+  `saveDraftCommand(access, { postId, content, publish, revision })`.
+
+Pass infrastructure with state or side effects as a dependency: the database, Better Auth,
+the delivery scheduler, and later the Redis broker and the mail sender. The API's host builds
+them once, and tests replace them. Services take `database` as an argument instead of importing
+a global, so they can run inside a caller's transaction and on a test database. Read-only
+configuration (`getEnv()`) and the logger may be imported directly.
+
 `apps/web/src/app` composes routes, layouts, and the query client. Keep routes thin.
 Features export their screens through their entrypoint and query options separately.
 Keep screen layout and orchestration in the screen, with reads and writes in focused

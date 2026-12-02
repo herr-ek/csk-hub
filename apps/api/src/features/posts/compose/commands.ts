@@ -18,8 +18,6 @@ export type PostWriteResult<Success extends object = object> =
   | { status: "unavailable" }
   | { status: "conflict" }
 
-export type PostCommandDependencies = { database: Database; withAccess: PostAccess }
-type Dependencies = PostCommandDependencies
 type PostAction = "post.create" | "post.update" | "post.publish" | "post.unpublish" | "post.discard"
 
 async function writePost<Saved extends { id: string }>(
@@ -29,7 +27,7 @@ async function writePost<Saved extends { id: string }>(
   content: lifecycle.PostContent | undefined,
   publishing: boolean,
   write: (actorId: string, tx: Database) => Promise<Saved | null>,
-  { database, withAccess }: Dependencies
+  { database, withAccess }: PostAccess
 ): Promise<PostWriteResult<Omit<Saved, "id">>> {
   try {
     return await withAccess(async (access, tx) => {
@@ -85,9 +83,8 @@ async function writePost<Saved extends { id: string }>(
 
 /** Validate content before calling; identity, relationships and resources are reloaded here. */
 export async function createPostCommand(
-  content: lifecycle.PostContent,
-  publish: boolean,
-  dependencies: Dependencies
+  access: PostAccess,
+  { content, publish }: { content: lifecycle.PostContent; publish: boolean }
 ): Promise<PostWriteResult> {
   return writePost(
     "post.create",
@@ -96,17 +93,19 @@ export async function createPostCommand(
     content,
     publish,
     (authorId, tx) => lifecycle.createPost(tx, { authorId, content, publish }),
-    dependencies
+    access
   )
 }
 
 /** Revision is mandatory for existing resources; stale saves preserve newer content. */
 export async function saveDraftCommand(
-  postId: string,
-  content: lifecycle.PostContent,
-  publish: boolean,
-  revision: number,
-  dependencies: Dependencies
+  access: PostAccess,
+  {
+    postId,
+    content,
+    publish,
+    revision
+  }: { postId: string; content: lifecycle.PostContent; publish: boolean; revision: number }
 ): Promise<PostWriteResult> {
   return writePost(
     publish ? "post.publish" : "post.update",
@@ -115,15 +114,13 @@ export async function saveDraftCommand(
     content,
     publish,
     (authorId, tx) => lifecycle.saveDraft(tx, { postId, authorId, content, publish }),
-    dependencies
+    access
   )
 }
 
 export async function editPublishedPostCommand(
-  postId: string,
-  content: lifecycle.PostContent,
-  revision: number,
-  dependencies: Dependencies
+  access: PostAccess,
+  { postId, content, revision }: { postId: string; content: lifecycle.PostContent; revision: number }
 ): Promise<PostWriteResult> {
   return writePost(
     "post.update",
@@ -132,14 +129,13 @@ export async function editPublishedPostCommand(
     content,
     false,
     (actorId, tx) => lifecycle.editPublishedPost(tx, { postId, actorId, content }),
-    dependencies
+    access
   )
 }
 
 export async function unpublishPostCommand(
-  postId: string,
-  revision: number,
-  dependencies: Dependencies
+  access: PostAccess,
+  { postId, revision }: { postId: string; revision: number }
 ): Promise<PostWriteResult<{ unpublishedTo: UnpublishedTo }>> {
   return writePost(
     "post.unpublish",
@@ -160,14 +156,13 @@ export async function unpublishPostCommand(
           }
         : null
     },
-    dependencies
+    access
   )
 }
 
 export async function discardDraftCommand(
-  postId: string,
-  revision: number,
-  dependencies: Dependencies
+  access: PostAccess,
+  { postId, revision }: { postId: string; revision: number }
 ): Promise<PostWriteResult> {
   return writePost(
     "post.discard",
@@ -176,6 +171,6 @@ export async function discardDraftCommand(
     undefined,
     false,
     async (authorId, tx) => ((await lifecycle.discardDraft(tx, { postId, authorId })) ? { id: postId } : null),
-    dependencies
+    access
   )
 }

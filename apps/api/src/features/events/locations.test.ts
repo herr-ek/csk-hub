@@ -22,13 +22,15 @@ describe.skipIf(!database)("Locations", () => {
     )
     expect(await locationRow(id)).toEqual({ id, name, address: "Chalmersplatsen 1", mapUrl: null, active: true })
 
-    expectSuccess(await updateLocation(t.db, id, { name, address: null, mapUrl: "https://maps.example.com/?q=1" }))
+    expectSuccess(
+      await updateLocation(t.db, { locationId: id, name, address: null, mapUrl: "https://maps.example.com/?q=1" })
+    )
     expect(await locationRow(id)).toMatchObject({ address: null, mapUrl: "https://maps.example.com/?q=1" })
 
     expectSuccess(await archiveLocation(t.db, id))
     expect((await locationRow(id))?.active).toBe(false)
     expect(await archiveLocation(t.db, id)).toEqual({ success: false, error: "location-archived" })
-    expect(await updateLocation(t.db, id, { name })).toEqual({ success: false, error: "location-archived" })
+    expect(await updateLocation(t.db, { locationId: id, name })).toEqual({ success: false, error: "location-archived" })
   })
 
   test("keeps names unique among active Locations only", async () => {
@@ -46,7 +48,7 @@ describe.skipIf(!database)("Locations", () => {
       success: false,
       error: "invalid-map-url"
     })
-    expect(await updateLocation(t.db, crypto.randomUUID(), { name: "X" })).toEqual({
+    expect(await updateLocation(t.db, { locationId: crypto.randomUUID(), name: "X" })).toEqual({
       success: false,
       error: "location-not-found"
     })

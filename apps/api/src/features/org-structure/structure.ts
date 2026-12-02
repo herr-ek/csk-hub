@@ -7,7 +7,7 @@ import { RuleViolation, runOrgStructureCommand } from "./operation"
 
 export const SECTIONS_PER_CHOIR = 4
 
-export function renameGroup(database: Database, groupId: string, name: string) {
+export function renameGroup(database: Database, { groupId, name }: { groupId: string; name: string }) {
   return runOrgStructureCommand(database, async (tx) => {
     const [current] = await tx.select().from(group).where(eq(group.id, groupId)).for("update")
     if (!current) throw new RuleViolation("group-not-found")

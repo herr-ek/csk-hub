@@ -26,8 +26,8 @@ async function requireActiveUsers(tx: Transaction, ids: string[]) {
 }
 
 export async function createGroupConversation(
-  input: { name: unknown; memberIds: string[]; idempotencyKey: string },
-  context: MessagingContext
+  context: MessagingContext,
+  input: { name: unknown; memberIds: string[]; idempotencyKey: string }
 ) {
   const { database, authorize } = context
   const name = normalizeGroupName(input.name)
@@ -75,8 +75,8 @@ export async function createGroupConversation(
 }
 
 export async function addGroupConversationMembers(
-  input: { conversationId: string; memberIds: string[] },
-  context: MessagingContext
+  context: MessagingContext,
+  input: { conversationId: string; memberIds: string[] }
 ) {
   const { database, authorize } = context
   const ids = groupMemberIds(input.memberIds)
@@ -115,8 +115,8 @@ export async function addGroupConversationMembers(
 }
 
 export async function renameGroupConversation(
-  input: { conversationId: string; name: unknown },
-  context: MessagingContext
+  context: MessagingContext,
+  input: { conversationId: string; name: unknown }
 ) {
   const { database, authorize } = context
   const name = normalizeGroupName(input.name)
@@ -133,7 +133,7 @@ export async function renameGroupConversation(
   })
 }
 
-export async function leaveGroupConversation(conversationId: string, context: MessagingContext) {
+export async function leaveGroupConversation(context: MessagingContext, conversationId: string) {
   const { database, authorize } = context
   return database.transaction(async (tx) => {
     const { userId } = await authorize({ action: "app.access" }, tx)

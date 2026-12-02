@@ -1,32 +1,28 @@
 import type { EventResult } from "@csk-hub/shared/features/events/model"
 import type { Context } from "hono"
+import { createMiddleware } from "hono/factory"
+import type { AuthorizationActor } from "@/core/authz"
 import { authorizationForValidatedUser } from "@/core/authz/authorization"
-import { type ApiEnv, domainError } from "@/core/http"
+import type { Database } from "@/core/db"
+import { domainError, type MemberEnv } from "@/core/http"
 import type { EventsAccess, getEventManagementCapabilities } from "../access"
 
 /**
- * The request's validated actor, and Events access that resolves the actor afresh inside each
- * transaction, as the module's protected reads and commands expect.
+ * Events access for the request's actor, resolving them afresh inside each transaction, as the
+ * module's protected reads and commands expect.
  */
-export async function caller(c: Context<ApiEnv>) {
-  const { authorization } = await c.var.resolveRequest()
-  const actor = authorization.requirePermission({ action: "app.access" })
-  const access: EventsAccess = {
-    database: c.var.services.database,
-    authorize: authorizationForValidatedUser(c.var.services.database, actor.userId).forCurrentRequest
-  }
-  return { authorization, actor, access }
+export function eventsAccess(database: Database, actor: AuthorizationActor): EventsAccess {
+  return { database, authorize: authorizationForValidatedUser(database, actor.userId).forCurrentRequest }
 }
 
-/** The caller must hold `event.administer` before anything is read or written. */
-export async function administrator(c: Context<ApiEnv>) {
-  const { authorization, access } = await caller(c)
-  authorization.requirePermission({ action: "event.administer" })
-  return access
-}
+/** Admits only those who may administer Events, before anything is read or written. Runs after `requireMember`. */
+export const eventAdministrator = createMiddleware<MemberEnv>(async (c, next) => {
+  c.var.authorization.requirePermission({ action: "event.administer" })
+  await next()
+})
 
 /** A refused command's 409, or 204 after waking delivery for the change it committed. */
-export function eventChanged(c: Context<ApiEnv>, result: EventResult<unknown>) {
+export function eventChanged(c: Context<MemberEnv>, result: EventResult<unknown>) {
   if (!result.success) return domainError(c, result.error)
   c.var.services.scheduleDelivery()
   return c.body(null, 204)

@@ -23,8 +23,8 @@ describeWithDatabase("protected Event calendar", database, (t) => {
       readSession: async () => (viewer ? { user: { id: viewer } } : null)
     }).forCurrentRequest
   }
-  const getCurrentEventPage = (eventId: string, now: Date) => currentPage(eventId, now, access)
-  const listCurrentUpcomingEvents = (now: Date) => currentList(now, access)
+  const getCurrentEventPage = (eventId: string, now: Date) => currentPage(access, { eventId, now })
+  const listCurrentUpcomingEvents = (now: Date) => currentList(access, now)
 
   test("fresh calendar reads agree on scheduled future departure and retained viewing from Event start", async () => {
     viewer = await t.user()
@@ -46,7 +46,7 @@ describeWithDatabase("protected Event calendar", database, (t) => {
         createdBy: null
       })
     )
-    expectSuccess(await changeEventStatus(t.db, stored.id, "Published"))
+    expectSuccess(await changeEventStatus(t.db, { eventId: stored.id, status: "Published" }))
     const before = new Date("2026-09-30")
     expect(await getCurrentEventPage(stored.id, before)).toMatchObject({ id: stored.id })
     expect((await listCurrentUpcomingEvents(before)).events.map(({ id }) => id)).toContain(stored.id)

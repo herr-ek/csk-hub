@@ -95,7 +95,10 @@ export async function deactivateUserCommand(context: UserAdministration, userId:
   )
 }
 
-export async function eraseUserCommand(context: UserAdministration, userId: string, confirmation: string | undefined) {
+export async function eraseUserCommand(
+  context: UserAdministration,
+  { userId, confirmation }: { userId: string; confirmation: string | undefined }
+) {
   const target = await getUser(context.database, userId)
   if (!target) return refuse("user-not-found")
   if (target.id === context.actorId) return refuse("cannot-change-self")
@@ -113,7 +116,10 @@ export async function resendInvitationCommand(context: UserAdministration, userI
   return sent ? { ok: true } : refuse("unavailable")
 }
 
-export async function changeUserRoleCommand(context: UserAdministration, userId: string, requested: AccessRole[]) {
+export async function changeUserRoleCommand(
+  context: UserAdministration,
+  { userId, roles: requested }: { userId: string; roles: AccessRole[] }
+) {
   const target = await getUser(context.database, userId)
   if (!target) return refuse("user-not-found")
   if (target.id === context.actorId) return refuse("cannot-change-self")

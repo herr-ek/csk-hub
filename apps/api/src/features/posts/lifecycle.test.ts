@@ -23,24 +23,27 @@ describeWithDatabase("a Post's lifecycle", database, ({ db, drop }) => {
   afterAll(() => drop())
 
   let viewerId: string
-  function authorizeAs(id: string) {
-    return createAuthorization({ database: db, readSession: async () => ({ user: { id }, session: {} }) })
-      .withCurrentRequest
+  function accessAs(id: string, database = db) {
+    const authorization = createAuthorization({
+      database: db,
+      readSession: async () => ({ user: { id }, session: {} })
+    })
+    return { database, withAccess: authorization.withCurrentRequest }
   }
-  function listNewsFeed(page: Parameters<typeof reads.listNewsFeed>[0] = {}, database = db) {
-    return reads.listNewsFeed(page, database, authorizeAs(viewerId))
+  function listNewsFeed(page: Parameters<typeof reads.listNewsFeed>[1] = {}, database = db) {
+    return reads.listNewsFeed(accessAs(viewerId, database), page)
   }
   function listLatestPosts(count: number, database = db) {
-    return reads.listLatestPosts(count, database, authorizeAs(viewerId))
+    return reads.listLatestPosts(accessAs(viewerId, database), count)
   }
   function getPublishedPost(id: string, database = db) {
-    return reads.getPublishedPost(id, database, authorizeAs(viewerId))
+    return reads.getPublishedPost(accessAs(viewerId, database), id)
   }
   function listDraftsByAuthor(id: string, database = db) {
-    return reads.listOwnDrafts(database, authorizeAs(id))
+    return reads.listOwnDrafts(accessAs(id, database))
   }
   function getEditablePost(postId: string, id: string, database = db) {
-    return reads.getEditablePost(postId, database, authorizeAs(id))
+    return reads.getEditablePost(accessAs(id, database), postId)
   }
 
   async function newAdmin() {

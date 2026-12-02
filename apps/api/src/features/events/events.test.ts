@@ -309,11 +309,10 @@ describe.skipIf(!database)("Events commands", () => {
         })
       )
       expectSuccess(
-        await updateEvent(
-          t.db,
-          id,
-          eventInput({ type: "Gig", gig: { contactName: "Eva Berg" }, rehearsal: { leaderUserId: leader } })
-        )
+        await updateEvent(t.db, {
+          eventId: id,
+          ...eventInput({ type: "Gig", gig: { contactName: "Eva Berg" }, rehearsal: { leaderUserId: leader } })
+        })
       )
       expect((await eventRow(id)).type).toBe("Gig")
       const { rehearsals, gigs, socials } = await extensionsOf(id)
@@ -326,7 +325,7 @@ describe.skipIf(!database)("Events commands", () => {
 
     test("leaves the Event as it was when the change is refused", async () => {
       const { id } = expectSuccess(await createEvent(t.db, { ...eventInput({ type: "Rehearsal" }), createdBy: null }))
-      expect(await updateEvent(t.db, id, eventInput({ type: "Gig", title: "" }))).toEqual({
+      expect(await updateEvent(t.db, { eventId: id, ...eventInput({ type: "Gig", title: "" }) })).toEqual({
         success: false,
         error: "title-required"
       })
@@ -350,12 +349,14 @@ describe.skipIf(!database)("Events commands", () => {
       expect(await read()).toEqual(details)
 
       const reordered = [details[2], details[0]] as typeof details
-      expectSuccess(await updateEvent(t.db, id, eventInput({ details: reordered })))
+      expectSuccess(await updateEvent(t.db, { eventId: id, ...eventInput({ details: reordered }) }))
       expect(await read()).toEqual(reordered)
-      expectSuccess(await updateEvent(t.db, id, eventInput({ details: reordered })))
+      expectSuccess(await updateEvent(t.db, { eventId: id, ...eventInput({ details: reordered }) }))
       expect(await read()).toEqual(reordered)
 
-      expect(await updateEvent(t.db, id, eventInput({ details: [{ label: "Bring", value: " " }] }))).toEqual({
+      expect(
+        await updateEvent(t.db, { eventId: id, ...eventInput({ details: [{ label: "Bring", value: " " }] }) })
+      ).toEqual({
         success: false,
         error: "detail-incomplete"
       })
@@ -373,16 +374,15 @@ describe.skipIf(!database)("Events commands", () => {
       await t.archiveGroup(gigGroup)
 
       expectSuccess(
-        await updateEvent(
-          t.db,
-          id,
-          eventInput({
+        await updateEvent(t.db, {
+          eventId: id,
+          ...eventInput({
             targets: [
               { groupId: gigGroup, voiceFamily: null },
               { groupId: kk, voiceFamily: "T" }
             ]
           })
-        )
+        })
       )
       const rows = await t.db
         .select({ groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
@@ -390,7 +390,7 @@ describe.skipIf(!database)("Events commands", () => {
         .where(eq(eventTarget.eventId, id))
       expect(rows).toHaveLength(2)
 
-      expectSuccess(await updateEvent(t.db, id, eventInput({ targets: [] })))
+      expectSuccess(await updateEvent(t.db, { eventId: id, ...eventInput({ targets: [] }) }))
       expect(await t.db.select().from(eventTarget).where(eq(eventTarget.eventId, id))).toEqual([])
     })
 
@@ -399,11 +399,11 @@ describe.skipIf(!database)("Events commands", () => {
       const { id } = expectSuccess(await createEvent(t.db, { ...eventInput({ locationId }), createdBy: null }))
       expectSuccess(await archiveLocation(t.db, locationId))
 
-      expectSuccess(await updateEvent(t.db, id, eventInput({ locationId, title: "Renamed" })))
+      expectSuccess(await updateEvent(t.db, { eventId: id, ...eventInput({ locationId, title: "Renamed" }) }))
       expect((await eventRow(id)).locationId).toBe(locationId)
 
       const other = expectSuccess(await createEvent(t.db, { ...eventInput(), createdBy: null }))
-      expect(await updateEvent(t.db, other.id, eventInput({ locationId }))).toEqual({
+      expect(await updateEvent(t.db, { eventId: other.id, ...eventInput({ locationId }) })).toEqual({
         success: false,
         error: "location-archived"
       })
@@ -415,19 +415,21 @@ describe.skipIf(!database)("Events commands", () => {
       const { id } = expectSuccess(
         await createEvent(t.db, { ...eventInput({ participationMode: "ResponseRequired" }), createdBy: null })
       )
-      expectSuccess(await changeEventStatus(t.db, id, "Published"))
+      expectSuccess(await changeEventStatus(t.db, { eventId: id, status: "Published" }))
       await t.db.insert(eventResponse).values({ eventId: id, userId: await t.user(), answer: "Yes" })
 
-      expect(await updateEvent(t.db, id, eventInput({ participationMode: "None" }))).toEqual({
+      expect(await updateEvent(t.db, { eventId: id, ...eventInput({ participationMode: "None" }) })).toEqual({
         success: false,
         error: "participation-mode-locked"
       })
       // Between the two response modes nothing is stranded.
-      expectSuccess(await updateEvent(t.db, id, eventInput({ participationMode: "ResponseRequiredStrict" })))
+      expectSuccess(
+        await updateEvent(t.db, { eventId: id, ...eventInput({ participationMode: "ResponseRequiredStrict" }) })
+      )
     })
 
     test("refuses an Event that does not exist", async () => {
-      expect(await updateEvent(t.db, crypto.randomUUID(), eventInput())).toEqual({
+      expect(await updateEvent(t.db, { eventId: crypto.randomUUID(), ...eventInput() })).toEqual({
         success: false,
         error: "event-not-found"
       })

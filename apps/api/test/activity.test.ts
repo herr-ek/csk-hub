@@ -81,14 +81,14 @@ if (!process.env.CSK_ACTIVITY_TEST) {
       }
     })
     const messaging = { database: testDatabase.db, authorize: requirePermission }
-    const startDirectConversation = (input: Parameters<typeof sending.startDirectConversation>[0]) =>
-      sending.startDirectConversation(input, messaging)
-    const sendMessage = (input: Parameters<typeof sending.sendMessage>[0]) => sending.sendMessage(input, messaging)
-    const createGroupConversation = (input: Parameters<typeof groups.createGroupConversation>[0]) =>
-      groups.createGroupConversation(input, messaging)
-    const leaveGroupConversation = (conversationId: string) => groups.leaveGroupConversation(conversationId, messaging)
+    const startDirectConversation = (input: Parameters<typeof sending.startDirectConversation>[1]) =>
+      sending.startDirectConversation(messaging, input)
+    const sendMessage = (input: Parameters<typeof sending.sendMessage>[1]) => sending.sendMessage(messaging, input)
+    const createGroupConversation = (input: Parameters<typeof groups.createGroupConversation>[1]) =>
+      groups.createGroupConversation(messaging, input)
+    const leaveGroupConversation = (conversationId: string) => groups.leaveGroupConversation(messaging, conversationId)
     const markConversationRead = (conversationId: string, sequence: number, token: string) =>
-      reading.markConversationRead(conversationId, sequence, token, messaging)
+      reading.markConversationRead(messaging, { conversationId, sequence, token })
     const { MAX_DELIVERY_ATTEMPTS, dispatchActivity, nextActivityDelay, pendingActivityStats, pruneActivity } =
       await import("@/core/realtime/dispatch")
     const { startActivityWorker } = await import("@/core/realtime/worker")
@@ -652,7 +652,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         await saveDraft(testDatabase.db, { authorId: member.userId, postId: post.id, content, publish: true })
         expect((await testDatabase.db.select().from(activityDelivery))[0]?.change).toEqual({ kind: "posts.changed" })
         expect(await nextUnreadPostChangeAt(testDatabase.db, member.userId)).toBeGreaterThan(Date.now())
-        await markPostRead(testDatabase.db, member.userId, post.id)
+        await markPostRead(testDatabase.db, { userId: member.userId, postId: post.id })
         expect(
           (await testDatabase.db.select().from(activityDelivery)).some((row) => row.change.kind === "unread.changed")
         ).toBe(true)
@@ -688,7 +688,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           failed: 0,
           failureCategories: {}
         })
-        expect(await notifyUsers(broadcast, "Rehearsal moved")).toEqual({
+        expect(await notifyUsers(broadcast, { message: "Rehearsal moved" })).toEqual({
           success: true,
           delivery: "queued",
           queued: 1

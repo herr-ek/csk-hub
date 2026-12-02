@@ -22,23 +22,26 @@ describe.skipIf(!database)("Events lifecycle", () => {
 
   test("publishes a Draft, cancels it and reinstates it", async () => {
     const id = await newDraft()
-    expectSuccess(await changeEventStatus(t.db, id, "Published"))
+    expectSuccess(await changeEventStatus(t.db, { eventId: id, status: "Published" }))
     expect(await statusOf(id)).toBe("Published")
-    expectSuccess(await changeEventStatus(t.db, id, "Cancelled"))
+    expectSuccess(await changeEventStatus(t.db, { eventId: id, status: "Cancelled" }))
     expect(await statusOf(id)).toBe("Cancelled")
-    expectSuccess(await changeEventStatus(t.db, id, "Published"))
+    expectSuccess(await changeEventStatus(t.db, { eventId: id, status: "Published" }))
     expect(await statusOf(id)).toBe("Published")
   })
 
   test("never returns a Published Event to Draft, nor cancels a Draft", async () => {
     const id = await newDraft()
-    expect(await changeEventStatus(t.db, id, "Cancelled")).toEqual({
+    expect(await changeEventStatus(t.db, { eventId: id, status: "Cancelled" })).toEqual({
       success: false,
       error: "status-change-not-allowed"
     })
-    expectSuccess(await changeEventStatus(t.db, id, "Published"))
-    expect(await changeEventStatus(t.db, id, "Draft")).toEqual({ success: false, error: "status-change-not-allowed" })
-    expect(await changeEventStatus(t.db, id, "Published")).toEqual({
+    expectSuccess(await changeEventStatus(t.db, { eventId: id, status: "Published" }))
+    expect(await changeEventStatus(t.db, { eventId: id, status: "Draft" })).toEqual({
+      success: false,
+      error: "status-change-not-allowed"
+    })
+    expect(await changeEventStatus(t.db, { eventId: id, status: "Published" })).toEqual({
       success: false,
       error: "status-change-not-allowed"
     })
@@ -46,7 +49,7 @@ describe.skipIf(!database)("Events lifecycle", () => {
   })
 
   test("refuses an Event that does not exist", async () => {
-    expect(await changeEventStatus(t.db, crypto.randomUUID(), "Published")).toEqual({
+    expect(await changeEventStatus(t.db, { eventId: crypto.randomUUID(), status: "Published" })).toEqual({
       success: false,
       error: "event-not-found"
     })
@@ -58,7 +61,8 @@ describe.skipIf(!database)("Events lifecycle", () => {
     // Nothing in this module records Responses, Registrations or Attendance, so they are written directly.
     const responded = await newDraft({ participationMode: "ResponseRequired" })
     const registered = await newDraft({ type: "Social" })
-    for (const id of [responded, registered]) expectSuccess(await changeEventStatus(t.db, id, "Published"))
+    for (const id of [responded, registered])
+      expectSuccess(await changeEventStatus(t.db, { eventId: id, status: "Published" }))
     const [lucas, maja] = [await t.user("Lucas"), await t.user("Maja")]
     await t.db.insert(eventResponse).values([
       { eventId: responded, userId: lucas, answer: "Yes" },
@@ -66,7 +70,7 @@ describe.skipIf(!database)("Events lifecycle", () => {
     ])
     await t.db.insert(eventAttendance).values({ eventId: responded, userId: lucas, status: "Present" })
     await t.db.insert(eventRegistration).values({ eventId: registered, userId: maja })
-    expectSuccess(await changeEventStatus(t.db, responded, "Cancelled"))
+    expectSuccess(await changeEventStatus(t.db, { eventId: responded, status: "Cancelled" }))
 
     expect(await getEventDeletionImpact(t.db, responded)).toEqual({ responses: 2, registrations: 0, attendance: 1 })
     expect(await getEventDeletionImpact(t.db, registered)).toEqual({ responses: 0, registrations: 1, attendance: 0 })

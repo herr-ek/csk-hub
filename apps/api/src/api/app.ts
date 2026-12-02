@@ -1,15 +1,6 @@
 import { oauthProviderAuthServerMetadata } from "@better-auth/oauth-provider"
 import { bodyLimit } from "hono/body-limit"
-import { createMiddleware } from "hono/factory"
-import {
-  type ApiEnv,
-  type ApiHost,
-  type ApiServices,
-  apiError,
-  createRequestResolver,
-  createRouter,
-  handleApiError
-} from "@/core/http"
+import { type ApiHost, apiError, bindRequest, createRequestResolver, createRouter, handleApiError } from "@/core/http"
 import { createRealtimeRouter } from "@/core/realtime/http"
 import { accountRouter } from "@/features/account/http"
 import { eventsRouter } from "@/features/events/http"
@@ -63,27 +54,17 @@ export function createApi(host?: ApiHost) {
     api.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw))
   }
 
-  const bound = host && {
-    services: {
-      auth: host.auth,
-      database: host.database,
-      scheduleDelivery: host.scheduleDelivery ?? (() => {})
-    } satisfies ApiServices,
-    resolveRequest: host.resolveRequest ?? createRequestResolver(host.auth, host.database)
-  }
+  // Contract generation builds the API without a host, so there is nothing to bind.
+  const bindHostRequest = host
+    ? [
+        bindRequest(
+          { auth: host.auth, database: host.database, scheduleDelivery: host.scheduleDelivery ?? (() => {}) },
+          host.resolveRequest ?? createRequestResolver(host.auth, host.database)
+        )
+      ]
+    : []
 
-  const bindRequest = createMiddleware<ApiEnv>(async (c, next) => {
-    if (!bound) return next()
-    const { services, resolveRequest } = bound
-    const sessionCookies = new Headers()
-    c.set("services", services)
-    c.set("resolveRequest", () => resolveRequest(c.req.raw.headers, sessionCookies))
-    await next()
-    // A revoked or expired session is cleared by the cookies Better Auth sets during validation.
-    for (const cookie of sessionCookies.getSetCookie()) c.header("Set-Cookie", cookie, { append: true })
-  })
-
-  api.use(`${APPLICATION_API_PREFIX}/*`, bindRequest, async (c, next) => {
+  api.use(`${APPLICATION_API_PREFIX}/*`, ...bindHostRequest, async (c, next) => {
     await next()
     // Every operation is personalised by the caller's session; nothing may be shared-cached.
     c.header("Cache-Control", "private, no-store")
@@ -99,7 +80,7 @@ export function createApi(host?: ApiHost) {
   })
 
   // Paths fixed by the browser's EventSource; Messaging decides who may receive what.
-  api.use("/api/realtime/*", bindRequest, async (c, next) => {
+  api.use("/api/realtime/*", ...bindHostRequest, async (c, next) => {
     // The same Origin rule, and a cross-origin page may not open the User's event stream either.
     const origin = c.req.header("origin")
     const required = !SAFE_METHODS.has(c.req.method) || origin !== undefined
@@ -109,6 +90,10 @@ export function createApi(host?: ApiHost) {
   api.use(REALTIME_ACK_PATH, limitBody)
   api.route("/api/realtime", createRealtimeRouter(conversationActivityPolicy, host?.shutdown))
 
+  // Every operation here declares `requireMember`, which admits only an active User, except:
+  // - `activateAccount`, which runs on the magic-link session before the User has a password;
+  // - `removePushSubscription`, which a User no longer active may still call when signing out.
+  // Realtime, above, resolves the request itself, so it can answer 204 instead of 401.
   const applicationRoutes = createRouter()
     .route("/", currentActorRouter)
     .route("/", accountRouter)

@@ -21,23 +21,24 @@ export type PreviewDate = { date: IsoDate; taken: boolean }
  * day, so the generator can leave it unticked. Runs in the `event.scheduleRehearsals` scope.
  */
 export function previewRehearsalSeries(
-  input: { choirGroupId: string; weekday: Weekday; firstDay: string; lastDay: string },
   access: EventsAccess,
-  now: Date = new Date()
+  {
+    now = new Date(),
+    ...input
+  }: { choirGroupId: string; weekday: Weekday; firstDay: string; lastDay: string; now?: Date }
 ): Promise<EventResult<PreviewDate[]>> {
-  return withRehearsalSchedulePermission(async (database) => {
+  return withRehearsalSchedulePermission(access, async (database) => {
     const dates = weeklyDates(input.weekday, input.firstDay, input.lastDay, stockholmDate(now))
     if (!dates.success) return dates
     const taken = await takenRehearsalDates(database, input.choirGroupId, dates.data)
     return { success: true, data: dates.data.map((date) => ({ date, taken: taken.has(date) })) }
-  }, access)
+  })
 }
 
 /** One Series of Draft Rehearsals for a whole Choir, created by the scope's actor. */
-export function createScheduledSeries(input: Omit<RehearsalSeriesInput, "createdBy">, access: EventsAccess) {
-  return withRehearsalSchedulePermission(
-    (database, scope) => createRehearsalSeries(database, { ...input, createdBy: scope.actorId }),
-    access
+export function createScheduledSeries(access: EventsAccess, input: Omit<RehearsalSeriesInput, "createdBy">) {
+  return withRehearsalSchedulePermission(access, (database, scope) =>
+    createRehearsalSeries(database, { ...input, createdBy: scope.actorId })
   )
 }
 
@@ -46,39 +47,37 @@ export function createScheduledSeries(input: Omit<RehearsalSeriesInput, "created
  * `event.changeStatus` in the schedule scope, so only a Choir's Series Rehearsals can be
  * published here; any that is no longer a Draft is left as it is. Returns how many were published.
  */
-export function publishRehearsalDrafts(eventIds: readonly string[], access: EventsAccess) {
-  return withRehearsalSchedulePermission(
-    (database, schedule) =>
-      runEventCommand(database, async (tx) => {
-        const drafts = await tx
-          .select({
-            id: event.id,
-            organiserGroupId: event.organiserGroupId,
-            type: event.type,
-            seriesId: event.seriesId
-          })
-          .from(event)
-          .where(and(inArray(event.id, [...eventIds]), eq(event.status, "Draft")))
-          .orderBy(event.id)
-          .for("update")
-        if (drafts.length === 0) return 0
-        const draftIds = drafts.map(({ id }) => id)
-        const selection = inArray(event.id, draftIds)
-        const targets = await tx
-          .select({ eventId: eventTarget.eventId, groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
-          .from(eventTarget)
-          .where(inArray(eventTarget.eventId, draftIds))
-        for (const draft of drafts) {
-          const context = schedule.eventContext({
-            ...draft,
-            targets: targets.filter(({ eventId }) => eventId === draft.id)
-          })
-          schedule.access.requirePermission({ action: "event.changeStatus", context })
-        }
-        await tx.update(event).set({ status: "Published" }).where(selection)
-        await queueEventRefresh(tx, await eventRefreshRecipients(tx, selection))
-        return drafts.length
-      }),
-    access
+export function publishRehearsalDrafts(access: EventsAccess, eventIds: readonly string[]) {
+  return withRehearsalSchedulePermission(access, (database, schedule) =>
+    runEventCommand(database, async (tx) => {
+      const drafts = await tx
+        .select({
+          id: event.id,
+          organiserGroupId: event.organiserGroupId,
+          type: event.type,
+          seriesId: event.seriesId
+        })
+        .from(event)
+        .where(and(inArray(event.id, [...eventIds]), eq(event.status, "Draft")))
+        .orderBy(event.id)
+        .for("update")
+      if (drafts.length === 0) return 0
+      const draftIds = drafts.map(({ id }) => id)
+      const selection = inArray(event.id, draftIds)
+      const targets = await tx
+        .select({ eventId: eventTarget.eventId, groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+        .from(eventTarget)
+        .where(inArray(eventTarget.eventId, draftIds))
+      for (const draft of drafts) {
+        const context = schedule.eventContext({
+          ...draft,
+          targets: targets.filter(({ eventId }) => eventId === draft.id)
+        })
+        schedule.access.requirePermission({ action: "event.changeStatus", context })
+      }
+      await tx.update(event).set({ status: "Published" }).where(selection)
+      await queueEventRefresh(tx, await eventRefreshRecipients(tx, selection))
+      return drafts.length
+    })
   )
 }

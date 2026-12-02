@@ -9,10 +9,8 @@ import { getDirectCounterpartId } from "../../model/direct-conversation"
 import { verifiesReadToken } from "./read-token"
 
 export async function markConversationRead(
-  conversationId: string,
-  sequence: number,
-  token: string,
-  context: MessagingContext
+  context: MessagingContext,
+  { conversationId, sequence, token }: { conversationId: string; sequence: number; token: string }
 ): Promise<boolean> {
   const { database, authorize } = context
   return database.transaction(async (tx) => {

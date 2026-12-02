@@ -152,9 +152,8 @@ async function getGroupConversationPage(
 }
 
 export async function getConversationPage(
-  conversationId: string,
-  beforeSequence: number | undefined,
-  context: MessagingContext
+  context: MessagingContext,
+  { conversationId, beforeSequence }: { conversationId: string; beforeSequence?: number }
 ) {
   const { database } = context
   const [target] = await database

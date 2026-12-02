@@ -6,6 +6,7 @@ import {
   errorResponses,
   instant,
   jsonResponse,
+  requireMember,
   validationFailure
 } from "@/core/http"
 import { NullableGroupLabelSchema } from "@/features/org-structure"
@@ -18,7 +19,7 @@ import {
   type NewsFeedEntry
 } from "../service"
 import { listUnreadPostIds } from "../unread/service"
-import { caller } from "./context"
+import { postAccess } from "./context"
 import { PostPermissionsSchema, postIdParams, RichTextDocumentSchema, VoiceFamilySchema } from "./schemas"
 
 const PublishedPostFields = {
@@ -93,6 +94,7 @@ export function registerPostFeedRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "get",
+      middleware: requireMember,
       path: "/posts",
       operationId: "listNewsFeed",
       summary: "A page of the News feed, newest first, with the caller's unread marks.",
@@ -111,13 +113,13 @@ export function registerPostFeedRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const { authorization, actor, access } = await caller(c)
+      const { authorization, actor } = c.var
       const { cursor, limit, query } = c.req.valid("query")
       const after = cursor ? decodeNewsFeedCursor(cursor) : null
       if (cursor && !after) return validationFailure(c, [{ path: ["cursor"], code: "invalid_value" }])
       const [page, unread] = await Promise.all([
-        listNewsFeed({ query: query || undefined, after, limit }, access.database, access.withAccess),
-        listUnreadPostIds(access.database, actor.userId)
+        listNewsFeed(postAccess(c.var.services.database, actor), { query: query || undefined, after, limit }),
+        listUnreadPostIds(c.var.services.database, actor.userId)
       ])
       return c.json(
         {
@@ -133,6 +135,7 @@ export function registerPostFeedRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "get",
+      middleware: requireMember,
       path: "/posts/latest",
       operationId: "listLatestPosts",
       summary: "The newest published Posts without their bodies, for overviews.",
@@ -145,8 +148,8 @@ export function registerPostFeedRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const { access } = await caller(c)
-      const posts = await listLatestPosts(c.req.valid("query").limit, access.database, access.withAccess)
+      const access = postAccess(c.var.services.database, c.var.actor)
+      const posts = await listLatestPosts(access, c.req.valid("query").limit)
       return c.json({ items: posts.map(publishedFields) }, 200)
     }
   )
@@ -156,6 +159,7 @@ export function registerPublishedPostRoute(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "get",
+      middleware: requireMember,
       path: "/posts/{postId}",
       operationId: "getPost",
       summary: "A published Post with the caller's permissions on it.",
@@ -165,8 +169,8 @@ export function registerPublishedPostRoute(router: ApiRouter) {
       responses: { 200: jsonResponse("The Post.", PostViewSchema), 401: errorResponses[401], 404: errorResponses[404] }
     }),
     async (c) => {
-      const { access } = await caller(c)
-      const post = await getPublishedPost(c.req.valid("param").postId, access.database, access.withAccess)
+      const access = postAccess(c.var.services.database, c.var.actor)
+      const post = await getPublishedPost(access, c.req.valid("param").postId)
       if (!post) return c.json({ code: "NOT_FOUND" as const }, 404)
       return c.json(
         {

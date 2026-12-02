@@ -25,11 +25,14 @@ export async function getPostScope(database: Transaction, access: RequestAuthori
  * Runs Post work in a transaction with the actor's status and roles reloaded inside it, from a
  * session the caller has already validated: `withCurrentRequest` of `createAuthorization`.
  */
-export type PostAccess = <T>(
+export type WithPostAccess = <T>(
   work: (access: RequestAuthorization, tx: Transaction) => Promise<T>,
   connection?: Database,
   options?: { readOnly?: boolean }
 ) => Promise<T>
+
+/** What every protected Post read and command depends on. */
+export type PostAccess = { database: Database; withAccess: WithPostAccess }
 
 /** The access every Post read asks for: one committed state throughout, with no locks and no writes. */
 export const POST_READ = { readOnly: true } as const

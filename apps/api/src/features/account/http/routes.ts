@@ -4,7 +4,7 @@ import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shar
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
-import { type ApiEnv, createRouter, errorResponses, jsonBody, jsonResponse, ValidationErrorSchema } from "@/core/http"
+import { createRouter, errorResponses, jsonBody, jsonResponse, requireMember, ValidationErrorSchema } from "@/core/http"
 import { hasActiveSubscription, sendToUser, subscribe, unsubscribe } from "@/core/notifications"
 import { InvalidNotificationSubscriptionError } from "@/core/notifications/subscription-validation"
 import { updateUserPreferences } from "@/core/preferences"
@@ -62,6 +62,7 @@ const DeliveryResultSchema = z
 const routes = {
   updateLocalePreference: createRoute({
     method: "put",
+    middleware: requireMember,
     path: "/account/locale",
     operationId: "updateLocalePreference",
     summary: "Saves the caller's locale preference, keeping their other preferences.",
@@ -71,6 +72,7 @@ const routes = {
   }),
   getPushSubscriptionStatus: createRoute({
     method: "post",
+    middleware: requireMember,
     path: "/account/push-subscriptions/status",
     operationId: "getPushSubscriptionStatus",
     summary: "Whether this browser's push endpoint is bound to the caller.",
@@ -90,6 +92,7 @@ const routes = {
   }),
   registerPushSubscription: createRoute({
     method: "post",
+    middleware: requireMember,
     path: "/account/push-subscriptions",
     operationId: "registerPushSubscription",
     summary: "Binds a browser push subscription to the caller, taking it over from any earlier owner.",
@@ -106,6 +109,7 @@ const routes = {
   }),
   sendTestPushNotification: createRoute({
     method: "post",
+    middleware: requireMember,
     path: "/account/push-subscriptions/test",
     operationId: "sendTestPushNotification",
     summary: "Sends a test notification to the caller's own active subscriptions.",
@@ -166,12 +170,6 @@ function activationFailure(issues: z.core.$ZodIssue[]) {
   return "PASSWORD_TOO_SHORT"
 }
 
-/** The caller's User ID, only while they are signed in and active. */
-async function activeUserId(c: Context<ApiEnv>) {
-  const { authorization } = await c.var.resolveRequest()
-  return authorization.requirePermission({ action: "app.access" }).userId
-}
-
 function invalidSubscription(c: Context) {
   return c.json({ code: "INVALID_SUBSCRIPTION" as const }, 400)
 }
@@ -180,13 +178,13 @@ function invalidSubscription(c: Context) {
 export const accountRouter = createRouter()
 
 accountRouter.openapi(routes.updateLocalePreference, async (c) => {
-  const userId = await activeUserId(c)
+  const { userId } = c.var.actor
   await updateUserPreferences(c.var.services.database, userId, { locale: c.req.valid("json").locale })
   return c.body(null, 204)
 })
 
 accountRouter.openapi(routes.getPushSubscriptionStatus, async (c) => {
-  const userId = await activeUserId(c)
+  const { userId } = c.var.actor
   try {
     const bound = await hasActiveSubscription(c.var.services.database, userId, c.req.valid("json").endpoint)
     return c.json({ binding: bound ? ("bound" as const) : ("unbound" as const) }, 200)
@@ -197,7 +195,7 @@ accountRouter.openapi(routes.getPushSubscriptionStatus, async (c) => {
 })
 
 accountRouter.openapi(routes.registerPushSubscription, async (c) => {
-  const userId = await activeUserId(c)
+  const { userId } = c.var.actor
   try {
     await subscribe(c.var.services.database, userId, c.req.valid("json"))
   } catch (error) {
@@ -208,7 +206,7 @@ accountRouter.openapi(routes.registerPushSubscription, async (c) => {
 })
 
 accountRouter.openapi(routes.sendTestPushNotification, async (c) => {
-  const userId = await activeUserId(c)
+  const { userId } = c.var.actor
   return c.json(await sendToUser(c.var.services.database, userId, { body: c.req.valid("json").message }), 200)
 })
 

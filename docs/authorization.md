@@ -7,11 +7,12 @@ records why the Hub uses domain policies.
 
 ## Request boundary
 
-Call `c.var.resolveRequest()` for the request's authorization context. Session validation
-bypasses Better Auth's cookie cache and refresh, and actor resolution reloads the User's
-active status and role. The API forwards Better Auth's cookie deletions for expired or
-revoked sessions. Use the actor returned by `requirePermission` and load resource and
-relationship facts from trusted server reads.
+Protected routes declare the `requireMember` middleware, which resolves the request once and
+gives the handler `c.var.authorization` and `c.var.actor`. Session validation bypasses Better
+Auth's cookie cache and refresh, and actor resolution reloads the User's active status and
+role. The API forwards Better Auth's cookie deletions for expired or revoked sessions. Use the
+actor from `c.var.actor` or `requirePermission`, and load resource and relationship facts from
+trusted server reads.
 
 Use `can` for UI hints and `requirePermission` at the protected operation. The web router
 uses the cached session to shape navigation. The API rechecks access independently for

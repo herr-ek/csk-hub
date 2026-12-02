@@ -1,10 +1,10 @@
 import { createRoute, z } from "@hono/zod-openapi"
-import { type createRouter, errorResponses, instant, jsonResponse } from "@/core/http"
+import { type createRouter, errorResponses, instant, jsonResponse, requireMember } from "@/core/http"
 import { getConversationPage } from "../read-models/conversation/query"
 import { searchMembers } from "../read-models/inbox/member-search"
 import { listConversations } from "../read-models/inbox/query"
 import { countUnreadConversations } from "../unread/service"
-import { caller, conversationId, conversationParams } from "./context"
+import { conversationId, conversationParams, messagingContext } from "./context"
 import { failures } from "./errors"
 
 const InboxSchema = z
@@ -60,6 +60,7 @@ export function registerReadingRoutes(router: ReturnType<typeof createRouter>) {
     .openapi(
       createRoute({
         method: "get",
+        middleware: requireMember,
         path: "/conversations",
         operationId: "listConversations",
         summary: "The caller's Direct and Group Conversations, most recent first.",
@@ -68,7 +69,7 @@ export function registerReadingRoutes(router: ReturnType<typeof createRouter>) {
         responses: { 200: jsonResponse("The inbox.", InboxSchema), 401: errorResponses[401] }
       }),
       async (c) => {
-        const { context } = await caller(c)
+        const context = messagingContext(c.var.services.database, c.var.actor, c.var.authorization)
         const items = await listConversations(context)
         return c.json({ items: items.map((item) => ({ ...item, sentAt: item.sentAt.toISOString() })) }, 200)
       }
@@ -76,6 +77,7 @@ export function registerReadingRoutes(router: ReturnType<typeof createRouter>) {
     .openapi(
       createRoute({
         method: "get",
+        middleware: requireMember,
         path: "/conversations/unread",
         operationId: "getConversationUnread",
         summary: "How many of the caller's Conversations hold an unread Message.",
@@ -86,13 +88,14 @@ export function registerReadingRoutes(router: ReturnType<typeof createRouter>) {
         }
       }),
       async (c) => {
-        const { actor } = await caller(c)
+        const { actor } = c.var
         return c.json({ count: await countUnreadConversations(c.var.services.database, actor.userId) }, 200)
       }
     )
     .openapi(
       createRoute({
         method: "get",
+        middleware: requireMember,
         path: "/conversations/recipients",
         operationId: "searchMessageRecipients",
         summary: "Other active members to start a Conversation with, by name or username.",
@@ -112,13 +115,14 @@ export function registerReadingRoutes(router: ReturnType<typeof createRouter>) {
         }
       }),
       async (c) => {
-        const { context } = await caller(c)
-        return c.json({ items: await searchMembers(c.req.valid("query").query, context) }, 200)
+        const context = messagingContext(c.var.services.database, c.var.actor, c.var.authorization)
+        return c.json({ items: await searchMembers(context, c.req.valid("query").query) }, 200)
       }
     )
     .openapi(
       createRoute({
         method: "get",
+        middleware: requireMember,
         path: "/conversations/{conversationId}",
         operationId: "getConversation",
         summary: "A window of up to 50 Messages, oldest first, ending before `before` when given.",
@@ -135,8 +139,11 @@ export function registerReadingRoutes(router: ReturnType<typeof createRouter>) {
         }
       }),
       async (c) => {
-        const { context } = await caller(c)
-        const page = await getConversationPage(conversationId(c), c.req.valid("query").before, context)
+        const context = messagingContext(c.var.services.database, c.var.actor, c.var.authorization)
+        const page = await getConversationPage(context, {
+          conversationId: conversationId(c),
+          beforeSequence: c.req.valid("query").before
+        })
         return c.json(
           {
             ...page,

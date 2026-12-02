@@ -1,9 +1,10 @@
 import { createRoute, z } from "@hono/zod-openapi"
-import { createRouter, errorResponses, jsonBody, jsonResponse, ValidationErrorSchema } from "@/core/http"
+import { createRouter, errorResponses, jsonBody, jsonResponse, requireMember, ValidationErrorSchema } from "@/core/http"
 import { readConsentRequest } from "../consent-request"
 
 const describeConsentRequest = createRoute({
   method: "post",
+  middleware: requireMember,
   path: "/oauth/consent-request",
   operationId: "describeConsentRequest",
   summary: "What the consent screen shows for a signed OAuth authorization request.",
@@ -37,8 +38,6 @@ const describeConsentRequest = createRoute({
 
 /** The signed-in side of Hub OIDC sign-in. Mounted under `/api/v1`. */
 export const oauthConsentRouter = createRouter().openapi(describeConsentRequest, async (c) => {
-  const { authorization } = await c.var.resolveRequest()
-  authorization.requirePermission({ action: "app.access" })
   const request = await readConsentRequest(c.var.services.auth, c.req.valid("json").query, c.req.raw.headers)
   if (!request) return c.json({ code: "INVALID_CONSENT_REQUEST" as const }, 400)
   return c.json(request, 200)

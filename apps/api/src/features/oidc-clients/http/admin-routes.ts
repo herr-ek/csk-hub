@@ -2,7 +2,15 @@ import { claimGroupIds } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { createRoute, z } from "@hono/zod-openapi"
 import { isAPIError } from "better-auth/api"
 import { createMiddleware } from "hono/factory"
-import { type ApiEnv, createRouter, errorResponses, jsonBody, jsonResponse, validationFailure } from "@/core/http"
+import {
+  createRouter,
+  errorResponses,
+  jsonBody,
+  jsonResponse,
+  type MemberEnv,
+  requireMember,
+  validationFailure
+} from "@/core/http"
 import { oidcClientCommand } from "../client-command"
 import { listOidcClients, manageOidcClient } from "../clients"
 
@@ -61,14 +69,13 @@ const update = createRoute({
   }
 })
 
-const administrator = createMiddleware<ApiEnv>(async (c, next) => {
-  const { authorization } = await c.var.resolveRequest()
-  authorization.requirePermission({ action: "oidcClient.manage" })
+const oidcClientManager = createMiddleware<MemberEnv>(async (c, next) => {
+  c.var.authorization.requirePermission({ action: "oidcClient.manage" })
   await next()
 })
 
-export const oidcClientAdministrationRouter = createRouter()
-oidcClientAdministrationRouter.use("/oidc-clients/*", administrator)
+export const oidcClientAdministrationRouter = createRouter<MemberEnv>()
+oidcClientAdministrationRouter.use("/oidc-clients/*", requireMember, oidcClientManager)
 
 oidcClientAdministrationRouter.openapi(list, async (c) => {
   const {

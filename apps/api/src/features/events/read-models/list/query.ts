@@ -19,7 +19,10 @@ export type EventListRow = Awaited<ReturnType<typeof listManagedEvents>>[number]
  * Groups come with the parts a client names them by, archived or not; clients order the Targets by
  * their own labels.
  */
-export async function listManagedEvents(filters: EventListFilters, now: Date, { database, authorize }: EventsAccess) {
+export async function listManagedEvents(
+  { database, authorize }: EventsAccess,
+  { now, ...filters }: EventListFilters & { now: Date }
+) {
   return database.transaction(async (db) => {
     const { access, facts } = await getEventManagementScope(db, authorize)
     const manageableIds = managedEventGroupIds(access, facts)

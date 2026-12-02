@@ -16,10 +16,8 @@ type Authorize = (request: PermissionRequest, connection: Database) => Promise<A
 
 /** The actor comes from authentication, never from the submitted profile form. */
 export async function saveOwnVoiceCapabilities(
-  database: Database,
-  actor: ProfileEditorActor,
-  input: unknown,
-  authorize: Authorize
+  { database, actor, authorize }: { database: Database; actor: ProfileEditorActor; authorize: Authorize },
+  input: unknown
 ): Promise<EditProfileState> {
   if (!Array.isArray(input) || input.length > VOICE_DIVISIONS.length || !input.every(isVoiceDivision)) {
     return { status: "error", error: "invalid-voices" }

@@ -62,7 +62,7 @@ if (!process.env.CSK_GROUP_CREATION_TEST) {
       const [creator, first, second, extra] = ids as [string, string, string, string]
       const input = { name: "Planning", memberIds: [first, second], idempotencyKey: crypto.randomUUID() as string }
       const create = (changes: Partial<typeof input> = {}, creatorId = creator) =>
-        identity.run(creatorId, () => createGroupConversation({ ...input, ...changes }, messaging))
+        identity.run(creatorId, () => createGroupConversation(messaging, { ...input, ...changes }))
       return { creator, first, second, extra, input, create }
     }
 
@@ -125,9 +125,9 @@ if (!process.env.CSK_GROUP_CREATION_TEST) {
     test("retrying after rename, membership changes and departure returns the original without resetting state", async () => {
       const f = await fixture()
       const original = await f.create()
-      await identity.run(f.creator, () => renameGroupConversation({ ...original, name: "Renamed" }, messaging))
-      await identity.run(f.creator, () => addGroupConversationMembers({ ...original, memberIds: [f.extra] }, messaging))
-      await identity.run(f.creator, () => leaveGroupConversation(original.conversationId, messaging))
+      await identity.run(f.creator, () => renameGroupConversation(messaging, { ...original, name: "Renamed" }))
+      await identity.run(f.creator, () => addGroupConversationMembers(messaging, { ...original, memberIds: [f.extra] }))
+      await identity.run(f.creator, () => leaveGroupConversation(messaging, original.conversationId))
       await t.db.update(user).set({ banned: true }).where(eq(user.id, f.first))
       expect(await f.create()).toEqual(original)
       const [group] = await t.db
@@ -154,7 +154,7 @@ if (!process.env.CSK_GROUP_CREATION_TEST) {
         .update(conversationReadState)
         .set({ lastReadSequence: 2 })
         .where(eq(conversationReadState.conversationId, original.conversationId))
-      await identity.run(f.second, () => leaveGroupConversation(original.conversationId, messaging))
+      await identity.run(f.second, () => leaveGroupConversation(messaging, original.conversationId))
       const [before] = await t.db
         .select()
         .from(groupMembership)
@@ -162,13 +162,10 @@ if (!process.env.CSK_GROUP_CREATION_TEST) {
 
       const add = () =>
         identity.run(f.creator, () =>
-          addGroupConversationMembers(
-            {
-              ...original,
-              memberIds: [f.extra, f.second, f.first, f.second]
-            },
-            messaging
-          )
+          addGroupConversationMembers(messaging, {
+            ...original,
+            memberIds: [f.extra, f.second, f.first, f.second]
+          })
         )
       await add()
       await add()
@@ -248,7 +245,7 @@ if (!process.env.CSK_GROUP_CREATION_TEST) {
         .values({ conversationId: created.id, name: "Legacy", createdByUserId: f.creator })
       await t.db.insert(groupMembership).values({ conversationId: created.id, userId: f.creator })
       await identity.run(f.creator, () =>
-        renameGroupConversation({ conversationId: created.id, name: "Still works" }, messaging)
+        renameGroupConversation(messaging, { conversationId: created.id, name: "Still works" })
       )
       const [legacy] = await t.db
         .select()

@@ -171,9 +171,8 @@ function encodeNewsFeedCursor({ publishedAt, id }: NewsFeedCursor) {
  * the reader cannot see take up no room on a page.
  */
 export async function listNewsFeed(
-  { query, after, limit = NEWS_FEED_PAGE_SIZE }: { query?: string; after?: NewsFeedCursor | null; limit?: number },
-  database: Database,
-  withAccess: PostAccess
+  { database, withAccess }: PostAccess,
+  { query, after, limit = NEWS_FEED_PAGE_SIZE }: { query?: string; after?: NewsFeedCursor | null; limit?: number } = {}
 ): Promise<{ entries: NewsFeedEntry[]; nextCursor: string | null }> {
   const filters: SQL[] = []
   if (query) {
@@ -214,9 +213,8 @@ export async function listNewsFeed(
 
 /** The newest visible Posts for the home overview, without their bodies. */
 export async function listLatestPosts(
-  count: number,
-  database: Database,
-  withAccess: PostAccess
+  { database, withAccess }: PostAccess,
+  count: number
 ): Promise<Omit<NewsFeedEntry, "body" | "targets">[]> {
   return withAccess(
     async (access, tx) => {
@@ -235,9 +233,8 @@ export async function listLatestPosts(
 
 /** Missing and forbidden resources are indistinguishable. */
 export async function getPublishedPost(
-  postId: string,
-  database: Database,
-  withAccess: PostAccess
+  { database, withAccess }: PostAccess,
+  postId: string
 ): Promise<PublishedPost | null> {
   if (!isPostId(postId)) return null
   try {
@@ -274,7 +271,7 @@ export async function getPublishedPost(
 }
 
 /** Private Drafts plus Recalled Group Posts currently managed by the actor. */
-export async function listOwnDrafts(database: Database, withAccess: PostAccess): Promise<DraftSummary[]> {
+export async function listOwnDrafts({ database, withAccess }: PostAccess): Promise<DraftSummary[]> {
   return withAccess(
     async (access, tx) => {
       const { actor, relationships } = await getPostReadScope(tx, access)
@@ -301,9 +298,8 @@ export async function listOwnDrafts(database: Database, withAccess: PostAccess):
 
 /** Load complete trusted facts and establish editing authority from one committed state; saves recheck under lock. */
 export async function getEditablePost(
-  postId: string,
-  database: Database,
-  withAccess: PostAccess
+  { database, withAccess }: PostAccess,
+  postId: string
 ): Promise<EditablePost | null> {
   if (!isPostId(postId)) return null
   try {
@@ -351,15 +347,10 @@ export async function getEditablePost(
  * Presentation options only: every write independently reloads and validates the selected facts.
  * Groups come unsorted, since a client sorts them by the name it gives them in its locale.
  */
-export async function getPostComposeOptions({
-  database,
-  withAccess,
-  fixedPublisherId
-}: {
-  database: Database
-  withAccess: PostAccess
-  fixedPublisherId?: string | null
-}) {
+export async function getPostComposeOptions(
+  { database, withAccess }: PostAccess,
+  { fixedPublisherId }: { fixedPublisherId?: string | null } = {}
+) {
   return withAccess(
     async (access, tx) => {
       const actor = access.requirePermission({ action: "app.access" })

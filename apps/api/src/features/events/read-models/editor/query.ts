@@ -68,89 +68,83 @@ function keep(column: AnyColumn, ids: string[] | undefined) {
 export type EventEditor = NonNullable<Awaited<ReturnType<typeof getEventEditor>>>
 
 /** Null when there is no such Event or the caller may not manage it. */
-export async function getEventEditor(eventId: string, { database, authorize }: EventsAccess) {
-  return withEventPermission(
-    "event.read",
-    eventId,
-    undefined,
-    async (db) => {
-      const [row] = await db
-        .select({
-          event,
-          leaderUserId: rehearsal.leaderUserId,
-          responsibleUserId: gig.responsibleUserId,
-          contactName: gig.contactName,
-          contactDetails: gig.contactDetails,
-          costInfo: socialEvent.costInfo
-        })
-        .from(event)
-        .leftJoin(rehearsal, eq(rehearsal.eventId, event.id))
-        .leftJoin(gig, eq(gig.eventId, event.id))
-        .leftJoin(socialEvent, eq(socialEvent.eventId, event.id))
-        .where(eq(event.id, eventId))
-      if (!row) return null
-
-      const targets = await db
-        .select({ groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
-        .from(eventTarget)
-        .where(eq(eventTarget.eventId, eventId))
-      const details = await db
-        .select({ label: eventDetail.label, value: eventDetail.value })
-        .from(eventDetail)
-        .where(eq(eventDetail.eventId, eventId))
-        .orderBy(asc(eventDetail.sortOrder))
-      const impact = await getEventDeletionImpact(db, eventId)
-      const stored = row.event
-      const userIds = [row.leaderUserId, row.responsibleUserId].filter((id): id is string => Boolean(id))
-      const groupIds = [stored.organiserGroupId, ...targets.map(({ groupId }) => groupId)].filter((id): id is string =>
-        Boolean(id)
-      )
-      const options = await loadEventFormOptions(db, authorize, {
-        locationIds: stored.locationId ? [stored.locationId] : [],
-        groupIds,
-        userIds,
-        organiserGroupId: stored.organiserGroupId
+export async function getEventEditor(access: EventsAccess, eventId: string) {
+  return withEventPermission(access, { action: "event.read", eventId }, async (db) => {
+    const [row] = await db
+      .select({
+        event,
+        leaderUserId: rehearsal.leaderUserId,
+        responsibleUserId: gig.responsibleUserId,
+        contactName: gig.contactName,
+        contactDetails: gig.contactDetails,
+        costInfo: socialEvent.costInfo
       })
+      .from(event)
+      .leftJoin(rehearsal, eq(rehearsal.eventId, event.id))
+      .leftJoin(gig, eq(gig.eventId, event.id))
+      .leftJoin(socialEvent, eq(socialEvent.eventId, event.id))
+      .where(eq(event.id, eventId))
+    if (!row) return null
 
-      const values: EventFormValues = {
-        type: stored.type,
-        title: stored.title,
-        description: stored.description,
-        allDay: stored.allDay,
-        startsAt: stockholmLocalDateTime(stored.startsAt),
-        endsAt: stockholmLocalDateTime(stored.endsAt),
-        firstDay: stockholmDate(stored.startsAt),
-        // An all-day Event ends at 00:00 after its last day; a timed one on the day it ends.
-        lastDay: stored.allDay ? addDays(stockholmDate(stored.endsAt), -1) : stockholmDate(stored.endsAt),
-        callTime: stored.callTime ? stockholmLocalDateTime(stored.callTime) : "",
-        respondBy: stored.respondBy ? stockholmLocalDateTime(stored.respondBy) : "",
-        participationMode: stored.participationMode,
-        locationId: stored.locationId ?? "",
-        locationText: stored.locationText ?? "",
-        organiserGroupId: stored.organiserGroupId ?? "",
-        leaderUserId: row.leaderUserId ?? "",
-        responsibleUserId: row.responsibleUserId ?? "",
-        contactName: row.contactName ?? "",
-        contactDetails: row.contactDetails ?? "",
-        costInfo: row.costInfo ?? "",
-        targets: targets.map(({ groupId, voiceFamily }) => ({
-          groupId: groupId ?? "",
-          voiceFamily: voiceFamily ?? ""
-        })),
-        details
-      }
+    const targets = await db
+      .select({ groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+      .from(eventTarget)
+      .where(eq(eventTarget.eventId, eventId))
+    const details = await db
+      .select({ label: eventDetail.label, value: eventDetail.value })
+      .from(eventDetail)
+      .where(eq(eventDetail.eventId, eventId))
+      .orderBy(asc(eventDetail.sortOrder))
+    const impact = await getEventDeletionImpact(db, eventId)
+    const stored = row.event
+    const userIds = [row.leaderUserId, row.responsibleUserId].filter((id): id is string => Boolean(id))
+    const groupIds = [stored.organiserGroupId, ...targets.map(({ groupId }) => groupId)].filter((id): id is string =>
+      Boolean(id)
+    )
+    const options = await loadEventFormOptions(db, access.authorize, {
+      locationIds: stored.locationId ? [stored.locationId] : [],
+      groupIds,
+      userIds,
+      organiserGroupId: stored.organiserGroupId
+    })
 
-      return {
-        id: stored.id,
-        title: stored.title,
-        status: stored.status as EventStatus,
-        values,
-        options,
-        impact: impact ?? { responses: 0, registrations: 0, attendance: 0 }
-      }
-    },
-    { database, authorize }
-  ).catch((error: unknown) => {
+    const values: EventFormValues = {
+      type: stored.type,
+      title: stored.title,
+      description: stored.description,
+      allDay: stored.allDay,
+      startsAt: stockholmLocalDateTime(stored.startsAt),
+      endsAt: stockholmLocalDateTime(stored.endsAt),
+      firstDay: stockholmDate(stored.startsAt),
+      // An all-day Event ends at 00:00 after its last day; a timed one on the day it ends.
+      lastDay: stored.allDay ? addDays(stockholmDate(stored.endsAt), -1) : stockholmDate(stored.endsAt),
+      callTime: stored.callTime ? stockholmLocalDateTime(stored.callTime) : "",
+      respondBy: stored.respondBy ? stockholmLocalDateTime(stored.respondBy) : "",
+      participationMode: stored.participationMode,
+      locationId: stored.locationId ?? "",
+      locationText: stored.locationText ?? "",
+      organiserGroupId: stored.organiserGroupId ?? "",
+      leaderUserId: row.leaderUserId ?? "",
+      responsibleUserId: row.responsibleUserId ?? "",
+      contactName: row.contactName ?? "",
+      contactDetails: row.contactDetails ?? "",
+      costInfo: row.costInfo ?? "",
+      targets: targets.map(({ groupId, voiceFamily }) => ({
+        groupId: groupId ?? "",
+        voiceFamily: voiceFamily ?? ""
+      })),
+      details
+    }
+
+    return {
+      id: stored.id,
+      title: stored.title,
+      status: stored.status as EventStatus,
+      values,
+      options,
+      impact: impact ?? { responses: 0, registrations: 0, attendance: 0 }
+    }
+  }).catch((error: unknown) => {
     if (error instanceof AuthorizationDeniedError) return null
     throw error
   })

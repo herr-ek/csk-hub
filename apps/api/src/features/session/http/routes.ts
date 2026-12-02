@@ -2,7 +2,7 @@ import { locales } from "@csk-hub/shared/core/i18n/locales"
 import { createRoute, z } from "@hono/zod-openapi"
 import { eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
-import { createRouter, errorResponses, jsonResponse } from "@/core/http"
+import { createRouter, errorResponses, jsonResponse, requireMember } from "@/core/http"
 import { getUserPreferences } from "@/core/preferences"
 
 const CurrentActorSchema = z
@@ -18,6 +18,7 @@ const CurrentActorSchema = z
 
 const getCurrentActor = createRoute({
   method: "get",
+  middleware: requireMember,
   path: "/me",
   operationId: "getCurrentActor",
   summary: "The signed-in, active User behind this request, freshly resolved.",
@@ -49,6 +50,7 @@ const CurrentCapabilitiesSchema = z
 
 const getCurrentCapabilities = createRoute({
   method: "get",
+  middleware: requireMember,
   path: "/me/capabilities",
   operationId: "getCurrentCapabilities",
   summary: "The signed-in User's name, photo, saved locale and application-wide capabilities, for the app shell.",
@@ -62,13 +64,11 @@ const getCurrentCapabilities = createRoute({
 /** Fresh actor facts; clients use it after a 401 or account-status event to re-establish identity. */
 export const currentActorRouter = createRouter()
   .openapi(getCurrentActor, async (c) => {
-    const { authorization, impersonatedBy } = await c.var.resolveRequest()
-    const actor = authorization.requirePermission({ action: "app.access" })
-    return c.json({ userId: actor.userId, isAdmin: actor.isAdmin, impersonatedBy }, 200)
+    const { actor, request } = c.var
+    return c.json({ userId: actor.userId, isAdmin: actor.isAdmin, impersonatedBy: request.impersonatedBy }, 200)
   })
   .openapi(getCurrentCapabilities, async (c) => {
-    const { authorization } = await c.var.resolveRequest()
-    const actor = authorization.requirePermission({ action: "app.access" })
+    const { actor, authorization } = c.var
     const [profile] = await c.var.services.database
       .select({ id: user.id, name: user.name, image: user.image })
       .from(user)

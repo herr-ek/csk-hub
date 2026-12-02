@@ -79,7 +79,7 @@ describe.skipIf(!database)("derived Section names", () => {
         startDate: "2026-08-01"
       })
     )
-    const profile = await getMemberProfile(t.db, viewerId, userId, "2026-10-22")
+    const profile = await getMemberProfile(t.db, { viewerId, memberId: userId, date: "2026-10-22" })
     expect(profile?.choirs.map(({ section }) => section?.name).sort()).toEqual(["DKA2", "KKB", "MKB1"])
     expect(profile?.choirs.find(({ groupId }) => groupId === kkId)?.section).toMatchObject({
       groupId: sectionId,
@@ -88,7 +88,7 @@ describe.skipIf(!database)("derived Section names", () => {
       voice: "B2"
     })
     expect(
-      (await listMemberDirectory(t.db, viewerId, { query: "Section name singer" })).members[0]?.choirs.find(
+      (await listMemberDirectory(t.db, { viewerId, query: "Section name singer" })).members[0]?.choirs.find(
         ({ id }) => id === kkId
       )?.section
     ).toBe("KKB")
@@ -98,8 +98,8 @@ describe.skipIf(!database)("derived Section names", () => {
       .where(eq(directMembership.userId, userId))
       .orderBy(directMembership.id)
     const appointments = await t.db.select().from(positionAppointment).where(eq(positionAppointment.userId, userId))
-    expectSuccess(await renameGroup(t.db, kkId, "RKK"))
-    const renamed = await getMemberProfile(t.db, viewerId, userId, "2026-10-22")
+    expectSuccess(await renameGroup(t.db, { groupId: kkId, name: "RKK" }))
+    const renamed = await getMemberProfile(t.db, { viewerId, memberId: userId, date: "2026-10-22" })
     expect(renamed?.choirs.find(({ groupId }) => groupId === kkId)?.section).toMatchObject({
       groupId: sectionId,
       name: "RKKB",
@@ -112,7 +112,7 @@ describe.skipIf(!database)("derived Section names", () => {
       )?.contextName
     ).toBe("RKKB")
     expect(
-      (await listMemberDirectory(t.db, viewerId, { query: "Section name singer" })).members[0]?.choirs.find(
+      (await listMemberDirectory(t.db, { viewerId, query: "Section name singer" })).members[0]?.choirs.find(
         ({ id }) => id === kkId
       )?.section
     ).toBe("RKKB")
@@ -134,7 +134,10 @@ describe.skipIf(!database)("derived Section names", () => {
   test("Sections cannot be independently named through commands or SQL", async () => {
     const sectionId = await t.groupId("MKB1")
     expect(hasExplicitGroupName(GroupType.Section)).toBe(false)
-    expect(await renameGroup(t.db, sectionId, "Custom basses")).toEqual({ success: false, error: "group-name-derived" })
+    expect(await renameGroup(t.db, { groupId: sectionId, name: "Custom basses" })).toEqual({
+      success: false,
+      error: "group-name-derived"
+    })
     await expect(
       t.db.update(group).set({ name: "Custom basses" }).where(eq(group.id, sectionId)).execute()
     ).rejects.toMatchObject({ cause: { constraint: "group_name_policy_check" } })

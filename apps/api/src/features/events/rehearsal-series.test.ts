@@ -91,13 +91,16 @@ describe.skipIf(!database)("Rehearsal series", () => {
 
     const hall = expectSuccess(await createLocation(t.db, { name: uniqueName("Hall") }))
     const room = expectSuccess(await createLocation(t.db, { name: uniqueName("Room") }))
-    expectSuccess(await setEventLocation(t.db, row.id, hall.id))
+    expectSuccess(await setEventLocation(t.db, { eventId: row.id, locationId: hall.id }))
     expectSuccess(await archiveLocation(t.db, hall.id))
-    expectSuccess(await setEventLocation(t.db, row.id, hall.id))
+    expectSuccess(await setEventLocation(t.db, { eventId: row.id, locationId: hall.id }))
     expectSuccess(await archiveLocation(t.db, room.id))
-    expect(await setEventLocation(t.db, row.id, room.id)).toEqual({ success: false, error: "location-archived" })
-    expectSuccess(await setEventLocation(t.db, row.id, null))
-    expect(await setEventLocation(t.db, crypto.randomUUID(), null)).toEqual({
+    expect(await setEventLocation(t.db, { eventId: row.id, locationId: room.id })).toEqual({
+      success: false,
+      error: "location-archived"
+    })
+    expectSuccess(await setEventLocation(t.db, { eventId: row.id, locationId: null }))
+    expect(await setEventLocation(t.db, { eventId: crypto.randomUUID(), locationId: null })).toEqual({
       success: false,
       error: "event-not-found"
     })

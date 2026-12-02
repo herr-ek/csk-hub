@@ -342,7 +342,7 @@ function minDate(a: string, b: string) {
 }
 
 /** Protected calendar collection: derive fresh active identity instead of accepting browser claims. */
-export async function listCurrentUpcomingEvents(now: Date, { database, authorize }: EventsAccess) {
+export async function listCurrentUpcomingEvents({ database, authorize }: EventsAccess, now: Date) {
   return database.transaction(async (tx) => {
     const access = await authorize(tx)
     const actor = access.requirePermission({ action: "app.access" })
@@ -352,7 +352,10 @@ export async function listCurrentUpcomingEvents(now: Date, { database, authorize
 }
 
 /** Protected calendar detail; hidden resources map to null without exposing authz diagnostics. */
-export async function getCurrentEventPage(eventId: string, now: Date, { database, authorize }: EventsAccess) {
+export async function getCurrentEventPage(
+  { database, authorize }: EventsAccess,
+  { eventId, now }: { eventId: string; now: Date }
+) {
   return database.transaction(async (tx) => {
     const access = await authorize(tx)
     const actor = access.requirePermission({ action: "app.access" })

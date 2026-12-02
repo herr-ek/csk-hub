@@ -1,10 +1,10 @@
 import { REHEARSAL_KINDS } from "@csk-hub/shared/features/events/model"
 import { createRoute, type RouteHandler, z } from "@hono/zod-openapi"
-import { type ApiEnv, type ApiRouter, errorResponses, instant, jsonResponse } from "@/core/http"
+import { type ApiRouter, errorResponses, instant, jsonResponse, type MemberEnv, requireMember } from "@/core/http"
 import { NullableGroupLabelSchema } from "@/features/org-structure"
 import { getEventManagementCapabilities } from "../access"
 import { getCurrentEventPage, listCurrentUpcomingEvents } from "../calendar/query"
-import { caller, iso, permissionsOf } from "./context"
+import { eventsAccess, iso, permissionsOf } from "./context"
 import { AnswerSchema, OwnResponseSchema } from "./responses"
 import {
   EventTypeSchema,
@@ -99,6 +99,7 @@ export function registerCalendarRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "get",
+      middleware: requireMember,
       path: "/events",
       operationId: "listUpcomingEvents",
       summary: "The caller's upcoming Events: Published and Cancelled ones in their Audience, never a Draft.",
@@ -106,9 +107,9 @@ export function registerCalendarRoutes(router: ApiRouter) {
       responses: { 200: jsonResponse("The caller's calendar.", UpcomingEventsSchema), 401: errorResponses[401] }
     }),
     async (c) => {
-      const { access } = await caller(c)
+      const access = eventsAccess(c.var.services.database, c.var.actor)
       const [{ events }, capabilities] = await Promise.all([
-        listCurrentUpcomingEvents(new Date(), access),
+        listCurrentUpcomingEvents(access, new Date()),
         getEventManagementCapabilities(access)
       ])
       return c.json(
@@ -128,7 +129,7 @@ export function registerCalendarRoutes(router: ApiRouter) {
 
   // OpenAPI describes the parameter separately from Hono's UUID matcher.
   router.openAPIRegistry.registerPath(eventPageRoute)
-  router.get(eventPagePath, getEventPage)
+  router.get(eventPagePath, requireMember, getEventPage)
 }
 
 const eventPageRoute = createRoute({
@@ -149,11 +150,14 @@ const eventPageRoute = createRoute({
 
 const eventPagePath = "/events/:eventId{[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}"
 
-const getEventPage: RouteHandler<typeof eventPageRoute, ApiEnv, Record<string, never>, typeof eventPagePath> = async (
-  c
-) => {
-  const { access } = await caller(c)
-  const page = await getCurrentEventPage(c.req.param("eventId"), new Date(), access)
+const getEventPage: RouteHandler<
+  typeof eventPageRoute,
+  MemberEnv,
+  Record<string, never>,
+  typeof eventPagePath
+> = async (c) => {
+  const access = eventsAccess(c.var.services.database, c.var.actor)
+  const page = await getCurrentEventPage(access, { eventId: c.req.param("eventId"), now: new Date() })
   if (!page) return c.json({ code: "NOT_FOUND" as const }, 404)
   const { canManage, responses, ...rest } = page
   return c.json(

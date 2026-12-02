@@ -88,8 +88,8 @@ describe.skipIf(!database)("calendar reads", () => {
         ...input
       })
     )
-    if (status !== "Draft") expectSuccess(await changeEventStatus(t.db, id, "Published"))
-    if (status === "Cancelled") expectSuccess(await changeEventStatus(t.db, id, "Cancelled"))
+    if (status !== "Draft") expectSuccess(await changeEventStatus(t.db, { eventId: id, status: "Published" }))
+    if (status === "Cancelled") expectSuccess(await changeEventStatus(t.db, { eventId: id, status: "Cancelled" }))
     return id
   }
 
@@ -291,13 +291,12 @@ describe.skipIf(!database)("calendar reads", () => {
         "Published"
       )
       expectSuccess(
-        await respondToEvent(
-          t.db,
-          users.Maja as string,
+        await respondToEvent(t.db, {
+          userId: users.Maja as string,
           eventId,
-          { answer: "No", comment: "Private note", reasonText: "Secret reason" },
-          NOW
-        )
+          response: { answer: "No", comment: "Private note", reasonText: "Secret reason" },
+          now: NOW
+        })
       )
     })
 
@@ -340,7 +339,14 @@ describe.skipIf(!database)("calendar reads", () => {
         },
         "Published"
       )
-      expectSuccess(await respondToEvent(t.db, users.Maja as string, rehearsalId, { answer: "Yes" }, NOW))
+      expectSuccess(
+        await respondToEvent(t.db, {
+          userId: users.Maja as string,
+          eventId: rehearsalId,
+          response: { answer: "Yes" },
+          now: NOW
+        })
+      )
 
       const singer = await getEventPage(t.db, rehearsalId, { userId: users.Olof as string, isAdmin: false }, NOW)
       expect(singer?.responses).toMatchObject({ canRespond: true, summary: null })

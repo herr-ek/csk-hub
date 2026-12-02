@@ -88,12 +88,14 @@ if (!process.env.CSK_MESSAGING_READ_LOCK_TEST) {
         .values([reader, sender].map((userId) => ({ conversationId: id, userId })))
       const send = () =>
         identity.run(sender, () =>
-          sendMessage({ conversationId: id, text: "Hello", idempotencyKey: crypto.randomUUID() }, messaging)
+          sendMessage(messaging, { conversationId: id, text: "Hello", idempotencyKey: crypto.randomUUID() })
         )
       await send()
       const markRead = () =>
-        identity.run(reader, () => markConversationRead(id, 1, createReadToken(id, reader, 1), messaging))
-      const page = () => identity.run(reader, () => getConversationPage(id, undefined, messaging))
+        identity.run(reader, () =>
+          markConversationRead(messaging, { conversationId: id, sequence: 1, token: createReadToken(id, reader, 1) })
+        )
+      const page = () => identity.run(reader, () => getConversationPage(messaging, { conversationId: id }))
       return { id, reader, send, markRead, page }
     }
 
@@ -145,16 +147,22 @@ if (!process.env.CSK_MESSAGING_READ_LOCK_TEST) {
       test(`a group ${read} holds the departure cutoff stable until it commits`, async () => {
         const f = await fixture("group")
         await whileTransactionOpen(f[read], async () => {
-          await expect(identity.run(f.reader, () => leaveGroupConversation(f.id, messaging))).rejects.toMatchObject({
+          await expect(identity.run(f.reader, () => leaveGroupConversation(messaging, f.id))).rejects.toMatchObject({
             cause: { code: "55P03" }
           })
         })
-        await identity.run(f.reader, () => leaveGroupConversation(f.id, messaging))
+        await identity.run(f.reader, () => leaveGroupConversation(messaging, f.id))
         await f.send()
         expect(await f.page()).toMatchObject({ canSend: false, newestSequence: 1, members: [] })
         await f.markRead()
         await expect(
-          identity.run(f.reader, () => markConversationRead(f.id, 2, createReadToken(f.id, f.reader, 2), messaging))
+          identity.run(f.reader, () =>
+            markConversationRead(messaging, {
+              conversationId: f.id,
+              sequence: 2,
+              token: createReadToken(f.id, f.reader, 2)
+            })
+          )
         ).rejects.toMatchObject({ kind: "conversation-view-forbidden" })
         const [cursor] = await t.db
           .select()

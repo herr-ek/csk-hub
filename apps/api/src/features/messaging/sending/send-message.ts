@@ -9,7 +9,7 @@ import { resolveActiveDirectCounterpart } from "./direct-recipient"
 
 type SendMessageInput = { conversationId: string; text: unknown; idempotencyKey: string }
 
-export async function sendMessage(input: SendMessageInput, context: MessagingContext) {
+export async function sendMessage(context: MessagingContext, input: SendMessageInput) {
   const { database, authorize } = context
   const body = validateMessageBody(input.text)
 

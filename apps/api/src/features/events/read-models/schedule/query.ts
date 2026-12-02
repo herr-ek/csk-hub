@@ -40,8 +40,8 @@ function soleChoirTargets(database: Database) {
  * Upcoming soonest first, past most recent first. Choirs come with the parts a client names them
  * by, unsorted.
  */
-export async function getRehearsalSchedule(filters: ScheduleFilters, now: Date, access: EventsAccess) {
-  return withRehearsalSchedulePermission(async (tx, { access, eventContext }) => {
+export async function getRehearsalSchedule(access: EventsAccess, { now, ...filters }: ScheduleFilters & { now: Date }) {
+  return withRehearsalSchedulePermission(access, async (tx, { access, eventContext }) => {
     const active = (await listActiveGroups(tx)).filter(({ type }) => type === GroupType.Choir)
     const labels = await listGroupLabelParts(
       tx,
@@ -104,7 +104,7 @@ export async function getRehearsalSchedule(filters: ScheduleFilters, now: Date, 
       .orderBy(asc(location.name))
 
     return { choirs, locations, rehearsals, today: stockholmDate(now) }
-  }, access)
+  })
 }
 
 /**

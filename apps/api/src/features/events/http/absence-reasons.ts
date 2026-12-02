@@ -1,9 +1,17 @@
 import { SHORT_TEXT_MAX_LENGTH } from "@csk-hub/shared/features/events/limits"
 import { createRoute, z } from "@hono/zod-openapi"
-import { type ApiRouter, commandResponses, domainError, errorResponses, jsonBody, jsonResponse } from "@/core/http"
+import {
+  type ApiRouter,
+  commandResponses,
+  domainError,
+  errorResponses,
+  jsonBody,
+  jsonResponse,
+  requireMember
+} from "@/core/http"
 import { listAbsenceReasons } from "../read-models/absence-reasons/query"
 import { archiveAbsenceReason, createAbsenceReason, renameAbsenceReason } from "../responses"
-import { administrator, refused } from "./context"
+import { eventAdministrator, eventsAccess, refused } from "./context"
 import { commandFailures, violations } from "./schemas"
 
 const AbsenceReasonsSchema = z
@@ -20,6 +28,7 @@ export function registerAbsenceReasonRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "get",
+      middleware: [requireMember, eventAdministrator] as const,
       path: "/events/absence-reasons",
       operationId: "listAbsenceReasons",
       summary: "Every Absence reason with how many Responses give it. Admin-only.",
@@ -31,14 +40,14 @@ export function registerAbsenceReasonRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const access = await administrator(c)
-      return c.json({ items: await listAbsenceReasons(access) }, 200)
+      return c.json({ items: await listAbsenceReasons(eventsAccess(c.var.services.database, c.var.actor)) }, 200)
     }
   )
 
   router.openapi(
     createRoute({
       method: "post",
+      middleware: [requireMember, eventAdministrator] as const,
       path: "/events/absence-reasons",
       operationId: "createAbsenceReason",
       summary: "Adds an Absence reason. Labels are unique among active ones. Admin-only.",
@@ -50,8 +59,7 @@ export function registerAbsenceReasonRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const { database } = await administrator(c)
-      const result = await createAbsenceReason(database, c.req.valid("json"))
+      const result = await createAbsenceReason(c.var.services.database, c.req.valid("json"))
       if (!result.success) return domainError(c, result.error)
       return c.json({ id: result.data.id }, 201)
     }
@@ -60,6 +68,7 @@ export function registerAbsenceReasonRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "put",
+      middleware: [requireMember, eventAdministrator] as const,
       path: "/events/absence-reasons/{reasonId}",
       operationId: "renameAbsenceReason",
       summary: "Renames an active Absence reason; Responses giving it show the new label. Admin-only.",
@@ -68,8 +77,10 @@ export function registerAbsenceReasonRoutes(router: ApiRouter) {
       responses: { ...commandResponses("Saved."), 409: violations }
     }),
     async (c) => {
-      const { database } = await administrator(c)
-      const result = await renameAbsenceReason(database, c.req.valid("param").reasonId, c.req.valid("json"))
+      const result = await renameAbsenceReason(c.var.services.database, {
+        reasonId: c.req.valid("param").reasonId,
+        ...c.req.valid("json")
+      })
       return refused(c, result) ?? c.body(null, 204)
     }
   )
@@ -77,6 +88,7 @@ export function registerAbsenceReasonRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "post",
+      middleware: [requireMember, eventAdministrator] as const,
       path: "/events/absence-reasons/{reasonId}/archive",
       operationId: "archiveAbsenceReason",
       summary: "Archives an Absence reason: Responses keep it, it is no longer offered. Admin-only.",
@@ -85,8 +97,8 @@ export function registerAbsenceReasonRoutes(router: ApiRouter) {
       responses: { ...commandResponses("Archived."), 409: violations }
     }),
     async (c) => {
-      const { database } = await administrator(c)
-      return refused(c, await archiveAbsenceReason(database, c.req.valid("param").reasonId)) ?? c.body(null, 204)
+      const result = await archiveAbsenceReason(c.var.services.database, c.req.valid("param").reasonId)
+      return refused(c, result) ?? c.body(null, 204)
     }
   )
 }

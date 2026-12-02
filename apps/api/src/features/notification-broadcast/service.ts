@@ -14,8 +14,7 @@ type BroadcastContext = { database: Database; scheduleDelivery: () => void }
  */
 export async function notifyUsers(
   { database, scheduleDelivery }: BroadcastContext,
-  message: string,
-  userIds?: string[]
+  { message, userIds }: { message: string; userIds?: string[] }
 ): Promise<BroadcastResult> {
   const ids = userIds ? [...new Set(userIds)] : undefined
   if (ids && !ids.length) return { success: false, error: "noRecipients" }

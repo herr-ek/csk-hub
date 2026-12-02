@@ -8,7 +8,7 @@ import { requireActiveDirectRecipient } from "./direct-recipient"
 
 type StartDirectConversationInput = { recipientId: string; text: unknown; idempotencyKey: string }
 
-export async function startDirectConversation(input: StartDirectConversationInput, context: MessagingContext) {
+export async function startDirectConversation(context: MessagingContext, input: StartDirectConversationInput) {
   const { database, authorize } = context
   const body = validateMessageBody(input.text)
 

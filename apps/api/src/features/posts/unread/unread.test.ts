@@ -38,7 +38,7 @@ describeWithDatabase("unread Posts", database, ({ db, drop }) => {
     const opened = await publish(daysAgo(2))
     const unopened = await publish(daysAgo(1))
 
-    expect(await markPostRead(db, userId, opened)).toBe(true)
+    expect(await markPostRead(db, { userId, postId: opened })).toBe(true)
 
     expect(await countUnreadPosts(db, userId)).toBe(1)
     expect(await listUnreadPostIds(db, userId)).toEqual(new Set([unopened]))
@@ -58,22 +58,22 @@ describeWithDatabase("unread Posts", database, ({ db, drop }) => {
     const draft = await publish(null)
 
     expect(await countUnreadPosts(db, userId)).toBe(0)
-    expect(await markPostRead(db, userId, draft)).toBe(false)
+    expect(await markPostRead(db, { userId, postId: draft })).toBe(false)
   })
 
   test("opening a Post again reports no change", async () => {
     const userId = await createUser()
     const postId = await publish(daysAgo(1))
 
-    expect(await markPostRead(db, userId, postId)).toBe(true)
-    expect(await markPostRead(db, userId, postId)).toBe(false)
+    expect(await markPostRead(db, { userId, postId })).toBe(true)
+    expect(await markPostRead(db, { userId, postId })).toBe(false)
   })
 
   test("ignores ids that are not Posts", async () => {
     const userId = await createUser()
 
-    expect(await markPostRead(db, userId, "not-a-uuid")).toBe(false)
-    expect(await markPostRead(db, userId, crypto.randomUUID())).toBe(false)
+    expect(await markPostRead(db, { userId, postId: "not-a-uuid" })).toBe(false)
+    expect(await markPostRead(db, { userId, postId: crypto.randomUUID() })).toBe(false)
   })
 
   test("one User opening a Post leaves it unread for others", async () => {
@@ -81,7 +81,7 @@ describeWithDatabase("unread Posts", database, ({ db, drop }) => {
     const other = await createUser()
     const postId = await publish(daysAgo(1))
 
-    await markPostRead(db, reader, postId)
+    await markPostRead(db, { userId: reader, postId })
 
     expect(await countUnreadPosts(db, reader)).toBe(0)
     expect(await countUnreadPosts(db, other)).toBe(1)

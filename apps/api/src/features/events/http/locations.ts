@@ -1,9 +1,17 @@
 import { SHORT_TEXT_MAX_LENGTH, URL_MAX_LENGTH } from "@csk-hub/shared/features/events/limits"
 import { createRoute, z } from "@hono/zod-openapi"
-import { type ApiRouter, commandResponses, domainError, errorResponses, jsonBody, jsonResponse } from "@/core/http"
+import {
+  type ApiRouter,
+  commandResponses,
+  domainError,
+  errorResponses,
+  jsonBody,
+  jsonResponse,
+  requireMember
+} from "@/core/http"
 import { archiveLocation, createLocation, updateLocation } from "../locations"
 import { listLocations } from "../read-models/locations/query"
-import { administrator, eventChanged, refused } from "./context"
+import { eventAdministrator, eventChanged, eventsAccess, refused } from "./context"
 import { commandFailures, violations } from "./schemas"
 
 const LocationBodySchema = z
@@ -35,6 +43,7 @@ export function registerLocationRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "get",
+      middleware: [requireMember, eventAdministrator] as const,
       path: "/events/locations",
       operationId: "listLocations",
       summary: "Every Location with how many Events use it. Admin-only.",
@@ -46,14 +55,14 @@ export function registerLocationRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const access = await administrator(c)
-      return c.json({ items: await listLocations(access) }, 200)
+      return c.json({ items: await listLocations(eventsAccess(c.var.services.database, c.var.actor)) }, 200)
     }
   )
 
   router.openapi(
     createRoute({
       method: "post",
+      middleware: [requireMember, eventAdministrator] as const,
       path: "/events/locations",
       operationId: "createLocation",
       summary: "Adds a Location. Names are unique among active Locations. Admin-only.",
@@ -65,8 +74,7 @@ export function registerLocationRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const { database } = await administrator(c)
-      const result = await createLocation(database, c.req.valid("json"))
+      const result = await createLocation(c.var.services.database, c.req.valid("json"))
       if (!result.success) return domainError(c, result.error)
       return c.json({ id: result.data.id }, 201)
     }
@@ -75,6 +83,7 @@ export function registerLocationRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "put",
+      middleware: [requireMember, eventAdministrator] as const,
       path: "/events/locations/{locationId}",
       operationId: "updateLocation",
       summary: "Changes an active Location; every Event using it shows the change. Admin-only.",
@@ -83,8 +92,10 @@ export function registerLocationRoutes(router: ApiRouter) {
       responses: { ...commandResponses("Saved."), 409: violations }
     }),
     async (c) => {
-      const { database } = await administrator(c)
-      const result = await updateLocation(database, c.req.valid("param").locationId, c.req.valid("json"))
+      const result = await updateLocation(c.var.services.database, {
+        locationId: c.req.valid("param").locationId,
+        ...c.req.valid("json")
+      })
       return eventChanged(c, result)
     }
   )
@@ -92,6 +103,7 @@ export function registerLocationRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "post",
+      middleware: [requireMember, eventAdministrator] as const,
       path: "/events/locations/{locationId}/archive",
       operationId: "archiveLocation",
       summary: "Archives a Location: Events keep it, new ones cannot choose it. Admin-only.",
@@ -100,8 +112,8 @@ export function registerLocationRoutes(router: ApiRouter) {
       responses: { ...commandResponses("Archived."), 409: violations }
     }),
     async (c) => {
-      const { database } = await administrator(c)
-      return refused(c, await archiveLocation(database, c.req.valid("param").locationId)) ?? c.body(null, 204)
+      const result = await archiveLocation(c.var.services.database, c.req.valid("param").locationId)
+      return refused(c, result) ?? c.body(null, 204)
     }
   )
 }

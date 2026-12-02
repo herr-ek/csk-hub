@@ -32,11 +32,11 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
 
   test("anonymous reads fail without route guards", async () => {
     viewer = null
-    await expect(listManagedEvents({ when: "upcoming" }, new Date(), access)).rejects.toBeInstanceOf(
+    await expect(listManagedEvents(access, { now: new Date(), when: "upcoming" })).rejects.toBeInstanceOf(
       AuthorizationDeniedError
     )
     await expect(getEventFormOptions(access)).rejects.toBeInstanceOf(AuthorizationDeniedError)
-    expect(await getEventEditor(crypto.randomUUID(), access)).toBeNull()
+    expect(await getEventEditor(access, crypto.randomUUID())).toBeNull()
   })
 
   test("the Admin Responses view uses the snapshot established by authorization", async () => {
@@ -47,29 +47,28 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
     const { id } = expectSuccess(
       await createEvent(t.db, { ...eventInput({ participationMode: "ResponseRequired" }), createdBy: admin })
     )
-    expectSuccess(await changeEventStatus(t.db, id, "Published"))
+    expectSuccess(await changeEventStatus(t.db, { eventId: id, status: "Published" }))
     const authorize = createAuthorization({
       database: t.db,
       readSession: async () => ({ user: { id: admin } })
     }).forCurrentRequest
 
     const beforeResponse = await getEventResponses(
-      id,
       {
         database: t.db,
         async authorize(connection) {
           const authorization = await authorize(connection)
-          expectSuccess(await respondToEvent(t.db, singer, id, { answer: "Yes" }, now))
+          expectSuccess(await respondToEvent(t.db, { userId: singer, eventId: id, response: { answer: "Yes" }, now }))
           return authorization
         }
       },
-      now
+      { eventId: id, now }
     )
     expect(beforeResponse).toMatchObject({
       counts: { Yes: 0 },
       notAnswered: expect.arrayContaining([{ id: singer, name: "Respondent" }])
     })
-    expect(await getEventResponses(id, { database: t.db, authorize }, now)).toMatchObject({
+    expect(await getEventResponses({ database: t.db, authorize }, { eventId: id, now })).toMatchObject({
       counts: { Yes: 1 },
       responses: [expect.objectContaining({ userId: singer, answer: "Yes" })]
     })
@@ -97,11 +96,11 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
     )
     const unowned = expectSuccess(await createEvent(t.db, { ...eventInput(), createdBy: holder }))
     viewer = holder
-    const rows = await listManagedEvents({ when: "upcoming" }, new Date("2020-01-01"), access)
+    const rows = await listManagedEvents(access, { now: new Date("2020-01-01"), when: "upcoming" })
     expect(rows.map(({ id }) => id)).toEqual([owned.id])
-    expect(await getEventEditor(owned.id, access)).toMatchObject({ id: owned.id })
+    expect(await getEventEditor(access, owned.id)).toMatchObject({ id: owned.id })
     for (const id of [foreign.id, choirEvent.id, unowned.id]) {
-      expect(await getEventEditor(id, access)).toBeNull()
+      expect(await getEventEditor(access, id)).toBeNull()
     }
     const options = await getEventFormOptions(access)
     expect(options.organiserGroupIds).toEqual([organiser])
@@ -109,7 +108,7 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
     expect(options.users.every((entry) => entry.email === null)).toBe(true)
     await expect(listLocations(access)).rejects.toBeInstanceOf(AuthorizationDeniedError)
     viewer = stranger
-    expect(await listManagedEvents({ when: "upcoming" }, new Date("2020-01-01"), access)).toEqual([])
+    expect(await listManagedEvents(access, { now: new Date("2020-01-01"), when: "upcoming" })).toEqual([])
   })
 
   test("Event authorization locks serialize with departure, Position termination, archival and organiser reassignment", async () => {
@@ -120,31 +119,25 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
       await createEvent(t.db, { ...eventInput({ organiserGroupId: organiser }), createdBy: holder })
     )
     viewer = holder
-    await withEventPermission(
-      "event.update",
-      stored.id,
-      undefined,
-      async () => {
-        for (const operation of [
-          (tx: Transaction) => endAppointment(tx, { appointmentId: positionId, endDate: "2026-11-16" }),
-          (tx: Transaction) => endMembership(tx, { userId: holder, groupId: organiser, endDate: "2026-11-16" }),
-          (tx: Transaction) => archiveGroup(tx, organiser),
-          (tx: Transaction) => tx.update(event).set({ organiserGroupId: null }).where(eq(event.id, stored.id))
-        ]) {
-          await expect(
-            t.db.transaction(async (tx) => {
-              await tx.execute(sql`SET LOCAL lock_timeout = '100ms'`)
-              return operation(tx)
-            })
-          ).rejects.toMatchObject({ cause: { code: "55P03" } })
-        }
-      },
-      access
-    )
+    await withEventPermission(access, { action: "event.update", eventId: stored.id }, async () => {
+      for (const operation of [
+        (tx: Transaction) => endAppointment(tx, { appointmentId: positionId, endDate: "2026-11-16" }),
+        (tx: Transaction) => endMembership(tx, { userId: holder, groupId: organiser, endDate: "2026-11-16" }),
+        (tx: Transaction) => archiveGroup(tx, organiser),
+        (tx: Transaction) => tx.update(event).set({ organiserGroupId: null }).where(eq(event.id, stored.id))
+      ]) {
+        await expect(
+          t.db.transaction(async (tx) => {
+            await tx.execute(sql`SET LOCAL lock_timeout = '100ms'`)
+            return operation(tx)
+          })
+        ).rejects.toMatchObject({ cause: { code: "55P03" } })
+      }
+    })
     expect(await endAppointment(t.db, { appointmentId: positionId, endDate: "2026-11-16" })).toMatchObject({
       success: true
     })
-    expect(await getEventEditor(stored.id, access)).toBeNull()
+    expect(await getEventEditor(access, stored.id)).toBeNull()
   })
 
   test("departure, handover, archival and User deactivation remove delegated authority", async () => {
@@ -155,28 +148,28 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
       await createEvent(t.db, { ...eventInput({ organiserGroupId: organiser }), createdBy: holder })
     )
     viewer = holder
-    expect(await getEventEditor(stored.id, access)).toMatchObject({ id: stored.id })
+    expect(await getEventEditor(access, stored.id)).toMatchObject({ id: stored.id })
     await t.db.update(positionAppointment).set({ endDate: "2026-11-16" }).where(eq(positionAppointment.userId, holder))
-    expect(await getEventEditor(stored.id, access)).toBeNull()
+    expect(await getEventEditor(access, stored.id)).toBeNull()
     await t.db.update(positionAppointment).set({ endDate: null }).where(eq(positionAppointment.userId, holder))
     expect(await endMembership(t.db, { userId: holder, groupId: organiser, endDate: "2026-11-16" })).toMatchObject({
       success: false,
       error: "membership-dependency"
     })
-    expect(await getEventEditor(stored.id, access)).toMatchObject({ id: stored.id })
+    expect(await getEventEditor(access, stored.id)).toMatchObject({ id: stored.id })
     await t.db.update(positionAppointment).set({ endDate: "2026-11-16" }).where(eq(positionAppointment.userId, holder))
     expect(await endMembership(t.db, { userId: holder, groupId: organiser, endDate: "2026-11-16" })).toMatchObject({
       success: true
     })
-    expect(await getEventEditor(stored.id, access)).toBeNull()
+    expect(await getEventEditor(access, stored.id)).toBeNull()
     await t.db.update(directMembership).set({ endDate: null }).where(eq(directMembership.userId, holder))
     await t.db.update(positionAppointment).set({ endDate: null }).where(eq(positionAppointment.userId, holder))
     await t.archiveGroup(organiser)
-    expect(await getEventEditor(stored.id, access)).toBeNull()
+    expect(await getEventEditor(access, stored.id)).toBeNull()
     const admin = await t.user()
     await t.db.update(user).set({ role: "admin" }).where(eq(user.id, admin))
     viewer = admin
-    expect(await getEventEditor(stored.id, access)).toMatchObject({ id: stored.id })
+    expect(await getEventEditor(access, stored.id)).toMatchObject({ id: stored.id })
     expect(await getEventFormOptions(access)).toMatchObject({
       users: expect.arrayContaining([expect.objectContaining({ email: expect.any(String) })])
     })

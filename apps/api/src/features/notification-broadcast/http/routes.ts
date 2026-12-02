@@ -1,6 +1,14 @@
 import { createRoute, z } from "@hono/zod-openapi"
 import { createMiddleware } from "hono/factory"
-import { type ApiEnv, createRouter, errorResponses, jsonBody, jsonResponse, ValidationErrorSchema } from "@/core/http"
+import {
+  createRouter,
+  errorResponses,
+  jsonBody,
+  jsonResponse,
+  type MemberEnv,
+  requireMember,
+  ValidationErrorSchema
+} from "@/core/http"
 import { notifyUsers, searchNotificationRecipients } from "../service"
 
 const BroadcastResultSchema = z
@@ -58,14 +66,13 @@ const searchBroadcastRecipients = createRoute({
   }
 })
 
-const broadcaster = createMiddleware<ApiEnv>(async (c, next) => {
-  const { authorization } = await c.var.resolveRequest()
-  authorization.requirePermission({ action: "notification.broadcast" })
+const broadcaster = createMiddleware<MemberEnv>(async (c, next) => {
+  c.var.authorization.requirePermission({ action: "notification.broadcast" })
   await next()
 })
 
-export const broadcastsRouter = createRouter()
-broadcastsRouter.use("/broadcasts/*", broadcaster)
+export const broadcastsRouter = createRouter<MemberEnv>()
+broadcastsRouter.use("/broadcasts/*", requireMember, broadcaster)
 
 broadcastsRouter.openapi(sendBroadcast, async (c) => {
   const body = c.req.valid("json")
@@ -73,7 +80,7 @@ broadcastsRouter.openapi(sendBroadcast, async (c) => {
   if (!message) return c.json({ code: "MESSAGE_REQUIRED" as const }, 400)
   if (body.userIds?.length === 0) return c.json({ code: "USER_REQUIRED" as const }, 400)
   const context = { database: c.var.services.database, scheduleDelivery: c.var.services.scheduleDelivery }
-  return c.json(await notifyUsers(context, message, body.userIds), 200)
+  return c.json(await notifyUsers(context, { message, userIds: body.userIds }), 200)
 })
 
 broadcastsRouter.openapi(searchBroadcastRecipients, async (c) =>

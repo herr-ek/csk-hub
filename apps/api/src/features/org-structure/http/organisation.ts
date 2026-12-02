@@ -2,20 +2,13 @@ import { type OrgStructureResult, shiftDate } from "@csk-hub/shared/core/org-str
 import { z } from "@hono/zod-openapi"
 import type { Context } from "hono"
 import { createMiddleware } from "hono/factory"
-import type { RequestAuthorization } from "@/core/authz/authorization"
 import type { Database } from "@/core/db"
-import { type ApiEnv, createRouter, domainError, errorResponses } from "@/core/http"
+import { createRouter, domainError, errorResponses, type MemberEnv } from "@/core/http"
 
 /*
  * What every `/organisation/*` router shares: the Admin guard, the command runner and the inputs
  * and failures their operations have in common.
  */
-
-export type OrganisationEnv = ApiEnv & {
-  Variables: ApiEnv["Variables"] & {
-    organisationAuthorization: RequestAuthorization
-  }
-}
 
 export const userId = z.string().trim().min(1)
 export const organisationYear = z.int().min(1000).max(9998)
@@ -27,27 +20,26 @@ export const readFailures = { 401: errorResponses[401], 403: errorResponses[403]
 
 /** A router whose operations all live below `/organisation`, behind `organisationManager`. */
 export function createOrganisationRouter() {
-  return createRouter<OrganisationEnv>()
+  return createRouter<MemberEnv>()
 }
 
 export type OrganisationRouter = ReturnType<typeof createOrganisationRouter>
 
 /**
- * Admits only those who may manage the organisation, before their input is read.
+ * Admits only those who may manage the organisation, before their input is read. Runs after
+ * `requireMember`.
  */
-export const organisationManager = createMiddleware<OrganisationEnv>(async (c, next) => {
-  const { authorization } = await c.var.resolveRequest()
-  authorization.requirePermission({ action: "org.manage" })
-  c.set("organisationAuthorization", authorization)
+export const organisationManager = createMiddleware<MemberEnv>(async (c, next) => {
+  c.var.authorization.requirePermission({ action: "org.manage" })
   await next()
 })
 
-export function permissionsOf(c: Context<OrganisationEnv>) {
-  return { manage: c.var.organisationAuthorization.can({ action: "org.manage" }) }
+export function permissionsOf(c: Context<MemberEnv>) {
+  return { manage: c.var.authorization.can({ action: "org.manage" }) }
 }
 
 export async function runCommand(
-  c: Context<OrganisationEnv>,
+  c: Context<MemberEnv>,
   command: (database: Database) => Promise<OrgStructureResult<unknown>>
 ) {
   const result = await command(c.var.services.database)

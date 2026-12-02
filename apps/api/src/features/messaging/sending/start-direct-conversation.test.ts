@@ -55,7 +55,7 @@ describe("startDirectConversation", () => {
     db.transaction.mockImplementationOnce((callback: (transaction: typeof tx) => unknown) => callback(tx))
 
     await expect(
-      startDirectConversation({ recipientId: "recipient", text: "Hello", idempotencyKey: "request-1" }, messaging)
+      startDirectConversation(messaging, { recipientId: "recipient", text: "Hello", idempotencyKey: "request-1" })
     ).resolves.toEqual({ id: "message-1", conversationId: "conversation-1", sequence: 1, created: true })
 
     expect(updateSet).toHaveBeenCalledWith({ lastReadSequence: 1 })
@@ -69,7 +69,7 @@ describe("startDirectConversation", () => {
     db.transaction.mockImplementationOnce((callback: (transaction: typeof tx) => unknown) => callback(tx))
 
     await expect(
-      startDirectConversation({ recipientId: "recipient", text: "Hello", idempotencyKey: "request-2" }, messaging)
+      startDirectConversation(messaging, { recipientId: "recipient", text: "Hello", idempotencyKey: "request-2" })
     ).rejects.toMatchObject({ kind: "recipient-inactive" })
 
     expect(execute).not.toHaveBeenCalled()

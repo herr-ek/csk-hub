@@ -1,10 +1,10 @@
 import { groupMemberIds } from "@csk-hub/shared/features/messaging/model/group-conversation"
 import { createRoute, z } from "@hono/zod-openapi"
-import { type createRouter, errorResponses, jsonBody, jsonResponse } from "@/core/http"
+import { type createRouter, errorResponses, jsonBody, jsonResponse, requireMember } from "@/core/http"
 import { createGroupConversation } from "../group-conversations"
 import { markConversationRead } from "../read-models/conversation/read"
 import { sendMessage, startDirectConversation } from "../sending"
-import { ConversationRefSchema, caller, conversationId, conversationParams } from "./context"
+import { ConversationRefSchema, conversationId, conversationParams, messagingContext } from "./context"
 import { failures } from "./errors"
 
 export function registerMessagesRoutes(router: ReturnType<typeof createRouter>) {
@@ -12,6 +12,7 @@ export function registerMessagesRoutes(router: ReturnType<typeof createRouter>) 
     .openapi(
       createRoute({
         method: "post",
+        middleware: requireMember,
         path: "/conversations",
         operationId: "startConversation",
         summary: "Starts a Direct Conversation with a first Message (one member) or a named Group Conversation.",
@@ -36,19 +37,21 @@ export function registerMessagesRoutes(router: ReturnType<typeof createRouter>) 
         }
       }),
       async (c) => {
-        const { context } = await caller(c)
+        const context = messagingContext(c.var.services.database, c.var.actor, c.var.authorization)
         const input = c.req.valid("json")
         const memberIds = groupMemberIds(input.memberIds)
         const result =
           memberIds.length === 1
-            ? await startDirectConversation(
-                { recipientId: memberIds[0], text: input.text, idempotencyKey: input.idempotencyKey },
-                context
-              )
-            : await createGroupConversation(
-                { name: input.name, memberIds, idempotencyKey: input.idempotencyKey },
-                context
-              )
+            ? await startDirectConversation(context, {
+                recipientId: memberIds[0],
+                text: input.text,
+                idempotencyKey: input.idempotencyKey
+              })
+            : await createGroupConversation(context, {
+                name: input.name,
+                memberIds,
+                idempotencyKey: input.idempotencyKey
+              })
         if (!("created" in result) || result.created) c.var.services.scheduleDelivery()
         return c.json({ conversationId: result.conversationId }, 200)
       }
@@ -56,6 +59,7 @@ export function registerMessagesRoutes(router: ReturnType<typeof createRouter>) 
     .openapi(
       createRoute({
         method: "post",
+        middleware: requireMember,
         path: "/conversations/{conversationId}/messages",
         operationId: "sendMessage",
         summary: "Appends a Message. Retrying with the same `idempotencyKey` returns the original Message.",
@@ -77,9 +81,9 @@ export function registerMessagesRoutes(router: ReturnType<typeof createRouter>) 
         }
       }),
       async (c) => {
-        const { context } = await caller(c)
+        const context = messagingContext(c.var.services.database, c.var.actor, c.var.authorization)
         const input = c.req.valid("json")
-        const result = await sendMessage({ conversationId: conversationId(c), ...input }, context)
+        const result = await sendMessage(context, { conversationId: conversationId(c), ...input })
         if (result.created) c.var.services.scheduleDelivery()
         return c.json(
           { conversationId: result.conversationId, id: result.id, sequence: result.sequence, created: result.created },
@@ -90,6 +94,7 @@ export function registerMessagesRoutes(router: ReturnType<typeof createRouter>) 
     .openapi(
       createRoute({
         method: "post",
+        middleware: requireMember,
         path: "/conversations/{conversationId}/read",
         operationId: "markConversationRead",
         summary: "Advances the caller's read cursor to a Message they were shown.",
@@ -105,9 +110,9 @@ export function registerMessagesRoutes(router: ReturnType<typeof createRouter>) 
         }
       }),
       async (c) => {
-        const { context } = await caller(c)
+        const context = messagingContext(c.var.services.database, c.var.actor, c.var.authorization)
         const { sequence, token } = c.req.valid("json")
-        const changed = await markConversationRead(conversationId(c), sequence, token, context)
+        const changed = await markConversationRead(context, { conversationId: conversationId(c), sequence, token })
         if (changed) c.var.services.scheduleDelivery()
         return c.json({ changed }, 200)
       }

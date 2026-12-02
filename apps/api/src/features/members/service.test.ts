@@ -54,7 +54,7 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
   test("shared profiles omit email and permissions; only the owner receives email", async () => {
     const viewer = await member()
     const target = await member("Ada")
-    const shared = await getMemberProfile(db, viewer, target)
+    const shared = await getMemberProfile(db, { viewerId: viewer, memberId: target })
     expect(shared).toMatchObject({
       id: target,
       email: null,
@@ -65,19 +65,26 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
       positions: []
     })
     expect(shared).not.toHaveProperty("role")
-    expect(await getMemberProfile(db, target, target)).toMatchObject({ email: `${target}@example.com`, isOwn: true })
+    expect(await getMemberProfile(db, { viewerId: target, memberId: target })).toMatchObject({
+      email: `${target}@example.com`,
+      isOwn: true
+    })
   })
 
   test("inactive and missing viewers are refused, including a viewer deactivated after sign-in", async () => {
     const viewer = await member()
     const target = await member()
     await db.update(user).set({ banned: true }).where(eq(user.id, viewer))
-    await expect(getMemberProfile(db, viewer, target)).rejects.toBeInstanceOf(InactiveViewerError)
-    await expect(listMemberDirectory(db, viewer, {})).rejects.toBeInstanceOf(InactiveViewerError)
-    await expect(getMemberProfile(db, "missing", target)).rejects.toBeInstanceOf(InactiveViewerError)
+    await expect(getMemberProfile(db, { viewerId: viewer, memberId: target })).rejects.toBeInstanceOf(
+      InactiveViewerError
+    )
+    await expect(listMemberDirectory(db, { viewerId: viewer })).rejects.toBeInstanceOf(InactiveViewerError)
+    await expect(getMemberProfile(db, { viewerId: "missing", memberId: target })).rejects.toBeInstanceOf(
+      InactiveViewerError
+    )
     const active = await member()
-    expect(await getMemberProfile(db, active, viewer)).toBeNull()
-    expect(await getMemberProfile(db, active, "missing")).toBeNull()
+    expect(await getMemberProfile(db, { viewerId: active, memberId: viewer })).toBeNull()
+    expect(await getMemberProfile(db, { viewerId: active, memberId: "missing" })).toBeNull()
   })
 
   test("multiple Choirs keep their dates, Sections, assigned Voices and independent capabilities", async () => {
@@ -89,7 +96,7 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
     success(await changeVoice(db, { userId: singer, choirId: kk.choirId, voice: "B2", date: "2026-09-01" }))
     success(await placeSinger(db, { userId: singer, choirId: mk.choirId, voice: "T2", startDate: "2024-08-20" }))
     await setVoiceCapabilities(db, singer, ["B1", "B2", "T1"])
-    const profile = await getMemberProfile(db, singer, singer)
+    const profile = await getMemberProfile(db, { viewerId: singer, memberId: singer })
     expect(profile?.choirs).toHaveLength(2)
     expect(profile?.choirs.find((item) => item.groupId === kk.choirId)).toMatchObject({
       startDate: "2023-08-20",
@@ -97,13 +104,13 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
     })
     expect(profile?.capabilities).toEqual(["T1", "B1", "B2"])
     expect(profile?.groups).toEqual([])
-    const listing = await listMemberDirectory(db, await member(), { query: singerName })
+    const listing = await listMemberDirectory(db, { viewerId: await member(), query: singerName })
     expect(listing.members[0].choirs).toHaveLength(2)
     expect(listing.members[0].choirs.find((item) => item.id === kk.choirId)).toMatchObject({
       section: kk.sections.find(({ voice }) => voice === "B")?.name
     })
     success(await archiveGroup(db, kk.choirId))
-    const afterArchive = await getMemberProfile(db, singer, singer)
+    const afterArchive = await getMemberProfile(db, { viewerId: singer, memberId: singer })
     expect(afterArchive?.choirs.map((item) => item.groupId)).toEqual([mk.choirId])
   })
 
@@ -111,7 +118,7 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
     const conductor = await member()
     const kk = await choir("Conductor choir")
     success(await startMembership(db, { userId: conductor, groupId: kk.choirId, startDate: "2020-01-10" }))
-    const profile = await getMemberProfile(db, conductor, conductor)
+    const profile = await getMemberProfile(db, { viewerId: conductor, memberId: conductor })
     expect(profile?.choirs[0]).toMatchObject({ groupId: kk.choirId, section: null, startDate: "2020-01-10" })
   })
 
@@ -143,11 +150,11 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
         startDate: "2025-07-01"
       })
     )
-    const before = await getMemberProfile(db, holder, holder, "2025-08-01")
+    const before = await getMemberProfile(db, { viewerId: holder, memberId: holder, date: "2025-08-01" })
     expect(before?.positions).toMatchObject([{ id: appointment.id, positionCode: PositionCode.SocialCoordinator }])
     expect(before?.positions[0].groups.map((group) => group.id).sort()).toEqual([board.id, sexmasteri.id].sort())
     success(await endAppointment(db, { appointmentId: appointment.id, endDate: "2026-07-01" }))
-    const after = await getMemberProfile(db, holder, holder, "2026-07-01")
+    const after = await getMemberProfile(db, { viewerId: holder, memberId: holder, date: "2026-07-01" })
     expect(after?.groups).toEqual([])
     expect(after?.positions).toEqual([])
   })
@@ -190,7 +197,7 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
         startDate: "2026-07-01"
       })
     )
-    const profile = await getMemberProfile(db, holder, holder, "2026-08-01")
+    const profile = await getMemberProfile(db, { viewerId: holder, memberId: holder, date: "2026-08-01" })
     expect(profile?.choirs).toEqual([])
     expect(profile?.positions.map((item) => item.id).sort()).toEqual([appointment.id, second.id].sort())
     expect(profile?.positions.map((item) => item.contextGroupId).sort()).toEqual([board.id, sex.id].sort())
@@ -198,13 +205,13 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
     expect(profile?.groups.map((item) => item.groupId).sort()).toEqual([board.id, sex.id].sort())
     expect(profile?.groups.find((item) => item.groupId === sex.id)?.positions).toHaveLength(2)
     expect(await listCurrentGroupMembers(db, board.id)).toMatchObject([{ userId: holder, startDate: "2026-07-01" }])
-    const future = await getMemberProfile(db, holder, holder, "2026-06-30")
+    const future = await getMemberProfile(db, { viewerId: holder, memberId: holder, date: "2026-06-30" })
     expect(future?.positions).toEqual([])
     expect(future?.groups).toEqual([])
-    const expired = await getMemberProfile(db, holder, holder, "2027-07-01")
+    const expired = await getMemberProfile(db, { viewerId: holder, memberId: holder, date: "2027-07-01" })
     expect(expired?.positions).toEqual([])
     expect(expired?.groups).toEqual([])
-    const finalJuneDay = await getMemberProfile(db, holder, holder, "2027-06-30")
+    const finalJuneDay = await getMemberProfile(db, { viewerId: holder, memberId: holder, date: "2027-06-30" })
     expect(finalJuneDay?.positions.map((item) => item.id)).toEqual([appointment.id, second.id])
     expect(finalJuneDay?.groups.map((item) => item.groupId).sort()).toEqual([board.id, sex.id].sort())
   })
@@ -244,7 +251,7 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
         organisationYear: 2026
       })
     )
-    const profile = await getMemberProfile(db, singer, singer, "2026-08-01")
+    const profile = await getMemberProfile(db, { viewerId: singer, memberId: singer, date: "2026-08-01" })
     expect(
       profile?.positions
         .filter((item) => item.positionCode === PositionCode.ChoirConcertMaster)
@@ -332,8 +339,10 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
         endDate
       })
     )
-    expect((await getMemberProfile(db, predecessor, predecessor, readDate))?.positions).toEqual([])
-    const corrected = await getMemberProfile(db, successor, successor, readDate)
+    expect(
+      (await getMemberProfile(db, { viewerId: predecessor, memberId: predecessor, date: readDate }))?.positions
+    ).toEqual([])
+    const corrected = await getMemberProfile(db, { viewerId: successor, memberId: successor, date: readDate })
     expect(corrected?.positions).toMatchObject([
       { id: appointment.id, contextGroupId: board27.id, organisationYear: yearAfter }
     ])
@@ -360,12 +369,15 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
     )
     const memberships = await listDirectMemberships(db, ensemble.id)
     const appointments = await listAppointmentsForGroup(db, ensemble.id)
-    expect((await getMemberProfile(db, singer, singer))?.groups).toHaveLength(1)
+    expect((await getMemberProfile(db, { viewerId: singer, memberId: singer }))?.groups).toHaveLength(1)
     success(await archiveGroup(db, ensemble.id))
     expect(await listDirectMemberships(db, ensemble.id)).toEqual(memberships)
     expect(await listAppointmentsForGroup(db, ensemble.id)).toEqual(appointments)
     expect(await listCurrentGroupMembers(db, ensemble.id)).toMatchObject([{ userId: singer }])
-    expect(await getMemberProfile(db, singer, singer)).toMatchObject({ groups: [], positions: [] })
+    expect(await getMemberProfile(db, { viewerId: singer, memberId: singer })).toMatchObject({
+      groups: [],
+      positions: []
+    })
     expect(
       await addDirectMembership(db, { userId: await member(), groupId: ensemble.id, startDate: "2026-10-22" })
     ).toEqual({ success: false, error: "group-archived" })
@@ -383,8 +395,8 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
     const successor = success(
       await addDirectMembership(db, { userId: singer, groupId: group.id, startDate: "2026-08-01" })
     )
-    const before = await getMemberProfile(db, singer, singer, "2026-07-31")
-    const boundary = await getMemberProfile(db, singer, singer, "2026-08-01")
+    const before = await getMemberProfile(db, { viewerId: singer, memberId: singer, date: "2026-07-31" })
+    const boundary = await getMemberProfile(db, { viewerId: singer, memberId: singer, date: "2026-08-01" })
     expect(before?.groups[0].membershipPeriods.map((period) => period.id)).toEqual([predecessor.id])
     expect(boundary?.groups[0].membershipPeriods.map((period) => period.id)).toEqual([successor.id])
   })
@@ -396,24 +408,26 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
     for (let index = 1; index <= DIRECTORY_PAGE_SIZE + 1; index++)
       ids.push(await member(`Directory ${token} ${String(index).padStart(2, "0")}`))
     const inactive = await member(`Directory ${token} inactive`, { banned: true })
-    const first = await listMemberDirectory(db, viewer, { query: token })
-    const second = await listMemberDirectory(db, viewer, { query: token, page: 2 })
+    const first = await listMemberDirectory(db, { viewerId: viewer, query: token })
+    const second = await listMemberDirectory(db, { viewerId: viewer, query: token, page: 2 })
     expect(first.total).toBe(DIRECTORY_PAGE_SIZE + 1)
     expect(first.members.map((member) => member.id)).toEqual(ids.slice(1, DIRECTORY_PAGE_SIZE + 1))
     expect(second.members.map((member) => member.id)).toEqual(ids.slice(DIRECTORY_PAGE_SIZE + 1))
     expect(first.members[0]).toMatchObject({ id: ids[1], choirs: [] })
     expect(first.members.map((member) => member.id)).not.toContain(viewer)
-    expect((await listMemberDirectory(db, viewer, { query: `Directory ${token} 00` })).total).toBe(0)
+    expect((await listMemberDirectory(db, { viewerId: viewer, query: `Directory ${token} 00` })).total).toBe(0)
     expect(first.members[0]).not.toHaveProperty("email")
     expect(first.members[0]).not.toHaveProperty("role")
     expect(first.members.map((member) => member.id)).not.toContain(inactive)
     const literal = await member("Username owner", { username: `unique_${token}` })
     expect(
-      (await listMemberDirectory(db, viewer, { query: `unique_${token}` })).members.map((member) => member.id)
+      (await listMemberDirectory(db, { viewerId: viewer, query: `unique_${token}` })).members.map((member) => member.id)
     ).toEqual([literal])
-    expect((await listMemberDirectory(db, viewer, { query: "%" })).total).toBe(0)
-    expect((await listMemberDirectory(db, viewer, { query: token, page: Number.POSITIVE_INFINITY })).page).toBe(1)
-    expect((await listMemberDirectory(db, viewer, { query: token, page: 999 })).page).toBe(2)
+    expect((await listMemberDirectory(db, { viewerId: viewer, query: "%" })).total).toBe(0)
+    expect(
+      (await listMemberDirectory(db, { viewerId: viewer, query: token, page: Number.POSITIVE_INFINITY })).page
+    ).toBe(1)
+    expect((await listMemberDirectory(db, { viewerId: viewer, query: token, page: 999 })).page).toBe(2)
   })
 
   test("Direct Conversation lookup reuses only the requested pair and never creates history", async () => {

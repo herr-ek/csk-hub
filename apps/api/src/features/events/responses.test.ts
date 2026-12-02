@@ -8,6 +8,7 @@ import {
   archiveAbsenceReason,
   createAbsenceReason,
   listActiveAudience,
+  type ResponseInput,
   renameAbsenceReason,
   respondToEvent
 } from "./responses"
@@ -63,11 +64,18 @@ describe.skipIf(!database)("Responses", () => {
 
   test("in ResponseRequired, takes any answer and replaces it, with a reason optional", async () => {
     const eventId = await choirEvent("ResponseRequired")
-    expectSuccess(await respondToEvent(t.db, singer, eventId, { answer: "Maybe", comment: " Late train " }, NOW))
+    expectSuccess(
+      await respondToEvent(t.db, {
+        userId: singer,
+        eventId,
+        response: { answer: "Maybe", comment: " Late train " },
+        now: NOW
+      })
+    )
     expect(await responsesTo(eventId)).toMatchObject([{ answer: "Maybe", comment: "Late train", respondedAt: NOW }])
 
     const later = new Date("2026-10-02T10:00:00Z")
-    expectSuccess(await respondToEvent(t.db, singer, eventId, { answer: "No" }, later))
+    expectSuccess(await respondToEvent(t.db, { userId: singer, eventId, response: { answer: "No" }, now: later }))
     const [changed, ...others] = await responsesTo(eventId)
     expect(others).toEqual([])
     expect(changed).toMatchObject({ answer: "No", comment: null, absenceReasonId: null, respondedAt: later })
@@ -75,7 +83,8 @@ describe.skipIf(!database)("Responses", () => {
 
   test("in ResponseRequiredStrict, takes Yes, or No with exactly one reason", async () => {
     const eventId = await choirEvent("ResponseRequiredStrict")
-    const respond = (input: Parameters<typeof respondToEvent>[3]) => respondToEvent(t.db, singer, eventId, input, NOW)
+    const respond = (input: ResponseInput) =>
+      respondToEvent(t.db, { userId: singer, eventId, response: input, now: NOW })
 
     expect(await respond({ answer: "Maybe" })).toEqual({ success: false, error: "maybe-not-allowed" })
     expect(await respond({ answer: "No", reasonText: "  " })).toEqual({
@@ -103,11 +112,18 @@ describe.skipIf(!database)("Responses", () => {
 
   test("refuses anyone outside the Audience", async () => {
     const eventId = await choirEvent("ResponseRequired")
-    expect(await respondToEvent(t.db, outsider, eventId, { answer: "Yes" }, NOW)).toEqual({
+    expect(await respondToEvent(t.db, { userId: outsider, eventId, response: { answer: "Yes" }, now: NOW })).toEqual({
       success: false,
       error: "not-in-audience"
     })
-    expect(await respondToEvent(t.db, singer, crypto.randomUUID(), { answer: "Yes" }, NOW)).toEqual({
+    expect(
+      await respondToEvent(t.db, {
+        userId: singer,
+        eventId: crypto.randomUUID(),
+        response: { answer: "Yes" },
+        now: NOW
+      })
+    ).toEqual({
       success: false,
       error: "event-not-found"
     })
@@ -121,7 +137,7 @@ describe.skipIf(!database)("Responses", () => {
       await choirEvent("Registration")
     ]
     for (const eventId of closed) {
-      expect(await respondToEvent(t.db, singer, eventId, { answer: "Yes" }, NOW)).toEqual({
+      expect(await respondToEvent(t.db, { userId: singer, eventId, response: { answer: "Yes" }, now: NOW })).toEqual({
         success: false,
         error: "responses-closed"
       })
@@ -130,29 +146,56 @@ describe.skipIf(!database)("Responses", () => {
 
   test("accepts a late Response and flags it, but refuses one once the Event has started", async () => {
     const eventId = await choirEvent("ResponseRequired", { respondBy: new Date("2026-09-30T21:59:00Z") })
-    expect(expectSuccess(await respondToEvent(t.db, singer, eventId, { answer: "Yes" }, NOW))).toEqual({ late: true })
-    expect(await respondToEvent(t.db, singer, eventId, { answer: "No" }, STARTS_AT)).toEqual({
-      success: false,
-      error: "event-started"
-    })
+    expect(
+      expectSuccess(await respondToEvent(t.db, { userId: singer, eventId, response: { answer: "Yes" }, now: NOW }))
+    ).toEqual({ late: true })
+    expect(await respondToEvent(t.db, { userId: singer, eventId, response: { answer: "No" }, now: STARTS_AT })).toEqual(
+      {
+        success: false,
+        error: "event-started"
+      }
+    )
 
     const onTime = await choirEvent("ResponseRequired", { respondBy: new Date("2026-10-05T21:59:00Z") })
-    expect(expectSuccess(await respondToEvent(t.db, singer, onTime, { answer: "Yes" }, NOW))).toEqual({ late: false })
+    expect(
+      expectSuccess(
+        await respondToEvent(t.db, { userId: singer, eventId: onTime, response: { answer: "Yes" }, now: NOW })
+      )
+    ).toEqual({ late: false })
   })
 
   test("offers no archived reason, but keeps one a Response already has", async () => {
     const exam = expectSuccess(await createAbsenceReason(t.db, { label: uniqueName("Exam") })).id
     const keeping = await choirEvent("ResponseRequiredStrict")
-    expectSuccess(await respondToEvent(t.db, singer, keeping, { answer: "No", absenceReasonId: exam }, NOW))
+    expectSuccess(
+      await respondToEvent(t.db, {
+        userId: singer,
+        eventId: keeping,
+        response: { answer: "No", absenceReasonId: exam },
+        now: NOW
+      })
+    )
     expectSuccess(await archiveAbsenceReason(t.db, exam))
 
     const fresh = await choirEvent("ResponseRequiredStrict")
-    expect(await respondToEvent(t.db, singer, fresh, { answer: "No", absenceReasonId: exam }, NOW)).toEqual({
+    expect(
+      await respondToEvent(t.db, {
+        userId: singer,
+        eventId: fresh,
+        response: { answer: "No", absenceReasonId: exam },
+        now: NOW
+      })
+    ).toEqual({
       success: false,
       error: "absence-reason-archived"
     })
     expectSuccess(
-      await respondToEvent(t.db, singer, keeping, { answer: "No", absenceReasonId: exam, comment: "Sorry" }, NOW)
+      await respondToEvent(t.db, {
+        userId: singer,
+        eventId: keeping,
+        response: { answer: "No", absenceReasonId: exam, comment: "Sorry" },
+        now: NOW
+      })
     )
     expect(await responsesTo(keeping)).toMatchObject([{ absenceReasonId: exam, comment: "Sorry" }])
   })
@@ -167,11 +210,14 @@ describe.skipIf(!database)("Responses", () => {
     })
 
     const renamed = uniqueName("Travelling")
-    expectSuccess(await renameAbsenceReason(t.db, id, { label: renamed }))
+    expectSuccess(await renameAbsenceReason(t.db, { reasonId: id, label: renamed }))
     expectSuccess(await archiveAbsenceReason(t.db, id))
     const [row] = await t.db.select().from(absenceReason).where(eq(absenceReason.id, id))
     expect(row).toEqual({ id, label: renamed, active: false })
-    expect(await renameAbsenceReason(t.db, id, { label })).toEqual({ success: false, error: "absence-reason-archived" })
+    expect(await renameAbsenceReason(t.db, { reasonId: id, label })).toEqual({
+      success: false,
+      error: "absence-reason-archived"
+    })
     expect(await archiveAbsenceReason(t.db, crypto.randomUUID())).toEqual({
       success: false,
       error: "absence-reason-not-found"

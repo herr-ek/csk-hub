@@ -6,7 +6,7 @@ import { RuleViolation, runEventCommand } from "./operation"
 import { eventRefreshRecipients, queueEventRefresh } from "./refresh"
 
 /** Cancelling keeps the Event and everything recorded for it. */
-export function changeEventStatus(database: Database, eventId: string, status: EventStatus) {
+export function changeEventStatus(database: Database, { eventId, status }: { eventId: string; status: EventStatus }) {
   return runEventCommand(database, async (tx) => {
     const [row] = await tx.select({ status: event.status }).from(event).where(eq(event.id, eventId)).for("update")
     if (!row) throw new RuleViolation("event-not-found")

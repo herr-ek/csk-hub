@@ -8,6 +8,7 @@ import {
   instant,
   jsonBody,
   jsonResponse,
+  requireMember,
   validationFailure,
   zodIssues
 } from "@/core/http"
@@ -18,7 +19,7 @@ import { changeEventStatus, deleteEvent } from "../lifecycle"
 import { getEventEditor, getEventFormOptions } from "../read-models/editor/query"
 import { listManagedEvents } from "../read-models/list/query"
 import { getEventResponses } from "../read-models/responses/query"
-import { caller, eventChanged, iso, permissionsOf } from "./context"
+import { eventChanged, eventsAccess, iso, permissionsOf } from "./context"
 import { EventFormBodySchema, eventFormSchema } from "./event-input"
 import { EventResponsesSchema } from "./responses"
 import {
@@ -126,6 +127,7 @@ export function registerEventRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "get",
+      middleware: requireMember,
       path: "/events/managed",
       operationId: "listManagedEvents",
       summary: "The Events the caller may manage, upcoming soonest first or past most recent first.",
@@ -140,10 +142,10 @@ export function registerEventRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const { access } = await caller(c)
+      const access = eventsAccess(c.var.services.database, c.var.actor)
       const filters = c.req.valid("query")
       const [rows, capabilities] = await Promise.all([
-        listManagedEvents(filters, new Date(), access),
+        listManagedEvents(access, { ...filters, now: new Date() }),
         getEventManagementCapabilities(access)
       ])
       return c.json(
@@ -159,6 +161,7 @@ export function registerEventRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "get",
+      middleware: requireMember,
       path: "/events/form-options",
       operationId: "getEventFormOptions",
       summary: "What the new Event form may choose from. Refused to a caller who may create no Event.",
@@ -170,7 +173,7 @@ export function registerEventRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const { access } = await caller(c)
+      const access = eventsAccess(c.var.services.database, c.var.actor)
       const { canCreate, ...options } = await getEventFormOptions(access)
       if (!canCreate) return c.json({ code: "FORBIDDEN" as const }, 403)
       return c.json(options, 200)
@@ -180,6 +183,7 @@ export function registerEventRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "post",
+      middleware: requireMember,
       path: "/events",
       operationId: "createEvent",
       summary: "Creates a Draft Event, organised by a Group the caller may organise for (any, for Admins).",
@@ -191,15 +195,13 @@ export function registerEventRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const { access } = await caller(c)
+      const access = eventsAccess(c.var.services.database, c.var.actor)
       const { input, failure } = readForm(c, c.req.valid("json"))
       if (failure) return failure
       const result = await withEventPermission(
-        "event.create",
-        null,
-        { organiserGroupId: input.organiserGroupId ?? null },
-        (database, actorId) => createEvent(database, { ...input, createdBy: actorId }),
-        access
+        access,
+        { action: "event.create", eventId: null, proposed: { organiserGroupId: input.organiserGroupId ?? null } },
+        (database, actorId) => createEvent(database, { ...input, createdBy: actorId })
       )
       if (!result.success) return domainError(c, result.error)
       return c.json({ id: result.data.id }, 201)
@@ -209,6 +211,7 @@ export function registerEventRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "get",
+      middleware: requireMember,
       path: "/events/{eventId}/editor",
       operationId: "getEventEditor",
       summary: "An Event as its managers edit it, with the form's options and what deleting it would remove.",
@@ -222,11 +225,11 @@ export function registerEventRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const { access } = await caller(c)
+      const access = eventsAccess(c.var.services.database, c.var.actor)
       const { eventId } = c.req.valid("param")
-      const editor = isUuid(eventId) ? await getEventEditor(eventId, access) : null
+      const editor = isUuid(eventId) ? await getEventEditor(access, eventId) : null
       if (!editor) return c.json({ code: "NOT_FOUND" as const }, 404)
-      const responses = await getEventResponses(eventId, access)
+      const responses = await getEventResponses(access, { eventId })
       const { canCreate: _canCreate, ...options } = editor.options
       return c.json(
         {
@@ -245,6 +248,7 @@ export function registerEventRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "put",
+      middleware: requireMember,
       path: "/events/{eventId}",
       operationId: "updateEvent",
       summary: "Saves the whole Event form as one change. The status is untouched.",
@@ -254,16 +258,17 @@ export function registerEventRoutes(router: ApiRouter) {
       responses: { ...commandResponses("Saved."), 409: violations }
     }),
     async (c) => {
-      const { access } = await caller(c)
+      const access = eventsAccess(c.var.services.database, c.var.actor)
       const { eventId } = c.req.valid("param")
       const { input, failure } = readForm(c, c.req.valid("json"))
       if (failure) return failure
-      const result = await withEventPermission(
-        "event.update",
-        eventId,
-        { organiserGroupId: input.organiserGroupId ?? null, type: input.type, targets: input.targets ?? [] },
-        (database) => updateEvent(database, eventId, input),
-        access
+      const proposed = {
+        organiserGroupId: input.organiserGroupId ?? null,
+        type: input.type,
+        targets: input.targets ?? []
+      }
+      const result = await withEventPermission(access, { action: "event.update", eventId, proposed }, (database) =>
+        updateEvent(database, { ...input, eventId })
       )
       return eventChanged(c, result)
     }
@@ -272,6 +277,7 @@ export function registerEventRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "post",
+      middleware: requireMember,
       path: "/events/{eventId}/status",
       operationId: "changeEventStatus",
       summary: "Publishes, cancels or reinstates an Event. A Published Event never returns to Draft.",
@@ -283,15 +289,11 @@ export function registerEventRoutes(router: ApiRouter) {
       responses: { ...commandResponses("Changed."), 409: violations }
     }),
     async (c) => {
-      const { access } = await caller(c)
+      const access = eventsAccess(c.var.services.database, c.var.actor)
       const { eventId } = c.req.valid("param")
       const { status } = c.req.valid("json")
-      const result = await withEventPermission(
-        "event.changeStatus",
-        eventId,
-        undefined,
-        (database) => changeEventStatus(database, eventId, status),
-        access
+      const result = await withEventPermission(access, { action: "event.changeStatus", eventId }, (database) =>
+        changeEventStatus(database, { eventId, status })
       )
       return eventChanged(c, result)
     }
@@ -300,6 +302,7 @@ export function registerEventRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "delete",
+      middleware: requireMember,
       path: "/events/{eventId}",
       operationId: "deleteEvent",
       summary: "Deletes an Event in any status with everything recorded for it; the editor's `impact` says what.",
@@ -308,14 +311,10 @@ export function registerEventRoutes(router: ApiRouter) {
       responses: { ...commandResponses("Deleted."), 409: violations }
     }),
     async (c) => {
-      const { access } = await caller(c)
+      const access = eventsAccess(c.var.services.database, c.var.actor)
       const { eventId } = c.req.valid("param")
-      const result = await withEventPermission(
-        "event.delete",
-        eventId,
-        undefined,
-        (database) => deleteEvent(database, eventId),
-        access
+      const result = await withEventPermission(access, { action: "event.delete", eventId }, (database) =>
+        deleteEvent(database, eventId)
       )
       return eventChanged(c, result)
     }
@@ -324,6 +323,7 @@ export function registerEventRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "put",
+      middleware: requireMember,
       path: "/events/{eventId}/location",
       operationId: "setEventLocation",
       summary: "Changes only an Event's Location, keeping everything else it has.",
@@ -335,15 +335,11 @@ export function registerEventRoutes(router: ApiRouter) {
       responses: { ...commandResponses("Saved."), 409: violations }
     }),
     async (c) => {
-      const { access } = await caller(c)
+      const access = eventsAccess(c.var.services.database, c.var.actor)
       const { eventId } = c.req.valid("param")
       const { locationId } = c.req.valid("json")
-      const result = await withEventPermission(
-        "event.update",
-        eventId,
-        undefined,
-        (database) => setEventLocation(database, eventId, locationId),
-        access
+      const result = await withEventPermission(access, { action: "event.update", eventId }, (database) =>
+        setEventLocation(database, { eventId, locationId })
       )
       return eventChanged(c, result)
     }

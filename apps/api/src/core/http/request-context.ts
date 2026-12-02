@@ -1,5 +1,6 @@
 import type { Auth } from "@/core/auth/create-auth"
 import type { RequestAuthorization } from "@/core/authz/authorization"
+import type { AuthorizationActor } from "@/core/authz/model"
 import type { Database } from "@/core/db"
 
 /** Trusted facts for one protected operation, resolved from the request's own credentials. */
@@ -65,7 +66,19 @@ export type ApiServices = Readonly<{
 export type ApiEnv = {
   Variables: {
     services: ApiServices
-    /** Re-reads the session and User. Call once per operation. */
+    /**
+     * Re-reads the session and User. Protected routes use `requireMember` instead; call it only
+     * where an operation must answer without an active User.
+     */
     resolveRequest: () => Promise<ResolvedRequest>
+  }
+}
+
+/** What `requireMember` gives a route's handler: the request, resolved once, with an active actor. */
+export type MemberEnv = {
+  Variables: ApiEnv["Variables"] & {
+    request: ResolvedRequest
+    authorization: RequestAuthorization
+    actor: AuthorizationActor
   }
 }

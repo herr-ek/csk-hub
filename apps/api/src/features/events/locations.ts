@@ -16,7 +16,7 @@ export function createLocation(database: Database, input: LocationInput) {
   })
 }
 
-export function updateLocation(database: Database, locationId: string, input: LocationInput) {
+export function updateLocation(database: Database, { locationId, ...input }: LocationInput & { locationId: string }) {
   return runEventCommand(database, async (tx) => {
     await requireActiveLocation(tx, locationId)
     await tx.update(location).set(locationValues(input)).where(eq(location.id, locationId))

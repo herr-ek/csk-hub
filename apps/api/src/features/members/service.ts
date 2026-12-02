@@ -35,9 +35,7 @@ export async function requireActiveViewer(database: Database, viewerId: string, 
 /** Reads the current database state and returns email only to the profile's owner. */
 export async function getMemberProfile(
   database: Database,
-  viewerId: string,
-  memberId: string,
-  date: IsoDate = cskToday()
+  { viewerId, memberId, date = cskToday() }: { viewerId: string; memberId: string; date?: IsoDate }
 ) {
   await requireActiveViewer(database, viewerId)
   const [member] = await database
@@ -69,8 +67,7 @@ export async function getMemberProfile(
 /** Other active Users, with literal name/username search and deterministic paging. */
 export async function listMemberDirectory(
   database: Database,
-  viewerId: string,
-  options: { query?: string; page?: number }
+  { viewerId, ...options }: { viewerId: string; query?: string; page?: number }
 ) {
   await requireActiveViewer(database, viewerId)
   const query = (options.query ?? "").trim().slice(0, 200)

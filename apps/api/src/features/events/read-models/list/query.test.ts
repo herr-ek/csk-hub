@@ -38,7 +38,7 @@ describeWithDatabase("the admin Events list", database, (t) => {
     )
     await t.archiveGroup(organiser)
 
-    const rows = await listManagedEvents({ when: "upcoming" }, new Date("2026-01-01T00:00:00Z"), access)
+    const rows = await listManagedEvents(access, { now: new Date("2026-01-01T00:00:00Z"), when: "upcoming" })
     const row = rows.find((candidate) => candidate.id === id)
 
     expect(row?.organiserGroup).toMatchObject({ type: "gig-group", name: expect.stringMatching(/^gig-group /) })
@@ -54,7 +54,7 @@ describeWithDatabase("the admin Events list", database, (t) => {
 
   test("leaves the Organiser group empty when the Event has none", async () => {
     const { id } = expectSuccess(await createEvent(t.db, { ...eventInput(), createdBy: null }))
-    const rows = await listManagedEvents({ when: "upcoming" }, new Date("2026-01-01T00:00:00Z"), access)
+    const rows = await listManagedEvents(access, { now: new Date("2026-01-01T00:00:00Z"), when: "upcoming" })
     expect(rows.find((candidate) => candidate.id === id)).toMatchObject({ organiserGroup: null, targets: [] })
   })
 })

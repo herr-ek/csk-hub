@@ -4,7 +4,7 @@ import type { MessagingContext } from "../../model/context"
 
 const MEMBER_SEARCH_LIMIT = 20
 
-export async function searchMembers(query: string, context: MessagingContext) {
+export async function searchMembers(context: MessagingContext, query: string) {
   const { database, authorize } = context
   const { userId } = await authorize({ action: "app.access" })
   const search = query.trim()

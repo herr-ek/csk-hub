@@ -17,7 +17,7 @@ describe.skipIf(!database)("Self-reported profile capabilities", () => {
       database,
       readSession: async () => ({ user: { id: actor.userId } })
     }).requirePermission
-    return saveCapabilities(database, actor, input, authorize)
+    return saveCapabilities({ database, actor, authorize }, input)
   }
   async function member() {
     const id = crypto.randomUUID()

@@ -26,10 +26,12 @@ export type ResponseInput = {
  */
 export function respondToEvent(
   database: Database,
-  userId: string,
-  eventId: string,
-  input: ResponseInput,
-  now: Date = new Date()
+  {
+    userId,
+    eventId,
+    response: input,
+    now = new Date()
+  }: { userId: string; eventId: string; response: ResponseInput; now?: Date }
 ) {
   return runEventCommand(database, async (tx) => {
     const [row] = await tx
@@ -118,10 +120,10 @@ export function createAbsenceReason(database: Database, input: { label: string }
   })
 }
 
-export function renameAbsenceReason(database: Database, reasonId: string, input: { label: string }) {
+export function renameAbsenceReason(database: Database, input: { reasonId: string; label: string }) {
   return runEventCommand(database, async (tx) => {
-    await requireActiveReason(tx, reasonId)
-    await tx.update(absenceReason).set({ label: input.label.trim() }).where(eq(absenceReason.id, reasonId))
+    await requireActiveReason(tx, input.reasonId)
+    await tx.update(absenceReason).set({ label: input.label.trim() }).where(eq(absenceReason.id, input.reasonId))
   })
 }
 

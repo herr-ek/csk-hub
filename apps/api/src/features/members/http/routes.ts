@@ -1,15 +1,14 @@
 import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import { VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { createRoute, z } from "@hono/zod-openapi"
-import type { Context } from "hono"
 import type { Database } from "@/core/db"
 import {
-  type ApiEnv,
   apiError,
   createRouter,
   errorResponses,
   jsonBody,
   jsonResponse,
+  requireMember,
   validationFailure
 } from "@/core/http"
 import { findDirectConversation } from "@/features/messaging/reading"
@@ -104,6 +103,7 @@ const memberPath = z.object({ memberId: z.string() })
 const routes = {
   listMembers: createRoute({
     method: "get",
+    middleware: requireMember,
     path: "/members",
     operationId: "listMembers",
     summary: "Other active members, searched by name or username.",
@@ -123,6 +123,7 @@ const routes = {
   }),
   getMemberProfile: createRoute({
     method: "get",
+    middleware: requireMember,
     path: "/members/{memberId}",
     operationId: "getMemberProfile",
     summary: "An active member's profile with the caller's permissions on it.",
@@ -136,6 +137,7 @@ const routes = {
   }),
   getProfileEditor: createRoute({
     method: "get",
+    middleware: requireMember,
     path: "/members/{memberId}/profile",
     operationId: "getProfileEditor",
     summary: "The editable profile details of a member whose profile the caller may edit: only their own.",
@@ -150,6 +152,7 @@ const routes = {
   }),
   updateProfile: createRoute({
     method: "put",
+    middleware: requireMember,
     path: "/members/{memberId}/profile",
     operationId: "updateProfile",
     summary: "Replaces the voices a member can sing. Only the member themself may.",
@@ -168,11 +171,6 @@ const routes = {
       404: errorResponses[404]
     }
   })
-}
-
-async function viewer(c: Context<ApiEnv>) {
-  const { authorization } = await c.var.resolveRequest()
-  return { authorization, actor: authorization.requirePermission({ action: "app.access" }) }
 }
 
 type Profile = NonNullable<Awaited<ReturnType<typeof getMemberProfile>>>
@@ -219,19 +217,21 @@ async function presentProfile(database: Database, profile: Profile) {
 
 /** Facts for the `member.*` policies, or null when the member is unknown or inactive. */
 async function memberFacts(database: Database, viewerId: string, memberId: string) {
-  const profile = await getMemberProfile(database, viewerId, memberId)
+  const profile = await getMemberProfile(database, { viewerId, memberId })
   return profile ? { profile, context: { member: { id: profile.id, banned: profile.banned } } } : null
 }
 
 /** Member directory, profiles and own-profile editing, mounted under `/api/v1`. */
 export const membersRouter = createRouter()
   .openapi(routes.listMembers, async (c) => {
-    const { actor } = await viewer(c)
-    const { members, ...page } = await listMemberDirectory(c.var.services.database, actor.userId, c.req.valid("query"))
+    const { members, ...page } = await listMemberDirectory(c.var.services.database, {
+      viewerId: c.var.actor.userId,
+      ...c.req.valid("query")
+    })
     return c.json({ ...page, items: members }, 200)
   })
   .openapi(routes.getMemberProfile, async (c) => {
-    const { authorization, actor } = await viewer(c)
+    const { authorization, actor } = c.var
     const { memberId } = c.req.valid("param")
     const facts = await memberFacts(c.var.services.database, actor.userId, memberId)
     if (!facts || !authorization.can({ action: "member.read", context: facts.context }))
@@ -255,22 +255,24 @@ export const membersRouter = createRouter()
     )
   })
   .openapi(routes.getProfileEditor, async (c) => {
-    const { authorization, actor } = await viewer(c)
+    const { authorization, actor } = c.var
     const facts = await memberFacts(c.var.services.database, actor.userId, c.req.valid("param").memberId)
     if (!facts) return c.json({ code: "NOT_FOUND" as const }, 404)
     authorization.requirePermission({ action: "member.editProfile", context: facts.context })
     return c.json({ voices: await getOwnVoiceCapabilities(c.var.services.database, actor.userId) }, 200)
   })
   .openapi(routes.updateProfile, async (c) => {
-    const { authorization, actor } = await viewer(c)
+    const { authorization, actor } = c.var
     const facts = await memberFacts(c.var.services.database, actor.userId, c.req.valid("param").memberId)
     if (!facts) return c.json({ code: "NOT_FOUND" as const }, 404)
     authorization.requirePermission({ action: "member.editProfile", context: facts.context })
     const result = await saveOwnVoiceCapabilities(
-      c.var.services.database,
-      actor,
-      c.req.valid("json").voices,
-      async (request) => authorization.requirePermission(request)
+      {
+        database: c.var.services.database,
+        actor,
+        authorize: async (request) => authorization.requirePermission(request)
+      },
+      c.req.valid("json").voices
     )
     if (result.status === "success") return c.json({ voices: result.voices }, 200)
     if (result.status === "error" && result.error === "inactive-user")

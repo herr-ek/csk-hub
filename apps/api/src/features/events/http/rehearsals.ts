@@ -1,11 +1,19 @@
 import { SHORT_TEXT_MAX_LENGTH, TITLE_MAX_LENGTH } from "@csk-hub/shared/features/events/limits"
 import { MAX_SERIES_DATES, type Weekday } from "@csk-hub/shared/features/events/model"
 import { createRoute, z } from "@hono/zod-openapi"
-import { type ApiRouter, domainError, errorResponses, instant, jsonBody, jsonResponse } from "@/core/http"
+import {
+  type ApiRouter,
+  domainError,
+  errorResponses,
+  instant,
+  jsonBody,
+  jsonResponse,
+  requireMember
+} from "@/core/http"
 import { GroupLabelSchema } from "@/features/org-structure"
 import { getRehearsalSchedule } from "../read-models/schedule/query"
 import { createScheduledSeries, previewRehearsalSeries, publishRehearsalDrafts } from "../rehearsal-schedule"
-import { caller, iso } from "./context"
+import { eventsAccess, iso } from "./context"
 import { commandFailures, EventStatusSchema, whenQuery } from "./schemas"
 
 const RehearsalScheduleSchema = z
@@ -36,6 +44,7 @@ export function registerRehearsalRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "get",
+      middleware: requireMember,
       path: "/events/rehearsal-schedule",
       operationId: "getRehearsalSchedule",
       summary: "The Choirs' Series Rehearsals the caller may schedule, with the Choirs and Locations to choose from.",
@@ -50,9 +59,9 @@ export function registerRehearsalRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const { access } = await caller(c)
+      const access = eventsAccess(c.var.services.database, c.var.actor)
       const { when, choir } = c.req.valid("query")
-      const schedule = await getRehearsalSchedule({ when, choirGroupId: choir }, new Date(), access)
+      const schedule = await getRehearsalSchedule(access, { when, choirGroupId: choir, now: new Date() })
       return c.json(
         {
           ...schedule,
@@ -70,6 +79,7 @@ export function registerRehearsalRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "post",
+      middleware: requireMember,
       path: "/events/rehearsal-schedule/preview",
       operationId: "previewRehearsalSeries",
       summary: "The dates a weekly Series would get, each flagged when the Choir already rehearses that day.",
@@ -95,9 +105,9 @@ export function registerRehearsalRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const { access } = await caller(c)
+      const access = eventsAccess(c.var.services.database, c.var.actor)
       const input = c.req.valid("json")
-      const result = await previewRehearsalSeries({ ...input, weekday: input.weekday as Weekday }, access)
+      const result = await previewRehearsalSeries(access, { ...input, weekday: input.weekday as Weekday })
       if (!result.success) return domainError(c, result.error)
       return c.json({ dates: result.data }, 200)
     }
@@ -106,6 +116,7 @@ export function registerRehearsalRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "post",
+      middleware: requireMember,
       path: "/events/rehearsal-series",
       operationId: "createRehearsalSeries",
       summary: "Creates a Series of Draft Rehearsals for a whole Choir on the given dates, all or nothing.",
@@ -132,8 +143,8 @@ export function registerRehearsalRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const { access } = await caller(c)
-      const result = await createScheduledSeries(c.req.valid("json"), access)
+      const access = eventsAccess(c.var.services.database, c.var.actor)
+      const result = await createScheduledSeries(access, c.req.valid("json"))
       if (!result.success) return domainError(c, result.error)
       return c.json(result.data, 201)
     }
@@ -142,6 +153,7 @@ export function registerRehearsalRoutes(router: ApiRouter) {
   router.openapi(
     createRoute({
       method: "post",
+      middleware: requireMember,
       path: "/events/rehearsal-schedule/publish",
       operationId: "publishRehearsalDrafts",
       summary: "Publishes the listed Draft Rehearsals, all or nothing; any no longer a Draft is left as it is.",
@@ -155,8 +167,8 @@ export function registerRehearsalRoutes(router: ApiRouter) {
       }
     }),
     async (c) => {
-      const { access } = await caller(c)
-      const result = await publishRehearsalDrafts(c.req.valid("json").eventIds, access)
+      const access = eventsAccess(c.var.services.database, c.var.actor)
+      const result = await publishRehearsalDrafts(access, c.req.valid("json").eventIds)
       if (!result.success) return domainError(c, result.error)
       if (result.data > 0) c.var.services.scheduleDelivery()
       return c.json({ published: result.data }, 200)

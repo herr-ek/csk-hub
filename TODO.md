@@ -43,7 +43,12 @@ All items below were agreed with the maintainer. They are grouped by when to do 
 
 Paths are relative to `apps/api/src`.
 
-### A1. One authentication middleware instead of a `caller` helper per feature
+### A1. One authentication middleware instead of a `caller` helper per feature (done)
+
+**Status.** Done with A7. Left over: `requireMember` is declared per route
+(`createRoute({ middleware })`) or per path prefix, because a router-wide `use()` on a router
+mounted at the root runs for every path; as a result a signed-out request is now answered 401
+before its input is validated, instead of 400.
 
 **Problem.** Every protected handler starts the same way: `await c.var.resolveRequest()`, then
 `authorization.requirePermission({ action: "app.access" })`. Each feature wrote its own helper,
@@ -210,7 +215,11 @@ parent, is easy to miss when reading a handler.
 Watch out: messaging deliberately answers 404 for a conversation the caller may not see (see
 `MessagingAccessError`). Keep that.
 
-### A7. One convention for service dependencies
+### A7. One convention for service dependencies (done)
+
+**Status.** Done for the services the A1 handlers call. Left over: the core helpers they call
+(`core/notifications`, `core/preferences`) keep positional arguments, and step 3 (Redis broker
+and mail sender behind the host) waits for A5.
 
 **Context.** How dependencies reach the code is sound and should stay:
 - **Long-lived services** (`auth`, `database`, `scheduleDelivery`) are built once in the entry

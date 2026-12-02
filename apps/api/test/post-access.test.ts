@@ -61,7 +61,7 @@ describe("Group Post access end to end", () => {
   }
   /** Every page: the tests share one database, so a Post may sit beyond the first. */
   async function wholeFeed(withAccess: ReturnType<typeof dependencies>["withAccess"]) {
-    return (await reads.listNewsFeed({ limit: 1_000 }, db, withAccess)).entries
+    return (await reads.listNewsFeed({ database: db, withAccess }, { limit: 1_000 })).entries
   }
   async function membership(userId: string, groupId: string) {
     await db
@@ -94,7 +94,7 @@ describe("Group Post access end to end", () => {
     }
   }
   async function publish(actorId = alice, address: PostAddress = personal()) {
-    const result = await commands.createPostCommand(content(address), true, dependencies(actorId))
+    const result = await commands.createPostCommand(dependencies(actorId), { content: content(address), publish: true })
     expect(result.status).toBe("success")
     if (result.status !== "success") throw new Error(result.status)
     return result.postId
@@ -131,20 +131,20 @@ describe("Group Post access end to end", () => {
     const id = await publish()
     expect((await wholeFeed(dependencies(singer).withAccess)).map((p) => p.id)).toContain(id)
     expect((await wholeFeed(dependencies(outsider).withAccess)).map((p) => p.id)).not.toContain(id)
-    expect(await reads.getPublishedPost(id, db, dependencies(outsider).withAccess)).toBeNull()
-    expect((await reads.listLatestPosts(3, db, dependencies(singer).withAccess)).map((p) => p.id)).toContain(id)
-    expect((await reads.listLatestPosts(3, db, dependencies(outsider).withAccess)).map((p) => p.id)).not.toContain(id)
+    expect(await reads.getPublishedPost(dependencies(outsider), id)).toBeNull()
+    expect((await reads.listLatestPosts(dependencies(singer), 3)).map((p) => p.id)).toContain(id)
+    expect((await reads.listLatestPosts(dependencies(outsider), 3)).map((p) => p.id)).not.toContain(id)
     expect(await unread.listUnreadPostIds(db, outsider)).toEqual(new Set())
     expect(await unread.countUnreadPosts(db, outsider)).toBe(0)
     expect(await unread.nextUnreadPostChangeAt(db, outsider)).toBeNull()
-    expect(await unread.markPostRead(db, outsider, id)).toBe(false)
-    expect(await unread.markPostRead(db, singer, id)).toBe(true)
+    expect(await unread.markPostRead(db, { userId: outsider, postId: id })).toBe(false)
+    expect(await unread.markPostRead(db, { userId: singer, postId: id })).toBe(true)
     expect((await unread.listUnreadPostIds(db, singer)).has(id)).toBe(false)
     await db
       .update(directMembership)
       .set({ endDate: today })
       .where(and(eq(directMembership.userId, singer), eq(directMembership.groupId, kk)))
-    expect(await reads.getPublishedPost(id, db, dependencies(singer).withAccess)).toBeNull()
+    expect(await reads.getPublishedPost(dependencies(singer), id)).toBeNull()
     await db
       .update(directMembership)
       .set({ endDate: null })
@@ -178,13 +178,28 @@ describe("Group Post access end to end", () => {
       await db.delete(activityDelivery)
       const id = await publish(alice, address)
       await expectRefreshes([alice, admin, singer])
-      expect(await commands.editPublishedPostCommand(id, content(newAddress), 0, dependencies(alice))).toMatchObject({
+      expect(
+        await commands.editPublishedPostCommand(dependencies(alice), {
+          postId: id,
+          content: content(newAddress),
+          revision: 0
+        })
+      ).toMatchObject({
         status: "success"
       })
       await expectRefreshes([alice, admin, singer, newReader])
-      expect(await commands.unpublishPostCommand(id, 1, dependencies(alice))).toMatchObject({ status: "success" })
+      expect(await commands.unpublishPostCommand(dependencies(alice), { postId: id, revision: 1 })).toMatchObject({
+        status: "success"
+      })
       await expectRefreshes([alice, admin, newReader])
-      expect(await commands.saveDraftCommand(id, content(address), true, 2, dependencies(alice))).toMatchObject({
+      expect(
+        await commands.saveDraftCommand(dependencies(alice), {
+          postId: id,
+          content: content(address),
+          publish: true,
+          revision: 2
+        })
+      ).toMatchObject({
         status: "success"
       })
       await expectRefreshes([alice, admin, singer])
@@ -201,21 +216,24 @@ describe("Group Post access end to end", () => {
       { ...personal(), publisherGroupId: kk },
       { ...personal(), publisherGroupId: crypto.randomUUID() }
     ]) {
-      expect((await commands.createPostCommand(content(address), true, dependencies(alice))).status).toBe(
-        "unauthorized"
-      )
+      expect(
+        (await commands.createPostCommand(dependencies(alice), { content: content(address), publish: true })).status
+      ).toBe("unauthorized")
     }
     expect(
-      (await commands.createPostCommand(content({ ...personal(), publisherGroupId: kk }), true, dependencies(admin)))
-        .status
+      (
+        await commands.createPostCommand(dependencies(admin), {
+          content: content({ ...personal(), publisherGroupId: kk }),
+          publish: true
+        })
+      ).status
     ).toBe("unauthorized")
     expect(
       (
-        await commands.createPostCommand(
-          content({ publisherGroupId: null, audienceAll: false, targets: [] }),
-          true,
-          dependencies(alice)
-        )
+        await commands.createPostCommand(dependencies(alice), {
+          content: content({ publisherGroupId: null, audienceAll: false, targets: [] }),
+          publish: true
+        })
       ).status
     ).toBe("unauthorized")
   })
@@ -226,25 +244,29 @@ describe("Group Post access end to end", () => {
       audienceAll: false,
       targets: [{ groupId: mk, voiceFamily: null }]
     })
-    expect(await reads.getEditablePost(id, db, dependencies(alice).withAccess)).not.toBeNull()
-    expect(await reads.getPublishedPost(id, db, dependencies(singer).withAccess)).toBeNull()
+    expect(await reads.getEditablePost(dependencies(alice), id)).not.toBeNull()
+    expect(await reads.getPublishedPost(dependencies(singer), id)).toBeNull()
   })
 
   test("private Group-intended drafts stay private even from other representatives and Admins", async () => {
     await holding(bob, PositionCode.Secretary)
-    const result = await commands.createPostCommand(
-      content({ ...personal(), publisherGroupId: publisherGroup }),
-      false,
-      dependencies(alice)
-    )
+    const result = await commands.createPostCommand(dependencies(alice), {
+      content: content({ ...personal(), publisherGroupId: publisherGroup }),
+      publish: false
+    })
     if (result.status !== "success") throw new Error(result.status)
     for (const actor of [bob, admin]) {
-      expect(await reads.getEditablePost(result.postId, db, dependencies(actor).withAccess)).toBeNull()
-      expect((await reads.listOwnDrafts(db, dependencies(actor).withAccess)).map((p) => p.id)).not.toContain(
-        result.postId
-      )
+      expect(await reads.getEditablePost(dependencies(actor), result.postId)).toBeNull()
+      expect((await reads.listOwnDrafts(dependencies(actor))).map((p) => p.id)).not.toContain(result.postId)
       expect(
-        (await commands.saveDraftCommand(result.postId, content(personal()), true, 0, dependencies(actor))).status
+        (
+          await commands.saveDraftCommand(dependencies(actor), {
+            postId: result.postId,
+            content: content(personal()),
+            publish: true,
+            revision: 0
+          })
+        ).status
       ).toBe("unauthorized")
     }
   })
@@ -257,18 +279,39 @@ describe("Group Post access end to end", () => {
     }
     const id = await publish(alice, address)
     await db.delete(positionAppointment).where(eq(positionAppointment.userId, alice))
-    expect(await reads.getPublishedPost(id, db, dependencies(alice).withAccess)).toBeNull()
+    expect(await reads.getPublishedPost(dependencies(alice), id)).toBeNull()
     expect(
-      (await commands.editPublishedPostCommand(id, content(address, "Former creator"), 0, dependencies(alice))).status
+      (
+        await commands.editPublishedPostCommand(dependencies(alice), {
+          postId: id,
+          content: content(address, "Former creator"),
+          revision: 0
+        })
+      ).status
     ).toBe("unauthorized")
     expect(
-      (await commands.editPublishedPostCommand(id, content(address, "New representative"), 0, dependencies(bob))).status
+      (
+        await commands.editPublishedPostCommand(dependencies(bob), {
+          postId: id,
+          content: content(address, "New representative"),
+          revision: 0
+        })
+      ).status
     ).toBe("success")
     expect(await resource(id)).toMatchObject({ authorId: alice, lastEditorId: bob, lastEditorRecorded: true })
-    expect((await commands.unpublishPostCommand(id, 1, dependencies(bob))).status).toBe("success")
-    expect((await reads.listOwnDrafts(db, dependencies(bob).withAccess)).find((p) => p.id === id)?.recalled).toBe(true)
-    expect((await reads.listOwnDrafts(db, dependencies(alice).withAccess)).map((p) => p.id)).not.toContain(id)
-    expect((await commands.saveDraftCommand(id, content(address), true, 2, dependencies(bob))).status).toBe("success")
+    expect((await commands.unpublishPostCommand(dependencies(bob), { postId: id, revision: 1 })).status).toBe("success")
+    expect((await reads.listOwnDrafts(dependencies(bob))).find((p) => p.id === id)?.recalled).toBe(true)
+    expect((await reads.listOwnDrafts(dependencies(alice))).map((p) => p.id)).not.toContain(id)
+    expect(
+      (
+        await commands.saveDraftCommand(dependencies(bob), {
+          postId: id,
+          content: content(address),
+          publish: true,
+          revision: 2
+        })
+      ).status
+    ).toBe("success")
     expect(await resource(id)).toMatchObject({ authorId: alice, publisherGroupId: publisherGroup, lastEditorId: bob })
     await holding(alice, PositionCode.Chair)
   })
@@ -276,45 +319,73 @@ describe("Group Post access end to end", () => {
   test("stale content, recall and private Draft discard cannot overwrite newer changes", async () => {
     const address = { ...personal(), publisherGroupId: publisherGroup }
     const id = await publish(alice, address)
-    expect((await commands.editPublishedPostCommand(id, content(address, "First"), 0, dependencies(bob))).status).toBe(
-      "success"
-    )
     expect(
-      (await commands.editPublishedPostCommand(id, content(address, "Stale"), 0, dependencies(alice))).status
+      (
+        await commands.editPublishedPostCommand(dependencies(bob), {
+          postId: id,
+          content: content(address, "First"),
+          revision: 0
+        })
+      ).status
+    ).toBe("success")
+    expect(
+      (
+        await commands.editPublishedPostCommand(dependencies(alice), {
+          postId: id,
+          content: content(address, "Stale"),
+          revision: 0
+        })
+      ).status
     ).toBe("conflict")
-    expect((await commands.unpublishPostCommand(id, 0, dependencies(alice))).status).toBe("conflict")
-    expect(await reads.getPublishedPost(id, db, dependencies(alice).withAccess)).toMatchObject({
+    expect((await commands.unpublishPostCommand(dependencies(alice), { postId: id, revision: 0 })).status).toBe(
+      "conflict"
+    )
+    expect(await reads.getPublishedPost(dependencies(alice), id)).toMatchObject({
       title: "First",
       manageRevision: 1
     })
-    expect(await reads.getPublishedPost(id, db, dependencies(singer).withAccess)).toMatchObject({
+    expect(await reads.getPublishedPost(dependencies(singer), id)).toMatchObject({
       title: "First",
       manageRevision: null
     })
-    expect((await commands.unpublishPostCommand(id, 1, dependencies(bob))).status).toBe("success")
+    expect((await commands.unpublishPostCommand(dependencies(bob), { postId: id, revision: 1 })).status).toBe("success")
     for (const actor of [alice, bob, admin]) {
-      expect((await commands.discardDraftCommand(id, 2, dependencies(actor))).status).toBe("unauthorized")
+      expect((await commands.discardDraftCommand(dependencies(actor), { postId: id, revision: 2 })).status).toBe(
+        "unauthorized"
+      )
     }
     expect(await resource(id)).toMatchObject({ title: "First", discardedAt: null })
     const draftId = await publish()
-    expect((await commands.unpublishPostCommand(draftId, 0, dependencies(alice))).status).toBe("success")
-    expect((await commands.discardDraftCommand(draftId, 0, dependencies(alice))).status).toBe("conflict")
-    expect((await commands.discardDraftCommand(draftId, 1, dependencies(alice))).status).toBe("success")
+    expect((await commands.unpublishPostCommand(dependencies(alice), { postId: draftId, revision: 0 })).status).toBe(
+      "success"
+    )
+    expect((await commands.discardDraftCommand(dependencies(alice), { postId: draftId, revision: 0 })).status).toBe(
+      "conflict"
+    )
+    expect((await commands.discardDraftCommand(dependencies(alice), { postId: draftId, revision: 1 })).status).toBe(
+      "success"
+    )
   })
 
   test("personal audience changes revoke prior readers and update only the edit timestamp", async () => {
     const id = await publish()
-    await unread.markPostRead(db, singer, id)
+    await unread.markPostRead(db, { userId: singer, postId: id })
     const address = personal([publisherGroup])
-    expect((await commands.editPublishedPostCommand(id, content(address), 0, dependencies(alice))).status).toBe(
-      "success"
-    )
+    expect(
+      (
+        await commands.editPublishedPostCommand(dependencies(alice), {
+          postId: id,
+          content: content(address),
+          revision: 0
+        })
+      ).status
+    ).toBe("success")
     const first = await resource(id)
     expect(first.editedAt).toBeInstanceOf(Date)
     expect(first).toMatchObject({ lastEditorId: null, lastEditorRecorded: false })
-    expect(await reads.getPublishedPost(id, db, dependencies(singer).withAccess)).toBeNull()
+    expect(await reads.getPublishedPost(dependencies(singer), id)).toBeNull()
     expect((await unread.listUnreadPostIds(db, singer)).has(id)).toBe(false)
-    await commands.editPublishedPostCommand(id, content(address), 1, dependencies(admin))
+    await commands.editPublishedPostCommand(dependencies(admin), { postId: id, content: content(address), revision: 1 })
     const second = await resource(id)
     expect(second).toMatchObject({ lastEditorId: null, lastEditorRecorded: false })
     expect(second.editedAt).toEqual(first.editedAt)
@@ -323,11 +394,21 @@ describe("Group Post access end to end", () => {
   test("published identity cannot be transferred, even after recall", async () => {
     const id = await publish()
     const transferred = content({ ...personal(), publisherGroupId: publisherGroup })
-    expect((await commands.editPublishedPostCommand(id, transferred, 0, dependencies(alice))).status).toBe(
-      "unauthorized"
-    )
-    await commands.unpublishPostCommand(id, 0, dependencies(alice))
-    expect((await commands.saveDraftCommand(id, transferred, true, 1, dependencies(alice))).status).toBe("unauthorized")
+    expect(
+      (await commands.editPublishedPostCommand(dependencies(alice), { postId: id, content: transferred, revision: 0 }))
+        .status
+    ).toBe("unauthorized")
+    await commands.unpublishPostCommand(dependencies(alice), { postId: id, revision: 0 })
+    expect(
+      (
+        await commands.saveDraftCommand(dependencies(alice), {
+          postId: id,
+          content: transferred,
+          publish: true,
+          revision: 1
+        })
+      ).status
+    ).toBe("unauthorized")
   })
 
   test("SQL collections and pure read policies are equivalent for multiple audiences and management exceptions", async () => {
@@ -350,7 +431,7 @@ describe("Group Post access end to end", () => {
           context: { post: await resource(postId), relationships, targets }
         })
         expect(feed.has(postId)).toBe(allowed)
-        expect((await reads.getPublishedPost(postId, db, dependencies(id).withAccess)) !== null).toBe(allowed)
+        expect((await reads.getPublishedPost(dependencies(id), postId)) !== null).toBe(allowed)
       }
     }
   })
@@ -427,8 +508,8 @@ describe("Group Post access end to end", () => {
         ).toBe(allowed)
         expect(feed.has(postId)).toBe(allowed)
         expect(unreadIds.has(postId)).toBe(allowed)
-        expect((await reads.getPublishedPost(postId, db, dependencies(userId).withAccess)) !== null).toBe(allowed)
-        expect(await unread.markPostRead(db, userId, postId)).toBe(allowed)
+        expect((await reads.getPublishedPost(dependencies(userId), postId)) !== null).toBe(allowed)
+        expect(await unread.markPostRead(db, { userId, postId })).toBe(allowed)
       }
     }
     for (const userId of [kkBass, mkBass, soprano]) {
@@ -436,75 +517,121 @@ describe("Group Post access end to end", () => {
         userId === soprano
           ? [{ group: named("KK"), voiceFamily: "S" as const }]
           : [{ group: null, voiceFamily: "B" as const }]
-      expect((await reads.getPublishedPost(mixed, db, dependencies(userId).withAccess))?.targets).toEqual(expected)
+      expect((await reads.getPublishedPost(dependencies(userId), mixed))?.targets).toEqual(expected)
       expect((await wholeFeed(dependencies(userId).withAccess)).find((p) => p.id === mixed)?.targets).toEqual(expected)
     }
-    expect((await reads.getPublishedPost(mixed, db, dependencies(alice).withAccess))?.targets).toEqual([])
-    expect((await reads.getEditablePost(mixed, db, dependencies(alice).withAccess))?.targets).toHaveLength(2)
-    expect((await reads.getEditablePost(csk, db, dependencies(alice).withAccess))?.targets).toEqual([
+    expect((await reads.getPublishedPost(dependencies(alice), mixed))?.targets).toEqual([])
+    expect((await reads.getEditablePost(dependencies(alice), mixed))?.targets).toHaveLength(2)
+    expect((await reads.getEditablePost(dependencies(alice), csk))?.targets).toEqual([
       { groupId: null, voiceFamily: "B" }
     ])
-    await commands.editPublishedPostCommand(csk, content(address(null, "S")), 0, dependencies(alice))
+    await commands.editPublishedPostCommand(dependencies(alice), {
+      postId: csk,
+      content: content(address(null, "S")),
+      revision: 0
+    })
     expect(await resource(csk)).toMatchObject({
       lastEditorId: null,
       lastEditorRecorded: false,
       editedAt: expect.any(Date)
     })
-    expect(await reads.getPublishedPost(csk, db, dependencies(kkBass).withAccess)).toBeNull()
-    expect(await reads.getPublishedPost(csk, db, dependencies(soprano).withAccess)).not.toBeNull()
-    await commands.unpublishPostCommand(csk, 1, dependencies(alice))
+    expect(await reads.getPublishedPost(dependencies(kkBass), csk)).toBeNull()
+    expect(await reads.getPublishedPost(dependencies(soprano), csk)).not.toBeNull()
+    await commands.unpublishPostCommand(dependencies(alice), { postId: csk, revision: 1 })
     expect(
-      (await commands.saveDraftCommand(csk, content(address(null, "S")), true, 2, dependencies(alice))).status
+      (
+        await commands.saveDraftCommand(dependencies(alice), {
+          postId: csk,
+          content: content(address(null, "S")),
+          publish: true,
+          revision: 2
+        })
+      ).status
     ).toBe("success")
     await db
       .update(directMembership)
       .set({ endDate: today })
       .where(and(eq(directMembership.userId, soprano), eq(directMembership.groupId, kks.id)))
-    expect(await reads.getPublishedPost(csk, db, dependencies(soprano).withAccess)).toBeNull()
+    expect(await reads.getPublishedPost(dependencies(soprano), csk)).toBeNull()
     expect((await unread.listUnreadPostIds(db, soprano)).has(csk)).toBe(false)
   })
 
   test("archived audiences retain readership, while archived publishers are Admin-managed and cannot republish", async () => {
     const targetId = await publish()
     await db.update(group).set({ active: false }).where(eq(group.id, kk))
-    expect(await reads.getPublishedPost(targetId, db, dependencies(singer).withAccess)).not.toBeNull()
-    await commands.unpublishPostCommand(targetId, 0, dependencies(alice))
-    expect((await commands.saveDraftCommand(targetId, content(personal()), true, 1, dependencies(alice))).status).toBe(
-      "unauthorized"
-    )
+    expect(await reads.getPublishedPost(dependencies(singer), targetId)).not.toBeNull()
+    await commands.unpublishPostCommand(dependencies(alice), { postId: targetId, revision: 0 })
+    expect(
+      (
+        await commands.saveDraftCommand(dependencies(alice), {
+          postId: targetId,
+          content: content(personal()),
+          publish: true,
+          revision: 1
+        })
+      ).status
+    ).toBe("unauthorized")
     await db.update(group).set({ active: true }).where(eq(group.id, kk))
     const address = { ...personal(), publisherGroupId: gigGroup }
     const id = await publish(admin, address)
     await db.update(group).set({ active: false }).where(eq(group.id, gigGroup))
-    expect(await reads.getEditablePost(id, db, dependencies(alice).withAccess)).toBeNull()
-    const options = await reads.getPostComposeOptions({ ...dependencies(admin), fixedPublisherId: gigGroup })
+    expect(await reads.getEditablePost(dependencies(alice), id)).toBeNull()
+    const options = await reads.getPostComposeOptions(dependencies(admin), { fixedPublisherId: gigGroup })
     expect(options.audiencesByPublisher[gigGroup]).toContain(mk)
     expect(options.publisherIds).not.toContain(gigGroup)
     const retargeted = { ...personal([mk]), publisherGroupId: gigGroup }
-    expect((await commands.editPublishedPostCommand(id, content(retargeted), 0, dependencies(admin))).status).toBe(
+    expect(
+      (
+        await commands.editPublishedPostCommand(dependencies(admin), {
+          postId: id,
+          content: content(retargeted),
+          revision: 0
+        })
+      ).status
+    ).toBe("success")
+    expect((await commands.unpublishPostCommand(dependencies(admin), { postId: id, revision: 1 })).status).toBe(
       "success"
     )
-    expect((await commands.unpublishPostCommand(id, 1, dependencies(admin))).status).toBe("success")
-    expect(await reads.getEditablePost(id, db, dependencies(admin).withAccess)).toMatchObject({
+    expect(await reads.getEditablePost(dependencies(admin), id)).toMatchObject({
       recalled: true,
       canRepublish: false
     })
-    expect((await commands.saveDraftCommand(id, content(retargeted), true, 2, dependencies(admin))).status).toBe(
+    expect(
+      (
+        await commands.saveDraftCommand(dependencies(admin), {
+          postId: id,
+          content: content(retargeted),
+          publish: true,
+          revision: 2
+        })
+      ).status
+    ).toBe("unauthorized")
+    expect((await commands.discardDraftCommand(dependencies(admin), { postId: id, revision: 2 })).status).toBe(
       "unauthorized"
     )
-    expect((await commands.discardDraftCommand(id, 2, dependencies(admin))).status).toBe("unauthorized")
     await db.update(group).set({ active: true }).where(eq(group.id, gigGroup))
   })
 
   test("Admin can republish without membership/positions; recall preserves read markers and editor history", async () => {
     const address = { ...personal(), publisherGroupId: publisherGroup }
     const id = await publish(alice, address)
-    await unread.markPostRead(db, singer, id)
-    await commands.editPublishedPostCommand(id, content(address, "Edited"), 0, dependencies(bob))
-    await commands.unpublishPostCommand(id, 1, dependencies(bob))
-    expect((await commands.saveDraftCommand(id, content(address, "Edited"), true, 2, dependencies(admin))).status).toBe(
-      "success"
-    )
+    await unread.markPostRead(db, { userId: singer, postId: id })
+    await commands.editPublishedPostCommand(dependencies(bob), {
+      postId: id,
+      content: content(address, "Edited"),
+      revision: 0
+    })
+    await commands.unpublishPostCommand(dependencies(bob), { postId: id, revision: 1 })
+    expect(
+      (
+        await commands.saveDraftCommand(dependencies(admin), {
+          postId: id,
+          content: content(address, "Edited"),
+          publish: true,
+          revision: 2
+        })
+      ).status
+    ).toBe("success")
     expect((await unread.listUnreadPostIds(db, singer)).has(id)).toBe(false)
     expect(await resource(id)).toMatchObject({
       authorId: alice,
@@ -519,12 +646,11 @@ describe("Group Post access end to end", () => {
       editor = await member()
     const id = await publish(admin, { publisherGroupId: publisherGroup, audienceAll: true, targets: [] })
     await db.update(post).set({ authorId: creator }).where(eq(post.id, id))
-    await commands.editPublishedPostCommand(
-      id,
-      content({ publisherGroupId: publisherGroup, audienceAll: true, targets: [] }, "Edited before erasure"),
-      0,
-      dependencies(admin)
-    )
+    await commands.editPublishedPostCommand(dependencies(admin), {
+      postId: id,
+      content: content({ publisherGroupId: publisherGroup, audienceAll: true, targets: [] }, "Edited before erasure"),
+      revision: 0
+    })
     await db.update(post).set({ lastEditorId: editor }).where(eq(post.id, id))
     await db.delete(user).where(eq(user.id, creator))
     await db.delete(user).where(eq(user.id, editor))
@@ -545,10 +671,14 @@ describe("Group Post access end to end", () => {
     await membership(reader, kk)
     const address = { ...personal(), publisherGroupId: publisherGroup }
     const id = await publish(creator, address)
-    await commands.editPublishedPostCommand(id, content(address, "Edited Group announcement"), 0, dependencies(creator))
+    await commands.editPublishedPostCommand(dependencies(creator), {
+      postId: id,
+      content: content(address, "Edited Group announcement"),
+      revision: 0
+    })
     for (const userId of [reader, creator, representative, admin]) {
       const visible = userId !== reader
-      const detail = await reads.getPublishedPost(id, db, dependencies(userId).withAccess)
+      const detail = await reads.getPublishedPost(dependencies(userId), id)
       const preview = (await wholeFeed(dependencies(userId).withAccess)).find((p) => p.id === id)
       for (const result of [detail, preview]) {
         expect(result).toMatchObject({
@@ -564,7 +694,7 @@ describe("Group Post access end to end", () => {
     }
     await db.delete(positionAppointment).where(eq(positionAppointment.userId, creator))
     await membership(creator, kk)
-    expect(await reads.getPublishedPost(id, db, dependencies(creator).withAccess)).toMatchObject({
+    expect(await reads.getPublishedPost(dependencies(creator), id)).toMatchObject({
       showAuthor: false,
       authorName: null,
       lastEditorName: null
@@ -577,7 +707,7 @@ describe("Group Post access end to end", () => {
     await membership(reader, gigGroup)
     const id = await publish(admin, personal([kk, mk, gigGroup]))
     const summaries = async () => [
-      await reads.getPublishedPost(id, db, dependencies(reader).withAccess),
+      await reads.getPublishedPost(dependencies(reader), id),
       (await wholeFeed(dependencies(reader).withAccess)).find((p) => p.id === id)
     ]
     for (const result of await summaries()) {
@@ -589,15 +719,15 @@ describe("Group Post access end to end", () => {
         ])
       )
     }
-    expect((await reads.getPublishedPost(id, db, dependencies(admin).withAccess))?.targets).toEqual([])
-    expect((await reads.getEditablePost(id, db, dependencies(admin).withAccess))?.targets).toHaveLength(3)
+    expect((await reads.getPublishedPost(dependencies(admin), id))?.targets).toEqual([])
+    expect((await reads.getEditablePost(dependencies(admin), id))?.targets).toHaveLength(3)
     await db
       .update(directMembership)
       .set({ endDate: today })
       .where(and(eq(directMembership.userId, reader), eq(directMembership.groupId, gigGroup)))
     for (const result of await summaries()) expect(result?.targets).toEqual([{ group: named("KK"), voiceFamily: null }])
     const all = await publish(admin, { publisherGroupId: null, audienceAll: true, targets: [] })
-    expect(await reads.getPublishedPost(all, db, dependencies(reader).withAccess)).toMatchObject({
+    expect(await reads.getPublishedPost(dependencies(reader), all)).toMatchObject({
       audienceAll: true,
       targets: []
     })
@@ -632,13 +762,20 @@ describe("Group Post access end to end", () => {
     for (const publisherGroupId of [null, gigGroup]) {
       expect(audiencesByPublisher[publisherGroupId ?? ""]).not.toContain(target.id)
       expect(
-        (await commands.createPostCommand(content({ ...address, publisherGroupId }), true, dependencies(holder))).status
+        (
+          await commands.createPostCommand(dependencies(holder), {
+            content: content({ ...address, publisherGroupId }),
+            publish: true
+          })
+        ).status
       ).toBe("unauthorized")
     }
     await db
       .delete(positionAppointment)
       .where(and(eq(positionAppointment.userId, holder), eq(positionAppointment.contextGroupId, publisherGroup)))
-    expect((await commands.createPostCommand(content(address), true, dependencies(holder))).status).toBe("unauthorized")
+    expect(
+      (await commands.createPostCommand(dependencies(holder), { content: content(address), publish: true })).status
+    ).toBe("unauthorized")
     expect(
       (await reads.getPostComposeOptions(dependencies(holder))).audiencesByPublisher[publisherGroup]
     ).toBeUndefined()
@@ -675,20 +812,20 @@ describe("Group Post access end to end", () => {
       .set({ title, publishedAt: new Date(Date.UTC(3000, 0, 2)) })
       .where(inArray(post.id, restricted))
 
-    const hidden = await reads.listNewsFeed({}, db, dependencies(outsider).withAccess)
+    const hidden = await reads.listNewsFeed(dependencies(outsider))
     expect(hidden.entries[0]?.id).toBe(outsiderPost)
     expect(hidden.entries.filter((entry) => restricted.includes(entry.id))).toEqual([])
 
-    const addressed = await reads.listNewsFeed({}, db, dependencies(singer).withAccess)
+    const addressed = await reads.listNewsFeed(dependencies(singer))
     expect(addressed.entries).toHaveLength(reads.NEWS_FEED_PAGE_SIZE)
     expect(addressed.entries.every((entry) => restricted.includes(entry.id))).toBe(true)
     expect(addressed.nextCursor).not.toBeNull()
 
-    const hiddenSearch = await reads.listNewsFeed({ query: title }, db, dependencies(outsider).withAccess)
+    const hiddenSearch = await reads.listNewsFeed(dependencies(outsider), { query: title })
     expect(hiddenSearch.entries.map((entry) => entry.id)).toEqual([outsiderPost])
     expect(hiddenSearch.nextCursor).toBeNull()
 
-    const addressedSearch = await reads.listNewsFeed({ query: title }, db, dependencies(singer).withAccess)
+    const addressedSearch = await reads.listNewsFeed(dependencies(singer), { query: title })
     expect(addressedSearch.entries.map((entry) => entry.id)).toEqual(addressed.entries.map((entry) => entry.id))
     expect(addressedSearch.nextCursor).not.toBeNull()
 
@@ -709,7 +846,7 @@ describe("Group Post access end to end", () => {
     const { withAccess } = dependencies(alice)
     try {
       const outcome = await Promise.race([
-        reads.listNewsFeed({}, db, withAccess).then(() => "read"),
+        reads.listNewsFeed({ database: db, withAccess }).then(() => "read"),
         new Promise<string>((resolve) => setTimeout(() => resolve("blocked"), 2000))
       ])
       expect(outcome).toBe("read")
@@ -724,11 +861,11 @@ describe("Group Post access end to end", () => {
     const { withAccess } = dependencies(alice)
     const readAll = () =>
       Promise.all([
-        reads.listNewsFeed({}, db, withAccess),
-        reads.listLatestPosts(3, db, withAccess),
-        reads.getPublishedPost(id, db, withAccess),
-        reads.getEditablePost(id, db, withAccess),
-        reads.listOwnDrafts(db, withAccess)
+        reads.listNewsFeed({ database: db, withAccess }),
+        reads.listLatestPosts({ database: db, withAccess }, 3),
+        reads.getPublishedPost({ database: db, withAccess }, id),
+        reads.getEditablePost({ database: db, withAccess }, id),
+        reads.listOwnDrafts({ database: db, withAccess })
       ]).then(() => "read")
     await db.transaction(async (tx) => {
       await tx.select({ id: post.id }).from(post).where(eq(post.id, id)).for("update")
@@ -768,7 +905,7 @@ describe("Group Post access end to end", () => {
       { readOnly: true }
     )
     expect(targets).toEqual([{ groupId: kk }])
-    expect(await reads.getPublishedPost(id, db, withAccess)).toBeNull()
+    expect(await reads.getPublishedPost({ database: db, withAccess }, id)).toBeNull()
   })
 
   test("parallel reads and competing saves complete when session validation uses another connection", async () => {
@@ -787,17 +924,20 @@ describe("Group Post access end to end", () => {
     })
     try {
       const outcomes = await Promise.allSettled(
-        [1, 2].map(() => reads.getEditablePost(id, limited, access.withCurrentRequest))
+        [1, 2].map(() => reads.getEditablePost({ database: limited, withAccess: access.withCurrentRequest }, id))
       )
       expect(outcomes).toEqual(
         [1, 2].map(() => expect.objectContaining({ status: "fulfilled", value: expect.objectContaining({ id }) }))
       )
       const writes = await Promise.all(
         [1, 2].map((index) =>
-          commands.editPublishedPostCommand(id, content(personal(), `Concurrent ${index}`), 0, {
-            database: limited,
-            withAccess: access.withCurrentRequest
-          })
+          commands.editPublishedPostCommand(
+            {
+              database: limited,
+              withAccess: access.withCurrentRequest
+            },
+            { postId: id, content: content(personal(), `Concurrent ${index}`), revision: 0 }
+          )
         )
       )
       expect(writes.map((result) => result.status).sort()).toEqual(["conflict", "success"])

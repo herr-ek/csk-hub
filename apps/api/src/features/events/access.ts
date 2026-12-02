@@ -69,11 +69,17 @@ export function targetFacts(facts: GroupFacts, targets: readonly TargetInput[]) 
  * update that proposes no type or Targets keeps the Event's own.
  */
 export async function withEventPermission<T>(
-  action: EventAction | "event.create",
-  eventId: string | null,
-  proposed: { organiserGroupId: string | null; type?: EventType; targets?: readonly TargetInput[] } | undefined,
-  work: (database: Transaction, actorId: string) => Promise<T>,
-  { database, authorize }: EventsAccess
+  { database, authorize }: EventsAccess,
+  {
+    action,
+    eventId,
+    proposed
+  }: {
+    action: EventAction | "event.create"
+    eventId: string | null
+    proposed?: { organiserGroupId: string | null; type?: EventType; targets?: readonly TargetInput[] }
+  },
+  work: (database: Transaction, actorId: string) => Promise<T>
 ): Promise<T> {
   return database.transaction(async (tx) => {
     const access = await authorize(tx)
@@ -167,8 +173,8 @@ export async function getEventManagementCapabilities({ database, authorize }: Ev
  * `eventContext`, so a listed or submitted Event is never trusted to be a Choir's Series Rehearsal.
  */
 export async function withRehearsalSchedulePermission<T>(
-  work: (database: Database, scope: RehearsalScheduleScope) => Promise<T>,
-  { database, authorize }: EventsAccess
+  { database, authorize }: EventsAccess,
+  work: (database: Database, scope: RehearsalScheduleScope) => Promise<T>
 ): Promise<T> {
   return database.transaction(async (tx) => {
     const access = await authorize(tx)

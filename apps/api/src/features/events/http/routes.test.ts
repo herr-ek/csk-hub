@@ -51,7 +51,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
         ...input
       })
     )
-    if (publish) expectSuccess(await changeEventStatus(t.db, created.id, "Published"))
+    if (publish) expectSuccess(await changeEventStatus(t.db, { eventId: created.id, status: "Published" }))
     return created.id
   }
   /** The Event form's request body, as the web app's `readEventForm` sends it. */
@@ -247,7 +247,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     const open = await stored({ type: "Gig", participationMode: "ResponseRequired", targets })
     const closed = await stored({ type: "Meeting", participationMode: "None", targets })
     const cancelled = await stored({ type: "Gig", participationMode: "ResponseRequired", targets })
-    expectSuccess(await changeEventStatus(t.db, cancelled, "Cancelled"))
+    expectSuccess(await changeEventStatus(t.db, { eventId: cancelled, status: "Cancelled" }))
     const started = await stored({ type: "Gig", participationMode: "ResponseRequired", targets })
     await t.db
       .update(event)

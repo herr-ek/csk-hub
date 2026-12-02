@@ -8,9 +8,8 @@ export type EventResponsesView = NonNullable<Awaited<ReturnType<typeof getEventR
 
 /** For Admins only: null for anyone else, and for an Event that collects no Responses and has none. */
 export async function getEventResponses(
-  eventId: string,
   { database, authorize }: EventsAccess,
-  now: Date = new Date()
+  { eventId, now = new Date() }: { eventId: string; now?: Date }
 ) {
   return database.transaction(async (tx) => {
     await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`)
