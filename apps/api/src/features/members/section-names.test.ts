@@ -107,7 +107,7 @@ describe.skipIf(!database)("derived Section names", () => {
       voice: "B2"
     })
     expect(
-      (await listEffectiveParticipationOfUserAt(t.db, userId, "2026-10-22")).positions.find(
+      (await listEffectiveParticipationOfUserAt(t.db, { userId: userId, date: "2026-10-22" })).positions.find(
         ({ id }) => id === appointment.id
       )?.contextName
     ).toBe("RKKB")

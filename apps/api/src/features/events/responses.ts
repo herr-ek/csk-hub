@@ -46,7 +46,7 @@ export function respondToEvent(
       .for("share")
     if (!row) throw new RuleViolation("event-not-found")
     const targets = await audienceTargets(tx, eventId)
-    const memberships = await listMembershipsOfUser(tx, userId, { from: stockholmDate(row.startsAt) })
+    const memberships = await listMembershipsOfUser(tx, { userId: userId, from: stockholmDate(row.startsAt) })
     if (!inAudience(memberships, { startsAt: row.startsAt, targets }, now)) throw new RuleViolation("not-in-audience")
     if (row.status !== "Published" || !collectsResponses(row.participationMode)) {
       throw new RuleViolation("responses-closed")
@@ -199,11 +199,8 @@ export async function listActiveAudience(
     ? null
     : targets.map(({ groupId }) => groupId as string)
   const byUser = new Map<string, AudienceMembership[]>()
-  for (const { userId, ...membership } of await listMembershipsOnDate(
-    database,
-    stockholmDate(eventRow.startsAt),
-    groupIds
-  )) {
+  const memberships = await listMembershipsOnDate(database, { date: stockholmDate(eventRow.startsAt), groupIds })
+  for (const { userId, ...membership } of memberships) {
     byUser.set(userId, [...(byUser.get(userId) ?? []), membership])
   }
   const audienceEvent = { startsAt: eventRow.startsAt, targets }

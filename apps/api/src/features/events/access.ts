@@ -28,7 +28,10 @@ export async function getEventManagementScope(
   const actor = access.requirePermission({ action: "app.access" })
   const initial = await getGroupAuthorizationFacts(database, actor.userId)
   const ids = managedEventGroupIds(access, initial)
-  const facts = await lockGroupAuthorizationFacts(database, actor.userId, actor.isAdmin ? [] : ids)
+  const facts = await lockGroupAuthorizationFacts(database, {
+    userId: actor.userId,
+    groupIds: actor.isAdmin ? [] : ids
+  })
   // A relationship gained while waiting for the User lock is picked up next time; never
   // grant a collection read for a Group whose archive lock this operation did not acquire.
   if (!actor.isAdmin) facts.groups = facts.groups.filter(({ id }) => ids.includes(id))
@@ -93,7 +96,7 @@ export async function withEventPermission<T>(
     // Board groups can grant access to an existing Event, so lock them with the organisers in one sorted batch.
     const initial = eventId ? await getGroupAuthorizationFacts(tx, actor.userId) : null
     const ids = [...organisers, ...(initial ? boardGroupIds(initial) : [])]
-    const facts = await lockGroupAuthorizationFacts(tx, actor.userId, ids)
+    const facts = await lockGroupAuthorizationFacts(tx, { userId: actor.userId, groupIds: ids })
     const [resource] = eventId
       ? await tx
           .select()
@@ -180,7 +183,7 @@ export async function withRehearsalSchedulePermission<T>(
     const access = await authorize(tx)
     const actor = access.requirePermission({ action: "app.access" })
     const initial = await getGroupAuthorizationFacts(tx, actor.userId)
-    const facts = await lockGroupAuthorizationFacts(tx, actor.userId, boardGroupIds(initial))
+    const facts = await lockGroupAuthorizationFacts(tx, { userId: actor.userId, groupIds: boardGroupIds(initial) })
     access.requirePermission({ action: "event.scheduleRehearsals", context: facts })
     const eventContext = (stored: StoredEventFacts) => ({
       ...eventGroupContext(facts, stored.organiserGroupId),

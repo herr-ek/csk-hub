@@ -30,7 +30,7 @@ export function listCurrentGroupMembers(database: Database, groupId: string) {
 }
 
 export async function listCurrentGroupsOfUser(database: Database, userId: string, date = cskToday()) {
-  return (await listEffectiveParticipationOfUserAt(database, userId, date)).groups.map(
+  return (await listEffectiveParticipationOfUserAt(database, { userId, date })).groups.map(
     ({ groupId, name, type, choirId, active, startDate, voice, sectionVoice, choirName }) => ({
       groupId,
       name,
@@ -47,7 +47,7 @@ export async function listCurrentGroupsOfUser(database: Database, userId: string
 
 /** Callers choose archive visibility. */
 export async function listCurrentPositionsOfUser(database: Database, userId: string, date = cskToday()) {
-  return (await listEffectiveParticipationOfUserAt(database, userId, date)).positions
+  return (await listEffectiveParticipationOfUserAt(database, { userId, date })).positions
     .flatMap((item) =>
       item.affiliationGroups.map((entry) => ({ groupId: entry.id, positionId: item.id, name: item.name }))
     )
@@ -56,14 +56,14 @@ export async function listCurrentPositionsOfUser(database: Database, userId: str
 
 /** Excludes archived Groups. */
 export async function listCurrentChoirAffiliationsOfUsers(database: Database, userIds: string[], date = cskToday()) {
-  return listEffectiveChoirAffiliationsOfUsersAt(database, userIds, date)
+  return listEffectiveChoirAffiliationsOfUsersAt(database, { userIds, date })
 }
 
 /**
  * Effective dated Memberships whose exclusive end lies after `from`, including appointment
  * grants. Archived Groups remain available for historical Event audiences.
  */
-export async function listMembershipsOfUser(database: Database, userId: string, { from }: { from: IsoDate }) {
+export async function listMembershipsOfUser(database: Database, { userId, from }: { userId: string; from: IsoDate }) {
   const rows = await datedMemberships(database, userId, (period) =>
     or(isNull(period.endDate), gt(period.endDate, from))
   )
@@ -76,7 +76,10 @@ export async function listMembershipsOfUser(database: Database, userId: string, 
  * with all their Memberships of the day, not only the matching ones, so a caller can apply the
  * Event audience rule, whose Voice families are found through Section Memberships.
  */
-export async function listMembershipsOnDate(database: Database, date: IsoDate, groupIds: string[] | null) {
+export async function listMembershipsOnDate(
+  database: Database,
+  { date, groupIds }: { date: IsoDate; groupIds: string[] | null }
+) {
   // shortcut: reads every Membership of the day and filters here; fine at CSK's size, push the
   // group filter into SQL if Membership counts grow into the tens of thousands.
   const rows = await datedMemberships(database, undefined, (period) =>
@@ -289,14 +292,20 @@ function snapshotRows<Rows>(query: SQLWrapper, columns: SQL) {
  * Groups against archival, until the transaction ends. Call before taking Event locks.
  * Uses the same User advisory lock as organisational commands; acquires no Position slot locks.
  */
-export async function lockGroupAuthorizationFacts(tx: Transaction, userId: string, groupIds: string[]) {
+export async function lockGroupAuthorizationFacts(
+  tx: Transaction,
+  { userId, groupIds }: { userId: string; groupIds: string[] }
+) {
   await lockUser(tx, userId)
   if (groupIds.length > 0) await lockAuthorizationGroups(tx, inArray(group.id, [...new Set(groupIds)]))
   return getGroupAuthorizationFacts(tx, userId)
 }
 
 /** Load current relationships and lock their Groups plus any explicitly selected Groups. */
-export async function lockCurrentGroupAuthorizationFacts(tx: Transaction, userId: string, selectedGroupIds: string[]) {
+export async function lockCurrentGroupAuthorizationFacts(
+  tx: Transaction,
+  { userId, selectedGroupIds }: { userId: string; selectedGroupIds: string[] }
+) {
   await lockUser(tx, userId)
   const facts = await getPostRelationshipFacts(tx, userId)
   const ids = [
@@ -321,7 +330,7 @@ export async function lockCurrentGroupAuthorizationFacts(tx: Transaction, userId
 async function getPostRelationshipFacts(database: Database, userId: string) {
   const today = cskToday()
   const positionAppointments = await listPositionAppointments(database, userId)
-  const memberships = (await listMembershipsOfUser(database, userId, { from: today })).map((membership) => ({
+  const memberships = (await listMembershipsOfUser(database, { userId, from: today })).map((membership) => ({
     ...membership,
     userId
   }))

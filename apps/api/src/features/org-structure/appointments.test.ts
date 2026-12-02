@@ -69,14 +69,14 @@ describe.skipIf(!database)("appointment foundation", () => {
       { userId, appointments: [{ id: appointment.id, contextGroupId: board.id, endDate: "2027-07-01" }] }
     ])
     expect(await listAppointmentMembersAt(t.db, board.id, "2027-07-01")).toEqual([])
-    const audienceMemberships = await listMembershipsOfUser(t.db, userId, { from: "2026-09-01" })
+    const audienceMemberships = await listMembershipsOfUser(t.db, { userId: userId, from: "2026-09-01" })
     expect(audienceMemberships.map(({ groupId }) => groupId).sort()).toEqual([board.id, committee.id].sort())
     expect(audienceMemberships).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ groupId: board.id, startDate: "2026-09-01", endDate: "2027-07-01" })
       ])
     )
-    expect(await listMembershipsOfUser(t.db, userId, { from: "2027-07-01" })).toEqual([])
+    expect(await listMembershipsOfUser(t.db, { userId: userId, from: "2027-07-01" })).toEqual([])
   })
 
   test("a Board concert master stores one appointment and derives both memberships", async () => {
@@ -99,7 +99,7 @@ describe.skipIf(!database)("appointment foundation", () => {
     )
     expect(await t.db.select().from(positionAppointment).where(eq(positionAppointment.userId, userId))).toHaveLength(1)
     expect(await t.db.select().from(directMembership).where(eq(directMembership.userId, userId))).toEqual([])
-    const participation = await listEffectiveParticipationOfUserAt(t.db, userId, "2026-10-22")
+    const participation = await listEffectiveParticipationOfUserAt(t.db, { userId: userId, date: "2026-10-22" })
     expect(participation.groups.map(({ groupId }) => groupId).sort()).toEqual([board.id, committee.id].sort())
     expect(participation.positions).toMatchObject([
       {
@@ -111,8 +111,10 @@ describe.skipIf(!database)("appointment foundation", () => {
       }
     ])
     await endAppointment(t.db, { appointmentId: appointment.id, endDate: "2026-11-01" })
-    expect((await listEffectiveParticipationOfUserAt(t.db, userId, "2026-11-01")).groups).toEqual([])
-    expect((await listEffectiveParticipationOfUserAt(t.db, userId, "2026-10-31")).groups).toHaveLength(2)
+    expect((await listEffectiveParticipationOfUserAt(t.db, { userId: userId, date: "2026-11-01" })).groups).toEqual([])
+    expect(
+      (await listEffectiveParticipationOfUserAt(t.db, { userId: userId, date: "2026-10-31" })).groups
+    ).toHaveLength(2)
   })
 
   test("the batched effective roster read preserves one appointment across all granted Groups", async () => {

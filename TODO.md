@@ -459,6 +459,8 @@ benefit. A broken link still compiles.
 
 ### B3. Put the session-change wiring in one module
 
+**Status.** The `resolveInitialLocale` part is done (see below); the session-sync module is not.
+
 **Problem.** What happens when the signed-in identity changes is spread over four files:
 - `app/main.tsx`:
   - `onUnauthenticated` (line 27) refers to `router`, which is declared later (line 32);
@@ -479,7 +481,9 @@ benefit. A broken link still compiles.
 - `main.tsx` should then just create the clients, call one `connectSessionSync(...)`, resolve
   the locale and render.
 
-**Also simplify `resolveInitialLocale`** in `main.tsx`. It reads the locale cookie three times,
+**Also simplify `resolveInitialLocale`** in `main.tsx` (done: it reads the cookie once, and
+`loadSavedLocale` requests the session and the capabilities at the same time; a failed or 401
+capabilities read means no saved locale). It read the locale cookie three times,
 once after each `await`, only in case another tab changes the language during start-up. That is
 unlikely, and harmless if it happens (the saved locale would overwrite that choice), so it isn't
 worth the extra code. Read the cookie once:

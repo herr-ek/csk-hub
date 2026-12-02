@@ -70,16 +70,17 @@ when refreshing authority after a 401 or an account-status event.
 
 `apps/api/src/api` composes the API; each file has one job:
 
-- `routes.ts`: `applicationRoutes`, every feature router, mounted at `/api/v1`. Their order is
-  the order of paths in `openapi.json`.
+- `routes.ts`: `applicationRoutes`, every feature router, mounted at `/api/v1`, and
+  `mountRoutes(router, realtime)`, which mounts the realtime router and then `applicationRoutes`.
+  That order is the order of paths in `openapi.json`.
 - `app.ts`: `createApi(host)` first applies Hono's `requestId()` and `accessLog` to every
   request, then mounts Better Auth, applies the request middleware from `core/http/middleware`
   (`bindRequest`, `noStore`, `limitBody`, `requireHubOriginForWrites` and
-  `requireHubOriginForStream`), mounts realtime and `applicationRoutes`, and answers unknown
-  paths and errors.
+  `requireHubOriginForStream`), calls `mountRoutes`, and answers unknown paths and errors.
 - `domain-errors.ts`: `domainErrors`, the answers to domain errors that services throw (see
   "Route implementation").
-- `contract.ts`: `getApiContract()`, built from the same routes without a host, and documents
+- `contract.ts`: `getApiContract()`, built by `mountRoutes` on a bare router (no host), so it
+  documents exactly the routes `createApi` serves. It also documents
   the answers the middleware adds to writes (403 and 413).
 - `host.ts`: `createHost(env, …)` builds the `ApiHost` once: the database, Better Auth, session
   resolution and outbox delivery.
@@ -98,9 +99,16 @@ never logs the URL, a query string or a body, because they can carry tokens (pas
 OAuth). An event stream (`/api/realtime/events`) is not logged, since its duration is the
 stream's whole life. `apiErrorHandler` logs `api.unhandled_error` with the same `requestId`, so a
 500 can be tied to its request. `requestId()` takes a well-formed `X-Request-Id` from the request,
-or makes a UUID, and echoes it in the response's `X-Request-Id` header. Better Auth's own
-responses (`/api/auth/*` and the OAuth discovery document) don't carry the header, but are logged
-with an ID.
+or makes a UUID, and echoes it in the response's `X-Request-Id` header. Hono applies a header
+set before the handler runs, as `requestId()` sets this one, only to a response built with the
+context (`c.json`, `c.body`); a handler that returns its own `Response` drops it. Headers that
+middleware sets after the handler (`bindRequest`'s `Set-Cookie`, `noStore`'s `Cache-Control`)
+still apply. Two kinds of response are built that way and so don't carry `X-Request-Id`:
+- Better Auth's own responses (`/api/auth/*` and the OAuth discovery document). They are logged
+  with an ID.
+- The event stream (`/api/realtime/events`) when it opens or answers `unavailable`, because
+  `core/realtime/stream.ts` builds its own `Response`. It isn't logged either (see above). Its 204,
+  for a caller without a session or a host without Redis, does carry the header.
 
 ## Contract generation
 

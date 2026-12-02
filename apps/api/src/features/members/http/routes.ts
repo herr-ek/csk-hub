@@ -247,7 +247,7 @@ export const membersRouter = createRouter()
           canMessage
         },
         messageConversationId: canMessage
-          ? await findDirectConversation(c.var.services.database, actor.userId, memberId)
+          ? await findDirectConversation(c.var.services.database, { userId: actor.userId, otherUserId: memberId })
           : null
       },
       200

@@ -52,7 +52,7 @@ export async function getMemberProfile(
     .limit(1)
   if (!member) return null
   const [participation, capabilities] = await Promise.all([
-    listEffectiveParticipationOfUserAt(database, memberId, date),
+    listEffectiveParticipationOfUserAt(database, { userId: memberId, date: date }),
     listVoiceCapabilities(database, memberId)
   ])
   return {
@@ -89,7 +89,7 @@ export async function listMemberDirectory(
     .limit(DIRECTORY_PAGE_SIZE)
     .offset((page - 1) * DIRECTORY_PAGE_SIZE)
   const ids = members.map((member) => member.id)
-  const memberships = await listEffectiveChoirAffiliationsOfUsersAt(database, ids, cskToday())
+  const memberships = await listEffectiveChoirAffiliationsOfUsersAt(database, { userIds: ids, date: cskToday() })
   return {
     query,
     page,

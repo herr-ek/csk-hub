@@ -42,8 +42,10 @@ test("a signed-in member's choice is saved, and a new browser starts in it", asy
 
     await other.context().clearCookies({ name: "NEXT_LOCALE" })
     await other.addInitScript(() => {
+      // React's first render replaces the start-up indicator that index.html puts in #root.
       const observer = new MutationObserver(() => {
-        if (document.getElementById("root")?.firstElementChild) {
+        const first = document.getElementById("root")?.firstElementChild
+        if (first && !first.classList.contains("startup")) {
           document.documentElement.dataset.firstRenderLocale = document.documentElement.lang
           observer.disconnect()
         }

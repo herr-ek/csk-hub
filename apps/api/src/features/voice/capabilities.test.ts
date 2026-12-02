@@ -19,23 +19,23 @@ describe.skipIf(!database)("voice capabilities", () => {
 
   test("Lucas sings B2 in KK and can also cover B1", async () => {
     const lucas = await newUser("Lucas")
-    expect(await setVoiceCapabilities(t.db, lucas, ["B2", "B1", "B1"])).toEqual({ success: true })
+    expect(await setVoiceCapabilities(t.db, { userId: lucas, voices: ["B2", "B1", "B1"] })).toEqual({ success: true })
     expect(await listVoiceCapabilities(t.db, lucas)).toEqual(["B1", "B2"])
   })
 
   test("replaces rather than adds", async () => {
     const userId = await newUser()
-    await setVoiceCapabilities(t.db, userId, ["T1", "T2"])
-    await setVoiceCapabilities(t.db, userId, ["B1"])
+    await setVoiceCapabilities(t.db, { userId: userId, voices: ["T1", "T2"] })
+    await setVoiceCapabilities(t.db, { userId: userId, voices: ["B1"] })
     expect(await listVoiceCapabilities(t.db, userId)).toEqual(["B1"])
-    await setVoiceCapabilities(t.db, userId, [])
+    await setVoiceCapabilities(t.db, { userId: userId, voices: [] })
     expect(await listVoiceCapabilities(t.db, userId)).toEqual([])
   })
 
   test("refuses a family: capabilities are divisions only", async () => {
     const userId = await newUser()
-    await setVoiceCapabilities(t.db, userId, ["B1"])
-    expect(await setVoiceCapabilities(t.db, userId, ["B" as never])).toEqual({
+    await setVoiceCapabilities(t.db, { userId: userId, voices: ["B1"] })
+    expect(await setVoiceCapabilities(t.db, { userId: userId, voices: ["B" as never] })).toEqual({
       success: false,
       error: "capability-not-a-division"
     })

@@ -49,7 +49,10 @@ export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
   const recipients = new Set<string>()
   const now = new Date()
   for (const [day, dailyEvents] of eventsByDay) {
-    const memberships = Map.groupBy(await listMembershipsOnDate(tx, day, null), ({ userId }) => userId)
+    const memberships = Map.groupBy(
+      await listMembershipsOnDate(tx, { date: day, groupIds: null }),
+      ({ userId }) => userId
+    )
     for (const row of dailyEvents) {
       const audienceTargets = targetFacts({ groups, positionAppointments }, targets.get(row.id) ?? [])
       for (const { id, role } of activeUsers) {

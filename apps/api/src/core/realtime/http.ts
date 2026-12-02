@@ -80,7 +80,7 @@ async function resolveActivitySession(c: Context<ApiEnv>): Promise<ActivitySessi
   return (await isActivitySessionActive(c.var.services.database, identity)) ? identity : null
 }
 
-type RealtimeRouterOptions = {
+export type RealtimeRouterOptions = {
   /** The feature checks for current delivery access and authoritative read state. */
   policy: ActivityDeliveryPolicy
   /** Opens each stream's broker connection; `null` turns the stream off (204). */

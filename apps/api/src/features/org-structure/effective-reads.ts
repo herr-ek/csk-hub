@@ -18,7 +18,10 @@ import { requireDate } from "./operation"
 export { cskToday } from "@csk-hub/shared/core/org-structure"
 
 /** One interpretation of a person's direct and appointment-granted participation on a date. */
-export async function listEffectiveParticipationOfUserAt(database: Database, userId: string, date: IsoDate) {
+export async function listEffectiveParticipationOfUserAt(
+  database: Database,
+  { userId, date }: { userId: string; date: IsoDate }
+) {
   requireDate(date)
   const derivedMembership = appointmentMemberships(database)
   const owningChoir = alias(group, "effective_owning_choir")
@@ -185,7 +188,10 @@ export async function listEffectiveParticipationOfUserAt(database: Database, use
   }
 }
 
-export async function listEffectiveChoirAffiliationsOfUsersAt(database: Database, userIds: string[], date: IsoDate) {
+export async function listEffectiveChoirAffiliationsOfUsersAt(
+  database: Database,
+  { userIds, date }: { userIds: string[]; date: IsoDate }
+) {
   requireDate(date)
   if (!userIds.length) return []
   const derivedMembership = appointmentMemberships(database)
@@ -247,10 +253,10 @@ export async function listEffectiveChoirAffiliationsOfUsersAt(database: Database
 }
 
 export function listEffectiveParticipationOfUserCurrent(database: Database, userId: string) {
-  return listEffectiveParticipationOfUserAt(database, userId, cskToday())
+  return listEffectiveParticipationOfUserAt(database, { userId, date: cskToday() })
 }
 
 /** Compatibility export for callers that only need the Group rows. */
 export async function listEffectiveGroupsOfUserAt(database: Database, userId: string, date: IsoDate) {
-  return (await listEffectiveParticipationOfUserAt(database, userId, date)).groups
+  return (await listEffectiveParticipationOfUserAt(database, { userId, date })).groups
 }

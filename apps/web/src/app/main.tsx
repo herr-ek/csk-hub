@@ -34,19 +34,24 @@ sessionChanges.addEventListener("message", () => void queryClient.refetchQueries
 import.meta.hot?.dispose(() => sessionChanges.close())
 reloadSessionOnUnauthenticatedCommand(browserApiClient, onUnauthenticated)
 
+/**
+ * The signed-in User's saved locale, or null when signed out or when it can't be read in time.
+ * Reads the session too, at the same time, so the router finds it cached.
+ */
+async function loadSavedLocale() {
+  const [, capabilities] = await Promise.all([
+    queryClient.ensureQueryData({ ...sessionQuery, retry: false }).catch(() => null),
+    // A signed-out caller is answered 401, which means no saved locale.
+    queryClient.ensureQueryData({ ...capabilitiesQuery, retry: false, networkMode: "always" }).catch(() => null)
+  ])
+  return capabilities?.locale ?? null
+}
+
+/** This browser's own choice, else the User's saved locale (kept as this browser's), else the default. */
 async function resolveInitialLocale() {
-  const cookie = readBrowserLocaleCookie()
-  if (cookie) return cookie
-
-  const session = await queryClient.ensureQueryData({ ...sessionQuery, retry: false }).catch(() => undefined)
-  if (!session) return readBrowserLocaleCookie() ?? defaultLocale
-
-  const capabilities = await queryClient
-    .ensureQueryData({ ...capabilitiesQuery, retry: false, networkMode: "always" })
-    .catch(() => undefined)
   const browserChoice = readBrowserLocaleCookie()
   if (browserChoice) return browserChoice
-  const saved = capabilities?.locale
+  const saved = await loadSavedLocale()
   if (saved) writeBrowserLocaleCookie(saved)
   return saved ?? defaultLocale
 }

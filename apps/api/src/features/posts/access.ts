@@ -17,7 +17,10 @@ export async function getPostScope(database: Transaction, access: RequestAuthori
   const groupIds = address
     ? [address.publisherGroupId, ...address.targets.map((target) => target.groupId)].filter((id) => id !== null)
     : []
-  const relationships = await lockCurrentGroupAuthorizationFacts(database, actor.userId, groupIds)
+  const relationships = await lockCurrentGroupAuthorizationFacts(database, {
+    userId: actor.userId,
+    selectedGroupIds: groupIds
+  })
   return { actor, relationships }
 }
 

@@ -28,7 +28,7 @@ export async function saveOwnVoiceCapabilities(
       // Coordinate with deactivation so an inactive account cannot submit a stale edit form.
       const member = await requireActiveViewer(tx, actor.userId, true)
       await authorize({ action: "member.editProfile", context: { member } }, tx)
-      const result = await setVoiceCapabilities(tx, actor.userId, voices)
+      const result = await setVoiceCapabilities(tx, { userId: actor.userId, voices })
       if (!result.success) return { status: "error", error: "invalid-voices" }
       return { status: "success", voices }
     })

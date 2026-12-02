@@ -73,7 +73,7 @@ export async function markPostRead(
   return database.transaction(async (tx) => {
     const [reader] = await findReader(tx, userId).for("share")
     if (!reader || reader.banned) return false
-    const relationships = await lockCurrentGroupAuthorizationFacts(tx, userId, [])
+    const relationships = await lockCurrentGroupAuthorizationFacts(tx, { userId: userId, selectedGroupIds: [] })
     const visible = publishedPostVisibility(tx, { userId, isAdmin: hasAdminRole(reader.role) }, relationships)
     const matches = and(eq(post.id, postId), visible)
     const [locked] = await tx.select({ id: post.id }).from(post).where(matches).for("share")

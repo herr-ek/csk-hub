@@ -95,7 +95,7 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
     success(await placeSinger(db, { userId: singer, choirId: kk.choirId, voice: "B1", startDate: "2023-08-20" }))
     success(await changeVoice(db, { userId: singer, choirId: kk.choirId, voice: "B2", date: "2026-09-01" }))
     success(await placeSinger(db, { userId: singer, choirId: mk.choirId, voice: "T2", startDate: "2024-08-20" }))
-    await setVoiceCapabilities(db, singer, ["B1", "B2", "T1"])
+    await setVoiceCapabilities(db, { userId: singer, voices: ["B1", "B2", "T1"] })
     const profile = await getMemberProfile(db, { viewerId: singer, memberId: singer })
     expect(profile?.choirs).toHaveLength(2)
     expect(profile?.choirs.find((item) => item.groupId === kk.choirId)).toMatchObject({
@@ -352,7 +352,7 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
 
   test("archiving an ensemble hides its affiliations without ending memberships or leadership", async () => {
     const singer = await member("Archived ensemble leader")
-    await setVoiceCapabilities(db, singer, ["B1"])
+    await setVoiceCapabilities(db, { userId: singer, voices: ["B1"] })
     const ensemble = success(
       await createOrganisationGroup(db, { name: unique("Retired ensemble"), type: GroupType.GigGroup })
     )
@@ -437,10 +437,10 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
     const [created] = await db.insert(conversation).values({ kind: "direct" }).returning({ id: conversation.id })
     const [firstMemberId, secondMemberId] = [first, second].sort()
     await db.insert(directConversation).values({ conversationId: created.id, firstMemberId, secondMemberId })
-    expect(await findDirectConversation(db, first, second)).toBe(created.id)
-    expect(await findDirectConversation(db, second, first)).toBe(created.id)
-    expect(await findDirectConversation(db, outsider, second)).toBeNull()
-    expect(await findDirectConversation(db, first, first)).toBeNull()
+    expect(await findDirectConversation(db, { userId: first, otherUserId: second })).toBe(created.id)
+    expect(await findDirectConversation(db, { userId: second, otherUserId: first })).toBe(created.id)
+    expect(await findDirectConversation(db, { userId: outsider, otherUserId: second })).toBeNull()
+    expect(await findDirectConversation(db, { userId: first, otherUserId: first })).toBeNull()
     expect(await db.select({ count: count() }).from(conversation)).toEqual([{ count: 1 }])
   })
 })

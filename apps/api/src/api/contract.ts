@@ -1,7 +1,5 @@
 import { createRouter } from "@/core/http"
-import { createRealtimeRouter } from "@/core/realtime/http"
-import { conversationActivityPolicy } from "@/features/messaging/activity"
-import { APPLICATION_API_PREFIX, applicationRoutes, REALTIME_ACK_PATH, REALTIME_PREFIX } from "./routes"
+import { APPLICATION_API_PREFIX, mountRoutes, REALTIME_ACK_PATH } from "./routes"
 
 const openApiInfo = {
   title: "CSK Hub API",
@@ -13,12 +11,11 @@ const apiErrorContent = { "application/json": { schema: { $ref: "#/components/sc
 
 /**
  * The API's OpenAPI contract, built from its routes alone: no configuration, database or host.
- * Mounts them as `createApi` does, then documents the answers its middleware adds to writes.
+ * Mounts them with `mountRoutes`, as `createApi` does, then documents the answers its middleware
+ * adds to writes.
  */
 export function getApiContract() {
-  const routes = createRouter()
-    .route(REALTIME_PREFIX, createRealtimeRouter({ policy: conversationActivityPolicy, connectBroker: null }))
-    .route(APPLICATION_API_PREFIX, applicationRoutes)
+  const routes = mountRoutes(createRouter(), { connectBroker: null })
   const document = routes.getOpenAPIDocument({ openapi: "3.0.3", info: openApiInfo })
 
   for (const [path, operations] of Object.entries(document.paths)) {

@@ -11,8 +11,7 @@ export type SetVoiceCapabilitiesResult = { success: true } | { success: false; e
  */
 export async function setVoiceCapabilities(
   database: Database,
-  userId: string,
-  voices: VoiceDivision[]
+  { userId, voices }: { userId: string; voices: VoiceDivision[] }
 ): Promise<SetVoiceCapabilitiesResult> {
   // The type rules families out, but callers may hold a widened Voice.
   if (!voices.every(isVoiceDivision)) return { success: false, error: "capability-not-a-division" }

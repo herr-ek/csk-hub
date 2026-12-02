@@ -28,8 +28,8 @@ describe.skipIf(!database)("Self-reported profile capabilities", () => {
   test("replaces and clears only the authenticated actor's capabilities", async () => {
     const actor = await member()
     const other = await member()
-    await setVoiceCapabilities(db, actor.userId, ["S1"])
-    await setVoiceCapabilities(db, other.userId, ["T2"])
+    await setVoiceCapabilities(db, { userId: actor.userId, voices: ["S1"] })
+    await setVoiceCapabilities(db, { userId: other.userId, voices: ["T2"] })
     expect(await saveOwnVoiceCapabilities(db, actor, ["B2", "B1", "B1"])).toEqual({
       status: "success",
       voices: ["B1", "B2"]
@@ -42,7 +42,7 @@ describe.skipIf(!database)("Self-reported profile capabilities", () => {
 
   test("rejects invalid submitted values without replacing existing capabilities", async () => {
     const actor = await member()
-    await setVoiceCapabilities(db, actor.userId, ["B1"])
+    await setVoiceCapabilities(db, { userId: actor.userId, voices: ["B1"] })
     for (const input of [
       ["B"],
       ["B3"],
@@ -59,7 +59,7 @@ describe.skipIf(!database)("Self-reported profile capabilities", () => {
 
   test("a stale edit form cannot write after the actor is deactivated or erased", async () => {
     const actor = await member()
-    await setVoiceCapabilities(db, actor.userId, ["T1"])
+    await setVoiceCapabilities(db, { userId: actor.userId, voices: ["T1"] })
     await db.update(user).set({ banned: true }).where(eq(user.id, actor.userId))
     expect(await saveOwnVoiceCapabilities(db, actor, ["B1"])).toEqual({ status: "error", error: "inactive-user" })
     expect(await listVoiceCapabilities(db, actor.userId)).toEqual(["T1"])

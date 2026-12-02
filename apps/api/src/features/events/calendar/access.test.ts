@@ -28,7 +28,7 @@ describeWithDatabase("protected Event calendar", database, (t) => {
 
   test("fresh calendar reads agree on scheduled future departure and retained viewing from Event start", async () => {
     viewer = await t.user()
-    await setVoiceCapabilities(t.db, viewer, ["B1"])
+    await setVoiceCapabilities(t.db, { userId: viewer, voices: ["B1"] })
     const groupId = await t.group("gig-group")
     expect(
       (await startMembership(t.db, { userId: viewer, groupId, voice: "B1", startDate: "2020-01-01" })).success

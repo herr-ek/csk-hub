@@ -785,7 +785,7 @@ describe("Group Post access end to end", () => {
     const [unrelated] = await db.insert(group).values({ name: "Unrelated Group", type: GroupType.Other }).returning()
     if (!unrelated) throw new Error("Missing unrelated Group")
     await db.transaction(async (tx) => {
-      await lockCurrentGroupAuthorizationFacts(tx, alice, [mk])
+      await lockCurrentGroupAuthorizationFacts(tx, { userId: alice, selectedGroupIds: [mk] })
       for (const groupId of [kk, mk]) {
         await expect(
           db.select({ id: group.id }).from(group).where(eq(group.id, groupId)).for("update", { noWait: true }).execute()

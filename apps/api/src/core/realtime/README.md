@@ -20,9 +20,10 @@ connection lives in `apps/web/src/core/realtime`.
 to required feature checks for current delivery access and authoritative read state. Only the
 host (`createHost` in `src/api/host.ts`) connects to Redis: it builds `connectBroker` from
 `REDIS_URL` and hands it to the router and to outbox delivery. Without `REDIS_URL` it starts no
-delivery and the stream answers 204. The API (`src/api/app.ts`)
+delivery and the stream answers 204. `mountRoutes` (`src/api/routes.ts`)
 mounts it at `/api/realtime` with `conversationActivityPolicy` from the public
-`features/messaging/activity` entrypoint, behind the Hub Origin rule: unsafe requests must carry
+`features/messaging/activity` entrypoint, and `createApi` (`src/api/app.ts`) puts it behind the
+Hub Origin rule: unsafe requests must carry
 Hub's Origin, and a stream request that sends an Origin must send Hub's.
 `GET /api/realtime/events` is the event stream (frames documented as `ActivityStreamFrame` in
 the OpenAPI contract, typed by `activityStreamFrameSchema`) and `POST /api/realtime/ack` the

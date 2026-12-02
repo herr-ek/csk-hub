@@ -1,7 +1,10 @@
-import { createRouter } from "@/core/http"
+import type { Hono, Schema } from "hono"
+import { type ApiEnv, createRouter } from "@/core/http"
+import { createRealtimeRouter, type RealtimeRouterOptions } from "@/core/realtime/http"
 import { accountRouter } from "@/features/account/http"
 import { eventsRouter } from "@/features/events/http"
 import { membersRouter } from "@/features/members/http"
+import { conversationActivityPolicy } from "@/features/messaging/activity"
 import { messagingRouter } from "@/features/messaging/http"
 import { broadcastsRouter } from "@/features/notification-broadcast/http"
 import { oauthConsentRouter, oidcClientAdministrationRouter } from "@/features/oidc-clients/http"
@@ -37,3 +40,17 @@ export const applicationRoutes = createRouter()
   .route("/", orgStructureRouter)
   .route("/", usersRouter)
   .route("/", broadcastsRouter)
+
+/**
+ * Mounts realtime and the application routes on `router`. `createApi` serves what this mounts and
+ * `getApiContract` documents it, so a route mounted here is always in the contract, in this order.
+ */
+export function mountRoutes<Router extends Hono<ApiEnv, Schema, string>>(
+  router: Router,
+  realtime: Omit<RealtimeRouterOptions, "policy">
+) {
+  router
+    .route(REALTIME_PREFIX, createRealtimeRouter({ policy: conversationActivityPolicy, ...realtime }))
+    .route(APPLICATION_API_PREFIX, applicationRoutes)
+  return router
+}

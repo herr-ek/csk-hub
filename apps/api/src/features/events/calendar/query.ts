@@ -101,7 +101,7 @@ export async function listUpcomingEventsForUser(
     database,
     rows.map(({ id }) => id)
   )
-  const memberships = await listMembershipsOfUser(database, userId, { from: earliest })
+  const memberships = await listMembershipsOfUser(database, { userId: userId, from: earliest })
 
   const facts = await getGroupAuthorizationFacts(database, userId)
   const events = rows.flatMap((row) => {
@@ -205,7 +205,10 @@ export async function getEventPage(
   const targetsByEvent = await targetsOf(database, [row.id])
   const organiser = await listGroupLabelParts(database, row.organiserGroupId ? [row.organiserGroupId] : [])
   const targets = targetsByEvent.get(row.id) ?? []
-  const memberships = await listMembershipsOfUser(database, viewer.userId, { from: stockholmDate(row.startsAt) })
+  const memberships = await listMembershipsOfUser(database, {
+    userId: viewer.userId,
+    from: stockholmDate(row.startsAt)
+  })
   const facts = await getGroupAuthorizationFacts(database, viewer.userId)
   const context = {
     ...eventGroupContext(facts, row.organiserGroupId),
@@ -346,7 +349,7 @@ export async function listCurrentUpcomingEvents({ database, authorize }: EventsA
   return database.transaction(async (tx) => {
     const access = await authorize(tx)
     const actor = access.requirePermission({ action: "app.access" })
-    await lockGroupAuthorizationFacts(tx, actor.userId, [])
+    await lockGroupAuthorizationFacts(tx, { userId: actor.userId, groupIds: [] })
     return listUpcomingEventsForUser(tx, actor.userId, now, actor.isAdmin)
   })
 }
@@ -359,7 +362,7 @@ export async function getCurrentEventPage(
   return database.transaction(async (tx) => {
     const access = await authorize(tx)
     const actor = access.requirePermission({ action: "app.access" })
-    await lockGroupAuthorizationFacts(tx, actor.userId, [])
+    await lockGroupAuthorizationFacts(tx, { userId: actor.userId, groupIds: [] })
     return getEventPage(tx, eventId, actor, now)
   })
 }
