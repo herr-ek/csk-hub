@@ -210,6 +210,49 @@ parent, is easy to miss when reading a handler.
 Watch out: messaging deliberately answers 404 for a conversation the caller may not see (see
 `MessagingAccessError`). Keep that.
 
+### A7. One convention for service dependencies
+
+**Context.** How dependencies reach the code is sound and should stay:
+- **Long-lived services** (`auth`, `database`, `scheduleDelivery`) are built once in the entry
+  points.
+- **Request scope** (`resolveRequest`) goes through Hono's typed `c.var`, which is Hono's
+  documented approach.
+- **Services take `database` as an argument instead of importing a global.** This lets them run
+  on a transaction (the authorization rechecks depend on it), and lets `test/api.ts` build the
+  real API on a throwaway database. **Don't replace it with a global `db`.**
+
+**Problem 1: argument order varies**, which makes it feel like the database is "passed all over
+the place":
+- `listOwnDrafts(database, withAccess)` and `markPostRead(database, userId, postId)` put
+  dependencies first;
+- `listNewsFeed(input, database, withAccess)` puts the input first;
+- `leaveGroupConversation(conversationId, context)` puts the context last;
+- `activateUserCommand(context, userId)` puts the context first.
+
+**Problem 2: half the dependencies are injected, half are global.** The database and auth are
+injected. Config (`getEnv()`, read in about 15 places), the Redis broker (`connectActivityBroker`
+in `core/realtime/broker.ts` reads env itself), email (lazy-imported inside
+`core/auth/create-auth.ts`) and the logger are reached globally. A reader can't tell which rule
+applies where, and tests can swap the database but not Redis or email.
+
+**Do.**
+1. Every exported service or command function takes `(deps, input)`:
+   - `deps` is the feature's access object from A1, e.g. `{ database, actor, authorize }`, or
+     `database` alone for functions that need no actor.
+   - `input` is the operation's arguments, as one object when there is more than one.
+
+   Apply it when touching each feature's handlers for A1. A codemod isn't needed: the changes
+   stay inside each feature.
+2. Write the rule for global versus injected in `docs/codebase-structure.md`:
+   - infrastructure with state or side effects (database, auth, Redis broker, mail sender)
+     comes through the host;
+   - read-only config (`getEnv()`) and the logger may be global.
+3. Move the Redis broker and the mail sender behind the host (`ApiHost`, see A5) when someone
+   next changes them. Don't do it as part of this PR, and don't inject `getEnv()` everywhere.
+
+**Done when** the convention is documented and the A1 handlers call services as
+`(deps, input)`.
+
 ---
 
 ## Part B: web routing and plumbing (straight after merge)
@@ -330,8 +373,23 @@ benefit. A broken link still compiles.
 - `main.tsx` should then just create the clients, call one `connectSessionSync(...)`, resolve
   the locale and render.
 
-**Watch out.** `resolveInitialLocale` in `main.tsx` reads the locale cookie again after each
-`await` on purpose: another tab may set it meanwhile. Don't "simplify" that.
+**Also simplify `resolveInitialLocale`** in `main.tsx`. It reads the locale cookie three times,
+once after each `await`, only in case another tab changes the language during start-up. That is
+unlikely, and harmless if it happens (the saved locale would overwrite that choice), so it isn't
+worth the extra code. Read the cookie once:
+
+```ts
+async function resolveInitialLocale() {
+  const browserChoice = readBrowserLocaleCookie()
+  if (browserChoice) return browserChoice
+  const saved = await loadSavedLocale() // session + capabilities; null when signed out
+  if (saved) writeBrowserLocaleCookie(saved)
+  return saved ?? defaultLocale
+}
+```
+
+`loadSavedLocale` holds the current session-then-capabilities steps (`retry: false`, and
+`networkMode: "always"` for capabilities, as now).
 
 ### B4. Split `app/AppLayouts.tsx`
 
