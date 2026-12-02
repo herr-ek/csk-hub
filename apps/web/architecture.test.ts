@@ -49,17 +49,6 @@ describe("web architecture rules", () => {
     expect(await projectFiles().inFolder("src/**").should().haveNoCycles().check()).toEqual([])
   })
 
-  test("never imports Next.js or carries its module directives", () => {
-    const violations = [...sourceFiles("src"), ...sourceFiles("test")].flatMap((file) => [
-      ...specifiers(file)
-        .filter((specifier) => /^(next|next-intl|server-only|@tanstack\/react-form-nextjs)(\/|$)/.test(specifier))
-        .map((specifier) => `${file} -> ${specifier}`),
-      ...(/^\s*["']use (client|server)["']/m.test(readFileSync(join(root, file), "utf8")) ? [`${file}: directive`] : [])
-    ])
-
-    expect(violations).toEqual([])
-  })
-
   test("never imports the API", () => {
     const forbidden = [resolve(root, "../api")]
     const violations = [...sourceFiles("src"), ...sourceFiles("test")].flatMap((file) =>
@@ -112,7 +101,7 @@ describe("web architecture rules", () => {
   test("only core i18n imports the i18n library", () => {
     const violations = sourceFiles("src")
       .filter((file) => !file.startsWith("src/core/i18n/"))
-      .filter((file) => specifiers(file).some((specifier) => /^(next-intl|use-intl)(\/|$)/.test(specifier)))
+      .filter((file) => specifiers(file).some((specifier) => /^use-intl(\/|$)/.test(specifier)))
 
     expect(violations).toEqual([])
   })

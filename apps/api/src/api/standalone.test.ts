@@ -4,19 +4,6 @@ import { MAX_REQUEST_BODY_BYTES } from "@/core/http"
 const serverEntry = new URL("server.ts", import.meta.url).pathname
 
 describe("standalone API", () => {
-  test("bundles without Next.js", async () => {
-    const build = await Bun.build({
-      entrypoints: [serverEntry],
-      target: "bun",
-      external: ["pg-native"],
-      metafile: true
-    })
-    const inputs = Object.keys(build.metafile?.inputs ?? {})
-
-    expect(inputs.length).toBeGreaterThan(0)
-    expect(inputs.filter((input) => /node_modules\/(next|server-only)\//.test(input))).toEqual([])
-  }, 60_000)
-
   test("serves HTTP from its own process and stops on SIGTERM", async () => {
     const server = Bun.spawn([process.execPath, "--no-env-file", serverEntry], {
       cwd: new URL("../..", import.meta.url).pathname,

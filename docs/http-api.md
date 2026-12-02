@@ -53,6 +53,16 @@ Document them with `errorResponses[400 | 401 | 403 | 404 | 500]` and `domainErro
 override only the `description` when a route says more, as in
 `{ ...errorResponses[500], description: "…" }`.
 
+A service reports an expected failure as a result, such as posts' `PostWriteResult` or events'
+`EventResult`, and the handler answers it with those helpers. Only a domain error thrown from
+deep inside a service, where a result would have to pass through every caller, may escape the
+handler: give it an answer with `answerDomainError(ErrorClass, (error, c) => …)` in the feature's
+`http/errors.ts`, export it from `http/index.ts` and add it to `domainErrors` in
+`apps/api/src/api/domain-errors.ts`. The API's one `onError`, `apiErrorHandler(domainErrors)`, tries
+that list before the shared failures. Don't attach `onError` to a feature router. Two features use
+the list: Messaging's `MessagingAccessError`, which answers 404 for a Conversation the caller may
+not see, and members' `InactiveViewerError`, which answers 401 for a caller deactivated mid-request.
+
 `GET /api/v1/me` (`getCurrentActor`) returns the application contract's actor facts. Use it
 when refreshing authority after a 401 or an account-status event.
 
@@ -62,10 +72,13 @@ when refreshing authority after a 401 or an account-status event.
 
 - `routes.ts`: `applicationRoutes`, every feature router, mounted at `/api/v1`. Their order is
   the order of paths in `openapi.json`.
-- `app.ts`: `createApi(host)` mounts Better Auth, applies the request middleware from
-  `core/http/middleware` (`bindRequest`, `noStore`, `limitBody`, `requireHubOriginForWrites`
-  and `requireHubOriginForStream`), mounts realtime and `applicationRoutes`, and answers unknown
-  paths and unexpected errors.
+- `app.ts`: `createApi(host)` first applies Hono's `requestId()` and `accessLog` to every
+  request, then mounts Better Auth, applies the request middleware from `core/http/middleware`
+  (`bindRequest`, `noStore`, `limitBody`, `requireHubOriginForWrites` and
+  `requireHubOriginForStream`), mounts realtime and `applicationRoutes`, and answers unknown
+  paths and errors.
+- `domain-errors.ts`: `domainErrors`, the answers to domain errors that services throw (see
+  "Route implementation").
 - `contract.ts`: `getApiContract()`, built from the same routes without a host, and documents
   the answers the middleware adds to writes (403 and 413).
 - `host.ts`: `createHost(env, …)` builds the `ApiHost` once: the database, Better Auth, session
@@ -75,6 +88,19 @@ when refreshing authority after a 401 or an account-status event.
   on the server, shutdown.
 
 Tests build the API with [`createApiHarness`](../apps/api/test/api.ts), which passes its own host.
+
+## Request logs
+
+`accessLog` logs `api.request` through the shared logger once each request is answered, with
+`requestId`, `method`, `route`, `status` and `durationMs`. `route` is the pattern that answered
+(`/api/v1/members/:memberId`); an unknown path logs the prefix it fell through (`/api/v1/*`). It
+never logs the URL, a query string or a body, because they can carry tokens (password reset,
+OAuth). An event stream (`/api/realtime/events`) is not logged, since its duration is the
+stream's whole life. `apiErrorHandler` logs `api.unhandled_error` with the same `requestId`, so a
+500 can be tied to its request. `requestId()` takes a well-formed `X-Request-Id` from the request,
+or makes a UUID, and echoes it in the response's `X-Request-Id` header. Better Auth's own
+responses (`/api/auth/*` and the OAuth discovery document) don't carry the header, but are logged
+with an ID.
 
 ## Contract generation
 

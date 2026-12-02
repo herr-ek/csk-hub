@@ -130,7 +130,7 @@ export function domainErrorResponse(name: string, kinds: readonly [string, ...st
 
 /**
  * The one mapping from a domain failure to HTTP: 409 with the kind's code. Authorization denials
- * are not domain failures; they go through `handleApiError`.
+ * are not domain failures; they go through `apiErrorHandler`.
  */
 export function domainError(c: Context, kind: string) {
   return c.json({ code: domainErrorCode(kind) }, 409)

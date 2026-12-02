@@ -37,11 +37,9 @@
       ["cx\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]"]
     ],
     "files.exclude": {
-      "**/.next": true,
       "**/.vercel": true
     },
     "search.exclude": {
-      "**/.next": true,
       "**/.vercel": true,
       "**/bun.lock": true,
       "**/drizzle": true

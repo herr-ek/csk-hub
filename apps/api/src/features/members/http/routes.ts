@@ -15,7 +15,7 @@ import {
 import { findDirectConversation } from "@/features/messaging/reading"
 import { type GroupLabelParts, GroupLabelSchema, listGroupLabelParts } from "@/features/org-structure"
 import { getOwnVoiceCapabilities, saveOwnVoiceCapabilities } from "../edit-profile/service"
-import { DIRECTORY_PAGE_SIZE, getMemberProfile, InactiveViewerError, listMemberDirectory } from "../service"
+import { DIRECTORY_PAGE_SIZE, getMemberProfile, listMemberDirectory } from "../service"
 
 const VoiceDivisionSchema = z.enum(VOICE_DIVISIONS as [VoiceDivision, ...VoiceDivision[]])
 
@@ -276,9 +276,4 @@ export const membersRouter = createRouter()
     if (result.status === "success") return c.json({ voices: result.voices }, 200)
     if (result.status === "error" && result.error === "inactive-user") return unauthenticated(c)
     return validationFailure(c, [{ path: ["voices"], code: "invalid_value" }])
-  })
-  .onError((error, c) => {
-    // A caller deactivated between authentication and the read counts as signed out, as on the next request.
-    if (error instanceof InactiveViewerError) return unauthenticated(c)
-    throw error
   })

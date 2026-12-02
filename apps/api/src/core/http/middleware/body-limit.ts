@@ -1,7 +1,10 @@
 import { bodyLimit } from "hono/body-limit"
 import { apiError } from "../errors"
 
-/** Next's default limit on a Server Action's body, which these requests replaced. */
+/**
+ * 1 MiB: more than the largest body any operation takes, with headroom. A larger body is refused
+ * before it is read.
+ */
 export const MAX_REQUEST_BODY_BYTES = 1024 * 1024
 
 /** Answers `PAYLOAD_TOO_LARGE` for a body over `MAX_REQUEST_BODY_BYTES`. */

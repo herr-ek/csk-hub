@@ -4,8 +4,7 @@ import {
   messagingErrorKinds
 } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { z } from "@hono/zod-openapi"
-import type { Context } from "hono"
-import { domainErrorCode, ValidationErrorSchema } from "@/core/http"
+import { answerDomainError, apiError, domainErrorCode, ValidationErrorSchema } from "@/core/http"
 
 const MessagingErrorSchema = z
   .object({
@@ -57,7 +56,11 @@ export function failures<Status extends 400 | 403 | 404 | 409>(...statuses: Stat
   }
 }
 
-export function handleMessagingError(error: Error, c: Context) {
-  if (error instanceof MessagingAccessError) return c.json({ code: domainErrorCode(error.kind) }, statusOf[error.kind])
-  throw error
-}
+/**
+ * Answers a Messaging failure with its code and status. Messaging services throw it from deep
+ * inside their transactions, so the API registers this answer in `api/domain-errors.ts`. A
+ * Conversation the caller may not see answers 404, so its existence stays private.
+ */
+export const messagingErrorAnswer = answerDomainError(MessagingAccessError, (error, c) =>
+  apiError(c, statusOf[error.kind], domainErrorCode(error.kind))
+)

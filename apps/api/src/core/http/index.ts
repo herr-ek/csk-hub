@@ -16,6 +16,7 @@ export {
   validationFailure,
   zodIssues
 } from "./errors"
+export { accessLog } from "./middleware/access-log"
 export { bindRequest } from "./middleware/bind-request"
 export { limitBody, MAX_REQUEST_BODY_BYTES } from "./middleware/body-limit"
 export { noStore } from "./middleware/no-store"
@@ -32,4 +33,4 @@ export type {
   ResolvedRequest
 } from "./request-context"
 export { createRequestResolver } from "./resolve-request"
-export { createRouter, handleApiError } from "./router"
+export { answerDomainError, apiErrorHandler, createRouter, type DomainErrorAnswer } from "./router"

@@ -55,7 +55,7 @@ describe("API architecture rules", () => {
   test("only core i18n imports the i18n library", () => {
     const violations = sourceFiles("src")
       .filter((file) => !file.startsWith("src/core/i18n/"))
-      .filter((file) => specifiers(file).some((specifier) => /^(next-intl|use-intl)(\/|$)/.test(specifier)))
+      .filter((file) => specifiers(file).some((specifier) => /^use-intl(\/|$)/.test(specifier)))
 
     expect(violations).toEqual([])
   })

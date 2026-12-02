@@ -191,7 +191,11 @@ describe("API assembly", () => {
 
       expect(response.status).toBe(500)
       expect(await response.json()).toEqual({ code: "INTERNAL" })
-      expect(log).toHaveBeenCalledWith("api.unhandled_error", expect.objectContaining({ path: "/api/v1/me" }))
+      expect(log).toHaveBeenCalledWith(
+        "api.unhandled_error",
+        expect.objectContaining({ requestId: response.headers.get("x-request-id"), path: "/api/v1/me" })
+      )
+      expect(response.headers.get("x-request-id")).toBeTruthy()
     } finally {
       log.mockRestore()
     }
@@ -230,7 +234,7 @@ describe("API assembly", () => {
     expect((await write("https://attacker.example")).status).toBe(403)
   })
 
-  test("refuses request bodies over 1 MiB, as Server Actions did", async () => {
+  test("refuses request bodies over the 1 MiB application limit", async () => {
     const api = apiWith()
     function write(path: string, bytes: number) {
       return api.request(`http://hub.test${path}`, {

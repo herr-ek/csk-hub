@@ -1,3 +1,4 @@
+import type { RequestIdVariables } from "hono/request-id"
 import type { Auth } from "@/core/auth/create-auth"
 import type { RequestAuthorization } from "@/core/authz/authorization"
 import type { AuthorizationActor } from "@/core/authz/model"
@@ -60,7 +61,7 @@ export type ApiHost = Readonly<{
 export type ApiServices = Pick<ApiHost, "auth" | "database" | "scheduleDelivery">
 
 export type ApiEnv = {
-  Variables: {
+  Variables: RequestIdVariables & {
     services: ApiServices
     /**
      * Re-reads the session and User. Protected routes use `requireMember` instead; call it only

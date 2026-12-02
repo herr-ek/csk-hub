@@ -67,7 +67,7 @@ describe("shared package architecture rules", () => {
 
   test("never imports the i18n library", () => {
     const violations = sourceFiles("src").filter((file) =>
-      specifiers(file).some((specifier) => /^(next-intl|use-intl)(\/|$)/.test(specifier))
+      specifiers(file).some((specifier) => /^use-intl(\/|$)/.test(specifier))
     )
 
     expect(violations).toEqual([])

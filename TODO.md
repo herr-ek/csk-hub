@@ -226,7 +226,17 @@ without the change across features that the "Not in scope" note below rules out.
 `core/realtime/http.ts:91`, but the pattern is everywhere. Leave it as it is unless a later
 change injects a "realtime enabled" flag through the host everywhere at once.
 
-### A6. Remove sub-router `onError` handlers
+### A6. Remove sub-router `onError` handlers (done)
+
+**Status.** Done with the second approach, for both features: Messaging throws
+`MessagingAccessError` from about thirty places, most inside transactions, so results would have
+reached through every caller. Each feature's `http/errors.ts` builds its answer with
+`answerDomainError(ErrorClass, answer)`; `api/domain-errors.ts` lists them; the app's one
+`onError` is `apiErrorHandler(domainErrors)` (renamed from `handleApiError`, now built from the
+list). The rule is in `docs/http-api.md` ("Route implementation"). Statuses and codes are
+unchanged, including Messaging's 404 for hidden Conversations, and `handleMessagingError`'s inline
+`c.json` became `apiError`. Left over: the two answers now apply app-wide instead of to their own
+router; only members and messaging code throws these errors today.
 
 **Problem.** `features/members/http/routes.ts:281` maps `InactiveViewerError` to 401 and
 rethrows anything else. `features/messaging/http/index.ts:12` does the same with
@@ -290,7 +300,12 @@ applies where, and tests can swap the database but not Redis or email.
 **Done when** the convention is documented and the A1 handlers call services as
 `(deps, input)`.
 
-### A8. Remove leftover Next.js references
+### A8. Remove leftover Next.js references (done)
+
+**Status.** Done as listed. The web architecture test "never imports Next.js or carries its module
+directives" was deleted whole, including its `"use client"`/`"use server"` directive check.
+Left over, outside the item's list: `.gitignore` still ignores `/out/` (Next's static export
+directory, now without a heading) and `next-env.d.ts`.
 
 These are small and safe to do before merge.
 
@@ -309,7 +324,16 @@ These are small and safe to do before merge.
   enforce where translation code may live, not the migration; only remove `next-intl` from the
   regexes.
 
-### A9. Request logging and request IDs in the API
+### A9. Request logging and request IDs in the API (done)
+
+**Status.** Done; described in `docs/http-api.md` ("Request logs"). `requestId()` and
+`core/http/middleware/access-log.ts` are the first `use()` in `createApi`; `ApiEnv` now includes
+`RequestIdVariables`. The log's `route` is the matched pattern; an unknown path logs the prefix
+middleware it fell through (`/api/v1/*` or `/*`). Responses with `text/event-stream` are not
+logged. Behaviour change: responses now carry `X-Request-Id` (taken from a well-formed request
+header, else a UUID). Left over: Better Auth's own responses (`/api/auth/*` and the OAuth
+discovery document) are new `Response` objects, so they don't carry the header, though they are
+logged with an ID. The contract is unchanged.
 
 **Problem.** Next.js and Vercel used to log each request. The standalone Bun server
 (`api/server.ts`) and the Caddyfile (`deploy/Caddyfile` has no `log` directive) log nothing per
