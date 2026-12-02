@@ -1,8 +1,8 @@
 import { postTargetValuesSchema } from "@csk-hub/shared/features/posts/compose/schemas"
 import { postDocument } from "@csk-hub/shared/features/posts/post-document"
 import { useCallback, useMemo, useRef } from "react"
+import { useUserUnsavedForm } from "@/core/auth/use-user-unsaved-form"
 import type { RichTextDocument } from "@/features/rich-text"
-import { useUnsavedForm } from "@/shared/hooks/use-unsaved-form"
 import type { PostAddress } from "./post-address"
 
 /** What the form holds, as the storage keeps it: the body is the editor's document as JSON. */
@@ -26,7 +26,7 @@ function parseStoredPost(value: unknown): StoredPost | null {
 
 /**
  * Keeps what has been typed into a Post form but not yet saved, so a reload or an
- * accidental navigation does not lose it; see `useUnsavedForm`.
+ * accidental navigation does not lose it.
  *
  * `slot` names the Post (or `"new"`), and `version` the stored state the copy was made
  * from: a copy of an older version is thrown away rather than laid over newer content.
@@ -36,7 +36,7 @@ function parseStoredPost(value: unknown): StoredPost | null {
  * form back an error.
  */
 export function useUnsavedPost({ slot, version, initial }: { slot: string; version: string; initial: UnsavedPost }) {
-  const unsaved = useUnsavedForm({ storageKey: `post.${slot}`, version, parse: parseStoredPost })
+  const unsaved = useUserUnsavedForm({ storageKey: `post.${slot}`, version, parse: parseStoredPost })
   const latest = useRef<StoredPost | null>(null)
 
   const restored = useMemo<UnsavedPost | null>(

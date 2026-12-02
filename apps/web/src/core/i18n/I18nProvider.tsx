@@ -1,4 +1,4 @@
-import { defaultLocale, type Locale } from "@csk-hub/shared/core/i18n/locales"
+import type { Locale } from "@csk-hub/shared/core/i18n/locales"
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react"
 import { IntlProvider } from "use-intl"
@@ -19,14 +19,6 @@ const catalogues: Record<Locale, () => Promise<{ default: Messages }>> = {
 /** Loads a locale's message catalogue. */
 export async function loadMessages(locale: Locale): Promise<Messages> {
   return (await catalogues[locale]()).default
-}
-
-/**
- * The locale a browser starts in before the member's saved locale is known: its own cookie
- * choice, else the default. The saved locale follows once the session is known (`adoptSavedLocale`).
- */
-export function initialBrowserLocale(): Locale {
-  return readBrowserLocaleCookie() ?? defaultLocale
 }
 
 /** Points the document's language and description at the active locale. */

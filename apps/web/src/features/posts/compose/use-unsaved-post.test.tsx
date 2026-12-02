@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { registerDom } from "@test/dom"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
+import { sessionQuery } from "@/core/auth/session"
 import type { RichTextDocument } from "@/features/rich-text"
 import { useUnsavedPost } from "./use-unsaved-post"
 
@@ -31,7 +33,18 @@ async function open(version = "v1") {
   const container = document.createElement("div")
   document.body.appendChild(container)
   root = createRoot(container)
-  await act(async () => root?.render(<Form version={version} />))
+  const client = new QueryClient()
+  await client.fetchQuery({
+    queryKey: sessionQuery.queryKey,
+    queryFn: async () => ({ user: { id: "member" } })
+  })
+  await act(async () =>
+    root?.render(
+      <QueryClientProvider client={client}>
+        <Form version={version} />
+      </QueryClientProvider>
+    )
+  )
 }
 
 async function leave() {

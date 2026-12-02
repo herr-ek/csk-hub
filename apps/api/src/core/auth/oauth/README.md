@@ -13,8 +13,9 @@ write them. Writes merge the Hub settings into existing metadata to preserve Bet
 
 Client configuration is Admin-only. The catalogue currently has no `user:` or `api:` scopes.
 Tests inject catalogue entries to exercise the grant rules. Application route verification of
-these access tokens is still pending. For a route using Delegated Access, take the User identity
-from the verified token's `sub`.
+these access tokens is still pending. When adding Delegated Access routes, use a shared
+authorization helper that checks the required scope and derives the acting User exclusively from
+the verified token's `sub`. Authorize caller-supplied resource identifiers independently.
 
 See [the decision on Login Claims and API Scopes](../../../../../../docs/adr/0008-login-claims-and-api-scopes.md)
 for the reasoning behind the separate settings and grant rules.

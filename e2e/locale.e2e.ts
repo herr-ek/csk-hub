@@ -41,10 +41,30 @@ test("a signed-in member's choice is saved, and a new browser starts in it", asy
     expect((await other.context().cookies()).find((cookie) => cookie.name === "NEXT_LOCALE")?.value).toBe("de")
 
     await other.context().clearCookies({ name: "NEXT_LOCALE" })
+    await other.addInitScript(() => {
+      const observer = new MutationObserver(() => {
+        if (document.getElementById("root")?.firstElementChild) {
+          document.documentElement.dataset.firstRenderLocale = document.documentElement.lang
+          observer.disconnect()
+        }
+      })
+      observer.observe(document, { childList: true, subtree: true })
+    })
     await other.goto("/")
     await expect(other.getByRole("heading", { level: 1, name: `Hallo ${changer.name.split(" ")[0]}` })).toBeVisible()
-    await expect(other.locator("html")).toHaveAttribute("lang", "de")
+    await expect(other.locator("html")).toHaveAttribute("data-first-render-locale", "de")
   } finally {
     await other.context().close()
   }
+})
+
+test("a failed locale lookup lets a signed-in visitor start in Swedish", async ({ page, users }) => {
+  await signIn(page, await users.create("Locale Robin"))
+  await page.context().clearCookies({ name: "NEXT_LOCALE" })
+  await page.route("**/api/v1/me/capabilities", (route) => route.abort())
+
+  await page.goto("/privacy")
+  await expect(page.locator("html")).toHaveAttribute("lang", "sv")
+  await expect(page.getByRole("heading", { level: 1, name: "Integritetspolicy" })).toBeVisible()
+  expect((await page.context().cookies()).find((cookie) => cookie.name === "NEXT_LOCALE")).toBeUndefined()
 })

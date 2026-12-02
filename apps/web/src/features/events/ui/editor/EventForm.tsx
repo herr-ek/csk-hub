@@ -18,6 +18,7 @@ import {
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react"
 import { type FormEvent, startTransition, useActionState, useEffect, useId, useRef, useState } from "react"
+import { useUserUnsavedForm } from "@/core/auth/use-user-unsaved-form"
 import { useTranslations } from "@/core/i18n/translations"
 import { Link } from "@/core/navigation/Routing"
 import type { EventCommandState } from "@/features/events/ui/command-state"
@@ -26,7 +27,6 @@ import { RichTextEditor } from "@/features/rich-text"
 import { followStart } from "@/shared/date-time"
 import { IDLE } from "@/shared/forms/command-state"
 import { DateField, DateTimeField, InputField, SelectField } from "@/shared/forms/fields"
-import { useUnsavedForm } from "@/shared/hooks/use-unsaved-form"
 import { Alert, AlertAction, AlertDescription } from "@/shared/ui/base/alert"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
@@ -57,7 +57,7 @@ export function EventForm({ action, initial, options, submitLabel, cancelHref, u
   const common = useTranslations("Common")
   const errorMessage = useEventErrorMessage()
   const [state, formAction, pending] = useActionState(action, IDLE)
-  const unsaved = useUnsavedForm({
+  const unsaved = useUserUnsavedForm({
     storageKey: `event.${unsavedSlot}`,
     version: eventFormVersion(initial),
     parse: parseStoredEvent

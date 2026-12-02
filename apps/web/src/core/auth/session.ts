@@ -20,11 +20,15 @@ export type BrowserSession = typeof authClient.$Infer.Session
 export const sessionQuery = queryOptions({
   queryKey: ["session"],
   queryFn: async (): Promise<BrowserSession | null> => {
-    const { data, error } = await authClient.getSession({ query: { disableCookieCache: true } })
+    const { data, error } = await authClient.getSession({
+      query: { disableCookieCache: true },
+      fetchOptions: { signal: AbortSignal.timeout(5_000) }
+    })
     if (error) throw new Error(`Loading the session failed with ${error.status}.`)
     return data && data.user.banned !== true ? data : null
   },
   staleTime: Number.POSITIVE_INFINITY,
+  networkMode: "always",
   refetchInterval: 60 * 60 * 1000,
   refetchIntervalInBackground: true,
   gcTime: Number.POSITIVE_INFINITY

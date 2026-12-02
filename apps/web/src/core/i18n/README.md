@@ -7,10 +7,12 @@ file before adding user-facing copy.
 
 ## Choosing the locale
 
-URLs never carry a locale. The app starts in the `NEXT_LOCALE` cookie's locale, else the default
-(`sv`), and loads only that catalogue (`loadMessages`). Once a signed-in member's capabilities
-arrive, a browser without a cookie of its own switches to their saved locale and records it in the
-cookie (`adoptSavedLocale`). So the order is: the cookie, then the saved preference, then `sv`.
+URLs never carry a locale. Before mounting React, the app uses a valid `NEXT_LOCALE` cookie
+or checks the session and loads the signed-in Member's saved locale from their capabilities.
+It records a saved locale in the cookie and loads the chosen catalogue (`loadMessages`).
+Swedish (`sv`) is the fallback for signed-out visitors, missing preferences and failed lookups.
+After startup, `adoptSavedLocale` can still initialize the locale when a Member signs in
+and the browser has no locale cookie.
 
 `LocaleSwitcher` switches the app at once and writes the cookie. Pass `saveLocalePreference` as
 its `persistLocale` where the member is signed in, so the choice is saved for their other

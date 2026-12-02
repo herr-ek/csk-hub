@@ -9,7 +9,7 @@ import { read } from "./result"
  */
 export const capabilitiesQuery = queryOptions({
   queryKey: ["capabilities"],
-  queryFn: () => read(getCurrentCapabilities({ client: browserApiClient }))
+  queryFn: () => read(getCurrentCapabilities({ client: browserApiClient, signal: AbortSignal.timeout(5_000) }))
 })
 
 /** The current capabilities, or undefined while they load or when signed out. */

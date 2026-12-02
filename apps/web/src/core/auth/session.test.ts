@@ -27,7 +27,10 @@ describe("the browser session", () => {
     await settled()
 
     expect(getSession).toHaveBeenCalledTimes(2)
-    expect(getSession).toHaveBeenLastCalledWith({ query: { disableCookieCache: true } })
+    expect(getSession).toHaveBeenLastCalledWith({
+      query: { disableCookieCache: true },
+      fetchOptions: { signal: expect.any(AbortSignal) }
+    })
     unsubscribe()
   })
 })

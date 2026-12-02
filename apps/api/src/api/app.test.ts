@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test"
+import { describe, expect, spyOn, test } from "bun:test"
+import { logger } from "@csk-hub/shared/core/logging"
 import { createAuth } from "@/core/auth"
 import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz/authorization"
 import { evaluatePermission } from "@/core/authz/policy-registry"
@@ -176,10 +177,33 @@ describe("API assembly", () => {
       }
     })
 
-    const response = await api.request("/api/v1/me")
+    const log = spyOn(logger, "error").mockImplementation(() => {})
+    try {
+      const response = await api.request("/api/v1/me")
 
-    expect(response.status).toBe(500)
-    expect(await response.json()).toEqual({ code: "INTERNAL" })
+      expect(response.status).toBe(500)
+      expect(await response.json()).toEqual({ code: "INTERNAL" })
+      expect(log).toHaveBeenCalledWith("api.unhandled_error", expect.objectContaining({ path: "/api/v1/me" }))
+    } finally {
+      log.mockRestore()
+    }
+  })
+
+  test("answers malformed JSON with a validation error and no unhandled-error log", async () => {
+    const log = spyOn(logger, "error").mockImplementation(() => {})
+    try {
+      const response = await apiWith().request("http://hub.test/api/v1/account/locale", {
+        method: "PUT",
+        headers: { origin: "http://hub.test", "content-type": "application/json" },
+        body: "{"
+      })
+
+      expect(response.status).toBe(400)
+      expect(await response.json()).toEqual({ code: "VALIDATION_FAILED", issues: [] })
+      expect(log).not.toHaveBeenCalled()
+    } finally {
+      log.mockRestore()
+    }
   })
 
   test("accepts writes only from the request's own host", async () => {

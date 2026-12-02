@@ -1,6 +1,7 @@
 import { logger } from "@csk-hub/shared/core/logging"
 import { OpenAPIHono } from "@hono/zod-openapi"
 import type { Context } from "hono"
+import { HTTPException } from "hono/http-exception"
 import { AuthorizationDeniedError } from "@/core/authz/authorization"
 import { apiError, validationFailure, zodIssues } from "./errors"
 import type { ApiEnv } from "./request-context"
@@ -32,6 +33,20 @@ export type ApiRouter = ReturnType<typeof createRouter>
 export function handleApiError(error: Error, c: Context) {
   if (error instanceof AuthorizationDeniedError) {
     return error.actor ? apiError(c, 403, "FORBIDDEN") : apiError(c, 401, "UNAUTHENTICATED")
+  }
+  if (error instanceof HTTPException) {
+    switch (error.status) {
+      case 400:
+        return validationFailure(c, [])
+      case 401:
+        return apiError(c, 401, "UNAUTHENTICATED")
+      case 403:
+        return apiError(c, 403, "FORBIDDEN")
+      case 404:
+        return apiError(c, 404, "NOT_FOUND")
+      case 413:
+        return apiError(c, 413, "PAYLOAD_TOO_LARGE")
+    }
   }
   logger.error("api.unhandled_error", { path: c.req.path, error: error.message })
   return apiError(c, 500, "INTERNAL")

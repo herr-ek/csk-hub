@@ -1,14 +1,17 @@
 import "@fontsource-variable/inter"
 import "@fontsource-variable/geist-mono"
 import "./globals.css"
+import { defaultLocale } from "@csk-hub/shared/core/i18n/locales"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { RouterProvider } from "@tanstack/react-router"
 import { ThemeProvider } from "@wrksz/themes"
 import { lazy, StrictMode, Suspense } from "react"
 import { createRoot } from "react-dom/client"
 import { browserApiClient, reloadSessionOnUnauthenticatedCommand } from "@/core/api-client/browser"
+import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { sessionQuery } from "@/core/auth/session"
-import { applyDocumentLocale, I18nProvider, initialBrowserLocale, loadMessages } from "@/core/i18n/I18nProvider"
+import { applyDocumentLocale, I18nProvider, loadMessages } from "@/core/i18n/I18nProvider"
+import { readBrowserLocaleCookie, writeBrowserLocaleCookie } from "@/core/i18n/locale-cookie"
 import { Toaster } from "@/shared/ui/base/toast"
 import { createAppRouter } from "./AppRouter"
 import { createQueryClient } from "./query-client"
@@ -31,7 +34,24 @@ sessionChanges.addEventListener("message", () => void queryClient.refetchQueries
 import.meta.hot?.dispose(() => sessionChanges.close())
 reloadSessionOnUnauthenticatedCommand(browserApiClient, onUnauthenticated)
 
-const locale = initialBrowserLocale()
+async function resolveInitialLocale() {
+  const cookie = readBrowserLocaleCookie()
+  if (cookie) return cookie
+
+  const session = await queryClient.ensureQueryData({ ...sessionQuery, retry: false }).catch(() => undefined)
+  if (!session) return readBrowserLocaleCookie() ?? defaultLocale
+
+  const capabilities = await queryClient
+    .ensureQueryData({ ...capabilitiesQuery, retry: false, networkMode: "always" })
+    .catch(() => undefined)
+  const browserChoice = readBrowserLocaleCookie()
+  if (browserChoice) return browserChoice
+  const saved = capabilities?.locale
+  if (saved) writeBrowserLocaleCookie(saved)
+  return saved ?? defaultLocale
+}
+
+const locale = await resolveInitialLocale()
 const messages = await loadMessages(locale)
 applyDocumentLocale(locale, messages)
 registerServiceWorker()
