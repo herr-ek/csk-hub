@@ -420,6 +420,42 @@ convert date strings by hand (`published()` in `features/posts/queries.ts`, plus
   in the SDK responses, so the hand-written mappers can go. This changes the response types every
   screen sees, so do it as its own PR and run the typecheck.
 
+### B6. Rename the locale cookie from `NEXT_LOCALE` to `LOCALE`
+
+**Problem.** The browser's language choice is still stored in a cookie named `NEXT_LOCALE`, which
+next-intl used. Nothing in the app is Next.js any more, so the name is misleading.
+
+**Where the name appears:**
+- `apps/web/src/core/i18n/locale-cookie.ts`: `localeCookie.name`. This is the only place code
+  reads or writes the cookie.
+- `apps/web/src/core/i18n/README.md`, lines 10 and 21.
+- `e2e/locale.e2e.ts` (several places) and `e2e/support.ts:22`.
+- `docs/adr/0004-member-locale-default-with-browser-overrides.md`, line 4. Changing the name
+  doesn't change the decision, so updating the wording here is enough. Follow `CONTRIBUTING.md`
+  on editing a merged ADR.
+
+The API doesn't read this cookie. Better Auth's `i18n` plugin in
+`apps/api/src/core/auth/auth-plugins.ts` has no cookie configured. Confirm it doesn't fall back
+to a cookie by default before you finish.
+
+**Do.**
+1. Change `localeCookie.name` to `"LOCALE"`. Update the README, the e2e tests and the ADR
+   wording.
+2. **Keep each browser's existing choice.** Browsers that already chose a language have
+   `NEXT_LOCALE` set. Without a fallback, each of them loses its choice once and falls back to
+   the Member's saved locale. In `readBrowserLocaleCookie`:
+   - read `LOCALE` first;
+   - if it is missing and `NEXT_LOCALE` holds a valid locale, write that value to `LOCALE`,
+     delete `NEXT_LOCALE` (set it with `max-age=0`, `path=/`), and return the value.
+
+   Mark the fallback with a comment saying it can be removed once old cookies have expired. The
+   cookie lasts a year (`maxAge` in `locale-cookie.ts`).
+3. Add a unit test for the fallback next to `locales.test.ts`, and an e2e case in
+   `e2e/locale.e2e.ts`: a browser with only `NEXT_LOCALE=de` starts in German and ends up with
+   only `LOCALE=de`.
+
+**Done when** `git grep NEXT_LOCALE` only finds the fallback and its tests.
+
 ---
 
 ## Part C: feature code, adopting native APIs
