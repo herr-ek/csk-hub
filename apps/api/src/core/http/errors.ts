@@ -1,6 +1,7 @@
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { z } from "@hono/zod-openapi"
 import type { Context } from "hono"
+import type { ContentfulStatusCode } from "hono/utils/http-status"
 
 /**
  * Stable, machine-readable failure codes. Clients branch and translate on `code`; messages are
@@ -70,12 +71,41 @@ export const errorResponses = {
   },
   401: errorResponse("No active signed-in User."),
   403: errorResponse("The current User may not perform this operation."),
-  404: errorResponse("The resource does not exist or is not visible to the current User.")
+  404: errorResponse("The resource does not exist or is not visible to the current User."),
+  500: errorResponse("The operation failed on the server.")
 }
 
-/** Answers with a stable error code; messages never cross the API boundary. */
-export function apiError(c: Context, status: 400 | 401 | 403 | 404 | 413 | 500, code: ApiErrorCode) {
+/**
+ * Answers with a stable error code; messages never cross the API boundary. The status and code
+ * keep their literal types, so a typed route handler can return the result. Use it for feature
+ * codes; the shared codes have their own helpers below.
+ */
+export function apiError<Status extends ContentfulStatusCode, Code extends string>(
+  c: Context,
+  status: Status,
+  code: Code
+) {
   return c.json({ code }, status)
+}
+
+/** 401: the request has no active signed-in User. */
+export function unauthenticated(c: Context) {
+  return apiError(c, 401, "UNAUTHENTICATED")
+}
+
+/** 403: the current User may not perform this operation. */
+export function forbidden(c: Context) {
+  return apiError(c, 403, "FORBIDDEN")
+}
+
+/** 404: the resource does not exist, or its existence is private to the current User. */
+export function notFound(c: Context) {
+  return apiError(c, 404, "NOT_FOUND")
+}
+
+/** 500: the operation failed on the server. */
+export function internalError(c: Context) {
+  return apiError(c, 500, "INTERNAL")
 }
 
 /**

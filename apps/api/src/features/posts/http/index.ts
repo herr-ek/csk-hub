@@ -1,15 +1,11 @@
 import { createRouter } from "@/core/http"
-import { registerPostComposeOptionsRoute, registerPostComposeRoutes, registerPostDraftsRoute } from "./compose"
-import { registerPostFeedRoutes, registerPublishedPostRoute } from "./feed"
-import { registerMarkPostReadRoute, registerPostUnreadRoute } from "./unread"
+import { postComposeRouter } from "./compose"
+import { postFeedRouter } from "./feed"
+import { postUnreadRouter } from "./unread"
 
+/** Posts, mounted under `/api/v1`. */
 export const postsRouter = createRouter()
-
-// Register fixed paths before /posts/{postId} so the Post page cannot claim them.
-registerPostFeedRoutes(postsRouter)
-registerPostDraftsRoute(postsRouter)
-registerPostUnreadRoute(postsRouter)
-registerPostComposeOptionsRoute(postsRouter)
-registerPublishedPostRoute(postsRouter)
-registerPostComposeRoutes(postsRouter)
-registerMarkPostReadRoute(postsRouter)
+  .route("/", postComposeRouter)
+  .route("/", postUnreadRouter)
+  // Last, so its GET /posts/{postId} cannot claim /posts/drafts, /posts/unread or /posts/compose-options.
+  .route("/", postFeedRouter)

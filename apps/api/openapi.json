@@ -1826,6 +1826,312 @@
           "changed"
         ]
       },
+      "OwnDrafts": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "savedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "recalled": {
+                  "type": "boolean",
+                  "description": "A Recalled Group Post shared with the Group's representatives."
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "savedAt",
+                "recalled"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "PostComposeOptions": {
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "label": {
+                  "$ref": "#/components/schemas/GroupLabel"
+                }
+              },
+              "required": [
+                "id",
+                "active",
+                "label"
+              ]
+            },
+            "description": "Every Group the options mention, unsorted: clients sort by their own label."
+          },
+          "publisherIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Groups the caller may publish as."
+          },
+          "audiencesByPublisher": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "For each publisher id (`\"\"` for personal), the Groups the caller may address."
+          }
+        },
+        "required": [
+          "groups",
+          "publisherIds",
+          "audiencesByPublisher"
+        ],
+        "description": "Presentation only; every write validates its address again."
+      },
+      "EditablePost": {
+        "type": "object",
+        "properties": {
+          "post": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "$ref": "#/components/schemas/RichTextDocument"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "published"
+                ]
+              },
+              "savedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "publisherGroupId": {
+                "type": "string",
+                "nullable": true
+              },
+              "audienceAll": {
+                "type": "boolean"
+              },
+              "targets": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PostAudienceTarget"
+                }
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "identityFixed": {
+                "type": "boolean",
+                "description": "Once published, a Post's publisher never changes."
+              },
+              "recalled": {
+                "type": "boolean"
+              },
+              "permissions": {
+                "$ref": "#/components/schemas/PostPermissions"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "body",
+              "state",
+              "savedAt",
+              "publisherGroupId",
+              "audienceAll",
+              "targets",
+              "revision",
+              "identityFixed",
+              "recalled",
+              "permissions"
+            ]
+          },
+          "options": {
+            "$ref": "#/components/schemas/PostComposeOptions"
+          }
+        },
+        "required": [
+          "post",
+          "options"
+        ]
+      },
+      "RichTextDocument": {
+        "type": "object",
+        "additionalProperties": {
+          "nullable": true
+        },
+        "description": "The editor's document (ProseMirror JSON), restricted to what a Post body may contain."
+      },
+      "PostAudienceTarget": {
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "nullable": true
+          },
+          "voiceFamily": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "S",
+              "A",
+              "T",
+              "B",
+              null
+            ]
+          }
+        },
+        "required": [
+          "groupId",
+          "voiceFamily"
+        ],
+        "description": "Group and Voice family must both match; null matches any. Targets combine with OR."
+      },
+      "PostPermissions": {
+        "type": "object",
+        "properties": {
+          "edit": {
+            "type": "boolean"
+          },
+          "publish": {
+            "type": "boolean",
+            "description": "May publish this unpublished Post, or republish a recalled one."
+          },
+          "recall": {
+            "type": "boolean",
+            "description": "May unpublish this published Post."
+          },
+          "discard": {
+            "type": "boolean",
+            "description": "May discard this private Draft for good."
+          }
+        },
+        "required": [
+          "edit",
+          "publish",
+          "recall",
+          "discard"
+        ],
+        "description": "UI hints; every command checks again."
+      },
+      "SavedPost": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "revision"
+        ]
+      },
+      "PostConflict": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "POST_CHANGED"
+            ]
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "RecalledPost": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "unpublishedTo": {
+            "type": "string",
+            "enum": [
+              "own",
+              "author",
+              "group"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "unpublishedTo"
+        ]
+      },
+      "PostUnread": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Published Posts from the last 30 days the User has not opened."
+          },
+          "nextChangeAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "When the count next changes without a write: a publication or a 30-day expiry."
+          }
+        },
+        "required": [
+          "count",
+          "nextChangeAt"
+        ]
+      },
+      "PostReadResult": {
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "changed"
+        ]
+      },
       "NewsFeed": {
         "allOf": [
           {
@@ -1936,13 +2242,6 @@
           "voiceFamily"
         ],
         "description": "An audience target that matches the reader; null group is all CSK."
-      },
-      "RichTextDocument": {
-        "type": "object",
-        "additionalProperties": {
-          "nullable": true
-        },
-        "description": "The editor's document (ProseMirror JSON), restricted to what a Post body may contain."
       },
       "NewsFeedEntry": {
         "type": "object",
@@ -2237,112 +2536,6 @@
         ],
         "description": "Newest first, without bodies or audience targets."
       },
-      "OwnDrafts": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "title": {
-                  "type": "string"
-                },
-                "savedAt": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "recalled": {
-                  "type": "boolean",
-                  "description": "A Recalled Group Post shared with the Group's representatives."
-                }
-              },
-              "required": [
-                "id",
-                "title",
-                "savedAt",
-                "recalled"
-              ]
-            }
-          }
-        },
-        "required": [
-          "items"
-        ]
-      },
-      "PostUnread": {
-        "type": "object",
-        "properties": {
-          "count": {
-            "type": "integer",
-            "description": "Published Posts from the last 30 days the User has not opened."
-          },
-          "nextChangeAt": {
-            "type": "string",
-            "nullable": true,
-            "format": "date-time",
-            "description": "When the count next changes without a write: a publication or a 30-day expiry."
-          }
-        },
-        "required": [
-          "count",
-          "nextChangeAt"
-        ]
-      },
-      "PostComposeOptions": {
-        "type": "object",
-        "properties": {
-          "groups": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "active": {
-                  "type": "boolean"
-                },
-                "label": {
-                  "$ref": "#/components/schemas/GroupLabel"
-                }
-              },
-              "required": [
-                "id",
-                "active",
-                "label"
-              ]
-            },
-            "description": "Every Group the options mention, unsorted: clients sort by their own label."
-          },
-          "publisherIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Groups the caller may publish as."
-          },
-          "audiencesByPublisher": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "description": "For each publisher id (`\"\"` for personal), the Groups the caller may address."
-          }
-        },
-        "required": [
-          "groups",
-          "publisherIds",
-          "audiencesByPublisher"
-        ],
-        "description": "Presentation only; every write validates its address again."
-      },
       "PostView": {
         "allOf": [
           {
@@ -2365,199 +2558,6 @@
               "revision"
             ]
           }
-        ]
-      },
-      "PostPermissions": {
-        "type": "object",
-        "properties": {
-          "edit": {
-            "type": "boolean"
-          },
-          "publish": {
-            "type": "boolean",
-            "description": "May publish this unpublished Post, or republish a recalled one."
-          },
-          "recall": {
-            "type": "boolean",
-            "description": "May unpublish this published Post."
-          },
-          "discard": {
-            "type": "boolean",
-            "description": "May discard this private Draft for good."
-          }
-        },
-        "required": [
-          "edit",
-          "publish",
-          "recall",
-          "discard"
-        ],
-        "description": "UI hints; every command checks again."
-      },
-      "EditablePost": {
-        "type": "object",
-        "properties": {
-          "post": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "title": {
-                "type": "string"
-              },
-              "body": {
-                "$ref": "#/components/schemas/RichTextDocument"
-              },
-              "state": {
-                "type": "string",
-                "enum": [
-                  "draft",
-                  "published"
-                ]
-              },
-              "savedAt": {
-                "type": "string",
-                "format": "date-time"
-              },
-              "publisherGroupId": {
-                "type": "string",
-                "nullable": true
-              },
-              "audienceAll": {
-                "type": "boolean"
-              },
-              "targets": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/PostAudienceTarget"
-                }
-              },
-              "revision": {
-                "type": "integer"
-              },
-              "identityFixed": {
-                "type": "boolean",
-                "description": "Once published, a Post's publisher never changes."
-              },
-              "recalled": {
-                "type": "boolean"
-              },
-              "permissions": {
-                "$ref": "#/components/schemas/PostPermissions"
-              }
-            },
-            "required": [
-              "id",
-              "title",
-              "body",
-              "state",
-              "savedAt",
-              "publisherGroupId",
-              "audienceAll",
-              "targets",
-              "revision",
-              "identityFixed",
-              "recalled",
-              "permissions"
-            ]
-          },
-          "options": {
-            "$ref": "#/components/schemas/PostComposeOptions"
-          }
-        },
-        "required": [
-          "post",
-          "options"
-        ]
-      },
-      "PostAudienceTarget": {
-        "type": "object",
-        "properties": {
-          "groupId": {
-            "type": "string",
-            "nullable": true
-          },
-          "voiceFamily": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "S",
-              "A",
-              "T",
-              "B",
-              null
-            ]
-          }
-        },
-        "required": [
-          "groupId",
-          "voiceFamily"
-        ],
-        "description": "Group and Voice family must both match; null matches any. Targets combine with OR."
-      },
-      "SavedPost": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "revision": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "id",
-          "revision"
-        ]
-      },
-      "PostConflict": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "enum": [
-              "POST_CHANGED"
-            ]
-          }
-        },
-        "required": [
-          "code"
-        ]
-      },
-      "RecalledPost": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "revision": {
-            "type": "integer"
-          },
-          "unpublishedTo": {
-            "type": "string",
-            "enum": [
-              "own",
-              "author",
-              "group"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "revision",
-          "unpublishedTo"
-        ]
-      },
-      "PostReadResult": {
-        "type": "object",
-        "properties": {
-          "changed": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "changed"
         ]
       },
       "UpcomingEvents": {
@@ -4510,36 +4510,12 @@
           "attention"
         ]
       },
-      "CommitteesRoster": {
+      "ChoirsRoster": {
         "type": "object",
         "properties": {
           "today": {
             "type": "string",
             "format": "date"
-          },
-          "years": {
-            "type": "array",
-            "items": {
-              "type": "integer"
-            },
-            "description": "The years to step through, oldest first."
-          },
-          "currentYear": {
-            "type": "integer"
-          },
-          "year": {
-            "type": "integer",
-            "description": "The year shown: the one asked for when it can be stepped to."
-          },
-          "setUp": {
-            "type": "boolean",
-            "description": "Whether the year's annual Groups exist yet."
-          },
-          "people": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OrganisationPerson"
-            }
           },
           "choirs": {
             "type": "array",
@@ -4547,14 +4523,17 @@
               "$ref": "#/components/schemas/ChoirStructure"
             }
           },
-          "committees": {
+          "people": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CommitteeOverview"
+              "$ref": "#/components/schemas/OrganisationPerson"
             }
           },
-          "helpers": {
-            "$ref": "#/components/schemas/HelperNotices"
+          "dependents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DependentAppointment"
+            }
           },
           "permissions": {
             "$ref": "#/components/schemas/OrganisationPermissions"
@@ -4562,16 +4541,64 @@
         },
         "required": [
           "today",
-          "years",
-          "currentYear",
-          "year",
-          "setUp",
-          "people",
           "choirs",
-          "committees",
-          "helpers",
+          "people",
+          "dependents",
           "permissions"
         ]
+      },
+      "ChoirStructure": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "voice": {
+                  "type": "string",
+                  "enum": [
+                    "S",
+                    "A",
+                    "T",
+                    "B",
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "voice"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sections"
+        ],
+        "description": "An active Choir and its Sections, highest Voice first."
       },
       "OrganisationPerson": {
         "type": "object",
@@ -4709,222 +4736,137 @@
           "endDate"
         ]
       },
-      "ChoirStructure": {
+      "DependentAppointment": {
         "type": "object",
         "properties": {
-          "id": {
+          "userId": {
             "type": "string"
           },
-          "name": {
-            "type": "string"
-          },
-          "sections": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "voice": {
-                  "type": "string",
-                  "enum": [
-                    "S",
-                    "A",
-                    "T",
-                    "B",
-                    "S1",
-                    "S2",
-                    "A1",
-                    "A2",
-                    "T1",
-                    "T2",
-                    "B1",
-                    "B2"
-                  ]
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "voice"
-              ]
-            }
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "sections"
-        ],
-        "description": "An active Choir and its Sections, highest Voice first."
-      },
-      "CommitteeOverview": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "description": "The Group type, or an Other Group's id."
-          },
-          "type": {
+          "positionCode": {
             "type": "string",
             "enum": [
-              "social-committee",
+              "ordforande",
+              "vice-ordforande",
+              "kassor",
+              "sekreterare",
+              "pr-mastare",
+              "forsta-konsertmastare",
+              "csk-gigmastare",
+              "sexmastare",
+              "sexmastarinna",
+              "ekonomiskt-ansvarig",
+              "dirigent",
+              "notfiskal",
+              "choir-konsertmastare",
+              "choir-gigmastare",
+              "stamforalder",
+              "gigledare"
+            ]
+          },
+          "contextGroupId": {
+            "type": "string"
+          },
+          "contextType": {
+            "type": "string",
+            "enum": [
+              "choir",
+              "section",
+              "board",
+              "gig-group",
               "gig-committee",
+              "social-committee",
               "concert-committee",
               "recruitment-committee",
               "tour-committee",
               "nomination-committee",
               "web-team",
+              "parents-meeting",
               "archives",
               "memorisation-committee",
               "other"
             ]
           },
-          "groupId": {
+          "choirId": {
             "type": "string",
-            "nullable": true,
-            "description": "Null while the year's Group is not set up."
-          },
-          "name": {
+            "nullable": true
+          }
+        },
+        "required": [
+          "userId",
+          "positionCode",
+          "contextGroupId",
+          "contextType",
+          "choirId"
+        ],
+        "description": "A current or planned appointment that ends with a singer's place in their Choir or Section."
+      },
+      "OrganisationPermissions": {
+        "type": "object",
+        "properties": {
+          "manage": {
+            "type": "boolean",
+            "description": "May change the organisation."
+          }
+        },
+        "required": [
+          "manage"
+        ],
+        "description": "UI hints; every operation checks again."
+      },
+      "BoardRoster": {
+        "type": "object",
+        "properties": {
+          "today": {
             "type": "string",
-            "nullable": true,
-            "description": "Null for a committee named by its type."
+            "format": "date"
           },
-          "organisationYear": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Null for an ongoing Group."
-          },
-          "members": {
+          "years": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RosterMember"
+              "type": "integer"
+            },
+            "description": "The years to step through, oldest first."
+          },
+          "currentYear": {
+            "type": "integer"
+          },
+          "year": {
+            "type": "integer",
+            "description": "The year shown: the one asked for when it can be stepped to."
+          },
+          "setUp": {
+            "type": "boolean",
+            "description": "Whether the year's annual Groups exist yet."
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganisationPerson"
             }
           },
           "slots": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PositionSlot"
-            },
-            "description": "The Positions that grant the committee."
-          },
-          "gaps": {
-            "type": "object",
-            "properties": {
-              "vacant": {
-                "type": "integer"
-              },
-              "families": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "choirs": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            },
-            "required": [
-              "vacant",
-              "families",
-              "choirs"
-            ]
-          }
-        },
-        "required": [
-          "key",
-          "type",
-          "groupId",
-          "name",
-          "organisationYear",
-          "members",
-          "slots",
-          "gaps"
-        ]
-      },
-      "RosterMember": {
-        "type": "object",
-        "properties": {
-          "membershipId": {
-            "type": "string"
-          },
-          "userId": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "voice": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "S1",
-              "S2",
-              "A1",
-              "A2",
-              "T1",
-              "T2",
-              "B1",
-              "B2",
-              null
-            ]
-          },
-          "voiceFamily": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "S",
-              "A",
-              "T",
-              "B",
-              null
-            ]
-          },
-          "choirs": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "name": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "name"
-              ]
             }
           },
-          "startDate": {
-            "type": "string",
-            "format": "date"
+          "helpers": {
+            "$ref": "#/components/schemas/HelperNotices"
           },
-          "endDate": {
-            "type": "string",
-            "nullable": true,
-            "format": "date",
-            "description": "Exclusive."
+          "permissions": {
+            "$ref": "#/components/schemas/OrganisationPermissions"
           }
         },
         "required": [
-          "membershipId",
-          "userId",
-          "name",
-          "voice",
-          "voiceFamily",
-          "choirs",
-          "startDate",
-          "endDate"
+          "today",
+          "years",
+          "currentYear",
+          "year",
+          "setUp",
+          "people",
+          "slots",
+          "helpers",
+          "permissions"
         ]
       },
       "PositionSlot": {
@@ -5109,18 +5051,89 @@
         },
         "description": "By Position key: who would stop being a Helper, and where, by taking that Position."
       },
-      "OrganisationPermissions": {
+      "ChoirPositionsRoster": {
         "type": "object",
         "properties": {
-          "manage": {
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The years to step through, oldest first."
+          },
+          "currentYear": {
+            "type": "integer"
+          },
+          "year": {
+            "type": "integer",
+            "description": "The year shown: the one asked for when it can be stepped to."
+          },
+          "setUp": {
             "type": "boolean",
-            "description": "May change the organisation."
+            "description": "Whether the year's annual Groups exist yet."
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganisationPerson"
+            }
+          },
+          "choirs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChoirStructure"
+            }
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionSlot"
+            },
+            "description": "This year's."
+          },
+          "nextSlots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionSlot"
+            },
+            "description": "Next year's annual ones."
+          },
+          "parents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionSlot"
+            },
+            "description": "Those that grant the Parents' meeting, the Board's included."
+          },
+          "helpers": {
+            "$ref": "#/components/schemas/HelperNotices"
+          },
+          "nextHelpers": {
+            "$ref": "#/components/schemas/HelperNotices"
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/OrganisationPermissions"
           }
         },
         "required": [
-          "manage"
-        ],
-        "description": "UI hints; every operation checks again."
+          "today",
+          "years",
+          "currentYear",
+          "year",
+          "setUp",
+          "people",
+          "choirs",
+          "slots",
+          "nextSlots",
+          "parents",
+          "helpers",
+          "nextHelpers",
+          "permissions"
+        ]
       },
       "OrgStructureViolation": {
         "type": "object",
@@ -5167,6 +5180,380 @@
         },
         "required": [
           "code"
+        ]
+      },
+      "SingerPlacementInput": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "voice": {
+            "type": "string",
+            "enum": [
+              "S1",
+              "S2",
+              "A1",
+              "A2",
+              "T1",
+              "T2",
+              "B1",
+              "B2"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "userId",
+          "voice",
+          "startDate"
+        ]
+      },
+      "SingerVoiceChange": {
+        "type": "object",
+        "properties": {
+          "voice": {
+            "type": "string",
+            "enum": [
+              "S1",
+              "S2",
+              "A1",
+              "A2",
+              "T1",
+              "T2",
+              "B1",
+              "B2"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endAppointments": {
+            "type": "boolean",
+            "description": "Also end the Positions that need the participation; set only after naming them."
+          }
+        },
+        "required": [
+          "voice",
+          "startDate"
+        ]
+      },
+      "ChoirDeparture": {
+        "type": "object",
+        "properties": {
+          "lastDay": {
+            "type": "string",
+            "format": "date",
+            "description": "Inclusive."
+          },
+          "endAppointments": {
+            "type": "boolean",
+            "description": "Also end the Positions that need the participation; set only after naming them."
+          }
+        },
+        "required": [
+          "lastDay"
+        ]
+      },
+      "PositionFill": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "positionCode": {
+            "type": "string",
+            "enum": [
+              "ordforande",
+              "vice-ordforande",
+              "kassor",
+              "sekreterare",
+              "pr-mastare",
+              "forsta-konsertmastare",
+              "csk-gigmastare",
+              "sexmastare",
+              "sexmastarinna",
+              "ekonomiskt-ansvarig",
+              "dirigent",
+              "notfiskal",
+              "choir-konsertmastare",
+              "choir-gigmastare",
+              "stamforalder",
+              "gigledare"
+            ]
+          },
+          "contextGroupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organisationYear": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 9998
+          },
+          "replaces": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The appointment being swapped out; a swap without it is refused."
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastDay": {
+            "type": "string",
+            "format": "date",
+            "description": "Inclusive. Without it the tenure runs to the next holder or the year's end."
+          }
+        },
+        "required": [
+          "userId",
+          "positionCode",
+          "startDate"
+        ]
+      },
+      "AppointmentEnd": {
+        "type": "object",
+        "properties": {
+          "lastDay": {
+            "type": "string",
+            "format": "date",
+            "description": "Inclusive. Without it, removes a holder who has not begun before today."
+          }
+        }
+      },
+      "CommitteesRoster": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The years to step through, oldest first."
+          },
+          "currentYear": {
+            "type": "integer"
+          },
+          "year": {
+            "type": "integer",
+            "description": "The year shown: the one asked for when it can be stepped to."
+          },
+          "setUp": {
+            "type": "boolean",
+            "description": "Whether the year's annual Groups exist yet."
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganisationPerson"
+            }
+          },
+          "choirs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChoirStructure"
+            }
+          },
+          "committees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommitteeOverview"
+            }
+          },
+          "helpers": {
+            "$ref": "#/components/schemas/HelperNotices"
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/OrganisationPermissions"
+          }
+        },
+        "required": [
+          "today",
+          "years",
+          "currentYear",
+          "year",
+          "setUp",
+          "people",
+          "choirs",
+          "committees",
+          "helpers",
+          "permissions"
+        ]
+      },
+      "CommitteeOverview": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The Group type, or an Other Group's id."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "social-committee",
+              "gig-committee",
+              "concert-committee",
+              "recruitment-committee",
+              "tour-committee",
+              "nomination-committee",
+              "web-team",
+              "archives",
+              "memorisation-committee",
+              "other"
+            ]
+          },
+          "groupId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null while the year's Group is not set up."
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null for a committee named by its type."
+          },
+          "organisationYear": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Null for an ongoing Group."
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RosterMember"
+            }
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionSlot"
+            },
+            "description": "The Positions that grant the committee."
+          },
+          "gaps": {
+            "type": "object",
+            "properties": {
+              "vacant": {
+                "type": "integer"
+              },
+              "families": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "choirs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "vacant",
+              "families",
+              "choirs"
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "type",
+          "groupId",
+          "name",
+          "organisationYear",
+          "members",
+          "slots",
+          "gaps"
+        ]
+      },
+      "RosterMember": {
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "voice": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "S1",
+              "S2",
+              "A1",
+              "A2",
+              "T1",
+              "T2",
+              "B1",
+              "B2",
+              null
+            ]
+          },
+          "voiceFamily": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "S",
+              "A",
+              "T",
+              "B",
+              null
+            ]
+          },
+          "choirs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            }
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Exclusive."
+          }
+        },
+        "required": [
+          "membershipId",
+          "userId",
+          "name",
+          "voice",
+          "voiceFamily",
+          "choirs",
+          "startDate",
+          "endDate"
         ]
       },
       "GroupMembersInput": {
@@ -6048,393 +6435,6 @@
           "contextGroupId",
           "startDate"
         ]
-      },
-      "ChoirsRoster": {
-        "type": "object",
-        "properties": {
-          "today": {
-            "type": "string",
-            "format": "date"
-          },
-          "choirs": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChoirStructure"
-            }
-          },
-          "people": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OrganisationPerson"
-            }
-          },
-          "dependents": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DependentAppointment"
-            }
-          },
-          "permissions": {
-            "$ref": "#/components/schemas/OrganisationPermissions"
-          }
-        },
-        "required": [
-          "today",
-          "choirs",
-          "people",
-          "dependents",
-          "permissions"
-        ]
-      },
-      "DependentAppointment": {
-        "type": "object",
-        "properties": {
-          "userId": {
-            "type": "string"
-          },
-          "positionCode": {
-            "type": "string",
-            "enum": [
-              "ordforande",
-              "vice-ordforande",
-              "kassor",
-              "sekreterare",
-              "pr-mastare",
-              "forsta-konsertmastare",
-              "csk-gigmastare",
-              "sexmastare",
-              "sexmastarinna",
-              "ekonomiskt-ansvarig",
-              "dirigent",
-              "notfiskal",
-              "choir-konsertmastare",
-              "choir-gigmastare",
-              "stamforalder",
-              "gigledare"
-            ]
-          },
-          "contextGroupId": {
-            "type": "string"
-          },
-          "contextType": {
-            "type": "string",
-            "enum": [
-              "choir",
-              "section",
-              "board",
-              "gig-group",
-              "gig-committee",
-              "social-committee",
-              "concert-committee",
-              "recruitment-committee",
-              "tour-committee",
-              "nomination-committee",
-              "web-team",
-              "parents-meeting",
-              "archives",
-              "memorisation-committee",
-              "other"
-            ]
-          },
-          "choirId": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "userId",
-          "positionCode",
-          "contextGroupId",
-          "contextType",
-          "choirId"
-        ],
-        "description": "A current or planned appointment that ends with a singer's place in their Choir or Section."
-      },
-      "BoardRoster": {
-        "type": "object",
-        "properties": {
-          "today": {
-            "type": "string",
-            "format": "date"
-          },
-          "years": {
-            "type": "array",
-            "items": {
-              "type": "integer"
-            },
-            "description": "The years to step through, oldest first."
-          },
-          "currentYear": {
-            "type": "integer"
-          },
-          "year": {
-            "type": "integer",
-            "description": "The year shown: the one asked for when it can be stepped to."
-          },
-          "setUp": {
-            "type": "boolean",
-            "description": "Whether the year's annual Groups exist yet."
-          },
-          "people": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OrganisationPerson"
-            }
-          },
-          "slots": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PositionSlot"
-            }
-          },
-          "helpers": {
-            "$ref": "#/components/schemas/HelperNotices"
-          },
-          "permissions": {
-            "$ref": "#/components/schemas/OrganisationPermissions"
-          }
-        },
-        "required": [
-          "today",
-          "years",
-          "currentYear",
-          "year",
-          "setUp",
-          "people",
-          "slots",
-          "helpers",
-          "permissions"
-        ]
-      },
-      "ChoirPositionsRoster": {
-        "type": "object",
-        "properties": {
-          "today": {
-            "type": "string",
-            "format": "date"
-          },
-          "years": {
-            "type": "array",
-            "items": {
-              "type": "integer"
-            },
-            "description": "The years to step through, oldest first."
-          },
-          "currentYear": {
-            "type": "integer"
-          },
-          "year": {
-            "type": "integer",
-            "description": "The year shown: the one asked for when it can be stepped to."
-          },
-          "setUp": {
-            "type": "boolean",
-            "description": "Whether the year's annual Groups exist yet."
-          },
-          "people": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OrganisationPerson"
-            }
-          },
-          "choirs": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ChoirStructure"
-            }
-          },
-          "slots": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PositionSlot"
-            },
-            "description": "This year's."
-          },
-          "nextSlots": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PositionSlot"
-            },
-            "description": "Next year's annual ones."
-          },
-          "parents": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PositionSlot"
-            },
-            "description": "Those that grant the Parents' meeting, the Board's included."
-          },
-          "helpers": {
-            "$ref": "#/components/schemas/HelperNotices"
-          },
-          "nextHelpers": {
-            "$ref": "#/components/schemas/HelperNotices"
-          },
-          "permissions": {
-            "$ref": "#/components/schemas/OrganisationPermissions"
-          }
-        },
-        "required": [
-          "today",
-          "years",
-          "currentYear",
-          "year",
-          "setUp",
-          "people",
-          "choirs",
-          "slots",
-          "nextSlots",
-          "parents",
-          "helpers",
-          "nextHelpers",
-          "permissions"
-        ]
-      },
-      "SingerPlacementInput": {
-        "type": "object",
-        "properties": {
-          "userId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "voice": {
-            "type": "string",
-            "enum": [
-              "S1",
-              "S2",
-              "A1",
-              "A2",
-              "T1",
-              "T2",
-              "B1",
-              "B2"
-            ]
-          },
-          "startDate": {
-            "type": "string",
-            "format": "date"
-          }
-        },
-        "required": [
-          "userId",
-          "voice",
-          "startDate"
-        ]
-      },
-      "SingerVoiceChange": {
-        "type": "object",
-        "properties": {
-          "voice": {
-            "type": "string",
-            "enum": [
-              "S1",
-              "S2",
-              "A1",
-              "A2",
-              "T1",
-              "T2",
-              "B1",
-              "B2"
-            ]
-          },
-          "startDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "endAppointments": {
-            "type": "boolean",
-            "description": "Also end the Positions that need the participation; set only after naming them."
-          }
-        },
-        "required": [
-          "voice",
-          "startDate"
-        ]
-      },
-      "ChoirDeparture": {
-        "type": "object",
-        "properties": {
-          "lastDay": {
-            "type": "string",
-            "format": "date",
-            "description": "Inclusive."
-          },
-          "endAppointments": {
-            "type": "boolean",
-            "description": "Also end the Positions that need the participation; set only after naming them."
-          }
-        },
-        "required": [
-          "lastDay"
-        ]
-      },
-      "PositionFill": {
-        "type": "object",
-        "properties": {
-          "userId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "positionCode": {
-            "type": "string",
-            "enum": [
-              "ordforande",
-              "vice-ordforande",
-              "kassor",
-              "sekreterare",
-              "pr-mastare",
-              "forsta-konsertmastare",
-              "csk-gigmastare",
-              "sexmastare",
-              "sexmastarinna",
-              "ekonomiskt-ansvarig",
-              "dirigent",
-              "notfiskal",
-              "choir-konsertmastare",
-              "choir-gigmastare",
-              "stamforalder",
-              "gigledare"
-            ]
-          },
-          "contextGroupId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "organisationYear": {
-            "type": "integer",
-            "minimum": 1000,
-            "maximum": 9998
-          },
-          "replaces": {
-            "type": "string",
-            "format": "uuid",
-            "description": "The appointment being swapped out; a swap without it is refused."
-          },
-          "startDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "lastDay": {
-            "type": "string",
-            "format": "date",
-            "description": "Inclusive. Without it the tenure runs to the next holder or the year's end."
-          }
-        },
-        "required": [
-          "userId",
-          "positionCode",
-          "startDate"
-        ]
-      },
-      "AppointmentEnd": {
-        "type": "object",
-        "properties": {
-          "lastDay": {
-            "type": "string",
-            "format": "date",
-            "description": "Inclusive. Without it, removes a holder who has not begun before today."
-          }
-        }
       },
       "AdministeredUsers": {
         "type": "object",
@@ -8772,64 +8772,20 @@
         }
       }
     },
-    "/api/v1/posts": {
+    "/api/v1/posts/drafts": {
       "get": {
-        "operationId": "listNewsFeed",
-        "summary": "A page of the News feed, newest first, with the caller's unread marks.",
-        "description": "With `query`, only Posts whose title or body match it, in web-search syntax.",
+        "operationId": "listOwnDrafts",
+        "summary": "The caller's private Drafts and the Recalled Group Posts they manage, most recently saved first.",
         "tags": [
           "posts"
         ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "description": "The `nextCursor` of the previous page."
-            },
-            "required": false,
-            "description": "The `nextCursor` of the previous page.",
-            "name": "cursor",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            },
-            "required": false,
-            "name": "limit",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "maxLength": 200
-            },
-            "required": false,
-            "name": "query",
-            "in": "query"
-          }
-        ],
         "responses": {
           "200": {
-            "description": "The page.",
+            "description": "The unpublished Posts.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/NewsFeed"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
+                  "$ref": "#/components/schemas/OwnDrafts"
                 }
               }
             }
@@ -8845,7 +8801,92 @@
             }
           }
         }
-      },
+      }
+    },
+    "/api/v1/posts/compose-options": {
+      "get": {
+        "operationId": "getPostComposeOptions",
+        "summary": "The publishers and audiences the caller may choose for a new Post.",
+        "tags": [
+          "posts"
+        ],
+        "responses": {
+          "200": {
+            "description": "The options.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostComposeOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts/{postId}/edit": {
+      "get": {
+        "operationId": "getEditablePost",
+        "summary": "A Post as the caller may edit it, with the publishers and audiences they may choose.",
+        "description": "The caller's own Draft, a Recalled Group Post they manage, or a published Post they may change. Anything else is 404, including another author's Draft to an Admin.",
+        "tags": [
+          "posts"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "postId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Post.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditablePost"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts": {
       "post": {
         "operationId": "createPost",
         "summary": "Writes a new Post, published at once or kept as the caller's Draft.",
@@ -9004,35 +9045,54 @@
             }
           }
         }
-      }
-    },
-    "/api/v1/posts/latest": {
+      },
       "get": {
-        "operationId": "listLatestPosts",
-        "summary": "The newest published Posts without their bodies, for overviews.",
+        "operationId": "listNewsFeed",
+        "summary": "A page of the News feed, newest first, with the caller's unread marks.",
+        "description": "With `query`, only Posts whose title or body match it, in web-search syntax.",
         "tags": [
           "posts"
         ],
         "parameters": [
           {
             "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The `nextCursor` of the previous page."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 20,
-              "default": 3
+              "maximum": 100,
+              "default": 20
             },
             "required": false,
             "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "query",
             "in": "query"
           }
         ],
         "responses": {
           "200": {
-            "description": "The newest Posts.",
+            "description": "The page.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LatestPosts"
+                  "$ref": "#/components/schemas/NewsFeed"
                 }
               }
             }
@@ -9049,203 +9109,6 @@
           },
           "401": {
             "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/posts/drafts": {
-      "get": {
-        "operationId": "listOwnDrafts",
-        "summary": "The caller's private Drafts and the Recalled Group Posts they manage, most recently saved first.",
-        "tags": [
-          "posts"
-        ],
-        "responses": {
-          "200": {
-            "description": "The unpublished Posts.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OwnDrafts"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/posts/unread": {
-      "get": {
-        "operationId": "getPostUnread",
-        "summary": "The caller's unread Post count and when it next changes by itself.",
-        "tags": [
-          "posts"
-        ],
-        "responses": {
-          "200": {
-            "description": "Unread state.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PostUnread"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/posts/compose-options": {
-      "get": {
-        "operationId": "getPostComposeOptions",
-        "summary": "The publishers and audiences the caller may choose for a new Post.",
-        "tags": [
-          "posts"
-        ],
-        "responses": {
-          "200": {
-            "description": "The options.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PostComposeOptions"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/posts/{postId}": {
-      "get": {
-        "operationId": "getPost",
-        "summary": "A published Post with the caller's permissions on it.",
-        "description": "Drafts, Recalled Posts, discarded Posts and Posts outside the caller's audience are 404.",
-        "tags": [
-          "posts"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "required": true,
-            "name": "postId",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The Post.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PostView"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The resource does not exist or is not visible to the current User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/posts/{postId}/edit": {
-      "get": {
-        "operationId": "getEditablePost",
-        "summary": "A Post as the caller may edit it, with the publishers and audiences they may choose.",
-        "description": "The caller's own Draft, a Recalled Group Post they manage, or a published Post they may change. Anything else is 404, including another author's Draft to an Admin.",
-        "tags": [
-          "posts"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "required": true,
-            "name": "postId",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The Post.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EditablePost"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The resource does not exist or is not visible to the current User.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9840,6 +9703,37 @@
         }
       }
     },
+    "/api/v1/posts/unread": {
+      "get": {
+        "operationId": "getPostUnread",
+        "summary": "The caller's unread Post count and when it next changes by itself.",
+        "tags": [
+          "posts"
+        ],
+        "responses": {
+          "200": {
+            "description": "Unread state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostUnread"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/posts/{postId}/read": {
       "post": {
         "operationId": "markPostRead",
@@ -9890,6 +9784,112 @@
           },
           "413": {
             "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts/latest": {
+      "get": {
+        "operationId": "listLatestPosts",
+        "summary": "The newest published Posts without their bodies, for overviews.",
+        "tags": [
+          "posts"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 3
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The newest Posts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LatestPosts"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts/{postId}": {
+      "get": {
+        "operationId": "getPost",
+        "summary": "A published Post with the caller's permissions on it.",
+        "description": "Drafts, Recalled Posts, discarded Posts and Posts outside the caller's audience are 404.",
+        "tags": [
+          "posts"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "postId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Post.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11583,6 +11583,584 @@
         }
       }
     },
+    "/api/v1/organisation/choirs": {
+      "get": {
+        "operationId": "getChoirsRoster",
+        "summary": "Every singer by Choir and Section, for the Choirs and voices page.",
+        "tags": [
+          "org-structure"
+        ],
+        "responses": {
+          "200": {
+            "description": "The Choirs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChoirsRoster"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/board": {
+      "get": {
+        "operationId": "getBoardRoster",
+        "summary": "The Board's Positions in one Organisational year.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Defaults to the current year, as does a year out of reach."
+            },
+            "required": false,
+            "description": "Defaults to the current year, as does a year out of reach.",
+            "name": "year",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Board.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardRoster"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/choir-positions": {
+      "get": {
+        "operationId": "getChoirPositionsRoster",
+        "summary": "Each Choir's Positions, the annual ones for this year and next, and the Stämföräldrar.",
+        "tags": [
+          "org-structure"
+        ],
+        "responses": {
+          "200": {
+            "description": "The Choir Positions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChoirPositionsRoster"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/choirs/{choirId}/singers": {
+      "post": {
+        "operationId": "placeSinger",
+        "summary": "Places a singer in the Choir's Section that sings their Voice, joining the Choir if need be.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "choirId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SingerPlacementInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Placed."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/choirs/{choirId}/singers/{userId}/voice": {
+      "put": {
+        "operationId": "changeSingerVoice",
+        "summary": "Changes a singer's Voice in the Choir from a day, moving them to another Section if it sings it.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "choirId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SingerVoiceChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Changed."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/choirs/{choirId}/singers/{userId}/leave": {
+      "post": {
+        "operationId": "leaveChoir",
+        "summary": "Ends a singer's place in the Choir and its Section after their last day.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "choirId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoirDeparture"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Left."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/positions": {
+      "post": {
+        "operationId": "fillPosition",
+        "summary": "Gives a Position a holder from a day, replacing whoever holds it then.",
+        "description": "An annual Position is named by its year, the first one filled in the current or next year sets up that year. Others name their Choir, Section or gig group.",
+        "tags": [
+          "org-structure"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PositionFill"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Filled."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/appointments/{appointmentId}/end": {
+      "post": {
+        "operationId": "endAppointment",
+        "summary": "Leaves a Position vacant after a holder's last day, or removes a holder who has not begun.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "appointmentId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentEnd"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Ended."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organisation/committees": {
       "get": {
         "operationId": "getCommitteesRoster",
@@ -12661,584 +13239,6 @@
         "responses": {
           "204": {
             "description": "Corrected."
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "An organisation rule refused the change; nothing was saved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrgStructureViolation"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/organisation/choirs": {
-      "get": {
-        "operationId": "getChoirsRoster",
-        "summary": "Every singer by Choir and Section, for the Choirs and voices page.",
-        "tags": [
-          "org-structure"
-        ],
-        "responses": {
-          "200": {
-            "description": "The Choirs.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ChoirsRoster"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/organisation/board": {
-      "get": {
-        "operationId": "getBoardRoster",
-        "summary": "The Board's Positions in one Organisational year.",
-        "tags": [
-          "org-structure"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "description": "Defaults to the current year, as does a year out of reach."
-            },
-            "required": false,
-            "description": "Defaults to the current year, as does a year out of reach.",
-            "name": "year",
-            "in": "query"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The Board.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BoardRoster"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/organisation/choir-positions": {
-      "get": {
-        "operationId": "getChoirPositionsRoster",
-        "summary": "Each Choir's Positions, the annual ones for this year and next, and the Stämföräldrar.",
-        "tags": [
-          "org-structure"
-        ],
-        "responses": {
-          "200": {
-            "description": "The Choir Positions.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ChoirPositionsRoster"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/organisation/choirs/{choirId}/singers": {
-      "post": {
-        "operationId": "placeSinger",
-        "summary": "Places a singer in the Choir's Section that sings their Voice, joining the Choir if need be.",
-        "tags": [
-          "org-structure"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "choirId",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SingerPlacementInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Placed."
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "An organisation rule refused the change; nothing was saved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrgStructureViolation"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/organisation/choirs/{choirId}/singers/{userId}/voice": {
-      "put": {
-        "operationId": "changeSingerVoice",
-        "summary": "Changes a singer's Voice in the Choir from a day, moving them to another Section if it sings it.",
-        "tags": [
-          "org-structure"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "choirId",
-            "in": "path"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
-            "required": true,
-            "name": "userId",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SingerVoiceChange"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Changed."
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "An organisation rule refused the change; nothing was saved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrgStructureViolation"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/organisation/choirs/{choirId}/singers/{userId}/leave": {
-      "post": {
-        "operationId": "leaveChoir",
-        "summary": "Ends a singer's place in the Choir and its Section after their last day.",
-        "tags": [
-          "org-structure"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "choirId",
-            "in": "path"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
-            "required": true,
-            "name": "userId",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChoirDeparture"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Left."
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "An organisation rule refused the change; nothing was saved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrgStructureViolation"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/organisation/positions": {
-      "post": {
-        "operationId": "fillPosition",
-        "summary": "Gives a Position a holder from a day, replacing whoever holds it then.",
-        "description": "An annual Position is named by its year, the first one filled in the current or next year sets up that year. Others name their Choir, Section or gig group.",
-        "tags": [
-          "org-structure"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PositionFill"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Filled."
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "An organisation rule refused the change; nothing was saved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrgStructureViolation"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/organisation/appointments/{appointmentId}/end": {
-      "post": {
-        "operationId": "endAppointment",
-        "summary": "Leaves a Position vacant after a holder's last day, or removes a holder who has not begun.",
-        "tags": [
-          "org-structure"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "appointmentId",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AppointmentEnd"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Ended."
           },
           "400": {
             "description": "The request failed validation.",

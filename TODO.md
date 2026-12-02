@@ -99,7 +99,14 @@ request. The authorization rechecks inside transactions (`authorizationForValida
 in posts and messaging) are intended. Keep them inside the feature adapters (see ADR 0007 and
 `docs/authorization.md`).
 
-### A2. One way to assemble a feature router
+### A2. One way to assemble a feature router (done)
+
+**Status.** Done with A3; the style is in `docs/http-api.md`. Left over: posts and org-structure
+now add their routes in router order, so `openapi.json` and the generated client were regenerated
+with paths in a new order (the contract is otherwise identical). The Event page
+(`events/http/calendar.ts`) stays a plain `.get()` with a UUID-only matcher plus
+`openAPIRegistry.registerPath`, so it cannot claim `/events/managed`. The members and messaging
+`onError` handlers are now chained, and wait for A6.
 
 **Problem.** There are three styles:
 - `register*Routes(router)` functions called in sequence from `http/index.ts`: posts, events,
@@ -123,7 +130,11 @@ in posts and messaging) are intended. Keep them inside the feature adapters (see
 
 **Done when** `grep -rn "export function register" apps/api/src/features` returns nothing.
 
-### A3. Typed error-response helpers
+### A3. Typed error-response helpers (done)
+
+**Status.** Done with A2. `apiError` stays, now generic so its status and code keep their literal
+types: features use it for their own codes, and `handleApiError` and the body limit use it for
+413. Left over: `handleMessagingError` still builds its body with `c.json`; it goes with A6.
 
 **Problem.**
 - Handlers write error bodies inline, `c.json({ code: "NOT_FOUND" as const }, 404)`, 29 times

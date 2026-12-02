@@ -1,7 +1,7 @@
 import { LONG_TEXT_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH } from "@csk-hub/shared/features/events/limits"
 import { RSVP_ANSWER_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { createRoute, z } from "@hono/zod-openapi"
-import { type ApiRouter, domainError, instant, jsonBody, jsonResponse, requireMember } from "@/core/http"
+import { createRouter, domainError, instant, jsonBody, jsonResponse, requireMember } from "@/core/http"
 import { respondToEvent } from "../responses"
 import { commandEventIdParams, commandFailures } from "./schemas"
 
@@ -49,33 +49,31 @@ const ResponseBodySchema = z
   })
   .openapi("EventResponseInput")
 
-export function registerEventResponseRoute(router: ApiRouter) {
-  router.openapi(
-    createRoute({
-      method: "post",
-      middleware: requireMember,
-      path: "/events/{eventId}/response",
-      operationId: "respondToEvent",
-      summary: "Records or replaces the caller's Response. Only the Event's Audience may answer, before it starts.",
-      tags: ["events"],
-      request: { params: commandEventIdParams, ...jsonBody(ResponseBodySchema) },
-      responses: {
-        200: jsonResponse(
-          "Saved; `late` when given after the respond-by deadline.",
-          z.object({ late: z.boolean() }).openapi("EventResponseSaved")
-        ),
-        ...commandFailures
-      }
-    }),
-    async (c) => {
-      // Only active identity: the module itself refuses anyone outside the Audience.
-      const result = await respondToEvent(c.var.services.database, {
-        userId: c.var.actor.userId,
-        eventId: c.req.valid("param").eventId,
-        response: c.req.valid("json")
-      })
-      if (!result.success) return domainError(c, result.error)
-      return c.json({ late: result.data.late }, 200)
-    }
-  )
-}
+const respondToEventRoute = createRoute({
+  method: "post",
+  middleware: requireMember,
+  path: "/events/{eventId}/response",
+  operationId: "respondToEvent",
+  summary: "Records or replaces the caller's Response. Only the Event's Audience may answer, before it starts.",
+  tags: ["events"],
+  request: { params: commandEventIdParams, ...jsonBody(ResponseBodySchema) },
+  responses: {
+    200: jsonResponse(
+      "Saved; `late` when given after the respond-by deadline.",
+      z.object({ late: z.boolean() }).openapi("EventResponseSaved")
+    ),
+    ...commandFailures
+  }
+})
+
+/** The caller's Response to an Event. */
+export const eventResponseRouter = createRouter().openapi(respondToEventRoute, async (c) => {
+  // Only active identity: the module itself refuses anyone outside the Audience.
+  const result = await respondToEvent(c.var.services.database, {
+    userId: c.var.actor.userId,
+    eventId: c.req.valid("param").eventId,
+    response: c.req.valid("json")
+  })
+  if (!result.success) return domainError(c, result.error)
+  return c.json({ late: result.data.late }, 200)
+})

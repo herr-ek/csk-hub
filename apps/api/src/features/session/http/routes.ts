@@ -2,7 +2,7 @@ import { locales } from "@csk-hub/shared/core/i18n/locales"
 import { createRoute, z } from "@hono/zod-openapi"
 import { eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
-import { createRouter, errorResponses, jsonResponse, requireMember } from "@/core/http"
+import { createRouter, errorResponses, jsonResponse, requireMember, unauthenticated } from "@/core/http"
 import { getUserPreferences } from "@/core/preferences"
 
 const CurrentActorSchema = z
@@ -16,7 +16,7 @@ const CurrentActorSchema = z
   })
   .openapi("CurrentActor")
 
-const getCurrentActor = createRoute({
+const getCurrentActorRoute = createRoute({
   method: "get",
   middleware: requireMember,
   path: "/me",
@@ -48,7 +48,7 @@ const CurrentCapabilitiesSchema = z
   })
   .openapi("CurrentCapabilities")
 
-const getCurrentCapabilities = createRoute({
+const getCurrentCapabilitiesRoute = createRoute({
   method: "get",
   middleware: requireMember,
   path: "/me/capabilities",
@@ -63,17 +63,17 @@ const getCurrentCapabilities = createRoute({
 
 /** Fresh actor facts; clients use it after a 401 or account-status event to re-establish identity. */
 export const currentActorRouter = createRouter()
-  .openapi(getCurrentActor, async (c) => {
+  .openapi(getCurrentActorRoute, async (c) => {
     const { actor, request } = c.var
     return c.json({ userId: actor.userId, isAdmin: actor.isAdmin, impersonatedBy: request.impersonatedBy }, 200)
   })
-  .openapi(getCurrentCapabilities, async (c) => {
+  .openapi(getCurrentCapabilitiesRoute, async (c) => {
     const { actor, authorization } = c.var
     const [profile] = await c.var.services.database
       .select({ id: user.id, name: user.name, image: user.image })
       .from(user)
       .where(eq(user.id, actor.userId))
-    if (!profile) return c.json({ code: "UNAUTHENTICATED" as const }, 401)
+    if (!profile) return unauthenticated(c)
     const { locale } = await getUserPreferences(c.var.services.database, actor.userId)
     return c.json(
       {

@@ -10,6 +10,21 @@ in [`apps/api/src/core/http`](../apps/api/src/core/http) for router creation, re
 schemas, errors, command responses, timestamps and cursor pagination. Document each route's
 failures with those helpers.
 
+Every router is assembled the same way:
+
+- Each file under `http/` declares its `createRoute(...)` constants at the top, named after the
+  operation (`listOwnDraftsRoute` for `listOwnDrafts`). It then exports one chained router:
+  `export const postComposeRouter = createRouter().openapi(listOwnDraftsRoute, async (c) => …).openapi(…)`.
+- The feature's `http/index.ts` combines its routers with
+  `createRouter().route("/", a).route("/", b)`. Don't write `register*(router)` functions.
+- Hono tries routes in the order they are added. Put fixed paths before a parameter path that
+  could match them (`/posts/drafts` before `/posts/{postId}`): within a chain, and across routers
+  in `index.ts`, with a one-line comment saying why.
+- A router that adds prefix middleware with `.use()` wraps the chain head in `$()` from
+  `@hono/zod-openapi`, which restores the `.openapi()` method:
+  `$(createRouter<MemberEnv>().use("/users/*", requireMember, userAdministrator)).openapi(…)`.
+  When several routers share the prefix, add the middleware once, in `index.ts`.
+
 Protected operations declare the `requireMember` middleware in their route:
 `createRoute({ method, middleware: requireMember, path, ... })`. It resolves the request once,
 from its session cookies, and reloads the User, so revocation, expiry, deactivation and role
@@ -28,6 +43,15 @@ adapter: `postAccess(database, actor)`, `eventsAccess(database, actor)` or
 Only routes that must answer without an active User call `c.var.resolveRequest()` themselves.
 The comment where `api/app.ts` mounts the routers lists them. No handler forwards Set-Cookie
 headers: the `bindRequest` middleware does that for every request.
+
+Answer failures with the helpers in `core/http/errors.ts`, never with an inline
+`c.json({ code: … })`. They keep the code and status as literal types, which typed handlers need:
+`unauthenticated(c)` (401), `forbidden(c)` (403), `notFound(c)` (404) and `internalError(c)` (500)
+for the shared codes, `apiError(c, status, "FEATURE_CODE")` for a feature code,
+`domainError(c, kind)` for a refused command (409) and `validationFailure(c, issues)` for 400.
+Document them with `errorResponses[400 | 401 | 403 | 404 | 500]` and `domainErrorResponse(...)`;
+override only the `description` when a route says more, as in
+`{ ...errorResponses[500], description: "…" }`.
 
 `GET /api/v1/me` (`getCurrentActor`) returns the application contract's actor facts. Use it
 when refreshing authority after a 401 or an account-status event.

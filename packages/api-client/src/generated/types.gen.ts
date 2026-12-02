@@ -484,6 +484,127 @@ export type ConversationReadResult = {
     changed: boolean;
 };
 
+export type OwnDrafts = {
+    items: Array<{
+        id: string;
+        title: string;
+        savedAt: string;
+        /**
+         * A Recalled Group Post shared with the Group's representatives.
+         */
+        recalled: boolean;
+    }>;
+};
+
+/**
+ * Presentation only; every write validates its address again.
+ */
+export type PostComposeOptions = {
+    /**
+     * Every Group the options mention, unsorted: clients sort by their own label.
+     */
+    groups: Array<{
+        id: string;
+        active: boolean;
+        label: GroupLabel;
+    }>;
+    /**
+     * Groups the caller may publish as.
+     */
+    publisherIds: Array<string>;
+    /**
+     * For each publisher id (`""` for personal), the Groups the caller may address.
+     */
+    audiencesByPublisher: {
+        [key: string]: Array<string>;
+    };
+};
+
+export type EditablePost = {
+    post: {
+        id: string;
+        title: string;
+        body: RichTextDocument;
+        state: 'draft' | 'published';
+        savedAt: string;
+        publisherGroupId: string | null;
+        audienceAll: boolean;
+        targets: Array<PostAudienceTarget>;
+        revision: number;
+        /**
+         * Once published, a Post's publisher never changes.
+         */
+        identityFixed: boolean;
+        recalled: boolean;
+        permissions: PostPermissions;
+    };
+    options: PostComposeOptions;
+};
+
+/**
+ * The editor's document (ProseMirror JSON), restricted to what a Post body may contain.
+ */
+export type RichTextDocument = {
+    [key: string]: unknown;
+};
+
+/**
+ * Group and Voice family must both match; null matches any. Targets combine with OR.
+ */
+export type PostAudienceTarget = {
+    groupId: string | null;
+    voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+};
+
+/**
+ * UI hints; every command checks again.
+ */
+export type PostPermissions = {
+    edit: boolean;
+    /**
+     * May publish this unpublished Post, or republish a recalled one.
+     */
+    publish: boolean;
+    /**
+     * May unpublish this published Post.
+     */
+    recall: boolean;
+    /**
+     * May discard this private Draft for good.
+     */
+    discard: boolean;
+};
+
+export type SavedPost = {
+    id: string;
+    revision: number;
+};
+
+export type PostConflict = {
+    code: 'POST_CHANGED';
+};
+
+export type RecalledPost = {
+    id: string;
+    revision: number;
+    unpublishedTo: 'own' | 'author' | 'group';
+};
+
+export type PostUnread = {
+    /**
+     * Published Posts from the last 30 days the User has not opened.
+     */
+    count: number;
+    /**
+     * When the count next changes without a write: a publication or a 30-day expiry.
+     */
+    nextChangeAt: string | null;
+};
+
+export type PostReadResult = {
+    changed: boolean;
+};
+
 export type NewsFeed = NewsFeedPage & {
     permissions: {
         create: boolean;
@@ -502,13 +623,6 @@ export type PostReaderTarget = {
         sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
     } | null;
     voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
-};
-
-/**
- * The editor's document (ProseMirror JSON), restricted to what a Post body may contain.
- */
-export type RichTextDocument = {
-    [key: string]: unknown;
 };
 
 export type NewsFeedEntry = {
@@ -593,126 +707,12 @@ export type LatestPosts = {
     }>;
 };
 
-export type OwnDrafts = {
-    items: Array<{
-        id: string;
-        title: string;
-        savedAt: string;
-        /**
-         * A Recalled Group Post shared with the Group's representatives.
-         */
-        recalled: boolean;
-    }>;
-};
-
-export type PostUnread = {
-    /**
-     * Published Posts from the last 30 days the User has not opened.
-     */
-    count: number;
-    /**
-     * When the count next changes without a write: a publication or a 30-day expiry.
-     */
-    nextChangeAt: string | null;
-};
-
-/**
- * Presentation only; every write validates its address again.
- */
-export type PostComposeOptions = {
-    /**
-     * Every Group the options mention, unsorted: clients sort by their own label.
-     */
-    groups: Array<{
-        id: string;
-        active: boolean;
-        label: GroupLabel;
-    }>;
-    /**
-     * Groups the caller may publish as.
-     */
-    publisherIds: Array<string>;
-    /**
-     * For each publisher id (`""` for personal), the Groups the caller may address.
-     */
-    audiencesByPublisher: {
-        [key: string]: Array<string>;
-    };
-};
-
 export type PostView = NewsFeedEntry & {
     permissions: PostPermissions;
     /**
      * Pass to edit or recall commands; null when the reader may do neither.
      */
     revision: number | null;
-};
-
-/**
- * UI hints; every command checks again.
- */
-export type PostPermissions = {
-    edit: boolean;
-    /**
-     * May publish this unpublished Post, or republish a recalled one.
-     */
-    publish: boolean;
-    /**
-     * May unpublish this published Post.
-     */
-    recall: boolean;
-    /**
-     * May discard this private Draft for good.
-     */
-    discard: boolean;
-};
-
-export type EditablePost = {
-    post: {
-        id: string;
-        title: string;
-        body: RichTextDocument;
-        state: 'draft' | 'published';
-        savedAt: string;
-        publisherGroupId: string | null;
-        audienceAll: boolean;
-        targets: Array<PostAudienceTarget>;
-        revision: number;
-        /**
-         * Once published, a Post's publisher never changes.
-         */
-        identityFixed: boolean;
-        recalled: boolean;
-        permissions: PostPermissions;
-    };
-    options: PostComposeOptions;
-};
-
-/**
- * Group and Voice family must both match; null matches any. Targets combine with OR.
- */
-export type PostAudienceTarget = {
-    groupId: string | null;
-    voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
-};
-
-export type SavedPost = {
-    id: string;
-    revision: number;
-};
-
-export type PostConflict = {
-    code: 'POST_CHANGED';
-};
-
-export type RecalledPost = {
-    id: string;
-    revision: number;
-    unpublishedTo: 'own' | 'author' | 'group';
-};
-
-export type PostReadResult = {
-    changed: boolean;
 };
 
 /**
@@ -1234,26 +1234,25 @@ export type AdminOverview = {
     } | null;
 };
 
-export type CommitteesRoster = {
+export type ChoirsRoster = {
     today: string;
-    /**
-     * The years to step through, oldest first.
-     */
-    years: Array<number>;
-    currentYear: number;
-    /**
-     * The year shown: the one asked for when it can be stepped to.
-     */
-    year: number;
-    /**
-     * Whether the year's annual Groups exist yet.
-     */
-    setUp: boolean;
-    people: Array<OrganisationPerson>;
     choirs: Array<ChoirStructure>;
-    committees: Array<CommitteeOverview>;
-    helpers: HelperNotices;
+    people: Array<OrganisationPerson>;
+    dependents: Array<DependentAppointment>;
     permissions: OrganisationPermissions;
+};
+
+/**
+ * An active Choir and its Sections, highest Voice first.
+ */
+export type ChoirStructure = {
+    id: string;
+    name: string;
+    sections: Array<{
+        id: string;
+        name: string;
+        voice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    }>;
 };
 
 /**
@@ -1298,63 +1297,45 @@ export type SingerPlacement = {
 };
 
 /**
- * An active Choir and its Sections, highest Voice first.
+ * A current or planned appointment that ends with a singer's place in their Choir or Section.
  */
-export type ChoirStructure = {
-    id: string;
-    name: string;
-    sections: Array<{
-        id: string;
-        name: string;
-        voice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
-    }>;
-};
-
-export type CommitteeOverview = {
-    /**
-     * The Group type, or an Other Group's id.
-     */
-    key: string;
-    type: 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'other';
-    /**
-     * Null while the year's Group is not set up.
-     */
-    groupId: string | null;
-    /**
-     * Null for a committee named by its type.
-     */
-    name: string | null;
-    /**
-     * Null for an ongoing Group.
-     */
-    organisationYear: number | null;
-    members: Array<RosterMember>;
-    /**
-     * The Positions that grant the committee.
-     */
-    slots: Array<PositionSlot>;
-    gaps: {
-        vacant: number;
-        families: Array<string>;
-        choirs: Array<string>;
-    };
-};
-
-export type RosterMember = {
-    membershipId: string;
+export type DependentAppointment = {
     userId: string;
-    name: string;
-    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
-    voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
-    choirs: Array<{
-        id: string;
-        name: string;
-    }>;
-    startDate: string;
+    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+    contextGroupId: string;
+    contextType: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+    choirId: string | null;
+};
+
+/**
+ * UI hints; every operation checks again.
+ */
+export type OrganisationPermissions = {
     /**
-     * Exclusive.
+     * May change the organisation.
      */
-    endDate: string | null;
+    manage: boolean;
+};
+
+export type BoardRoster = {
+    today: string;
+    /**
+     * The years to step through, oldest first.
+     */
+    years: Array<number>;
+    currentYear: number;
+    /**
+     * The year shown: the one asked for when it can be stepped to.
+     */
+    year: number;
+    /**
+     * Whether the year's annual Groups exist yet.
+     */
+    setUp: boolean;
+    people: Array<OrganisationPerson>;
+    slots: Array<PositionSlot>;
+    helpers: HelperNotices;
+    permissions: OrganisationPermissions;
 };
 
 /**
@@ -1405,18 +1386,160 @@ export type HelperNotices = {
     }>;
 };
 
-/**
- * UI hints; every operation checks again.
- */
-export type OrganisationPermissions = {
+export type ChoirPositionsRoster = {
+    today: string;
     /**
-     * May change the organisation.
+     * The years to step through, oldest first.
      */
-    manage: boolean;
+    years: Array<number>;
+    currentYear: number;
+    /**
+     * The year shown: the one asked for when it can be stepped to.
+     */
+    year: number;
+    /**
+     * Whether the year's annual Groups exist yet.
+     */
+    setUp: boolean;
+    people: Array<OrganisationPerson>;
+    choirs: Array<ChoirStructure>;
+    /**
+     * This year's.
+     */
+    slots: Array<PositionSlot>;
+    /**
+     * Next year's annual ones.
+     */
+    nextSlots: Array<PositionSlot>;
+    /**
+     * Those that grant the Parents' meeting, the Board's included.
+     */
+    parents: Array<PositionSlot>;
+    helpers: HelperNotices;
+    nextHelpers: HelperNotices;
+    permissions: OrganisationPermissions;
 };
 
 export type OrgStructureViolation = {
     code: 'INVALID_DATE' | 'ANNUAL_GROUP_NEEDS_YEAR' | 'ANNUAL_GROUP_LIFECYCLE_DERIVED' | 'ORGANISATION_YEAR_TOO_FAR_AHEAD' | 'INVALID_GROUP_NAME' | 'GROUP_NAME_DERIVED' | 'GROUP_HAS_PARTICIPATION' | 'DIRECT_MEMBERSHIP_FORBIDDEN' | 'MEMBERSHIP_DEPENDENCY' | 'GROUP_NOT_FOUND' | 'GROUP_ARCHIVED' | 'GROUP_NAME_TAKEN' | 'CHOIR_CREATED_WITH_SECTIONS' | 'SECTION_COUNT' | 'VOICE_IN_SEVERAL_SECTIONS' | 'SECTION_ARCHIVED_WITH_CHOIR' | 'ALREADY_MEMBER' | 'NOT_A_MEMBER' | 'NOT_A_CHOIR_MEMBER' | 'SECTION_REQUIRES_PLACEMENT' | 'INVALID_MEMBERSHIP_VOICE' | 'VOICE_NOT_SUNG_IN_CHOIR' | 'VOICE_NOT_SUNG_IN_SECTION' | 'VOICE_NOT_SUNG_BY_MEMBER' | 'ALREADY_IN_SECTION' | 'NOT_A_SINGER' | 'SAME_VOICE' | 'POSITION_NOT_FOUND' | 'POSITION_NOT_ALLOWED' | 'POSITION_TAKEN' | 'ALREADY_HOLDING_POSITION' | 'ALREADY_HOLDING_ELECTED_POST' | 'NOT_HOLDING_POSITION' | 'PERIOD_CONFLICT';
+};
+
+export type SingerPlacementInput = {
+    userId: string;
+    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    startDate: string;
+};
+
+export type SingerVoiceChange = {
+    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    startDate: string;
+    /**
+     * Also end the Positions that need the participation; set only after naming them.
+     */
+    endAppointments?: boolean;
+};
+
+export type ChoirDeparture = {
+    /**
+     * Inclusive.
+     */
+    lastDay: string;
+    /**
+     * Also end the Positions that need the participation; set only after naming them.
+     */
+    endAppointments?: boolean;
+};
+
+export type PositionFill = {
+    userId: string;
+    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+    contextGroupId?: string;
+    organisationYear?: number;
+    /**
+     * The appointment being swapped out; a swap without it is refused.
+     */
+    replaces?: string;
+    startDate: string;
+    /**
+     * Inclusive. Without it the tenure runs to the next holder or the year's end.
+     */
+    lastDay?: string;
+};
+
+export type AppointmentEnd = {
+    /**
+     * Inclusive. Without it, removes a holder who has not begun before today.
+     */
+    lastDay?: string;
+};
+
+export type CommitteesRoster = {
+    today: string;
+    /**
+     * The years to step through, oldest first.
+     */
+    years: Array<number>;
+    currentYear: number;
+    /**
+     * The year shown: the one asked for when it can be stepped to.
+     */
+    year: number;
+    /**
+     * Whether the year's annual Groups exist yet.
+     */
+    setUp: boolean;
+    people: Array<OrganisationPerson>;
+    choirs: Array<ChoirStructure>;
+    committees: Array<CommitteeOverview>;
+    helpers: HelperNotices;
+    permissions: OrganisationPermissions;
+};
+
+export type CommitteeOverview = {
+    /**
+     * The Group type, or an Other Group's id.
+     */
+    key: string;
+    type: 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'other';
+    /**
+     * Null while the year's Group is not set up.
+     */
+    groupId: string | null;
+    /**
+     * Null for a committee named by its type.
+     */
+    name: string | null;
+    /**
+     * Null for an ongoing Group.
+     */
+    organisationYear: number | null;
+    members: Array<RosterMember>;
+    /**
+     * The Positions that grant the committee.
+     */
+    slots: Array<PositionSlot>;
+    gaps: {
+        vacant: number;
+        families: Array<string>;
+        choirs: Array<string>;
+    };
+};
+
+export type RosterMember = {
+    membershipId: string;
+    userId: string;
+    name: string;
+    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+    choirs: Array<{
+        id: string;
+        name: string;
+    }>;
+    startDate: string;
+    /**
+     * Exclusive.
+     */
+    endDate: string | null;
 };
 
 export type GroupMembersInput = {
@@ -1622,129 +1745,6 @@ export type TenureCorrection = {
     startDate: string;
     /**
      * Inclusive.
-     */
-    lastDay?: string;
-};
-
-export type ChoirsRoster = {
-    today: string;
-    choirs: Array<ChoirStructure>;
-    people: Array<OrganisationPerson>;
-    dependents: Array<DependentAppointment>;
-    permissions: OrganisationPermissions;
-};
-
-/**
- * A current or planned appointment that ends with a singer's place in their Choir or Section.
- */
-export type DependentAppointment = {
-    userId: string;
-    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
-    contextGroupId: string;
-    contextType: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
-    choirId: string | null;
-};
-
-export type BoardRoster = {
-    today: string;
-    /**
-     * The years to step through, oldest first.
-     */
-    years: Array<number>;
-    currentYear: number;
-    /**
-     * The year shown: the one asked for when it can be stepped to.
-     */
-    year: number;
-    /**
-     * Whether the year's annual Groups exist yet.
-     */
-    setUp: boolean;
-    people: Array<OrganisationPerson>;
-    slots: Array<PositionSlot>;
-    helpers: HelperNotices;
-    permissions: OrganisationPermissions;
-};
-
-export type ChoirPositionsRoster = {
-    today: string;
-    /**
-     * The years to step through, oldest first.
-     */
-    years: Array<number>;
-    currentYear: number;
-    /**
-     * The year shown: the one asked for when it can be stepped to.
-     */
-    year: number;
-    /**
-     * Whether the year's annual Groups exist yet.
-     */
-    setUp: boolean;
-    people: Array<OrganisationPerson>;
-    choirs: Array<ChoirStructure>;
-    /**
-     * This year's.
-     */
-    slots: Array<PositionSlot>;
-    /**
-     * Next year's annual ones.
-     */
-    nextSlots: Array<PositionSlot>;
-    /**
-     * Those that grant the Parents' meeting, the Board's included.
-     */
-    parents: Array<PositionSlot>;
-    helpers: HelperNotices;
-    nextHelpers: HelperNotices;
-    permissions: OrganisationPermissions;
-};
-
-export type SingerPlacementInput = {
-    userId: string;
-    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
-    startDate: string;
-};
-
-export type SingerVoiceChange = {
-    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
-    startDate: string;
-    /**
-     * Also end the Positions that need the participation; set only after naming them.
-     */
-    endAppointments?: boolean;
-};
-
-export type ChoirDeparture = {
-    /**
-     * Inclusive.
-     */
-    lastDay: string;
-    /**
-     * Also end the Positions that need the participation; set only after naming them.
-     */
-    endAppointments?: boolean;
-};
-
-export type PositionFill = {
-    userId: string;
-    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
-    contextGroupId?: string;
-    organisationYear?: number;
-    /**
-     * The appointment being swapped out; a swap without it is refused.
-     */
-    replaces?: string;
-    startDate: string;
-    /**
-     * Inclusive. Without it the tenure runs to the next holder or the year's end.
-     */
-    lastDay?: string;
-};
-
-export type AppointmentEnd = {
-    /**
-     * Inclusive. Without it, removes a holder who has not begun before today.
      */
     lastDay?: string;
 };
@@ -2860,6 +2860,87 @@ export type LeaveGroupConversationResponses = {
 
 export type LeaveGroupConversationResponse = LeaveGroupConversationResponses[keyof LeaveGroupConversationResponses];
 
+export type ListOwnDraftsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/posts/drafts';
+};
+
+export type ListOwnDraftsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type ListOwnDraftsError = ListOwnDraftsErrors[keyof ListOwnDraftsErrors];
+
+export type ListOwnDraftsResponses = {
+    /**
+     * The unpublished Posts.
+     */
+    200: OwnDrafts;
+};
+
+export type ListOwnDraftsResponse = ListOwnDraftsResponses[keyof ListOwnDraftsResponses];
+
+export type GetPostComposeOptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/posts/compose-options';
+};
+
+export type GetPostComposeOptionsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type GetPostComposeOptionsError = GetPostComposeOptionsErrors[keyof GetPostComposeOptionsErrors];
+
+export type GetPostComposeOptionsResponses = {
+    /**
+     * The options.
+     */
+    200: PostComposeOptions;
+};
+
+export type GetPostComposeOptionsResponse = GetPostComposeOptionsResponses[keyof GetPostComposeOptionsResponses];
+
+export type GetEditablePostData = {
+    body?: never;
+    path: {
+        postId: string;
+    };
+    query?: never;
+    url: '/api/v1/posts/{postId}/edit';
+};
+
+export type GetEditablePostErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetEditablePostError = GetEditablePostErrors[keyof GetEditablePostErrors];
+
+export type GetEditablePostResponses = {
+    /**
+     * The Post.
+     */
+    200: EditablePost;
+};
+
+export type GetEditablePostResponse = GetEditablePostResponses[keyof GetEditablePostResponses];
+
 export type ListNewsFeedData = {
     body?: never;
     path?: never;
@@ -2957,174 +3038,6 @@ export type CreatePostResponses = {
 };
 
 export type CreatePostResponse = CreatePostResponses[keyof CreatePostResponses];
-
-export type ListLatestPostsData = {
-    body?: never;
-    path?: never;
-    query?: {
-        limit?: number;
-    };
-    url: '/api/v1/posts/latest';
-};
-
-export type ListLatestPostsErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-};
-
-export type ListLatestPostsError = ListLatestPostsErrors[keyof ListLatestPostsErrors];
-
-export type ListLatestPostsResponses = {
-    /**
-     * The newest Posts.
-     */
-    200: LatestPosts;
-};
-
-export type ListLatestPostsResponse = ListLatestPostsResponses[keyof ListLatestPostsResponses];
-
-export type ListOwnDraftsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/posts/drafts';
-};
-
-export type ListOwnDraftsErrors = {
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-};
-
-export type ListOwnDraftsError = ListOwnDraftsErrors[keyof ListOwnDraftsErrors];
-
-export type ListOwnDraftsResponses = {
-    /**
-     * The unpublished Posts.
-     */
-    200: OwnDrafts;
-};
-
-export type ListOwnDraftsResponse = ListOwnDraftsResponses[keyof ListOwnDraftsResponses];
-
-export type GetPostUnreadData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/posts/unread';
-};
-
-export type GetPostUnreadErrors = {
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-};
-
-export type GetPostUnreadError = GetPostUnreadErrors[keyof GetPostUnreadErrors];
-
-export type GetPostUnreadResponses = {
-    /**
-     * Unread state.
-     */
-    200: PostUnread;
-};
-
-export type GetPostUnreadResponse = GetPostUnreadResponses[keyof GetPostUnreadResponses];
-
-export type GetPostComposeOptionsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/posts/compose-options';
-};
-
-export type GetPostComposeOptionsErrors = {
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-};
-
-export type GetPostComposeOptionsError = GetPostComposeOptionsErrors[keyof GetPostComposeOptionsErrors];
-
-export type GetPostComposeOptionsResponses = {
-    /**
-     * The options.
-     */
-    200: PostComposeOptions;
-};
-
-export type GetPostComposeOptionsResponse = GetPostComposeOptionsResponses[keyof GetPostComposeOptionsResponses];
-
-export type GetPostData = {
-    body?: never;
-    path: {
-        postId: string;
-    };
-    query?: never;
-    url: '/api/v1/posts/{postId}';
-};
-
-export type GetPostErrors = {
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The resource does not exist or is not visible to the current User.
-     */
-    404: ApiError;
-};
-
-export type GetPostError = GetPostErrors[keyof GetPostErrors];
-
-export type GetPostResponses = {
-    /**
-     * The Post.
-     */
-    200: PostView;
-};
-
-export type GetPostResponse = GetPostResponses[keyof GetPostResponses];
-
-export type GetEditablePostData = {
-    body?: never;
-    path: {
-        postId: string;
-    };
-    query?: never;
-    url: '/api/v1/posts/{postId}/edit';
-};
-
-export type GetEditablePostErrors = {
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The resource does not exist or is not visible to the current User.
-     */
-    404: ApiError;
-};
-
-export type GetEditablePostError = GetEditablePostErrors[keyof GetEditablePostErrors];
-
-export type GetEditablePostResponses = {
-    /**
-     * The Post.
-     */
-    200: EditablePost;
-};
-
-export type GetEditablePostResponse = GetEditablePostResponses[keyof GetEditablePostResponses];
 
 export type SaveDraftData = {
     body: {
@@ -3373,6 +3286,31 @@ export type DiscardDraftResponses = {
 
 export type DiscardDraftResponse = DiscardDraftResponses[keyof DiscardDraftResponses];
 
+export type GetPostUnreadData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/posts/unread';
+};
+
+export type GetPostUnreadErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type GetPostUnreadError = GetPostUnreadErrors[keyof GetPostUnreadErrors];
+
+export type GetPostUnreadResponses = {
+    /**
+     * Unread state.
+     */
+    200: PostUnread;
+};
+
+export type GetPostUnreadResponse = GetPostUnreadResponses[keyof GetPostUnreadResponses];
+
 export type MarkPostReadData = {
     body?: never;
     path: {
@@ -3407,6 +3345,68 @@ export type MarkPostReadResponses = {
 };
 
 export type MarkPostReadResponse = MarkPostReadResponses[keyof MarkPostReadResponses];
+
+export type ListLatestPostsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        limit?: number;
+    };
+    url: '/api/v1/posts/latest';
+};
+
+export type ListLatestPostsErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type ListLatestPostsError = ListLatestPostsErrors[keyof ListLatestPostsErrors];
+
+export type ListLatestPostsResponses = {
+    /**
+     * The newest Posts.
+     */
+    200: LatestPosts;
+};
+
+export type ListLatestPostsResponse = ListLatestPostsResponses[keyof ListLatestPostsResponses];
+
+export type GetPostData = {
+    body?: never;
+    path: {
+        postId: string;
+    };
+    query?: never;
+    url: '/api/v1/posts/{postId}';
+};
+
+export type GetPostErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetPostError = GetPostErrors[keyof GetPostErrors];
+
+export type GetPostResponses = {
+    /**
+     * The Post.
+     */
+    200: PostView;
+};
+
+export type GetPostResponse = GetPostResponses[keyof GetPostResponses];
 
 export type ListUpcomingEventsData = {
     body?: never;
@@ -4313,6 +4313,317 @@ export type GetAdminOverviewResponses = {
 
 export type GetAdminOverviewResponse = GetAdminOverviewResponses[keyof GetAdminOverviewResponses];
 
+export type GetChoirsRosterData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organisation/choirs';
+};
+
+export type GetChoirsRosterErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type GetChoirsRosterError = GetChoirsRosterErrors[keyof GetChoirsRosterErrors];
+
+export type GetChoirsRosterResponses = {
+    /**
+     * The Choirs.
+     */
+    200: ChoirsRoster;
+};
+
+export type GetChoirsRosterResponse = GetChoirsRosterResponses[keyof GetChoirsRosterResponses];
+
+export type GetBoardRosterData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Defaults to the current year, as does a year out of reach.
+         */
+        year?: string;
+    };
+    url: '/api/v1/organisation/board';
+};
+
+export type GetBoardRosterErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type GetBoardRosterError = GetBoardRosterErrors[keyof GetBoardRosterErrors];
+
+export type GetBoardRosterResponses = {
+    /**
+     * The Board.
+     */
+    200: BoardRoster;
+};
+
+export type GetBoardRosterResponse = GetBoardRosterResponses[keyof GetBoardRosterResponses];
+
+export type GetChoirPositionsRosterData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organisation/choir-positions';
+};
+
+export type GetChoirPositionsRosterErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type GetChoirPositionsRosterError = GetChoirPositionsRosterErrors[keyof GetChoirPositionsRosterErrors];
+
+export type GetChoirPositionsRosterResponses = {
+    /**
+     * The Choir Positions.
+     */
+    200: ChoirPositionsRoster;
+};
+
+export type GetChoirPositionsRosterResponse = GetChoirPositionsRosterResponses[keyof GetChoirPositionsRosterResponses];
+
+export type PlaceSingerData = {
+    body: SingerPlacementInput;
+    path: {
+        choirId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/choirs/{choirId}/singers';
+};
+
+export type PlaceSingerErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type PlaceSingerError = PlaceSingerErrors[keyof PlaceSingerErrors];
+
+export type PlaceSingerResponses = {
+    /**
+     * Placed.
+     */
+    204: void;
+};
+
+export type PlaceSingerResponse = PlaceSingerResponses[keyof PlaceSingerResponses];
+
+export type ChangeSingerVoiceData = {
+    body: SingerVoiceChange;
+    path: {
+        choirId: string;
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/choirs/{choirId}/singers/{userId}/voice';
+};
+
+export type ChangeSingerVoiceErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type ChangeSingerVoiceError = ChangeSingerVoiceErrors[keyof ChangeSingerVoiceErrors];
+
+export type ChangeSingerVoiceResponses = {
+    /**
+     * Changed.
+     */
+    204: void;
+};
+
+export type ChangeSingerVoiceResponse = ChangeSingerVoiceResponses[keyof ChangeSingerVoiceResponses];
+
+export type LeaveChoirData = {
+    body: ChoirDeparture;
+    path: {
+        choirId: string;
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/choirs/{choirId}/singers/{userId}/leave';
+};
+
+export type LeaveChoirErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type LeaveChoirError = LeaveChoirErrors[keyof LeaveChoirErrors];
+
+export type LeaveChoirResponses = {
+    /**
+     * Left.
+     */
+    204: void;
+};
+
+export type LeaveChoirResponse = LeaveChoirResponses[keyof LeaveChoirResponses];
+
+export type FillPositionData = {
+    body: PositionFill;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organisation/positions';
+};
+
+export type FillPositionErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type FillPositionError = FillPositionErrors[keyof FillPositionErrors];
+
+export type FillPositionResponses = {
+    /**
+     * Filled.
+     */
+    204: void;
+};
+
+export type FillPositionResponse = FillPositionResponses[keyof FillPositionResponses];
+
+export type EndAppointmentData = {
+    body: AppointmentEnd;
+    path: {
+        appointmentId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/appointments/{appointmentId}/end';
+};
+
+export type EndAppointmentErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type EndAppointmentError = EndAppointmentErrors[keyof EndAppointmentErrors];
+
+export type EndAppointmentResponses = {
+    /**
+     * Ended.
+     */
+    204: void;
+};
+
+export type EndAppointmentResponse = EndAppointmentResponses[keyof EndAppointmentResponses];
+
 export type GetCommitteesRosterData = {
     body?: never;
     path?: never;
@@ -4922,317 +5233,6 @@ export type CorrectAppointmentResponses = {
 };
 
 export type CorrectAppointmentResponse = CorrectAppointmentResponses[keyof CorrectAppointmentResponses];
-
-export type GetChoirsRosterData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/organisation/choirs';
-};
-
-export type GetChoirsRosterErrors = {
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-};
-
-export type GetChoirsRosterError = GetChoirsRosterErrors[keyof GetChoirsRosterErrors];
-
-export type GetChoirsRosterResponses = {
-    /**
-     * The Choirs.
-     */
-    200: ChoirsRoster;
-};
-
-export type GetChoirsRosterResponse = GetChoirsRosterResponses[keyof GetChoirsRosterResponses];
-
-export type GetBoardRosterData = {
-    body?: never;
-    path?: never;
-    query?: {
-        /**
-         * Defaults to the current year, as does a year out of reach.
-         */
-        year?: string;
-    };
-    url: '/api/v1/organisation/board';
-};
-
-export type GetBoardRosterErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-};
-
-export type GetBoardRosterError = GetBoardRosterErrors[keyof GetBoardRosterErrors];
-
-export type GetBoardRosterResponses = {
-    /**
-     * The Board.
-     */
-    200: BoardRoster;
-};
-
-export type GetBoardRosterResponse = GetBoardRosterResponses[keyof GetBoardRosterResponses];
-
-export type GetChoirPositionsRosterData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/organisation/choir-positions';
-};
-
-export type GetChoirPositionsRosterErrors = {
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-};
-
-export type GetChoirPositionsRosterError = GetChoirPositionsRosterErrors[keyof GetChoirPositionsRosterErrors];
-
-export type GetChoirPositionsRosterResponses = {
-    /**
-     * The Choir Positions.
-     */
-    200: ChoirPositionsRoster;
-};
-
-export type GetChoirPositionsRosterResponse = GetChoirPositionsRosterResponses[keyof GetChoirPositionsRosterResponses];
-
-export type PlaceSingerData = {
-    body: SingerPlacementInput;
-    path: {
-        choirId: string;
-    };
-    query?: never;
-    url: '/api/v1/organisation/choirs/{choirId}/singers';
-};
-
-export type PlaceSingerErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An organisation rule refused the change; nothing was saved.
-     */
-    409: OrgStructureViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type PlaceSingerError = PlaceSingerErrors[keyof PlaceSingerErrors];
-
-export type PlaceSingerResponses = {
-    /**
-     * Placed.
-     */
-    204: void;
-};
-
-export type PlaceSingerResponse = PlaceSingerResponses[keyof PlaceSingerResponses];
-
-export type ChangeSingerVoiceData = {
-    body: SingerVoiceChange;
-    path: {
-        choirId: string;
-        userId: string;
-    };
-    query?: never;
-    url: '/api/v1/organisation/choirs/{choirId}/singers/{userId}/voice';
-};
-
-export type ChangeSingerVoiceErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An organisation rule refused the change; nothing was saved.
-     */
-    409: OrgStructureViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type ChangeSingerVoiceError = ChangeSingerVoiceErrors[keyof ChangeSingerVoiceErrors];
-
-export type ChangeSingerVoiceResponses = {
-    /**
-     * Changed.
-     */
-    204: void;
-};
-
-export type ChangeSingerVoiceResponse = ChangeSingerVoiceResponses[keyof ChangeSingerVoiceResponses];
-
-export type LeaveChoirData = {
-    body: ChoirDeparture;
-    path: {
-        choirId: string;
-        userId: string;
-    };
-    query?: never;
-    url: '/api/v1/organisation/choirs/{choirId}/singers/{userId}/leave';
-};
-
-export type LeaveChoirErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An organisation rule refused the change; nothing was saved.
-     */
-    409: OrgStructureViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type LeaveChoirError = LeaveChoirErrors[keyof LeaveChoirErrors];
-
-export type LeaveChoirResponses = {
-    /**
-     * Left.
-     */
-    204: void;
-};
-
-export type LeaveChoirResponse = LeaveChoirResponses[keyof LeaveChoirResponses];
-
-export type FillPositionData = {
-    body: PositionFill;
-    path?: never;
-    query?: never;
-    url: '/api/v1/organisation/positions';
-};
-
-export type FillPositionErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An organisation rule refused the change; nothing was saved.
-     */
-    409: OrgStructureViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type FillPositionError = FillPositionErrors[keyof FillPositionErrors];
-
-export type FillPositionResponses = {
-    /**
-     * Filled.
-     */
-    204: void;
-};
-
-export type FillPositionResponse = FillPositionResponses[keyof FillPositionResponses];
-
-export type EndAppointmentData = {
-    body: AppointmentEnd;
-    path: {
-        appointmentId: string;
-    };
-    query?: never;
-    url: '/api/v1/organisation/appointments/{appointmentId}/end';
-};
-
-export type EndAppointmentErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An organisation rule refused the change; nothing was saved.
-     */
-    409: OrgStructureViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type EndAppointmentError = EndAppointmentErrors[keyof EndAppointmentErrors];
-
-export type EndAppointmentResponses = {
-    /**
-     * Ended.
-     */
-    204: void;
-};
-
-export type EndAppointmentResponse = EndAppointmentResponses[keyof EndAppointmentResponses];
 
 export type ListUsersData = {
     body?: never;

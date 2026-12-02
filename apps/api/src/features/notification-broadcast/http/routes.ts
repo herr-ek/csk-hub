@@ -1,6 +1,7 @@
-import { createRoute, z } from "@hono/zod-openapi"
+import { $, createRoute, z } from "@hono/zod-openapi"
 import { createMiddleware } from "hono/factory"
 import {
+  apiError,
   createRouter,
   errorResponses,
   jsonBody,
@@ -27,7 +28,7 @@ const BroadcastResultSchema = z
 
 const BroadcastErrorSchema = z.object({ code: z.enum(["MESSAGE_REQUIRED", "USER_REQUIRED"]) }).openapi("BroadcastError")
 
-const sendBroadcast = createRoute({
+const sendBroadcastRoute = createRoute({
   method: "post",
   path: "/broadcasts",
   operationId: "sendBroadcast",
@@ -43,7 +44,7 @@ const sendBroadcast = createRoute({
   }
 })
 
-const searchBroadcastRecipients = createRoute({
+const searchBroadcastRecipientsRoute = createRoute({
   method: "get",
   path: "/broadcasts/recipients",
   operationId: "searchBroadcastRecipients",
@@ -71,18 +72,16 @@ const broadcaster = createMiddleware<MemberEnv>(async (c, next) => {
   await next()
 })
 
-export const broadcastsRouter = createRouter<MemberEnv>()
-broadcastsRouter.use("/broadcasts/*", requireMember, broadcaster)
-
-broadcastsRouter.openapi(sendBroadcast, async (c) => {
-  const body = c.req.valid("json")
-  const message = body.message.trim()
-  if (!message) return c.json({ code: "MESSAGE_REQUIRED" as const }, 400)
-  if (body.userIds?.length === 0) return c.json({ code: "USER_REQUIRED" as const }, 400)
-  const context = { database: c.var.services.database, scheduleDelivery: c.var.services.scheduleDelivery }
-  return c.json(await notifyUsers(context, { message, userIds: body.userIds }), 200)
-})
-
-broadcastsRouter.openapi(searchBroadcastRecipients, async (c) =>
-  c.json(await searchNotificationRecipients(c.var.services.database, c.req.valid("query").search ?? ""), 200)
-)
+/** Broadcast notifications, mounted under `/api/v1`. */
+export const broadcastsRouter = $(createRouter<MemberEnv>().use("/broadcasts/*", requireMember, broadcaster))
+  .openapi(sendBroadcastRoute, async (c) => {
+    const body = c.req.valid("json")
+    const message = body.message.trim()
+    if (!message) return apiError(c, 400, "MESSAGE_REQUIRED")
+    if (body.userIds?.length === 0) return apiError(c, 400, "USER_REQUIRED")
+    const context = { database: c.var.services.database, scheduleDelivery: c.var.services.scheduleDelivery }
+    return c.json(await notifyUsers(context, { message, userIds: body.userIds }), 200)
+  })
+  .openapi(searchBroadcastRecipientsRoute, async (c) =>
+    c.json(await searchNotificationRecipients(c.var.services.database, c.req.valid("query").search ?? ""), 200)
+  )

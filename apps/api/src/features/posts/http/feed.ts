@@ -1,11 +1,12 @@
 import { createRoute, z } from "@hono/zod-openapi"
 import {
-  type ApiRouter,
   CursorQuerySchema,
+  createRouter,
   cursorPage,
   errorResponses,
   instant,
   jsonResponse,
+  notFound,
   requireMember,
   validationFailure
 } from "@/core/http"
@@ -90,101 +91,94 @@ function feedEntry(entry: NewsFeedEntry) {
   return { ...publishedFields(entry), targets: entry.targets, body: entry.body }
 }
 
-export function registerPostFeedRoutes(router: ApiRouter) {
-  router.openapi(
-    createRoute({
-      method: "get",
-      middleware: requireMember,
-      path: "/posts",
-      operationId: "listNewsFeed",
-      summary: "A page of the News feed, newest first, with the caller's unread marks.",
-      description: "With `query`, only Posts whose title or body match it, in web-search syntax.",
-      tags: ["posts"],
-      request: {
-        query: CursorQuerySchema.extend({
-          limit: z.coerce.number().int().min(1).max(100).default(NEWS_FEED_PAGE_SIZE),
-          query: z.string().trim().max(200).optional()
-        })
+const listNewsFeedRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/posts",
+  operationId: "listNewsFeed",
+  summary: "A page of the News feed, newest first, with the caller's unread marks.",
+  description: "With `query`, only Posts whose title or body match it, in web-search syntax.",
+  tags: ["posts"],
+  request: {
+    query: CursorQuerySchema.extend({
+      limit: z.coerce.number().int().min(1).max(100).default(NEWS_FEED_PAGE_SIZE),
+      query: z.string().trim().max(200).optional()
+    })
+  },
+  responses: {
+    200: jsonResponse("The page.", NewsFeedSchema),
+    400: errorResponses[400],
+    401: errorResponses[401]
+  }
+})
+
+const listLatestPostsRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/posts/latest",
+  operationId: "listLatestPosts",
+  summary: "The newest published Posts without their bodies, for overviews.",
+  tags: ["posts"],
+  request: { query: z.object({ limit: z.coerce.number().int().min(1).max(20).default(3) }) },
+  responses: {
+    200: jsonResponse("The newest Posts.", LatestPostsSchema),
+    400: errorResponses[400],
+    401: errorResponses[401]
+  }
+})
+
+const getPostRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/posts/{postId}",
+  operationId: "getPost",
+  summary: "A published Post with the caller's permissions on it.",
+  description: "Drafts, Recalled Posts, discarded Posts and Posts outside the caller's audience are 404.",
+  tags: ["posts"],
+  request: { params: postIdParams },
+  responses: { 200: jsonResponse("The Post.", PostViewSchema), 401: errorResponses[401], 404: errorResponses[404] }
+})
+
+/** The news feed and a published Post. Its GET `/posts/{postId}` comes last, after the fixed paths. */
+export const postFeedRouter = createRouter()
+  .openapi(listNewsFeedRoute, async (c) => {
+    const { authorization, actor } = c.var
+    const { cursor, limit, query } = c.req.valid("query")
+    const after = cursor ? decodeNewsFeedCursor(cursor) : null
+    if (cursor && !after) return validationFailure(c, [{ path: ["cursor"], code: "invalid_value" }])
+    const [page, unread] = await Promise.all([
+      listNewsFeed(postAccess(c.var.services.database, actor), { query: query || undefined, after, limit }),
+      listUnreadPostIds(c.var.services.database, actor.userId)
+    ])
+    return c.json(
+      {
+        items: page.entries.map((entry) => ({ ...feedEntry(entry), unread: unread.has(entry.id) })),
+        nextCursor: page.nextCursor,
+        permissions: { create: authorization.can({ action: "post.create" }) }
       },
-      responses: {
-        200: jsonResponse("The page.", NewsFeedSchema),
-        400: errorResponses[400],
-        401: errorResponses[401]
-      }
-    }),
-    async (c) => {
-      const { authorization, actor } = c.var
-      const { cursor, limit, query } = c.req.valid("query")
-      const after = cursor ? decodeNewsFeedCursor(cursor) : null
-      if (cursor && !after) return validationFailure(c, [{ path: ["cursor"], code: "invalid_value" }])
-      const [page, unread] = await Promise.all([
-        listNewsFeed(postAccess(c.var.services.database, actor), { query: query || undefined, after, limit }),
-        listUnreadPostIds(c.var.services.database, actor.userId)
-      ])
-      return c.json(
-        {
-          items: page.entries.map((entry) => ({ ...feedEntry(entry), unread: unread.has(entry.id) })),
-          nextCursor: page.nextCursor,
-          permissions: { create: authorization.can({ action: "post.create" }) }
+      200
+    )
+  })
+  .openapi(listLatestPostsRoute, async (c) => {
+    const access = postAccess(c.var.services.database, c.var.actor)
+    const posts = await listLatestPosts(access, c.req.valid("query").limit)
+    return c.json({ items: posts.map(publishedFields) }, 200)
+  })
+  .openapi(getPostRoute, async (c) => {
+    const access = postAccess(c.var.services.database, c.var.actor)
+    const post = await getPublishedPost(access, c.req.valid("param").postId)
+    if (!post) return notFound(c)
+    return c.json(
+      {
+        ...feedEntry(post),
+        permissions: {
+          edit: post.permissions.update,
+          publish: false,
+          recall: post.permissions.unpublish,
+          discard: false
         },
-        200
-      )
-    }
-  )
-
-  router.openapi(
-    createRoute({
-      method: "get",
-      middleware: requireMember,
-      path: "/posts/latest",
-      operationId: "listLatestPosts",
-      summary: "The newest published Posts without their bodies, for overviews.",
-      tags: ["posts"],
-      request: { query: z.object({ limit: z.coerce.number().int().min(1).max(20).default(3) }) },
-      responses: {
-        200: jsonResponse("The newest Posts.", LatestPostsSchema),
-        400: errorResponses[400],
-        401: errorResponses[401]
-      }
-    }),
-    async (c) => {
-      const access = postAccess(c.var.services.database, c.var.actor)
-      const posts = await listLatestPosts(access, c.req.valid("query").limit)
-      return c.json({ items: posts.map(publishedFields) }, 200)
-    }
-  )
-}
-
-export function registerPublishedPostRoute(router: ApiRouter) {
-  router.openapi(
-    createRoute({
-      method: "get",
-      middleware: requireMember,
-      path: "/posts/{postId}",
-      operationId: "getPost",
-      summary: "A published Post with the caller's permissions on it.",
-      description: "Drafts, Recalled Posts, discarded Posts and Posts outside the caller's audience are 404.",
-      tags: ["posts"],
-      request: { params: postIdParams },
-      responses: { 200: jsonResponse("The Post.", PostViewSchema), 401: errorResponses[401], 404: errorResponses[404] }
-    }),
-    async (c) => {
-      const access = postAccess(c.var.services.database, c.var.actor)
-      const post = await getPublishedPost(access, c.req.valid("param").postId)
-      if (!post) return c.json({ code: "NOT_FOUND" as const }, 404)
-      return c.json(
-        {
-          ...feedEntry(post),
-          permissions: {
-            edit: post.permissions.update,
-            publish: false,
-            recall: post.permissions.unpublish,
-            discard: false
-          },
-          revision: post.manageRevision
-        },
-        200
-      )
-    }
-  )
-}
+        revision: post.manageRevision
+      },
+      200
+    )
+  })

@@ -1,14 +1,17 @@
 import { claimGroupIds } from "@csk-hub/shared/core/auth/oauth/catalogue"
-import { createRoute, z } from "@hono/zod-openapi"
+import { $, createRoute, z } from "@hono/zod-openapi"
 import { isAPIError } from "better-auth/api"
 import { createMiddleware } from "hono/factory"
 import {
   createRouter,
   errorResponses,
+  forbidden,
   jsonBody,
   jsonResponse,
   type MemberEnv,
+  notFound,
   requireMember,
+  unauthenticated,
   validationFailure
 } from "@/core/http"
 import { oidcClientCommand } from "../client-command"
@@ -27,7 +30,7 @@ const OidcClientSchema = z
   })
   .openapi("OidcClient")
 
-const list = createRoute({
+const listOidcClientsRoute = createRoute({
   method: "get",
   path: "/oidc-clients",
   operationId: "listOidcClients",
@@ -48,7 +51,7 @@ const list = createRoute({
   }
 })
 
-const update = createRoute({
+const updateOidcClientRoute = createRoute({
   method: "post",
   path: "/oidc-clients",
   operationId: "updateOidcClient",
@@ -74,39 +77,39 @@ const oidcClientManager = createMiddleware<MemberEnv>(async (c, next) => {
   await next()
 })
 
-export const oidcClientAdministrationRouter = createRouter<MemberEnv>()
-oidcClientAdministrationRouter.use("/oidc-clients/*", requireMember, oidcClientManager)
-
-oidcClientAdministrationRouter.openapi(list, async (c) => {
-  const {
-    auth: { api: authApi },
-    database
-  } = c.var.services
-  const headers = c.req.raw.headers
-  const [{ issuer }, items] = await Promise.all([
-    authApi.getOpenIdConfig({ headers }),
-    listOidcClients({ authApi, database, headers })
-  ])
-  return c.json({ items, discoveryUrl: `${issuer}/.well-known/openid-configuration` }, 200)
-})
-
-oidcClientAdministrationRouter.openapi(update, async (c) => {
-  const {
-    auth: { api: authApi },
-    database
-  } = c.var.services
-  try {
-    const credentials = await manageOidcClient({ authApi, database, headers: c.req.raw.headers }, c.req.valid("json"))
-    if (credentials === null) return c.json({ code: "NOT_FOUND" as const }, 404)
-    return c.json({ credentials: credentials ? { ...credentials, secret: credentials.secret ?? null } : null }, 200)
-  } catch (error) {
-    if (!isAPIError(error)) throw error
-    if (error.statusCode === 400) {
-      return validationFailure(c, [{ path: [], code: "invalid-oidc-client" }])
+/** OIDC client administration, mounted under `/api/v1`. */
+export const oidcClientAdministrationRouter = $(
+  createRouter<MemberEnv>().use("/oidc-clients/*", requireMember, oidcClientManager)
+)
+  .openapi(listOidcClientsRoute, async (c) => {
+    const {
+      auth: { api: authApi },
+      database
+    } = c.var.services
+    const headers = c.req.raw.headers
+    const [{ issuer }, items] = await Promise.all([
+      authApi.getOpenIdConfig({ headers }),
+      listOidcClients({ authApi, database, headers })
+    ])
+    return c.json({ items, discoveryUrl: `${issuer}/.well-known/openid-configuration` }, 200)
+  })
+  .openapi(updateOidcClientRoute, async (c) => {
+    const {
+      auth: { api: authApi },
+      database
+    } = c.var.services
+    try {
+      const credentials = await manageOidcClient({ authApi, database, headers: c.req.raw.headers }, c.req.valid("json"))
+      if (credentials === null) return notFound(c)
+      return c.json({ credentials: credentials ? { ...credentials, secret: credentials.secret ?? null } : null }, 200)
+    } catch (error) {
+      if (!isAPIError(error)) throw error
+      if (error.statusCode === 400) {
+        return validationFailure(c, [{ path: [], code: "invalid-oidc-client" }])
+      }
+      if (error.statusCode === 401) return unauthenticated(c)
+      if (error.statusCode === 403) return forbidden(c)
+      if (error.statusCode === 404) return notFound(c)
+      throw error
     }
-    if (error.statusCode === 401) return c.json({ code: "UNAUTHENTICATED" as const }, 401)
-    if (error.statusCode === 403) return c.json({ code: "FORBIDDEN" as const }, 403)
-    if (error.statusCode === 404) return c.json({ code: "NOT_FOUND" as const }, 404)
-    throw error
-  }
-})
+  })

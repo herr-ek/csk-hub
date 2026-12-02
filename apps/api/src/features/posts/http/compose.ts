@@ -8,13 +8,16 @@ import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
 import {
-  type ApiRouter,
+  createRouter,
   domainError,
   domainErrorResponse,
   errorResponses,
+  forbidden,
   instant,
+  internalError,
   jsonBody,
   jsonResponse,
+  notFound,
   requireMember,
   validationFailure,
   zodIssues
@@ -111,7 +114,7 @@ const writeFailures = {
     ...domainErrorResponse("PostConflict", conflictKinds),
     description: "`POST_CHANGED`: the Post changed since the caller loaded `revision`; nothing was saved."
   },
-  500: { description: "`INTERNAL`: the write failed and nothing was saved.", content: errorResponses[401].content }
+  500: { ...errorResponses[500], description: "`INTERNAL`: the write failed and nothing was saved." }
 }
 
 /**
@@ -140,225 +143,206 @@ function readContent(c: Context, input: z.infer<typeof PostContentSchema>, audie
 
 /** The response for a write that did not succeed; a failed write, and anything unforeseen, is 500. */
 function writeFailure(c: Context, result: PostWriteResult<object>) {
-  if (result.status === "unauthorized") return c.json({ code: "FORBIDDEN" as const }, 403)
-  if (result.status === "unavailable") return c.json({ code: "NOT_FOUND" as const }, 404)
+  if (result.status === "unauthorized") return forbidden(c)
+  if (result.status === "unavailable") return notFound(c)
   if (result.status === "conflict") return domainError(c, "post-changed")
-  return c.json({ code: "INTERNAL" as const }, 500)
+  return internalError(c)
 }
 
-export function registerPostDraftsRoute(router: ApiRouter) {
-  router.openapi(
-    createRoute({
-      method: "get",
-      middleware: requireMember,
-      path: "/posts/drafts",
-      operationId: "listOwnDrafts",
-      summary: "The caller's private Drafts and the Recalled Group Posts they manage, most recently saved first.",
-      tags: ["posts"],
-      responses: { 200: jsonResponse("The unpublished Posts.", OwnDraftsSchema), 401: errorResponses[401] }
-    }),
-    async (c) => {
-      const access = postAccess(c.var.services.database, c.var.actor)
-      const drafts = await listOwnDrafts(access)
-      return c.json({ items: drafts.map((draft) => ({ ...draft, savedAt: draft.savedAt.toISOString() })) }, 200)
-    }
-  )
-}
+const listOwnDraftsRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/posts/drafts",
+  operationId: "listOwnDrafts",
+  summary: "The caller's private Drafts and the Recalled Group Posts they manage, most recently saved first.",
+  tags: ["posts"],
+  responses: { 200: jsonResponse("The unpublished Posts.", OwnDraftsSchema), 401: errorResponses[401] }
+})
 
-export function registerPostComposeOptionsRoute(router: ApiRouter) {
-  router.openapi(
-    createRoute({
-      method: "get",
-      middleware: requireMember,
-      path: "/posts/compose-options",
-      operationId: "getPostComposeOptions",
-      summary: "The publishers and audiences the caller may choose for a new Post.",
-      tags: ["posts"],
-      responses: { 200: jsonResponse("The options.", ComposeOptionsSchema), 401: errorResponses[401] }
-    }),
-    async (c) => {
-      const access = postAccess(c.var.services.database, c.var.actor)
-      return c.json(await getPostComposeOptions(access), 200)
-    }
-  )
-}
+const getPostComposeOptionsRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/posts/compose-options",
+  operationId: "getPostComposeOptions",
+  summary: "The publishers and audiences the caller may choose for a new Post.",
+  tags: ["posts"],
+  responses: { 200: jsonResponse("The options.", ComposeOptionsSchema), 401: errorResponses[401] }
+})
 
-export function registerPostComposeRoutes(router: ApiRouter) {
-  router.openapi(
-    createRoute({
-      method: "get",
-      middleware: requireMember,
-      path: "/posts/{postId}/edit",
-      operationId: "getEditablePost",
-      summary: "A Post as the caller may edit it, with the publishers and audiences they may choose.",
-      description:
-        "The caller's own Draft, a Recalled Group Post they manage, or a published Post they may change. Anything else is 404, including another author's Draft to an Admin.",
-      tags: ["posts"],
-      request: { params: postIdParams },
-      responses: {
-        200: jsonResponse("The Post.", EditablePostSchema),
-        401: errorResponses[401],
-        404: errorResponses[404]
-      }
-    }),
-    async (c) => {
-      const access = postAccess(c.var.services.database, c.var.actor)
-      const post = await getEditablePost(access, c.req.valid("param").postId)
-      if (!post) return c.json({ code: "NOT_FOUND" as const }, 404)
-      const options = await getPostComposeOptions(access, {
-        fixedPublisherId: post.identityFixed ? post.publisherGroupId : null
-      })
-      const { canRepublish, canDiscard, savedAt, ...rest } = post
-      const published = post.state === "published"
-      return c.json(
-        {
-          post: {
-            ...rest,
-            savedAt: savedAt.toISOString(),
-            permissions: {
-              edit: true,
-              publish: !published && (!post.recalled || canRepublish),
-              // Whoever may change a published Post may also recall it.
-              recall: published,
-              discard: canDiscard
-            }
-          },
-          options
+const getEditablePostRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/posts/{postId}/edit",
+  operationId: "getEditablePost",
+  summary: "A Post as the caller may edit it, with the publishers and audiences they may choose.",
+  description:
+    "The caller's own Draft, a Recalled Group Post they manage, or a published Post they may change. Anything else is 404, including another author's Draft to an Admin.",
+  tags: ["posts"],
+  request: { params: postIdParams },
+  responses: {
+    200: jsonResponse("The Post.", EditablePostSchema),
+    401: errorResponses[401],
+    404: errorResponses[404]
+  }
+})
+
+const createPostRoute = createRoute({
+  method: "post",
+  middleware: requireMember,
+  path: "/posts",
+  operationId: "createPost",
+  summary: "Writes a new Post, published at once or kept as the caller's Draft.",
+  description: "A publish must name an audience: `audienceAll`, or at least one target.",
+  tags: ["posts"],
+  request: jsonBody(PostContentSchema.extend({ publish: z.boolean() })),
+  responses: { 201: jsonResponse("The new Post.", SavedPostSchema), ...writeFailures }
+})
+
+const saveDraftRoute = createRoute({
+  method: "put",
+  middleware: requireMember,
+  path: "/posts/{postId}/draft",
+  operationId: "saveDraft",
+  summary: "Saves an unpublished Post the caller may edit, and publishes it when `publish` is true.",
+  tags: ["posts"],
+  request: { params: postIdParams, ...jsonBody(PostContentSchema.extend({ publish: z.boolean(), revision })) },
+  responses: { 200: jsonResponse("The saved Post.", SavedPostSchema), ...writeFailures }
+})
+
+const editPublishedPostRoute = createRoute({
+  method: "put",
+  middleware: requireMember,
+  path: "/posts/{postId}/published",
+  operationId: "editPublishedPost",
+  summary: "Changes a published Post in place; readers see the change at once.",
+  tags: ["posts"],
+  request: { params: postIdParams, ...jsonBody(PostContentSchema.extend({ revision })) },
+  responses: { 200: jsonResponse("The saved Post.", SavedPostSchema), ...writeFailures }
+})
+
+const unpublishPostRoute = createRoute({
+  method: "post",
+  middleware: requireMember,
+  path: "/posts/{postId}/recall",
+  operationId: "unpublishPost",
+  summary: "Unpublishes a Post: a personal Post goes back to its author's Drafts, a Group Post to its Group.",
+  tags: ["posts"],
+  request: { params: postIdParams, ...jsonBody(z.object({ revision })) },
+  responses: {
+    200: jsonResponse(
+      "Whose unpublished Posts received it.",
+      z
+        .object({ id: z.string(), revision: z.int(), unpublishedTo: z.enum(["own", "author", "group"]) })
+        .openapi("RecalledPost")
+    ),
+    ...writeFailures
+  }
+})
+
+const discardDraftRoute = createRoute({
+  method: "post",
+  middleware: requireMember,
+  path: "/posts/{postId}/discard",
+  operationId: "discardDraft",
+  summary: "Throws the caller's private Draft away for good. It is hidden, never deleted.",
+  tags: ["posts"],
+  request: { params: postIdParams, ...jsonBody(z.object({ revision })) },
+  responses: { 204: { description: "Discarded." }, ...writeFailures }
+})
+
+/** Writing Posts: the caller's Drafts, the compose options and every write. */
+export const postComposeRouter = createRouter()
+  .openapi(listOwnDraftsRoute, async (c) => {
+    const access = postAccess(c.var.services.database, c.var.actor)
+    const drafts = await listOwnDrafts(access)
+    return c.json({ items: drafts.map((draft) => ({ ...draft, savedAt: draft.savedAt.toISOString() })) }, 200)
+  })
+  .openapi(getPostComposeOptionsRoute, async (c) => {
+    const access = postAccess(c.var.services.database, c.var.actor)
+    return c.json(await getPostComposeOptions(access), 200)
+  })
+  .openapi(getEditablePostRoute, async (c) => {
+    const access = postAccess(c.var.services.database, c.var.actor)
+    const post = await getEditablePost(access, c.req.valid("param").postId)
+    if (!post) return notFound(c)
+    const options = await getPostComposeOptions(access, {
+      fixedPublisherId: post.identityFixed ? post.publisherGroupId : null
+    })
+    const { canRepublish, canDiscard, savedAt, ...rest } = post
+    const published = post.state === "published"
+    return c.json(
+      {
+        post: {
+          ...rest,
+          savedAt: savedAt.toISOString(),
+          permissions: {
+            edit: true,
+            publish: !published && (!post.recalled || canRepublish),
+            // Whoever may change a published Post may also recall it.
+            recall: published,
+            discard: canDiscard
+          }
         },
-        200
-      )
-    }
-  )
-
-  router.openapi(
-    createRoute({
-      method: "post",
-      middleware: requireMember,
-      path: "/posts",
-      operationId: "createPost",
-      summary: "Writes a new Post, published at once or kept as the caller's Draft.",
-      description: "A publish must name an audience: `audienceAll`, or at least one target.",
-      tags: ["posts"],
-      request: jsonBody(PostContentSchema.extend({ publish: z.boolean() })),
-      responses: { 201: jsonResponse("The new Post.", SavedPostSchema), ...writeFailures }
-    }),
-    async (c) => {
-      const access = postAccess(c.var.services.database, c.var.actor)
-      const input = c.req.valid("json")
-      const { content, failure } = readContent(c, input, input.publish)
-      if (failure) return failure
-      const result = await createPostCommand(access, { content, publish: input.publish })
-      if (result.status !== "success") return writeFailure(c, result)
-      c.var.services.scheduleDelivery()
-      return c.json({ id: result.postId, revision: result.revision }, 201)
-    }
-  )
-
-  router.openapi(
-    createRoute({
-      method: "put",
-      middleware: requireMember,
-      path: "/posts/{postId}/draft",
-      operationId: "saveDraft",
-      summary: "Saves an unpublished Post the caller may edit, and publishes it when `publish` is true.",
-      tags: ["posts"],
-      request: { params: postIdParams, ...jsonBody(PostContentSchema.extend({ publish: z.boolean(), revision })) },
-      responses: { 200: jsonResponse("The saved Post.", SavedPostSchema), ...writeFailures }
-    }),
-    async (c) => {
-      const access = postAccess(c.var.services.database, c.var.actor)
-      const input = c.req.valid("json")
-      const { content, failure } = readContent(c, input, input.publish)
-      if (failure) return failure
-      const result = await saveDraftCommand(access, {
-        postId: c.req.valid("param").postId,
-        content,
-        publish: input.publish,
-        revision: input.revision
-      })
-      if (result.status !== "success") return writeFailure(c, result)
-      c.var.services.scheduleDelivery()
-      return c.json({ id: result.postId, revision: result.revision }, 200)
-    }
-  )
-
-  router.openapi(
-    createRoute({
-      method: "put",
-      middleware: requireMember,
-      path: "/posts/{postId}/published",
-      operationId: "editPublishedPost",
-      summary: "Changes a published Post in place; readers see the change at once.",
-      tags: ["posts"],
-      request: { params: postIdParams, ...jsonBody(PostContentSchema.extend({ revision })) },
-      responses: { 200: jsonResponse("The saved Post.", SavedPostSchema), ...writeFailures }
-    }),
-    async (c) => {
-      const access = postAccess(c.var.services.database, c.var.actor)
-      const input = c.req.valid("json")
-      const { content, failure } = readContent(c, input, true)
-      if (failure) return failure
-      const result = await editPublishedPostCommand(access, {
-        postId: c.req.valid("param").postId,
-        content,
-        revision: input.revision
-      })
-      if (result.status !== "success") return writeFailure(c, result)
-      c.var.services.scheduleDelivery()
-      return c.json({ id: result.postId, revision: result.revision }, 200)
-    }
-  )
-
-  router.openapi(
-    createRoute({
-      method: "post",
-      middleware: requireMember,
-      path: "/posts/{postId}/recall",
-      operationId: "unpublishPost",
-      summary: "Unpublishes a Post: a personal Post goes back to its author's Drafts, a Group Post to its Group.",
-      tags: ["posts"],
-      request: { params: postIdParams, ...jsonBody(z.object({ revision })) },
-      responses: {
-        200: jsonResponse(
-          "Whose unpublished Posts received it.",
-          z
-            .object({ id: z.string(), revision: z.int(), unpublishedTo: z.enum(["own", "author", "group"]) })
-            .openapi("RecalledPost")
-        ),
-        ...writeFailures
-      }
-    }),
-    async (c) => {
-      const access = postAccess(c.var.services.database, c.var.actor)
-      const result = await unpublishPostCommand(access, {
-        postId: c.req.valid("param").postId,
-        revision: c.req.valid("json").revision
-      })
-      if (result.status !== "success") return writeFailure(c, result)
-      c.var.services.scheduleDelivery()
-      return c.json({ id: result.postId, revision: result.revision, unpublishedTo: result.unpublishedTo }, 200)
-    }
-  )
-
-  router.openapi(
-    createRoute({
-      method: "post",
-      middleware: requireMember,
-      path: "/posts/{postId}/discard",
-      operationId: "discardDraft",
-      summary: "Throws the caller's private Draft away for good. It is hidden, never deleted.",
-      tags: ["posts"],
-      request: { params: postIdParams, ...jsonBody(z.object({ revision })) },
-      responses: { 204: { description: "Discarded." }, ...writeFailures }
-    }),
-    async (c) => {
-      const access = postAccess(c.var.services.database, c.var.actor)
-      const result = await discardDraftCommand(access, {
-        postId: c.req.valid("param").postId,
-        revision: c.req.valid("json").revision
-      })
-      if (result.status !== "success") return writeFailure(c, result)
-      return c.body(null, 204)
-    }
-  )
-}
+        options
+      },
+      200
+    )
+  })
+  .openapi(createPostRoute, async (c) => {
+    const access = postAccess(c.var.services.database, c.var.actor)
+    const input = c.req.valid("json")
+    const { content, failure } = readContent(c, input, input.publish)
+    if (failure) return failure
+    const result = await createPostCommand(access, { content, publish: input.publish })
+    if (result.status !== "success") return writeFailure(c, result)
+    c.var.services.scheduleDelivery()
+    return c.json({ id: result.postId, revision: result.revision }, 201)
+  })
+  .openapi(saveDraftRoute, async (c) => {
+    const access = postAccess(c.var.services.database, c.var.actor)
+    const input = c.req.valid("json")
+    const { content, failure } = readContent(c, input, input.publish)
+    if (failure) return failure
+    const result = await saveDraftCommand(access, {
+      postId: c.req.valid("param").postId,
+      content,
+      publish: input.publish,
+      revision: input.revision
+    })
+    if (result.status !== "success") return writeFailure(c, result)
+    c.var.services.scheduleDelivery()
+    return c.json({ id: result.postId, revision: result.revision }, 200)
+  })
+  .openapi(editPublishedPostRoute, async (c) => {
+    const access = postAccess(c.var.services.database, c.var.actor)
+    const input = c.req.valid("json")
+    const { content, failure } = readContent(c, input, true)
+    if (failure) return failure
+    const result = await editPublishedPostCommand(access, {
+      postId: c.req.valid("param").postId,
+      content,
+      revision: input.revision
+    })
+    if (result.status !== "success") return writeFailure(c, result)
+    c.var.services.scheduleDelivery()
+    return c.json({ id: result.postId, revision: result.revision }, 200)
+  })
+  .openapi(unpublishPostRoute, async (c) => {
+    const access = postAccess(c.var.services.database, c.var.actor)
+    const result = await unpublishPostCommand(access, {
+      postId: c.req.valid("param").postId,
+      revision: c.req.valid("json").revision
+    })
+    if (result.status !== "success") return writeFailure(c, result)
+    c.var.services.scheduleDelivery()
+    return c.json({ id: result.postId, revision: result.revision, unpublishedTo: result.unpublishedTo }, 200)
+  })
+  .openapi(discardDraftRoute, async (c) => {
+    const access = postAccess(c.var.services.database, c.var.actor)
+    const result = await discardDraftCommand(access, {
+      postId: c.req.valid("param").postId,
+      revision: c.req.valid("json").revision
+    })
+    if (result.status !== "success") return writeFailure(c, result)
+    return c.body(null, 204)
+  })

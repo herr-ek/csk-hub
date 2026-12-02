@@ -1,13 +1,15 @@
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
 import {
-  type ApiRouter,
   commandResponses,
+  createRouter,
   domainError,
   errorResponses,
+  forbidden,
   instant,
   jsonBody,
   jsonResponse,
+  notFound,
   requireMember,
   validationFailure,
   zodIssues
@@ -123,225 +125,210 @@ function readForm(c: Context, body: z.infer<typeof EventFormBodySchema>) {
   return { failure: validationFailure(c, zodIssues(parsed.error)) }
 }
 
-export function registerEventRoutes(router: ApiRouter) {
-  router.openapi(
-    createRoute({
-      method: "get",
-      middleware: requireMember,
-      path: "/events/managed",
-      operationId: "listManagedEvents",
-      summary: "The Events the caller may manage, upcoming soonest first or past most recent first.",
-      tags: ["events"],
-      request: {
-        query: z.object({ when: whenQuery, status: EventStatusSchema.optional(), type: EventTypeSchema.optional() })
+const listManagedEventsRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/events/managed",
+  operationId: "listManagedEvents",
+  summary: "The Events the caller may manage, upcoming soonest first or past most recent first.",
+  tags: ["events"],
+  request: {
+    query: z.object({ when: whenQuery, status: EventStatusSchema.optional(), type: EventTypeSchema.optional() })
+  },
+  responses: {
+    200: jsonResponse("The manageable Events.", ManagedEventsSchema),
+    400: errorResponses[400],
+    401: errorResponses[401]
+  }
+})
+
+const getEventFormOptionsRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/events/form-options",
+  operationId: "getEventFormOptions",
+  summary: "What the new Event form may choose from. Refused to a caller who may create no Event.",
+  tags: ["events"],
+  responses: {
+    200: jsonResponse("The options.", FormOptionsSchema),
+    401: errorResponses[401],
+    403: errorResponses[403]
+  }
+})
+
+const createEventRoute = createRoute({
+  method: "post",
+  middleware: requireMember,
+  path: "/events",
+  operationId: "createEvent",
+  summary: "Creates a Draft Event, organised by a Group the caller may organise for (any, for Admins).",
+  tags: ["events"],
+  request: jsonBody(EventFormBodySchema),
+  responses: {
+    201: jsonResponse("The new Event.", z.object({ id: z.string() }).openapi("CreatedEvent")),
+    ...commandFailures
+  }
+})
+
+const getEventEditorRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/events/{eventId}/editor",
+  operationId: "getEventEditor",
+  summary: "An Event as its managers edit it, with the form's options and what deleting it would remove.",
+  description: "404 for an Event the caller may not manage, as for a missing one.",
+  tags: ["events"],
+  request: { params: eventIdParams },
+  responses: {
+    200: jsonResponse("The Event.", EventEditorSchema),
+    401: errorResponses[401],
+    404: errorResponses[404]
+  }
+})
+
+const updateEventRoute = createRoute({
+  method: "put",
+  middleware: requireMember,
+  path: "/events/{eventId}",
+  operationId: "updateEvent",
+  summary: "Saves the whole Event form as one change. The status is untouched.",
+  description: "The caller must manage the Event both as it is and as it would be after the change.",
+  tags: ["events"],
+  request: { params: commandEventIdParams, ...jsonBody(EventFormBodySchema) },
+  responses: { ...commandResponses("Saved."), 409: violations }
+})
+
+const changeEventStatusRoute = createRoute({
+  method: "post",
+  middleware: requireMember,
+  path: "/events/{eventId}/status",
+  operationId: "changeEventStatus",
+  summary: "Publishes, cancels or reinstates an Event. A Published Event never returns to Draft.",
+  tags: ["events"],
+  request: {
+    params: commandEventIdParams,
+    ...jsonBody(z.object({ status: EventStatusSchema }).openapi("EventStatusChange"))
+  },
+  responses: { ...commandResponses("Changed."), 409: violations }
+})
+
+const deleteEventRoute = createRoute({
+  method: "delete",
+  middleware: requireMember,
+  path: "/events/{eventId}",
+  operationId: "deleteEvent",
+  summary: "Deletes an Event in any status with everything recorded for it; the editor's `impact` says what.",
+  tags: ["events"],
+  request: { params: commandEventIdParams },
+  responses: { ...commandResponses("Deleted."), 409: violations }
+})
+
+const setEventLocationRoute = createRoute({
+  method: "put",
+  middleware: requireMember,
+  path: "/events/{eventId}/location",
+  operationId: "setEventLocation",
+  summary: "Changes only an Event's Location, keeping everything else it has.",
+  tags: ["events"],
+  request: {
+    params: commandEventIdParams,
+    ...jsonBody(z.object({ locationId: z.uuid().nullable() }).openapi("EventLocationChange"))
+  },
+  responses: { ...commandResponses("Saved."), 409: violations }
+})
+
+/** Managing Events: the managed list, the Event form and its commands. */
+export const eventManagementRouter = createRouter()
+  .openapi(listManagedEventsRoute, async (c) => {
+    const access = eventsAccess(c.var.services.database, c.var.actor)
+    const filters = c.req.valid("query")
+    const [rows, capabilities] = await Promise.all([
+      listManagedEvents(access, { ...filters, now: new Date() }),
+      getEventManagementCapabilities(access)
+    ])
+    return c.json(
+      {
+        items: rows.map((row) => ({ ...row, startsAt: iso(row.startsAt), endsAt: iso(row.endsAt) })),
+        permissions: permissionsOf(capabilities)
       },
-      responses: {
-        200: jsonResponse("The manageable Events.", ManagedEventsSchema),
-        400: errorResponses[400],
-        401: errorResponses[401]
-      }
-    }),
-    async (c) => {
-      const access = eventsAccess(c.var.services.database, c.var.actor)
-      const filters = c.req.valid("query")
-      const [rows, capabilities] = await Promise.all([
-        listManagedEvents(access, { ...filters, now: new Date() }),
-        getEventManagementCapabilities(access)
-      ])
-      return c.json(
-        {
-          items: rows.map((row) => ({ ...row, startsAt: iso(row.startsAt), endsAt: iso(row.endsAt) })),
-          permissions: permissionsOf(capabilities)
-        },
-        200
-      )
-    }
-  )
-
-  router.openapi(
-    createRoute({
-      method: "get",
-      middleware: requireMember,
-      path: "/events/form-options",
-      operationId: "getEventFormOptions",
-      summary: "What the new Event form may choose from. Refused to a caller who may create no Event.",
-      tags: ["events"],
-      responses: {
-        200: jsonResponse("The options.", FormOptionsSchema),
-        401: errorResponses[401],
-        403: errorResponses[403]
-      }
-    }),
-    async (c) => {
-      const access = eventsAccess(c.var.services.database, c.var.actor)
-      const { canCreate, ...options } = await getEventFormOptions(access)
-      if (!canCreate) return c.json({ code: "FORBIDDEN" as const }, 403)
-      return c.json(options, 200)
-    }
-  )
-
-  router.openapi(
-    createRoute({
-      method: "post",
-      middleware: requireMember,
-      path: "/events",
-      operationId: "createEvent",
-      summary: "Creates a Draft Event, organised by a Group the caller may organise for (any, for Admins).",
-      tags: ["events"],
-      request: jsonBody(EventFormBodySchema),
-      responses: {
-        201: jsonResponse("The new Event.", z.object({ id: z.string() }).openapi("CreatedEvent")),
-        ...commandFailures
-      }
-    }),
-    async (c) => {
-      const access = eventsAccess(c.var.services.database, c.var.actor)
-      const { input, failure } = readForm(c, c.req.valid("json"))
-      if (failure) return failure
-      const result = await withEventPermission(
-        access,
-        { action: "event.create", eventId: null, proposed: { organiserGroupId: input.organiserGroupId ?? null } },
-        (database, actorId) => createEvent(database, { ...input, createdBy: actorId })
-      )
-      if (!result.success) return domainError(c, result.error)
-      return c.json({ id: result.data.id }, 201)
-    }
-  )
-
-  router.openapi(
-    createRoute({
-      method: "get",
-      middleware: requireMember,
-      path: "/events/{eventId}/editor",
-      operationId: "getEventEditor",
-      summary: "An Event as its managers edit it, with the form's options and what deleting it would remove.",
-      description: "404 for an Event the caller may not manage, as for a missing one.",
-      tags: ["events"],
-      request: { params: eventIdParams },
-      responses: {
-        200: jsonResponse("The Event.", EventEditorSchema),
-        401: errorResponses[401],
-        404: errorResponses[404]
-      }
-    }),
-    async (c) => {
-      const access = eventsAccess(c.var.services.database, c.var.actor)
-      const { eventId } = c.req.valid("param")
-      const editor = isUuid(eventId) ? await getEventEditor(access, eventId) : null
-      if (!editor) return c.json({ code: "NOT_FOUND" as const }, 404)
-      const responses = await getEventResponses(access, { eventId })
-      const { canCreate: _canCreate, ...options } = editor.options
-      return c.json(
-        {
-          ...editor,
-          options,
-          responses: responses && {
-            ...responses,
-            responses: responses.responses.map((response) => ({ ...response, respondedAt: iso(response.respondedAt) }))
-          }
-        },
-        200
-      )
-    }
-  )
-
-  router.openapi(
-    createRoute({
-      method: "put",
-      middleware: requireMember,
-      path: "/events/{eventId}",
-      operationId: "updateEvent",
-      summary: "Saves the whole Event form as one change. The status is untouched.",
-      description: "The caller must manage the Event both as it is and as it would be after the change.",
-      tags: ["events"],
-      request: { params: commandEventIdParams, ...jsonBody(EventFormBodySchema) },
-      responses: { ...commandResponses("Saved."), 409: violations }
-    }),
-    async (c) => {
-      const access = eventsAccess(c.var.services.database, c.var.actor)
-      const { eventId } = c.req.valid("param")
-      const { input, failure } = readForm(c, c.req.valid("json"))
-      if (failure) return failure
-      const proposed = {
-        organiserGroupId: input.organiserGroupId ?? null,
-        type: input.type,
-        targets: input.targets ?? []
-      }
-      const result = await withEventPermission(access, { action: "event.update", eventId, proposed }, (database) =>
-        updateEvent(database, { ...input, eventId })
-      )
-      return eventChanged(c, result)
-    }
-  )
-
-  router.openapi(
-    createRoute({
-      method: "post",
-      middleware: requireMember,
-      path: "/events/{eventId}/status",
-      operationId: "changeEventStatus",
-      summary: "Publishes, cancels or reinstates an Event. A Published Event never returns to Draft.",
-      tags: ["events"],
-      request: {
-        params: commandEventIdParams,
-        ...jsonBody(z.object({ status: EventStatusSchema }).openapi("EventStatusChange"))
+      200
+    )
+  })
+  .openapi(getEventFormOptionsRoute, async (c) => {
+    const access = eventsAccess(c.var.services.database, c.var.actor)
+    const { canCreate, ...options } = await getEventFormOptions(access)
+    if (!canCreate) return forbidden(c)
+    return c.json(options, 200)
+  })
+  .openapi(createEventRoute, async (c) => {
+    const access = eventsAccess(c.var.services.database, c.var.actor)
+    const { input, failure } = readForm(c, c.req.valid("json"))
+    if (failure) return failure
+    const result = await withEventPermission(
+      access,
+      { action: "event.create", eventId: null, proposed: { organiserGroupId: input.organiserGroupId ?? null } },
+      (database, actorId) => createEvent(database, { ...input, createdBy: actorId })
+    )
+    if (!result.success) return domainError(c, result.error)
+    return c.json({ id: result.data.id }, 201)
+  })
+  .openapi(getEventEditorRoute, async (c) => {
+    const access = eventsAccess(c.var.services.database, c.var.actor)
+    const { eventId } = c.req.valid("param")
+    const editor = isUuid(eventId) ? await getEventEditor(access, eventId) : null
+    if (!editor) return notFound(c)
+    const responses = await getEventResponses(access, { eventId })
+    const { canCreate: _canCreate, ...options } = editor.options
+    return c.json(
+      {
+        ...editor,
+        options,
+        responses: responses && {
+          ...responses,
+          responses: responses.responses.map((response) => ({ ...response, respondedAt: iso(response.respondedAt) }))
+        }
       },
-      responses: { ...commandResponses("Changed."), 409: violations }
-    }),
-    async (c) => {
-      const access = eventsAccess(c.var.services.database, c.var.actor)
-      const { eventId } = c.req.valid("param")
-      const { status } = c.req.valid("json")
-      const result = await withEventPermission(access, { action: "event.changeStatus", eventId }, (database) =>
-        changeEventStatus(database, { eventId, status })
-      )
-      return eventChanged(c, result)
+      200
+    )
+  })
+  .openapi(updateEventRoute, async (c) => {
+    const access = eventsAccess(c.var.services.database, c.var.actor)
+    const { eventId } = c.req.valid("param")
+    const { input, failure } = readForm(c, c.req.valid("json"))
+    if (failure) return failure
+    const proposed = {
+      organiserGroupId: input.organiserGroupId ?? null,
+      type: input.type,
+      targets: input.targets ?? []
     }
-  )
-
-  router.openapi(
-    createRoute({
-      method: "delete",
-      middleware: requireMember,
-      path: "/events/{eventId}",
-      operationId: "deleteEvent",
-      summary: "Deletes an Event in any status with everything recorded for it; the editor's `impact` says what.",
-      tags: ["events"],
-      request: { params: commandEventIdParams },
-      responses: { ...commandResponses("Deleted."), 409: violations }
-    }),
-    async (c) => {
-      const access = eventsAccess(c.var.services.database, c.var.actor)
-      const { eventId } = c.req.valid("param")
-      const result = await withEventPermission(access, { action: "event.delete", eventId }, (database) =>
-        deleteEvent(database, eventId)
-      )
-      return eventChanged(c, result)
-    }
-  )
-
-  router.openapi(
-    createRoute({
-      method: "put",
-      middleware: requireMember,
-      path: "/events/{eventId}/location",
-      operationId: "setEventLocation",
-      summary: "Changes only an Event's Location, keeping everything else it has.",
-      tags: ["events"],
-      request: {
-        params: commandEventIdParams,
-        ...jsonBody(z.object({ locationId: z.uuid().nullable() }).openapi("EventLocationChange"))
-      },
-      responses: { ...commandResponses("Saved."), 409: violations }
-    }),
-    async (c) => {
-      const access = eventsAccess(c.var.services.database, c.var.actor)
-      const { eventId } = c.req.valid("param")
-      const { locationId } = c.req.valid("json")
-      const result = await withEventPermission(access, { action: "event.update", eventId }, (database) =>
-        setEventLocation(database, { eventId, locationId })
-      )
-      return eventChanged(c, result)
-    }
-  )
-}
+    const result = await withEventPermission(access, { action: "event.update", eventId, proposed }, (database) =>
+      updateEvent(database, { ...input, eventId })
+    )
+    return eventChanged(c, result)
+  })
+  .openapi(changeEventStatusRoute, async (c) => {
+    const access = eventsAccess(c.var.services.database, c.var.actor)
+    const { eventId } = c.req.valid("param")
+    const { status } = c.req.valid("json")
+    const result = await withEventPermission(access, { action: "event.changeStatus", eventId }, (database) =>
+      changeEventStatus(database, { eventId, status })
+    )
+    return eventChanged(c, result)
+  })
+  .openapi(deleteEventRoute, async (c) => {
+    const access = eventsAccess(c.var.services.database, c.var.actor)
+    const { eventId } = c.req.valid("param")
+    const result = await withEventPermission(access, { action: "event.delete", eventId }, (database) =>
+      deleteEvent(database, eventId)
+    )
+    return eventChanged(c, result)
+  })
+  .openapi(setEventLocationRoute, async (c) => {
+    const access = eventsAccess(c.var.services.database, c.var.actor)
+    const { eventId } = c.req.valid("param")
+    const { locationId } = c.req.valid("json")
+    const result = await withEventPermission(access, { action: "event.update", eventId }, (database) =>
+      setEventLocation(database, { eventId, locationId })
+    )
+    return eventChanged(c, result)
+  })

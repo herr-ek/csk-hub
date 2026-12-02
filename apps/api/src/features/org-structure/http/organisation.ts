@@ -18,12 +18,13 @@ export const yearQuery = z.object({
 
 export const readFailures = { 401: errorResponses[401], 403: errorResponses[403] }
 
-/** A router whose operations all live below `/organisation`, behind `organisationManager`. */
+/**
+ * A router whose operations live below `/organisation`. `orgStructureRouter` puts them all behind
+ * `requireMember` and `organisationManager`, so their routes declare no middleware.
+ */
 export function createOrganisationRouter() {
   return createRouter<MemberEnv>()
 }
-
-export type OrganisationRouter = ReturnType<typeof createOrganisationRouter>
 
 /**
  * Admits only those who may manage the organisation, before their input is read. Runs after

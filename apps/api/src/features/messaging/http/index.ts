@@ -1,12 +1,12 @@
 import { createRouter } from "@/core/http"
 import { handleMessagingError } from "./errors"
-import { registerMembershipRoutes } from "./membership"
-import { registerMessagesRoutes } from "./messages"
-import { registerReadingRoutes } from "./reading"
+import { conversationMembershipRouter } from "./membership"
+import { messagesRouter } from "./messages"
+import { conversationReadingRouter } from "./reading"
 
+/** Conversations and their Messages, mounted under `/api/v1`. */
 export const messagingRouter = createRouter()
-
-registerReadingRoutes(messagingRouter)
-registerMessagesRoutes(messagingRouter)
-registerMembershipRoutes(messagingRouter)
-messagingRouter.onError(handleMessagingError)
+  .route("/", conversationReadingRouter)
+  .route("/", messagesRouter)
+  .route("/", conversationMembershipRouter)
+  .onError(handleMessagingError)

@@ -1,6 +1,14 @@
 import { REHEARSAL_KINDS } from "@csk-hub/shared/features/events/model"
-import { createRoute, type RouteHandler, z } from "@hono/zod-openapi"
-import { type ApiRouter, errorResponses, instant, jsonResponse, type MemberEnv, requireMember } from "@/core/http"
+import { $, createRoute, type RouteHandler, z } from "@hono/zod-openapi"
+import {
+  createRouter,
+  errorResponses,
+  instant,
+  jsonResponse,
+  type MemberEnv,
+  notFound,
+  requireMember
+} from "@/core/http"
 import { NullableGroupLabelSchema } from "@/features/org-structure"
 import { getEventManagementCapabilities } from "../access"
 import { getCurrentEventPage, listCurrentUpcomingEvents } from "../calendar/query"
@@ -95,44 +103,17 @@ function isoOrNull(date: Date | null) {
   return date ? date.toISOString() : null
 }
 
-export function registerCalendarRoutes(router: ApiRouter) {
-  router.openapi(
-    createRoute({
-      method: "get",
-      middleware: requireMember,
-      path: "/events",
-      operationId: "listUpcomingEvents",
-      summary: "The caller's upcoming Events: Published and Cancelled ones in their Audience, never a Draft.",
-      tags: ["events"],
-      responses: { 200: jsonResponse("The caller's calendar.", UpcomingEventsSchema), 401: errorResponses[401] }
-    }),
-    async (c) => {
-      const access = eventsAccess(c.var.services.database, c.var.actor)
-      const [{ events }, capabilities] = await Promise.all([
-        listCurrentUpcomingEvents(access, new Date()),
-        getEventManagementCapabilities(access)
-      ])
-      return c.json(
-        {
-          items: events.map((item) => ({
-            ...item,
-            startsAt: iso(item.startsAt),
-            endsAt: iso(item.endsAt),
-            response: item.response && { answer: item.response.answer, respondBy: isoOrNull(item.response.respondBy) }
-          })),
-          permissions: permissionsOf(capabilities)
-        },
-        200
-      )
-    }
-  )
+const listUpcomingEventsRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/events",
+  operationId: "listUpcomingEvents",
+  summary: "The caller's upcoming Events: Published and Cancelled ones in their Audience, never a Draft.",
+  tags: ["events"],
+  responses: { 200: jsonResponse("The caller's calendar.", UpcomingEventsSchema), 401: errorResponses[401] }
+})
 
-  // OpenAPI describes the parameter separately from Hono's UUID matcher.
-  router.openAPIRegistry.registerPath(eventPageRoute)
-  router.get(eventPagePath, requireMember, getEventPage)
-}
-
-const eventPageRoute = createRoute({
+const getEventPageRoute = createRoute({
   method: "get",
   path: "/events/{eventId}",
   operationId: "getEventPage",
@@ -151,14 +132,14 @@ const eventPageRoute = createRoute({
 const eventPagePath = "/events/:eventId{[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}"
 
 const getEventPage: RouteHandler<
-  typeof eventPageRoute,
+  typeof getEventPageRoute,
   MemberEnv,
   Record<string, never>,
   typeof eventPagePath
 > = async (c) => {
   const access = eventsAccess(c.var.services.database, c.var.actor)
   const page = await getCurrentEventPage(access, { eventId: c.req.param("eventId"), now: new Date() })
-  if (!page) return c.json({ code: "NOT_FOUND" as const }, 404)
+  if (!page) return notFound(c)
   const { canManage, responses, ...rest } = page
   return c.json(
     {
@@ -178,3 +159,34 @@ const getEventPage: RouteHandler<
     200
   )
 }
+
+/**
+ * The caller's calendar and an Event's page. The page matches UUIDs only, so it leaves
+ * `/events/managed` and the other fixed paths to the routers after this one.
+ */
+export const calendarRouter = $(
+  createRouter()
+    .openapi(listUpcomingEventsRoute, async (c) => {
+      const access = eventsAccess(c.var.services.database, c.var.actor)
+      const [{ events }, capabilities] = await Promise.all([
+        listCurrentUpcomingEvents(access, new Date()),
+        getEventManagementCapabilities(access)
+      ])
+      return c.json(
+        {
+          items: events.map((item) => ({
+            ...item,
+            startsAt: iso(item.startsAt),
+            endsAt: iso(item.endsAt),
+            response: item.response && { answer: item.response.answer, respondBy: isoOrNull(item.response.respondBy) }
+          })),
+          permissions: permissionsOf(capabilities)
+        },
+        200
+      )
+    })
+    .get(eventPagePath, requireMember, getEventPage)
+)
+
+// OpenAPI describes the page's parameter separately from Hono's UUID matcher.
+calendarRouter.openAPIRegistry.registerPath(getEventPageRoute)

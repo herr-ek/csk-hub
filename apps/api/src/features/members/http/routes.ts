@@ -3,12 +3,13 @@ import { VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/vo
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Database } from "@/core/db"
 import {
-  apiError,
   createRouter,
   errorResponses,
   jsonBody,
   jsonResponse,
+  notFound,
   requireMember,
+  unauthenticated,
   validationFailure
 } from "@/core/http"
 import { findDirectConversation } from "@/features/messaging/reading"
@@ -100,78 +101,77 @@ const ProfileEditorSchema = z.object({ voices: z.array(VoiceDivisionSchema) }).o
 
 const memberPath = z.object({ memberId: z.string() })
 
-const routes = {
-  listMembers: createRoute({
-    method: "get",
-    middleware: requireMember,
-    path: "/members",
-    operationId: "listMembers",
-    summary: "Other active members, searched by name or username.",
-    description: `Numbered pages of ${DIRECTORY_PAGE_SIZE}, ordered by name, because the directory shows page numbers and a member count.`,
-    tags: ["members"],
-    request: {
-      query: z.object({
-        query: z.string().max(200).optional(),
-        page: z.coerce.number().int().optional().openapi({ type: "integer" })
-      })
-    },
-    responses: {
-      200: jsonResponse("One directory page.", MemberDirectorySchema),
-      400: errorResponses[400],
-      401: errorResponses[401]
-    }
-  }),
-  getMemberProfile: createRoute({
-    method: "get",
-    middleware: requireMember,
-    path: "/members/{memberId}",
-    operationId: "getMemberProfile",
-    summary: "An active member's profile with the caller's permissions on it.",
-    tags: ["members"],
-    request: { params: memberPath },
-    responses: {
-      200: jsonResponse("The profile.", MemberProfileViewSchema),
-      401: errorResponses[401],
-      404: errorResponses[404]
-    }
-  }),
-  getProfileEditor: createRoute({
-    method: "get",
-    middleware: requireMember,
-    path: "/members/{memberId}/profile",
-    operationId: "getProfileEditor",
-    summary: "The editable profile details of a member whose profile the caller may edit: only their own.",
-    tags: ["members"],
-    request: { params: memberPath },
-    responses: {
-      200: jsonResponse("The editable details.", ProfileEditorSchema),
-      401: errorResponses[401],
-      403: errorResponses[403],
-      404: errorResponses[404]
-    }
-  }),
-  updateProfile: createRoute({
-    method: "put",
-    middleware: requireMember,
-    path: "/members/{memberId}/profile",
-    operationId: "updateProfile",
-    summary: "Replaces the voices a member can sing. Only the member themself may.",
-    tags: ["members"],
-    request: {
-      params: memberPath,
-      ...jsonBody(
-        z.object({ voices: z.array(VoiceDivisionSchema).max(VOICE_DIVISIONS.length) }).openapi("ProfileUpdate")
-      )
-    },
-    responses: {
-      200: jsonResponse("The saved details.", ProfileEditorSchema),
-      400: errorResponses[400],
-      401: errorResponses[401],
-      403: errorResponses[403],
-      404: errorResponses[404]
-    }
-  })
-}
+const listMembersRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/members",
+  operationId: "listMembers",
+  summary: "Other active members, searched by name or username.",
+  description: `Numbered pages of ${DIRECTORY_PAGE_SIZE}, ordered by name, because the directory shows page numbers and a member count.`,
+  tags: ["members"],
+  request: {
+    query: z.object({
+      query: z.string().max(200).optional(),
+      page: z.coerce.number().int().optional().openapi({ type: "integer" })
+    })
+  },
+  responses: {
+    200: jsonResponse("One directory page.", MemberDirectorySchema),
+    400: errorResponses[400],
+    401: errorResponses[401]
+  }
+})
+
+const getMemberProfileRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/members/{memberId}",
+  operationId: "getMemberProfile",
+  summary: "An active member's profile with the caller's permissions on it.",
+  tags: ["members"],
+  request: { params: memberPath },
+  responses: {
+    200: jsonResponse("The profile.", MemberProfileViewSchema),
+    401: errorResponses[401],
+    404: errorResponses[404]
+  }
+})
+
+const getProfileEditorRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/members/{memberId}/profile",
+  operationId: "getProfileEditor",
+  summary: "The editable profile details of a member whose profile the caller may edit: only their own.",
+  tags: ["members"],
+  request: { params: memberPath },
+  responses: {
+    200: jsonResponse("The editable details.", ProfileEditorSchema),
+    401: errorResponses[401],
+    403: errorResponses[403],
+    404: errorResponses[404]
+  }
+})
+
+const updateProfileRoute = createRoute({
+  method: "put",
+  middleware: requireMember,
+  path: "/members/{memberId}/profile",
+  operationId: "updateProfile",
+  summary: "Replaces the voices a member can sing. Only the member themself may.",
+  tags: ["members"],
+  request: {
+    params: memberPath,
+    ...jsonBody(z.object({ voices: z.array(VoiceDivisionSchema).max(VOICE_DIVISIONS.length) }).openapi("ProfileUpdate"))
+  },
+  responses: {
+    200: jsonResponse("The saved details.", ProfileEditorSchema),
+    400: errorResponses[400],
+    401: errorResponses[401],
+    403: errorResponses[403],
+    404: errorResponses[404]
+  }
+})
 
 type Profile = NonNullable<Awaited<ReturnType<typeof getMemberProfile>>>
 
@@ -223,19 +223,18 @@ async function memberFacts(database: Database, viewerId: string, memberId: strin
 
 /** Member directory, profiles and own-profile editing, mounted under `/api/v1`. */
 export const membersRouter = createRouter()
-  .openapi(routes.listMembers, async (c) => {
+  .openapi(listMembersRoute, async (c) => {
     const { members, ...page } = await listMemberDirectory(c.var.services.database, {
       viewerId: c.var.actor.userId,
       ...c.req.valid("query")
     })
     return c.json({ ...page, items: members }, 200)
   })
-  .openapi(routes.getMemberProfile, async (c) => {
+  .openapi(getMemberProfileRoute, async (c) => {
     const { authorization, actor } = c.var
     const { memberId } = c.req.valid("param")
     const facts = await memberFacts(c.var.services.database, actor.userId, memberId)
-    if (!facts || !authorization.can({ action: "member.read", context: facts.context }))
-      return c.json({ code: "NOT_FOUND" as const }, 404)
+    if (!facts || !authorization.can({ action: "member.read", context: facts.context })) return notFound(c)
     const canReadEmail = authorization.can({ action: "member.readEmail", context: facts.context })
     const canMessage = memberId !== actor.userId
     const profile = await presentProfile(c.var.services.database, facts.profile)
@@ -254,17 +253,17 @@ export const membersRouter = createRouter()
       200
     )
   })
-  .openapi(routes.getProfileEditor, async (c) => {
+  .openapi(getProfileEditorRoute, async (c) => {
     const { authorization, actor } = c.var
     const facts = await memberFacts(c.var.services.database, actor.userId, c.req.valid("param").memberId)
-    if (!facts) return c.json({ code: "NOT_FOUND" as const }, 404)
+    if (!facts) return notFound(c)
     authorization.requirePermission({ action: "member.editProfile", context: facts.context })
     return c.json({ voices: await getOwnVoiceCapabilities(c.var.services.database, actor.userId) }, 200)
   })
-  .openapi(routes.updateProfile, async (c) => {
+  .openapi(updateProfileRoute, async (c) => {
     const { authorization, actor } = c.var
     const facts = await memberFacts(c.var.services.database, actor.userId, c.req.valid("param").memberId)
-    if (!facts) return c.json({ code: "NOT_FOUND" as const }, 404)
+    if (!facts) return notFound(c)
     authorization.requirePermission({ action: "member.editProfile", context: facts.context })
     const result = await saveOwnVoiceCapabilities(
       {
@@ -275,13 +274,11 @@ export const membersRouter = createRouter()
       c.req.valid("json").voices
     )
     if (result.status === "success") return c.json({ voices: result.voices }, 200)
-    if (result.status === "error" && result.error === "inactive-user")
-      return c.json({ code: "UNAUTHENTICATED" as const }, 401)
+    if (result.status === "error" && result.error === "inactive-user") return unauthenticated(c)
     return validationFailure(c, [{ path: ["voices"], code: "invalid_value" }])
   })
-
-membersRouter.onError((error, c) => {
-  // A caller deactivated between authentication and the read counts as signed out, as on the next request.
-  if (error instanceof InactiveViewerError) return apiError(c, 401, "UNAUTHENTICATED")
-  throw error
-})
+  .onError((error, c) => {
+    // A caller deactivated between authentication and the read counts as signed out, as on the next request.
+    if (error instanceof InactiveViewerError) return unauthenticated(c)
+    throw error
+  })

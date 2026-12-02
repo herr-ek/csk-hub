@@ -277,6 +277,23 @@ export const renameGroupConversation = <ThrowOnError extends boolean = false>(op
 export const leaveGroupConversation = <ThrowOnError extends boolean = false>(options: Options<LeaveGroupConversationData, ThrowOnError>): RequestResult<LeaveGroupConversationResponses, LeaveGroupConversationErrors, ThrowOnError> => (options.client ?? client).post<LeaveGroupConversationResponses, LeaveGroupConversationErrors, ThrowOnError>({ url: '/api/v1/conversations/{conversationId}/leave', ...options });
 
 /**
+ * The caller's private Drafts and the Recalled Group Posts they manage, most recently saved first.
+ */
+export const listOwnDrafts = <ThrowOnError extends boolean = false>(options?: Options<ListOwnDraftsData, ThrowOnError>): RequestResult<ListOwnDraftsResponses, ListOwnDraftsErrors, ThrowOnError> => (options?.client ?? client).get<ListOwnDraftsResponses, ListOwnDraftsErrors, ThrowOnError>({ url: '/api/v1/posts/drafts', ...options });
+
+/**
+ * The publishers and audiences the caller may choose for a new Post.
+ */
+export const getPostComposeOptions = <ThrowOnError extends boolean = false>(options?: Options<GetPostComposeOptionsData, ThrowOnError>): RequestResult<GetPostComposeOptionsResponses, GetPostComposeOptionsErrors, ThrowOnError> => (options?.client ?? client).get<GetPostComposeOptionsResponses, GetPostComposeOptionsErrors, ThrowOnError>({ url: '/api/v1/posts/compose-options', ...options });
+
+/**
+ * A Post as the caller may edit it, with the publishers and audiences they may choose.
+ *
+ * The caller's own Draft, a Recalled Group Post they manage, or a published Post they may change. Anything else is 404, including another author's Draft to an Admin.
+ */
+export const getEditablePost = <ThrowOnError extends boolean = false>(options: Options<GetEditablePostData, ThrowOnError>): RequestResult<GetEditablePostResponses, GetEditablePostErrors, ThrowOnError> => (options.client ?? client).get<GetEditablePostResponses, GetEditablePostErrors, ThrowOnError>({ url: '/api/v1/posts/{postId}/edit', ...options });
+
+/**
  * A page of the News feed, newest first, with the caller's unread marks.
  *
  * With `query`, only Posts whose title or body match it, in web-search syntax.
@@ -296,40 +313,6 @@ export const createPost = <ThrowOnError extends boolean = false>(options: Option
         ...options.headers
     }
 });
-
-/**
- * The newest published Posts without their bodies, for overviews.
- */
-export const listLatestPosts = <ThrowOnError extends boolean = false>(options?: Options<ListLatestPostsData, ThrowOnError>): RequestResult<ListLatestPostsResponses, ListLatestPostsErrors, ThrowOnError> => (options?.client ?? client).get<ListLatestPostsResponses, ListLatestPostsErrors, ThrowOnError>({ url: '/api/v1/posts/latest', ...options });
-
-/**
- * The caller's private Drafts and the Recalled Group Posts they manage, most recently saved first.
- */
-export const listOwnDrafts = <ThrowOnError extends boolean = false>(options?: Options<ListOwnDraftsData, ThrowOnError>): RequestResult<ListOwnDraftsResponses, ListOwnDraftsErrors, ThrowOnError> => (options?.client ?? client).get<ListOwnDraftsResponses, ListOwnDraftsErrors, ThrowOnError>({ url: '/api/v1/posts/drafts', ...options });
-
-/**
- * The caller's unread Post count and when it next changes by itself.
- */
-export const getPostUnread = <ThrowOnError extends boolean = false>(options?: Options<GetPostUnreadData, ThrowOnError>): RequestResult<GetPostUnreadResponses, GetPostUnreadErrors, ThrowOnError> => (options?.client ?? client).get<GetPostUnreadResponses, GetPostUnreadErrors, ThrowOnError>({ url: '/api/v1/posts/unread', ...options });
-
-/**
- * The publishers and audiences the caller may choose for a new Post.
- */
-export const getPostComposeOptions = <ThrowOnError extends boolean = false>(options?: Options<GetPostComposeOptionsData, ThrowOnError>): RequestResult<GetPostComposeOptionsResponses, GetPostComposeOptionsErrors, ThrowOnError> => (options?.client ?? client).get<GetPostComposeOptionsResponses, GetPostComposeOptionsErrors, ThrowOnError>({ url: '/api/v1/posts/compose-options', ...options });
-
-/**
- * A published Post with the caller's permissions on it.
- *
- * Drafts, Recalled Posts, discarded Posts and Posts outside the caller's audience are 404.
- */
-export const getPost = <ThrowOnError extends boolean = false>(options: Options<GetPostData, ThrowOnError>): RequestResult<GetPostResponses, GetPostErrors, ThrowOnError> => (options.client ?? client).get<GetPostResponses, GetPostErrors, ThrowOnError>({ url: '/api/v1/posts/{postId}', ...options });
-
-/**
- * A Post as the caller may edit it, with the publishers and audiences they may choose.
- *
- * The caller's own Draft, a Recalled Group Post they manage, or a published Post they may change. Anything else is 404, including another author's Draft to an Admin.
- */
-export const getEditablePost = <ThrowOnError extends boolean = false>(options: Options<GetEditablePostData, ThrowOnError>): RequestResult<GetEditablePostResponses, GetEditablePostErrors, ThrowOnError> => (options.client ?? client).get<GetEditablePostResponses, GetEditablePostErrors, ThrowOnError>({ url: '/api/v1/posts/{postId}/edit', ...options });
 
 /**
  * Saves an unpublished Post the caller may edit, and publishes it when `publish` is true.
@@ -380,9 +363,26 @@ export const discardDraft = <ThrowOnError extends boolean = false>(options: Opti
 });
 
 /**
+ * The caller's unread Post count and when it next changes by itself.
+ */
+export const getPostUnread = <ThrowOnError extends boolean = false>(options?: Options<GetPostUnreadData, ThrowOnError>): RequestResult<GetPostUnreadResponses, GetPostUnreadErrors, ThrowOnError> => (options?.client ?? client).get<GetPostUnreadResponses, GetPostUnreadErrors, ThrowOnError>({ url: '/api/v1/posts/unread', ...options });
+
+/**
  * Records that the caller opened a published Post. Idempotent.
  */
 export const markPostRead = <ThrowOnError extends boolean = false>(options: Options<MarkPostReadData, ThrowOnError>): RequestResult<MarkPostReadResponses, MarkPostReadErrors, ThrowOnError> => (options.client ?? client).post<MarkPostReadResponses, MarkPostReadErrors, ThrowOnError>({ url: '/api/v1/posts/{postId}/read', ...options });
+
+/**
+ * The newest published Posts without their bodies, for overviews.
+ */
+export const listLatestPosts = <ThrowOnError extends boolean = false>(options?: Options<ListLatestPostsData, ThrowOnError>): RequestResult<ListLatestPostsResponses, ListLatestPostsErrors, ThrowOnError> => (options?.client ?? client).get<ListLatestPostsResponses, ListLatestPostsErrors, ThrowOnError>({ url: '/api/v1/posts/latest', ...options });
+
+/**
+ * A published Post with the caller's permissions on it.
+ *
+ * Drafts, Recalled Posts, discarded Posts and Posts outside the caller's audience are 404.
+ */
+export const getPost = <ThrowOnError extends boolean = false>(options: Options<GetPostData, ThrowOnError>): RequestResult<GetPostResponses, GetPostErrors, ThrowOnError> => (options.client ?? client).get<GetPostResponses, GetPostErrors, ThrowOnError>({ url: '/api/v1/posts/{postId}', ...options });
 
 /**
  * The caller's upcoming Events: Published and Cancelled ones in their Audience, never a Draft.
@@ -597,6 +597,83 @@ export const respondToEvent = <ThrowOnError extends boolean = false>(options: Op
 export const getAdminOverview = <ThrowOnError extends boolean = false>(options?: Options<GetAdminOverviewData, ThrowOnError>): RequestResult<GetAdminOverviewResponses, GetAdminOverviewErrors, ThrowOnError> => (options?.client ?? client).get<GetAdminOverviewResponses, GetAdminOverviewErrors, ThrowOnError>({ url: '/api/v1/admin/overview', ...options });
 
 /**
+ * Every singer by Choir and Section, for the Choirs and voices page.
+ */
+export const getChoirsRoster = <ThrowOnError extends boolean = false>(options?: Options<GetChoirsRosterData, ThrowOnError>): RequestResult<GetChoirsRosterResponses, GetChoirsRosterErrors, ThrowOnError> => (options?.client ?? client).get<GetChoirsRosterResponses, GetChoirsRosterErrors, ThrowOnError>({ url: '/api/v1/organisation/choirs', ...options });
+
+/**
+ * The Board's Positions in one Organisational year.
+ */
+export const getBoardRoster = <ThrowOnError extends boolean = false>(options?: Options<GetBoardRosterData, ThrowOnError>): RequestResult<GetBoardRosterResponses, GetBoardRosterErrors, ThrowOnError> => (options?.client ?? client).get<GetBoardRosterResponses, GetBoardRosterErrors, ThrowOnError>({ url: '/api/v1/organisation/board', ...options });
+
+/**
+ * Each Choir's Positions, the annual ones for this year and next, and the Stämföräldrar.
+ */
+export const getChoirPositionsRoster = <ThrowOnError extends boolean = false>(options?: Options<GetChoirPositionsRosterData, ThrowOnError>): RequestResult<GetChoirPositionsRosterResponses, GetChoirPositionsRosterErrors, ThrowOnError> => (options?.client ?? client).get<GetChoirPositionsRosterResponses, GetChoirPositionsRosterErrors, ThrowOnError>({ url: '/api/v1/organisation/choir-positions', ...options });
+
+/**
+ * Places a singer in the Choir's Section that sings their Voice, joining the Choir if need be.
+ */
+export const placeSinger = <ThrowOnError extends boolean = false>(options: Options<PlaceSingerData, ThrowOnError>): RequestResult<PlaceSingerResponses, PlaceSingerErrors, ThrowOnError> => (options.client ?? client).post<PlaceSingerResponses, PlaceSingerErrors, ThrowOnError>({
+    url: '/api/v1/organisation/choirs/{choirId}/singers',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Changes a singer's Voice in the Choir from a day, moving them to another Section if it sings it.
+ */
+export const changeSingerVoice = <ThrowOnError extends boolean = false>(options: Options<ChangeSingerVoiceData, ThrowOnError>): RequestResult<ChangeSingerVoiceResponses, ChangeSingerVoiceErrors, ThrowOnError> => (options.client ?? client).put<ChangeSingerVoiceResponses, ChangeSingerVoiceErrors, ThrowOnError>({
+    url: '/api/v1/organisation/choirs/{choirId}/singers/{userId}/voice',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Ends a singer's place in the Choir and its Section after their last day.
+ */
+export const leaveChoir = <ThrowOnError extends boolean = false>(options: Options<LeaveChoirData, ThrowOnError>): RequestResult<LeaveChoirResponses, LeaveChoirErrors, ThrowOnError> => (options.client ?? client).post<LeaveChoirResponses, LeaveChoirErrors, ThrowOnError>({
+    url: '/api/v1/organisation/choirs/{choirId}/singers/{userId}/leave',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Gives a Position a holder from a day, replacing whoever holds it then.
+ *
+ * An annual Position is named by its year, the first one filled in the current or next year sets up that year. Others name their Choir, Section or gig group.
+ */
+export const fillPosition = <ThrowOnError extends boolean = false>(options: Options<FillPositionData, ThrowOnError>): RequestResult<FillPositionResponses, FillPositionErrors, ThrowOnError> => (options.client ?? client).post<FillPositionResponses, FillPositionErrors, ThrowOnError>({
+    url: '/api/v1/organisation/positions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Leaves a Position vacant after a holder's last day, or removes a holder who has not begun.
+ */
+export const endAppointment = <ThrowOnError extends boolean = false>(options: Options<EndAppointmentData, ThrowOnError>): RequestResult<EndAppointmentResponses, EndAppointmentErrors, ThrowOnError> => (options.client ?? client).post<EndAppointmentResponses, EndAppointmentErrors, ThrowOnError>({
+    url: '/api/v1/organisation/appointments/{appointmentId}/end',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Every committee of a year with its members and what it is missing, then the ongoing Groups.
  */
 export const getCommitteesRoster = <ThrowOnError extends boolean = false>(options?: Options<GetCommitteesRosterData, ThrowOnError>): RequestResult<GetCommitteesRosterResponses, GetCommitteesRosterErrors, ThrowOnError> => (options?.client ?? client).get<GetCommitteesRosterResponses, GetCommitteesRosterErrors, ThrowOnError>({ url: '/api/v1/organisation/committees', ...options });
@@ -744,83 +821,6 @@ export const recordAppointment = <ThrowOnError extends boolean = false>(options:
  */
 export const correctAppointment = <ThrowOnError extends boolean = false>(options: Options<CorrectAppointmentData, ThrowOnError>): RequestResult<CorrectAppointmentResponses, CorrectAppointmentErrors, ThrowOnError> => (options.client ?? client).put<CorrectAppointmentResponses, CorrectAppointmentErrors, ThrowOnError>({
     url: '/api/v1/organisation/appointments/{appointmentId}',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Every singer by Choir and Section, for the Choirs and voices page.
- */
-export const getChoirsRoster = <ThrowOnError extends boolean = false>(options?: Options<GetChoirsRosterData, ThrowOnError>): RequestResult<GetChoirsRosterResponses, GetChoirsRosterErrors, ThrowOnError> => (options?.client ?? client).get<GetChoirsRosterResponses, GetChoirsRosterErrors, ThrowOnError>({ url: '/api/v1/organisation/choirs', ...options });
-
-/**
- * The Board's Positions in one Organisational year.
- */
-export const getBoardRoster = <ThrowOnError extends boolean = false>(options?: Options<GetBoardRosterData, ThrowOnError>): RequestResult<GetBoardRosterResponses, GetBoardRosterErrors, ThrowOnError> => (options?.client ?? client).get<GetBoardRosterResponses, GetBoardRosterErrors, ThrowOnError>({ url: '/api/v1/organisation/board', ...options });
-
-/**
- * Each Choir's Positions, the annual ones for this year and next, and the Stämföräldrar.
- */
-export const getChoirPositionsRoster = <ThrowOnError extends boolean = false>(options?: Options<GetChoirPositionsRosterData, ThrowOnError>): RequestResult<GetChoirPositionsRosterResponses, GetChoirPositionsRosterErrors, ThrowOnError> => (options?.client ?? client).get<GetChoirPositionsRosterResponses, GetChoirPositionsRosterErrors, ThrowOnError>({ url: '/api/v1/organisation/choir-positions', ...options });
-
-/**
- * Places a singer in the Choir's Section that sings their Voice, joining the Choir if need be.
- */
-export const placeSinger = <ThrowOnError extends boolean = false>(options: Options<PlaceSingerData, ThrowOnError>): RequestResult<PlaceSingerResponses, PlaceSingerErrors, ThrowOnError> => (options.client ?? client).post<PlaceSingerResponses, PlaceSingerErrors, ThrowOnError>({
-    url: '/api/v1/organisation/choirs/{choirId}/singers',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Changes a singer's Voice in the Choir from a day, moving them to another Section if it sings it.
- */
-export const changeSingerVoice = <ThrowOnError extends boolean = false>(options: Options<ChangeSingerVoiceData, ThrowOnError>): RequestResult<ChangeSingerVoiceResponses, ChangeSingerVoiceErrors, ThrowOnError> => (options.client ?? client).put<ChangeSingerVoiceResponses, ChangeSingerVoiceErrors, ThrowOnError>({
-    url: '/api/v1/organisation/choirs/{choirId}/singers/{userId}/voice',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Ends a singer's place in the Choir and its Section after their last day.
- */
-export const leaveChoir = <ThrowOnError extends boolean = false>(options: Options<LeaveChoirData, ThrowOnError>): RequestResult<LeaveChoirResponses, LeaveChoirErrors, ThrowOnError> => (options.client ?? client).post<LeaveChoirResponses, LeaveChoirErrors, ThrowOnError>({
-    url: '/api/v1/organisation/choirs/{choirId}/singers/{userId}/leave',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Gives a Position a holder from a day, replacing whoever holds it then.
- *
- * An annual Position is named by its year, the first one filled in the current or next year sets up that year. Others name their Choir, Section or gig group.
- */
-export const fillPosition = <ThrowOnError extends boolean = false>(options: Options<FillPositionData, ThrowOnError>): RequestResult<FillPositionResponses, FillPositionErrors, ThrowOnError> => (options.client ?? client).post<FillPositionResponses, FillPositionErrors, ThrowOnError>({
-    url: '/api/v1/organisation/positions',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Leaves a Position vacant after a holder's last day, or removes a holder who has not begun.
- */
-export const endAppointment = <ThrowOnError extends boolean = false>(options: Options<EndAppointmentData, ThrowOnError>): RequestResult<EndAppointmentResponses, EndAppointmentErrors, ThrowOnError> => (options.client ?? client).post<EndAppointmentResponses, EndAppointmentErrors, ThrowOnError>({
-    url: '/api/v1/organisation/appointments/{appointmentId}/end',
     ...options,
     headers: {
         'Content-Type': 'application/json',

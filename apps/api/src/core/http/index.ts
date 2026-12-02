@@ -7,6 +7,10 @@ export {
   domainErrorCode,
   domainErrorResponse,
   errorResponses,
+  forbidden,
+  internalError,
+  notFound,
+  unauthenticated,
   ValidationErrorSchema,
   type ValidationIssue,
   validationFailure,
@@ -25,4 +29,4 @@ export type {
   ResolvedRequest
 } from "./request-context"
 export { createRequestResolver } from "./resolve-request"
-export { type ApiRouter, createRouter, handleApiError } from "./router"
+export { createRouter, handleApiError } from "./router"
