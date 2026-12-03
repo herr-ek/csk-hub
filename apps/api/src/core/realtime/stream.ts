@@ -85,6 +85,8 @@ export async function streamActivity(
     clearTimeout(stopTimer)
     if (broker.isOpen) broker.destroy()
   }
+  // Not Hono's streamSSE: its writes wait for the client, so a slow reader would stall this loop
+  // instead of being dropped. See "Why the stream doesn't use Hono's `streamSSE`" in the README.
   const stream = new ReadableStream<Uint8Array>(
     {
       async start(controller) {

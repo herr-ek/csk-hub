@@ -107,8 +107,12 @@ still apply. Two kinds of response are built that way and so don't carry `X-Requ
 - Better Auth's own responses (`/api/auth/*` and the OAuth discovery document). They are logged
   with an ID.
 - The event stream (`/api/realtime/events`) when it opens or answers `unavailable`, because
-  `core/realtime/stream.ts` builds its own `Response`. It isn't logged either (see above). Its 204,
-  for a caller without a session or a host without Redis, does carry the header.
+  `core/realtime/stream.ts` builds its own `Response`. It doesn't use Hono's `streamSSE`, which
+  would block on slow readers and set the wrong headers; see "Why the stream doesn't use Hono's
+  `streamSSE`" in
+  [the realtime guide](../apps/api/src/core/realtime/README.md#why-the-stream-doesnt-use-honos-streamsse).
+  It isn't logged either (see above). Its 204, for a caller without a session or a host without
+  Redis, does carry the header.
 
 ## Contract generation
 
