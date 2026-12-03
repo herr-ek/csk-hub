@@ -12,6 +12,7 @@ import {
   notFound,
   requireMember,
   validationFailure,
+  validationHook,
   zodIssues
 } from "@/core/http"
 import { GroupLabelSchema, NullableGroupLabelSchema } from "@/features/org-structure"
@@ -25,7 +26,6 @@ import { eventChanged, eventsAccess, iso, permissionsOf } from "./context"
 import { EventFormBodySchema, eventFormSchema } from "./event-input"
 import { EventResponsesSchema } from "./responses"
 import {
-  commandEventIdParams,
   commandFailures,
   EventStatusSchema,
   EventTypeSchema,
@@ -114,10 +114,6 @@ const EventEditorSchema = z
   })
   .openapi("EventEditor")
 
-function isUuid(value: string) {
-  return z.uuid().safeParse(value).success
-}
-
 /** The Event form as the module's input, or the 400 explaining why there is none. */
 function readForm(c: Context, body: z.infer<typeof EventFormBodySchema>) {
   const parsed = eventFormSchema.safeParse(body)
@@ -194,7 +190,7 @@ const updateEventRoute = createRoute({
   summary: "Saves the whole Event form as one change. The status is untouched.",
   description: "The caller must manage the Event both as it is and as it would be after the change.",
   tags: ["events"],
-  request: { params: commandEventIdParams, ...jsonBody(EventFormBodySchema) },
+  request: { params: eventIdParams, ...jsonBody(EventFormBodySchema) },
   responses: { ...commandResponses("Saved."), 409: violations }
 })
 
@@ -206,7 +202,7 @@ const changeEventStatusRoute = createRoute({
   summary: "Publishes, cancels or reinstates an Event. A Published Event never returns to Draft.",
   tags: ["events"],
   request: {
-    params: commandEventIdParams,
+    params: eventIdParams,
     ...jsonBody(z.object({ status: EventStatusSchema }).openapi("EventStatusChange"))
   },
   responses: { ...commandResponses("Changed."), 409: violations }
@@ -219,7 +215,7 @@ const deleteEventRoute = createRoute({
   operationId: "deleteEvent",
   summary: "Deletes an Event in any status with everything recorded for it; the editor's `impact` says what.",
   tags: ["events"],
-  request: { params: commandEventIdParams },
+  request: { params: eventIdParams },
   responses: { ...commandResponses("Deleted."), 409: violations }
 })
 
@@ -231,7 +227,7 @@ const setEventLocationRoute = createRoute({
   summary: "Changes only an Event's Location, keeping everything else it has.",
   tags: ["events"],
   request: {
-    params: commandEventIdParams,
+    params: eventIdParams,
     ...jsonBody(z.object({ locationId: z.uuid().nullable() }).openapi("EventLocationChange"))
   },
   responses: { ...commandResponses("Saved."), 409: violations }
@@ -272,25 +268,29 @@ export const eventManagementRouter = createRouter()
     if (!result.success) return domainError(c, result.error)
     return c.json({ id: result.data.id }, 201)
   })
-  .openapi(getEventEditorRoute, async (c) => {
-    const access = eventsAccess(c.var.services.database, c.var.actor)
-    const { eventId } = c.req.valid("param")
-    const editor = isUuid(eventId) ? await getEventEditor(access, eventId) : null
-    if (!editor) return notFound(c)
-    const responses = await getEventResponses(access, { eventId })
-    const { canCreate: _canCreate, ...options } = editor.options
-    return c.json(
-      {
-        ...editor,
-        options,
-        responses: responses && {
-          ...responses,
-          responses: responses.responses.map((response) => ({ ...response, respondedAt: iso(response.respondedAt) }))
-        }
-      },
-      200
-    )
-  })
+  .openapi(
+    getEventEditorRoute,
+    async (c) => {
+      const access = eventsAccess(c.var.services.database, c.var.actor)
+      const { eventId } = c.req.valid("param")
+      const editor = await getEventEditor(access, eventId)
+      if (!editor) return notFound(c)
+      const responses = await getEventResponses(access, { eventId })
+      const { canCreate: _canCreate, ...options } = editor.options
+      return c.json(
+        {
+          ...editor,
+          options,
+          responses: responses && {
+            ...responses,
+            responses: responses.responses.map((response) => ({ ...response, respondedAt: iso(response.respondedAt) }))
+          }
+        },
+        200
+      )
+    },
+    validationHook({ invalidParams: notFound })
+  )
   .openapi(updateEventRoute, async (c) => {
     const access = eventsAccess(c.var.services.database, c.var.actor)
     const { eventId } = c.req.valid("param")

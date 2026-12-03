@@ -715,157 +715,6 @@ export type PostView = NewsFeedEntry & {
     revision: number | null;
 };
 
-/**
- * Soonest first; an Event stays upcoming until it has ended.
- */
-export type UpcomingEvents = {
-    items: Array<UpcomingEvent>;
-    permissions: EventManagementCapabilities;
-};
-
-export type UpcomingEvent = {
-    id: string;
-    title: string;
-    type: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
-    /**
-     * Set exactly on a Rehearsal.
-     */
-    rehearsalKind: 'ChoirRehearsal' | 'ExtraRehearsal' | 'SectionalRehearsal' | 'Rehearsal' | null;
-    status: 'Published' | 'Cancelled';
-    startsAt: string;
-    endsAt: string;
-    allDay: boolean;
-    /**
-     * The Event's own location text when set, otherwise its Location's name.
-     */
-    location: string | null;
-    /**
-     * Set exactly on a Published Event that collects Responses; `answer` is the caller's.
-     */
-    response: {
-        answer: 'Yes' | 'No' | 'Maybe' | null;
-        respondBy: string | null;
-    } | null;
-};
-
-/**
- * UI hints; every operation checks again.
- */
-export type EventManagementCapabilities = {
-    /**
-     * May create an Event: an Admin, or an organiser of some Group.
-     */
-    create: boolean;
-    /**
-     * May administer every Event, the Locations and the Absence reasons.
-     */
-    administer: boolean;
-    /**
-     * May use the Rehearsal schedule.
-     */
-    scheduleRehearsals: boolean;
-};
-
-/**
- * An Event as its Audience reads it. A Gig's external contact is never part of it.
- */
-export type EventPage = {
-    id: string;
-    title: string;
-    type: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
-    rehearsalKind: 'ChoirRehearsal' | 'ExtraRehearsal' | 'SectionalRehearsal' | 'Rehearsal' | null;
-    status: 'Published' | 'Cancelled';
-    /**
-     * An Event description: the editor's document (ProseMirror JSON) with emphasis, lists and links; null when empty.
-     */
-    description: {
-        [key: string]: unknown;
-    } | null;
-    startsAt: string;
-    endsAt: string;
-    allDay: boolean;
-    callTime: string | null;
-    locationText: string | null;
-    location: {
-        name: string;
-        address: string | null;
-        mapUrl: string | null;
-    } | null;
-    organiserGroup: {
-        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
-        name: string | null;
-        organisationYear: number | null;
-        choirName: string | null;
-        sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
-    } | null;
-    details: Array<{
-        label: string;
-        value: string;
-    }>;
-    leaderName: string | null;
-    responsibleName: string | null;
-    costInfo: string | null;
-    /**
-     * Unsorted; empty means everyone in CSK.
-     */
-    targets: Array<{
-        group: {
-            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
-            name: string | null;
-            organisationYear: number | null;
-            choirName: string | null;
-            sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
-        } | null;
-        voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
-    }>;
-    /**
-     * UI hints; every operation checks again.
-     */
-    permissions: {
-        /**
-         * May open the Event's management page.
-         */
-        manage: boolean;
-        /**
-         * In the Audience of a Published Event that has not started.
-         */
-        respond: boolean;
-    };
-    /**
-     * Null when the Event collects no Responses. Never carries others' comments or reasons.
-     */
-    responses: {
-        mode: 'None' | 'ResponseRequired' | 'ResponseRequiredStrict' | 'Registration';
-        respondBy: string | null;
-        own: {
-            answer: 'Yes' | 'No' | 'Maybe';
-            comment: string | null;
-            absenceReasonId: string | null;
-            reasonText: string | null;
-            respondedAt: string;
-            late: boolean;
-        } | null;
-        /**
-         * The Absence reasons the caller may pick: the active ones and the one they already gave.
-         */
-        reasons: Array<{
-            id: string;
-            label: string;
-        }>;
-        /**
-         * Names per answer; null on a Rehearsal for those who do not manage it.
-         */
-        summary: {
-            byAnswer: {
-                Yes: Array<string>;
-                No: Array<string>;
-                Maybe: Array<string>;
-            };
-            notAnswered: number;
-        } | null;
-    } | null;
-};
-
 export type ManagedEvents = {
     items: Array<ManagedEvent>;
     permissions: EventManagementCapabilities;
@@ -896,6 +745,24 @@ export type ManagedEvent = {
         } | null;
         voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
     }>;
+};
+
+/**
+ * UI hints; every operation checks again.
+ */
+export type EventManagementCapabilities = {
+    /**
+     * May create an Event: an Admin, or an organiser of some Group.
+     */
+    create: boolean;
+    /**
+     * May administer every Event, the Locations and the Absence reasons.
+     */
+    administer: boolean;
+    /**
+     * May use the Rehearsal schedule.
+     */
+    scheduleRehearsals: boolean;
 };
 
 /**
@@ -1208,6 +1075,139 @@ export type EventResponseInput = {
      * The caller's own reason; only with No.
      */
     reasonText?: string;
+};
+
+/**
+ * Soonest first; an Event stays upcoming until it has ended.
+ */
+export type UpcomingEvents = {
+    items: Array<UpcomingEvent>;
+    permissions: EventManagementCapabilities;
+};
+
+export type UpcomingEvent = {
+    id: string;
+    title: string;
+    type: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+    /**
+     * Set exactly on a Rehearsal.
+     */
+    rehearsalKind: 'ChoirRehearsal' | 'ExtraRehearsal' | 'SectionalRehearsal' | 'Rehearsal' | null;
+    status: 'Published' | 'Cancelled';
+    startsAt: string;
+    endsAt: string;
+    allDay: boolean;
+    /**
+     * The Event's own location text when set, otherwise its Location's name.
+     */
+    location: string | null;
+    /**
+     * Set exactly on a Published Event that collects Responses; `answer` is the caller's.
+     */
+    response: {
+        answer: 'Yes' | 'No' | 'Maybe' | null;
+        respondBy: string | null;
+    } | null;
+};
+
+/**
+ * An Event as its Audience reads it. A Gig's external contact is never part of it.
+ */
+export type EventPage = {
+    id: string;
+    title: string;
+    type: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+    rehearsalKind: 'ChoirRehearsal' | 'ExtraRehearsal' | 'SectionalRehearsal' | 'Rehearsal' | null;
+    status: 'Published' | 'Cancelled';
+    /**
+     * An Event description: the editor's document (ProseMirror JSON) with emphasis, lists and links; null when empty.
+     */
+    description: {
+        [key: string]: unknown;
+    } | null;
+    startsAt: string;
+    endsAt: string;
+    allDay: boolean;
+    callTime: string | null;
+    locationText: string | null;
+    location: {
+        name: string;
+        address: string | null;
+        mapUrl: string | null;
+    } | null;
+    organiserGroup: {
+        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+        name: string | null;
+        organisationYear: number | null;
+        choirName: string | null;
+        sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    } | null;
+    details: Array<{
+        label: string;
+        value: string;
+    }>;
+    leaderName: string | null;
+    responsibleName: string | null;
+    costInfo: string | null;
+    /**
+     * Unsorted; empty means everyone in CSK.
+     */
+    targets: Array<{
+        group: {
+            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+            name: string | null;
+            organisationYear: number | null;
+            choirName: string | null;
+            sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        } | null;
+        voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+    }>;
+    /**
+     * UI hints; every operation checks again.
+     */
+    permissions: {
+        /**
+         * May open the Event's management page.
+         */
+        manage: boolean;
+        /**
+         * In the Audience of a Published Event that has not started.
+         */
+        respond: boolean;
+    };
+    /**
+     * Null when the Event collects no Responses. Never carries others' comments or reasons.
+     */
+    responses: {
+        mode: 'None' | 'ResponseRequired' | 'ResponseRequiredStrict' | 'Registration';
+        respondBy: string | null;
+        own: {
+            answer: 'Yes' | 'No' | 'Maybe';
+            comment: string | null;
+            absenceReasonId: string | null;
+            reasonText: string | null;
+            respondedAt: string;
+            late: boolean;
+        } | null;
+        /**
+         * The Absence reasons the caller may pick: the active ones and the one they already gave.
+         */
+        reasons: Array<{
+            id: string;
+            label: string;
+        }>;
+        /**
+         * Names per answer; null on a Rehearsal for those who do not manage it.
+         */
+        summary: {
+            byAnswer: {
+                Yes: Array<string>;
+                No: Array<string>;
+                Maybe: Array<string>;
+            };
+            notAnswered: number;
+        } | null;
+    } | null;
 };
 
 export type AdminOverview = {
@@ -3408,6 +3408,68 @@ export type GetPostResponses = {
 
 export type GetPostResponse = GetPostResponses[keyof GetPostResponses];
 
+export type ListManagedEventsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        when?: 'upcoming' | 'past';
+        status?: 'Draft' | 'Published' | 'Cancelled';
+        type?: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+    };
+    url: '/api/v1/events/managed';
+};
+
+export type ListManagedEventsErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type ListManagedEventsError = ListManagedEventsErrors[keyof ListManagedEventsErrors];
+
+export type ListManagedEventsResponses = {
+    /**
+     * The manageable Events.
+     */
+    200: ManagedEvents;
+};
+
+export type ListManagedEventsResponse = ListManagedEventsResponses[keyof ListManagedEventsResponses];
+
+export type GetEventFormOptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/events/form-options';
+};
+
+export type GetEventFormOptionsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type GetEventFormOptionsError = GetEventFormOptionsErrors[keyof GetEventFormOptionsErrors];
+
+export type GetEventFormOptionsResponses = {
+    /**
+     * The options.
+     */
+    200: EventFormOptions;
+};
+
+export type GetEventFormOptionsResponse = GetEventFormOptionsResponses[keyof GetEventFormOptionsResponses];
+
 export type ListUpcomingEventsData = {
     body?: never;
     path?: never;
@@ -3473,6 +3535,37 @@ export type CreateEventResponses = {
 };
 
 export type CreateEventResponse = CreateEventResponses[keyof CreateEventResponses];
+
+export type GetEventEditorData = {
+    body?: never;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/editor';
+};
+
+export type GetEventEditorErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetEventEditorError = GetEventEditorErrors[keyof GetEventEditorErrors];
+
+export type GetEventEditorResponses = {
+    /**
+     * The Event.
+     */
+    200: EventEditor;
+};
+
+export type GetEventEditorResponse = GetEventEditorResponses[keyof GetEventEditorResponses];
 
 export type DeleteEventData = {
     body?: never;
@@ -3590,99 +3683,6 @@ export type UpdateEventResponses = {
 };
 
 export type UpdateEventResponse = UpdateEventResponses[keyof UpdateEventResponses];
-
-export type ListManagedEventsData = {
-    body?: never;
-    path?: never;
-    query?: {
-        when?: 'upcoming' | 'past';
-        status?: 'Draft' | 'Published' | 'Cancelled';
-        type?: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
-    };
-    url: '/api/v1/events/managed';
-};
-
-export type ListManagedEventsErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-};
-
-export type ListManagedEventsError = ListManagedEventsErrors[keyof ListManagedEventsErrors];
-
-export type ListManagedEventsResponses = {
-    /**
-     * The manageable Events.
-     */
-    200: ManagedEvents;
-};
-
-export type ListManagedEventsResponse = ListManagedEventsResponses[keyof ListManagedEventsResponses];
-
-export type GetEventFormOptionsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/events/form-options';
-};
-
-export type GetEventFormOptionsErrors = {
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-};
-
-export type GetEventFormOptionsError = GetEventFormOptionsErrors[keyof GetEventFormOptionsErrors];
-
-export type GetEventFormOptionsResponses = {
-    /**
-     * The options.
-     */
-    200: EventFormOptions;
-};
-
-export type GetEventFormOptionsResponse = GetEventFormOptionsResponses[keyof GetEventFormOptionsResponses];
-
-export type GetEventEditorData = {
-    body?: never;
-    path: {
-        eventId: string;
-    };
-    query?: never;
-    url: '/api/v1/events/{eventId}/editor';
-};
-
-export type GetEventEditorErrors = {
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The resource does not exist or is not visible to the current User.
-     */
-    404: ApiError;
-};
-
-export type GetEventEditorError = GetEventEditorErrors[keyof GetEventEditorErrors];
-
-export type GetEventEditorResponses = {
-    /**
-     * The Event.
-     */
-    200: EventEditor;
-};
-
-export type GetEventEditorResponse = GetEventEditorResponses[keyof GetEventEditorResponses];
 
 export type ChangeEventStatusData = {
     body: EventStatusChange;
