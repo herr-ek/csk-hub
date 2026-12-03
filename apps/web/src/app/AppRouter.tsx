@@ -1,6 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query"
-import { createRouter, type RouterHistory } from "@tanstack/react-router"
+import { createRouter, type RouterHistory, RouterProvider } from "@tanstack/react-router"
+import { useEffect, useRef } from "react"
 import { reloadSession, sessionQuery, sessionScope } from "@/core/auth/session"
+import { useLocale } from "@/core/i18n/I18nProvider"
+import { type Translator, useTranslations } from "@/core/i18n/translations"
 import { NotFoundScreen, PendingScreen, RouteError } from "./AppLayouts"
 import { routeTree } from "./routeTree.gen"
 
@@ -30,14 +33,19 @@ export function stringifySearch(search: Record<string, unknown>): string {
 
 /**
  * The web app's router. A link's destination code and data load on intent (hover, focus or touch);
- * cached data decides freshness, so the router keeps no separate preload cache.
+ * cached data decides freshness, so the router keeps no separate preload cache. `t` translates the
+ * pages' titles; `AppRouterProvider` keeps it in the active locale.
  */
-export function createAppRouter(queryClient: QueryClient, notifySessionChange: () => void, history?: RouterHistory) {
+export function createAppRouter(
+  queryClient: QueryClient,
+  notifySessionChange: () => void,
+  { t, history }: { t: Translator; history?: RouterHistory }
+) {
   let recovery: Promise<void> | undefined
   const router = createRouter({
     routeTree,
     history,
-    context: { queryClient, reauthenticate, sessionChanged },
+    context: { queryClient, reauthenticate, sessionChanged, t },
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
     defaultPendingMs: 150,
@@ -71,8 +79,24 @@ export function createAppRouter(queryClient: QueryClient, notifySessionChange: (
   return router
 }
 
+type AppRouter = ReturnType<typeof createAppRouter>
+
+/** Renders the router with the active locale's translator, and retitles the page when the locale changes. */
+export function AppRouterProvider({ router }: { router: AppRouter }) {
+  const t = useTranslations()
+  const locale = useLocale()
+  const titled = useRef(locale)
+  useEffect(() => {
+    if (titled.current === locale) return
+    titled.current = locale
+    // Runs each route's `head` again, with the new translator; the reads come from the cache.
+    void router.invalidate()
+  }, [router, locale])
+  return <RouterProvider router={router} context={{ t }} />
+}
+
 declare module "@tanstack/react-router" {
   interface Register {
-    router: ReturnType<typeof createAppRouter>
+    router: AppRouter
   }
 }

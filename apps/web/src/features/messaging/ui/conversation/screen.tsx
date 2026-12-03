@@ -49,7 +49,7 @@ export function ConversationScreen({
   return (
     <main className={screenClass}>
       <div>
-        <PageBreadcrumb route="messages" current={conversation.otherMemberName ?? t("formerMember")} />
+        <PageBreadcrumb current={conversation.otherMemberName ?? t("formerMember")} />
         <div className="mt-2 flex items-start justify-between gap-3">
           <h1 className="min-w-0 wrap-break-word font-heading text-2xl font-semibold">
             {conversation.kind === "direct" && conversation.otherMemberProfileId ? (
@@ -161,7 +161,7 @@ export function ConversationScreenSkeleton() {
   return (
     <main className={screenClass} aria-busy="true">
       <div>
-        <PageBreadcrumb route="messages" current={<Skeleton className="h-4 w-24" />} />
+        <PageBreadcrumb current={<Skeleton className="h-4 w-24" />} />
         <Skeleton className="mt-3 h-8 w-44" />
       </div>
       <div className={cn(paneClass, "flex flex-col justify-end gap-3 rounded-xl border bg-card p-4")}>

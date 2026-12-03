@@ -3,6 +3,7 @@ import { QueryClient } from "@tanstack/react-query"
 import { createMemoryHistory, isNotFound } from "@tanstack/react-router"
 import { registerDom } from "@test/dom"
 import { sessionQuery } from "@/core/auth/session"
+import { getTranslator } from "@/core/i18n/messages"
 import { createAppRouter } from "./AppRouter"
 
 // The router runs as in the browser. No API answers: a page that loads data shows its error.
@@ -22,7 +23,10 @@ const admin = { user: { id: "admin-1", role: "admin" } }
 async function open(path: string, session: typeof member | null) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   queryClient.setQueryData(sessionQuery.queryKey, session as never)
-  const router = createAppRouter(queryClient, () => {}, createMemoryHistory({ initialEntries: [path] }))
+  const router = createAppRouter(queryClient, () => {}, {
+    t: getTranslator("en"),
+    history: createMemoryHistory({ initialEntries: [path] })
+  })
   await router.load()
   const refusal = router.state.matches.map((match) => match.error).find(isNotFound)
   return {

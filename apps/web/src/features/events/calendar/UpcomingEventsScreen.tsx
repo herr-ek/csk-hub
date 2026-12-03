@@ -2,7 +2,6 @@ import { EVENT_TYPES, type EventType, stockholmInstant } from "@csk-hub/shared/f
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { usePageTitle } from "@/core/navigation/page-title"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Skeleton } from "@/shared/ui/base/skeleton"
@@ -32,7 +31,6 @@ export function UpcomingEventsScreen({ type }: { type: EventType | undefined }) 
   const t = useTranslations("Events.calendar")
   const routes = useTranslations("Navigation.routes")
   const format = useFormatter()
-  usePageTitle(routes("events"))
   // Only the types the User has coming up are worth offering, plus the one already chosen.
   const types = EVENT_TYPES.filter((value) => value === type || upcoming.some((event) => event.type === value))
   const months = groupByDay(type ? upcoming.filter((event) => event.type === type) : upcoming)

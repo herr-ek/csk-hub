@@ -2,7 +2,6 @@ import { useSuspenseInfiniteQuery, useSuspenseQuery } from "@tanstack/react-quer
 import { getRouteApi, Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { usePageTitle } from "@/core/navigation/page-title"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Badge } from "@/shared/ui/base/badge"
@@ -69,7 +68,6 @@ function OwnDrafts() {
 
 export function NewsScreen() {
   const t = useTranslations("Posts")
-  usePageTitle(t("title"))
   const query = newsRoute.useSearch().query ?? ""
   const { data, hasNextPage, fetchNextPage, isFetchingNextPage } = useSuspenseInfiniteQuery(newsFeedQuery(query))
   const namedTargets = useNamedTargets()

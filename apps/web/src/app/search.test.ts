@@ -3,6 +3,7 @@ import { QueryClient } from "@tanstack/react-query"
 import { createMemoryHistory } from "@tanstack/react-router"
 import { registerDom } from "@test/dom"
 import { sessionQuery } from "@/core/auth/session"
+import { getTranslator } from "@/core/i18n/messages"
 import { createAppRouter, parseSearch, stringifySearch } from "./AppRouter"
 
 // The router runs as in the browser. No API answers: a page that loads data shows its error.
@@ -18,7 +19,10 @@ afterAll(() => {
 function appRouter(path = "/", session: { user: { id: string; role: string } } | null = null) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   queryClient.setQueryData(sessionQuery.queryKey, session as never)
-  return createAppRouter(queryClient, () => {}, createMemoryHistory({ initialEntries: [path] }))
+  return createAppRouter(queryClient, () => {}, {
+    t: getTranslator("en"),
+    history: createMemoryHistory({ initialEntries: [path] })
+  })
 }
 
 test("links build the addresses the pages have always used", () => {

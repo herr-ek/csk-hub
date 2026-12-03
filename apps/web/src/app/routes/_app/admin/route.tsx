@@ -7,6 +7,7 @@ import { forbidden, MissingOrForbidden } from "@/app/AppLayouts"
  * before any page loads; the API refuses them again. The session's role only shapes navigation.
  */
 export const Route = createFileRoute("/_app/admin")({
+  staticData: { crumb: "admin" },
   beforeLoad: ({ context }) => {
     if (!hasAdminRole(context.session.user.role)) throw forbidden()
   },
