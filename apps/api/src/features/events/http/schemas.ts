@@ -26,7 +26,11 @@ export const NullableEventDocumentSchema = z.record(z.string(), z.unknown()).nul
     "An Event description: the editor's document (ProseMirror JSON) with emphasis, lists and links; null when empty."
 })
 
-export const commandEventIdParams = z.object({ eventId: z.uuid() })
+/**
+ * An Event's id. A command answers a malformed one with `VALIDATION_FAILED`; a read answers it
+ * 404 like a missing Event (`invalidParams: notFound`).
+ */
+export const eventIdParams = z.object({ eventId: z.uuid() })
 
 export const whenQuery = z.enum(["upcoming", "past"]).default("upcoming")
 
@@ -53,5 +57,3 @@ export const ManagementCapabilitiesSchema = z
   .openapi("EventManagementCapabilities", { description: "UI hints; every operation checks again." })
 
 export const TargetSchema = z.object({ group: NullableGroupLabelSchema, voiceFamily: VoiceFamilySchema.nullable() })
-
-export const eventIdParams = z.object({ eventId: z.string() })
