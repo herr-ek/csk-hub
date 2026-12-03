@@ -7,6 +7,7 @@ import { isUnauthenticated, isUnavailable } from "@/core/api-client/result"
 import { reloadSession } from "@/core/auth/session"
 import { loginPath } from "@/core/navigation/navigation-utils"
 
+/** What every route's `beforeLoad` and `loader` receive; the root route adds the session. */
 export type RouterContext = {
   queryClient: QueryClient
   reauthenticate: () => Promise<void>
@@ -59,9 +60,18 @@ export async function requireCapability(
 
 const uuid = z.uuid()
 
-/** Rejects a malformed ID in the address before asking the API. */
-export function requireUuid(value: string | undefined) {
+/**
+ * Parses a UUID path parameter, in a route's `params.parse`: a malformed ID in the address renders
+ * "Page not found" without asking the API. Route guards and capability gates run first, so
+ * outsiders get the same answer for any ID.
+ */
+export function parseUuid(value: string) {
   const result = uuid.safeParse(value)
   if (!result.success) throw notFound()
   return result.data
+}
+
+/** Keeps a page's search parameters as the router parsed them: plain strings, and lists for repeated keys. */
+export function routeSearch(search: Record<string, string | string[] | undefined>) {
+  return search
 }

@@ -30,8 +30,8 @@ function featureOwning(file: string): string | null {
 /**
  * Subfeature entrypoints are legitimate targets, so a path counts as public when the
  * directory it names has an `index.ts`. A (sub)feature's `queries` module is public too: route
- * loaders import query options through it, apart from the screens they load lazily. Anything
- * else is a deep implementation import.
+ * loaders import query options through it, so the screens stay in the chunk the router loads on
+ * demand. Anything else is a deep implementation import.
  */
 function isEntrypoint(sourceRoot: string, feature: string, subpath: string): boolean {
   if (/(^|\/)queries$/.test(subpath)) return existsSync(join(root, sourceRoot, "features", feature, `${subpath}.ts`))

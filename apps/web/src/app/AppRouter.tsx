@@ -1,15 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query"
-import { createRoute, createRouter } from "@tanstack/react-router"
+import { createRouter, type RouterHistory } from "@tanstack/react-router"
 import { reloadSession, sessionQuery, sessionScope } from "@/core/auth/session"
-import { appLayout, appPages, NotFoundScreen, PendingScreen, publicLayout, RouteError, rootRoute } from "./AppLayouts"
-import { publicRoutes, signedInRoutes } from "./routes"
-
-const unknownPath = createRoute({ getParentRoute: () => appPages, path: "$", component: NotFoundScreen })
-
-const routeTree = rootRoute.addChildren([
-  appLayout.addChildren([appPages.addChildren([...signedInRoutes(appPages), unknownPath])]),
-  publicLayout.addChildren(publicRoutes(publicLayout))
-])
+import { NotFoundScreen, PendingScreen, RouteError } from "./AppLayouts"
+import { routeTree } from "./routeTree.gen"
 
 /**
  * Query strings stay plain strings, as the pages and their bookmarks have always used them. A
@@ -37,10 +30,11 @@ export function stringifySearch(search: Record<string, unknown>): string {
  * The web app's router. A link's destination code and data load on intent (hover, focus or touch);
  * cached data decides freshness, so the router keeps no separate preload cache.
  */
-export function createAppRouter(queryClient: QueryClient, notifySessionChange: () => void) {
+export function createAppRouter(queryClient: QueryClient, notifySessionChange: () => void, history?: RouterHistory) {
   let recovery: Promise<void> | undefined
   const router = createRouter({
     routeTree,
+    history,
     context: { queryClient, reauthenticate, sessionChanged },
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
