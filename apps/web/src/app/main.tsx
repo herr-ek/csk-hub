@@ -4,7 +4,6 @@ import "./globals.css"
 import { defaultLocale } from "@csk-hub/shared/core/i18n/locales"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { RouterProvider } from "@tanstack/react-router"
-import { ThemeProvider } from "@wrksz/themes"
 import { lazy, StrictMode, Suspense } from "react"
 import { createRoot } from "react-dom/client"
 import { browserApiClient } from "@/core/api-client/browser"
@@ -13,6 +12,7 @@ import { sessionQuery } from "@/core/auth/session"
 import { connectSessionSync } from "@/core/auth/session-sync"
 import { applyDocumentLocale, I18nProvider, loadMessages } from "@/core/i18n/I18nProvider"
 import { readBrowserLocaleCookie, writeBrowserLocaleCookie } from "@/core/i18n/locale-cookie"
+import { watchTheme } from "@/core/theme/theme"
 import { Toaster } from "@/shared/ui/base/toast"
 import { createAppRouter } from "./AppRouter"
 import { createQueryClient } from "./query-client"
@@ -27,6 +27,7 @@ const queryClient = createQueryClient()
 const router = createAppRouter(queryClient)
 const sessionSync = connectSessionSync({ queryClient, router, apiClient: browserApiClient })
 import.meta.hot?.dispose(sessionSync.disconnect)
+import.meta.hot?.dispose(watchTheme())
 
 /**
  * The signed-in User's saved locale, or null when signed out or when it can't be read in time.
@@ -59,10 +60,8 @@ createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <I18nProvider initial={{ locale, messages }}>
-        <ThemeProvider>
-          <RouterProvider router={router} context={{ sessionSync }} />
-          <Toaster />
-        </ThemeProvider>
+        <RouterProvider router={router} context={{ sessionSync }} />
+        <Toaster />
         <Suspense fallback={null}>
           <Analytics />
         </Suspense>
