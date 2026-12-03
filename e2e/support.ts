@@ -28,7 +28,7 @@ export const skeletons = (page: Page) => page.locator('[data-slot="skeleton"]')
 
 /** Makes the browser's own locale choice, as the locale switcher would. */
 export async function chooseLocale(page: Page, locale: "sv" | "en" | "de") {
-  await page.context().addCookies([{ name: "NEXT_LOCALE", value: locale, url: E2E_ORIGIN }])
+  await page.context().addCookies([{ name: "LOCALE", value: locale, url: E2E_ORIGIN }])
 }
 
 /** Clicks a button that calls Better Auth, waiting out its rate limits on the stack. */
