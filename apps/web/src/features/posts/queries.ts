@@ -9,7 +9,6 @@ import {
 } from "@csk-hub/api-client"
 import { infiniteQueryOptions, type QueryClient, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect } from "react"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import { read } from "@/core/api-client/result"
 
 /** Every Posts read, so a Posts change refreshes them together. */
@@ -38,7 +37,7 @@ export function newsFeedQuery(query: string) {
     queryKey: [...newsFeedQueryKey, query],
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) => {
-      const page = await read(listNewsFeed({ client, query: { query: query || undefined, cursor: pageParam } }))
+      const page = await read(listNewsFeed({ query: { query: query || undefined, cursor: pageParam } }))
       return { ...page, items: page.items.map(published) }
     },
     getNextPageParam: (page) => page.nextCursor ?? undefined
@@ -48,15 +47,14 @@ export function newsFeedQuery(query: string) {
 export const ownDraftsQuery = queryOptions({
   queryKey: [...postsQueryKey, "drafts"],
   queryFn: async () =>
-    (await read(listOwnDrafts({ client }))).items.map((draft) => ({ ...draft, savedAt: new Date(draft.savedAt) }))
+    (await read(listOwnDrafts())).items.map((draft) => ({ ...draft, savedAt: new Date(draft.savedAt) }))
 })
 
 const LATEST_POSTS_LIMIT = 3
 
 export const latestPostsQuery = queryOptions({
   queryKey: [...postsQueryKey, "latest", LATEST_POSTS_LIMIT],
-  queryFn: async () =>
-    (await read(listLatestPosts({ client, query: { limit: LATEST_POSTS_LIMIT } }))).items.map(published)
+  queryFn: async () => (await read(listLatestPosts({ query: { limit: LATEST_POSTS_LIMIT } }))).items.map(published)
 })
 
 export function latestPostsQueryFromCache(queryClient: QueryClient) {
@@ -75,7 +73,7 @@ export function latestPostsQueryFromCache(queryClient: QueryClient) {
 export function postQuery(postId: string) {
   return queryOptions({
     queryKey: [...postsQueryKey, "post", postId],
-    queryFn: async () => published(await read(getPost({ client, path: { postId } })))
+    queryFn: async () => published(await read(getPost({ path: { postId } })))
   })
 }
 
@@ -83,7 +81,7 @@ export function editablePostQuery(postId: string) {
   return queryOptions({
     queryKey: [...postsQueryKey, "edit", postId],
     queryFn: async () => {
-      const { post, options } = await read(getEditablePost({ client, path: { postId } }))
+      const { post, options } = await read(getEditablePost({ path: { postId } }))
       return { post: { ...post, savedAt: new Date(post.savedAt) }, options }
     }
   })
@@ -91,13 +89,13 @@ export function editablePostQuery(postId: string) {
 
 export const composeOptionsQuery = queryOptions({
   queryKey: [...postsQueryKey, "compose-options"],
-  queryFn: () => read(getPostComposeOptions({ client }))
+  queryFn: () => read(getPostComposeOptions())
 })
 
 export const postUnreadQuery = queryOptions({
   queryKey: postUnreadQueryKey,
   queryFn: async () => {
-    const unread = await read(getPostUnread({ client }))
+    const unread = await read(getPostUnread())
     return { count: unread.count, nextChangeAt: unread.nextChangeAt ? Date.parse(unread.nextChangeAt) : null }
   }
 })

@@ -1,10 +1,9 @@
 import { removePushSubscription } from "@csk-hub/api-client"
-import { browserApiClient } from "@/core/api-client/browser"
 import { authClient } from "@/core/auth/auth-client"
 
 /** Removes only the signed-in User's binding for this endpoint; false when there was none. */
 async function revokePushBindingBeforeLogout(endpoint: string) {
-  const { data } = await removePushSubscription({ client: browserApiClient, body: { endpoint } })
+  const { data } = await removePushSubscription({ body: { endpoint } })
   if (!data) throw new Error("The push binding could not be revoked")
   return data.removed
 }

@@ -1,13 +1,14 @@
 import "@fontsource-variable/inter"
 import "@fontsource-variable/geist-mono"
 import "./globals.css"
+import { client } from "@csk-hub/api-client"
 import { defaultLocale } from "@csk-hub/shared/core/i18n/locales"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { RouterProvider } from "@tanstack/react-router"
 import { ThemeProvider } from "@wrksz/themes"
 import { lazy, StrictMode, Suspense } from "react"
 import { createRoot } from "react-dom/client"
-import { browserApiClient, reloadSessionOnUnauthenticatedCommand } from "@/core/api-client/browser"
+import { configureBrowserApiClient } from "@/core/api-client/browser"
 import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { sessionQuery } from "@/core/auth/session"
 import { applyDocumentLocale, I18nProvider, loadMessages } from "@/core/i18n/I18nProvider"
@@ -32,7 +33,7 @@ const sessionChanges = new BroadcastChannel("csk-hub:session-change")
 const router = createAppRouter(queryClient, () => sessionChanges.postMessage(null))
 sessionChanges.addEventListener("message", () => void queryClient.refetchQueries({ queryKey: sessionQuery.queryKey }))
 import.meta.hot?.dispose(() => sessionChanges.close())
-reloadSessionOnUnauthenticatedCommand(browserApiClient, onUnauthenticated)
+configureBrowserApiClient(client, onUnauthenticated)
 
 /**
  * The signed-in User's saved locale, or null when signed out or when it can't be read in time.

@@ -13,10 +13,10 @@ mock.module("@/core/navigation/Routing", () => ({ ...navigation, useAppRouter: (
 mock.module("@/core/i18n/translations", () => ({ useTranslations: () => (key: string) => key }))
 // The real command runs; only the network below the generated client is replaced.
 const startConversation = mock(async (_body: unknown) => Response.json({ conversationId: "group-1" }))
-const { browserApiClient } = await import("@/core/api-client/browser")
-const original = browserApiClient.getConfig()
+const { client } = await import("@csk-hub/api-client")
+const original = client.getConfig()
 beforeEach(() => {
-  browserApiClient.setConfig({
+  client.setConfig({
     baseUrl: "http://hub.test",
     fetch: Object.assign(
       async (input: RequestInfo | URL, init?: RequestInit) => startConversation(await new Request(input, init).json()),
@@ -24,7 +24,7 @@ beforeEach(() => {
     )
   })
 })
-afterEach(() => browserApiClient.setConfig(original))
+afterEach(() => client.setConfig(original))
 
 // Keep the real form and action state; replace only dialog presentation and member search.
 function Container({ children }: { children?: ReactNode }) {

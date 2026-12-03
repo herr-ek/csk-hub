@@ -2,7 +2,6 @@ import { createEvent, type EventForm as EventFormBody } from "@csk-hub/api-clien
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { DEFAULT_PARTICIPATION_MODE, EVENT_TYPES, type EventType } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
@@ -23,7 +22,7 @@ export function NewEventScreen() {
   const router = useAppRouter()
   usePageTitle(t("newPage.title"))
   const action = useEventAction(
-    (formData) => createEvent({ client, body: readEventForm(formData) as EventFormBody }),
+    (formData) => createEvent({ body: readEventForm(formData) as EventFormBody }),
     (created) => {
       if (created) router.push(eventManagementPath(created.id))
     }

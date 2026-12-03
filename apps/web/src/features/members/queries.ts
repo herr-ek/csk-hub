@@ -1,6 +1,5 @@
 import { getMemberProfile, getProfileEditor, listMembers } from "@csk-hub/api-client"
 import { queryOptions } from "@tanstack/react-query"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import { read } from "@/core/api-client/result"
 
 /** Every members read: saving a profile refreshes them all. */
@@ -10,7 +9,7 @@ export const membersQueryKey = ["members"] as const
 export function memberProfileQuery(memberId: string) {
   return queryOptions({
     queryKey: [...membersQueryKey, "profile", memberId],
-    queryFn: () => read(getMemberProfile({ client, path: { memberId } }))
+    queryFn: () => read(getMemberProfile({ path: { memberId } }))
   })
 }
 
@@ -18,7 +17,7 @@ export function memberProfileQuery(memberId: string) {
 export function profileEditorQuery(memberId: string) {
   return queryOptions({
     queryKey: [...membersQueryKey, "profile-editor", memberId],
-    queryFn: async () => (await read(getProfileEditor({ client, path: { memberId } }))).voices
+    queryFn: async () => (await read(getProfileEditor({ path: { memberId } }))).voices
   })
 }
 
@@ -37,6 +36,6 @@ export function directorySearch(search: Record<string, unknown>): DirectorySearc
 export function directoryQuery(search: DirectorySearch) {
   return queryOptions({
     queryKey: [...membersQueryKey, "directory", search],
-    queryFn: () => read(listMembers({ client, query: search }))
+    queryFn: () => read(listMembers({ query: search }))
   })
 }

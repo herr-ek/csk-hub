@@ -2,7 +2,6 @@ import { setEventLocation } from "@csk-hub/api-client"
 import type { EventStatus } from "@csk-hub/shared/features/events/model"
 import { useQueryClient } from "@tanstack/react-query"
 import { useOptimistic, useTransition } from "react"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import { sendCommand } from "@/core/api-client/command"
 import { useTranslations } from "@/core/i18n/translations"
 import { Link } from "@/core/navigation/Routing"
@@ -99,7 +98,7 @@ function RehearsalRow({ row, locations }: { row: Row; locations: Location[] }) {
     startTransition(async () => {
       setLocationId(next)
       const { state } = await sendCommand(
-        setEventLocation({ client, path: { eventId: row.id }, body: { locationId: next || null } }),
+        setEventLocation({ path: { eventId: row.id }, body: { locationId: next || null } }),
         EVENT_COMMAND
       )
       if (state.status === "success") {

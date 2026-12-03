@@ -3,7 +3,6 @@ import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { useQueryClient } from "@tanstack/react-query"
 import { type FormEvent, useState, useTransition } from "react"
-import { browserApiClient } from "@/core/api-client/browser"
 import { useTranslations } from "@/core/i18n/translations"
 import { Link } from "@/core/navigation/Routing"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
@@ -19,7 +18,6 @@ type SaveState =
 async function saveVoices(memberId: string, voices: VoiceDivision[]): Promise<SaveState> {
   try {
     const { data, response } = await updateProfile({
-      client: browserApiClient,
       path: { memberId },
       body: { voices }
     })
