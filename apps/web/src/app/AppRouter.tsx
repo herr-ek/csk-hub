@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query"
 import { createRouter, type RouterHistory } from "@tanstack/react-router"
-import { reloadSession, sessionQuery, sessionScope } from "@/core/auth/session"
+import type { SessionSync } from "@/core/auth/session-sync"
 import { NotFoundScreen, PendingScreen, RouteError } from "./AppLayouts"
 import { routeTree } from "./routeTree.gen"
 
@@ -30,14 +30,14 @@ export function stringifySearch(search: Record<string, unknown>): string {
 
 /**
  * The web app's router. A link's destination code and data load on intent (hover, focus or touch);
- * cached data decides freshness, so the router keeps no separate preload cache.
+ * cached data decides freshness, so the router keeps no separate preload cache. `RouterProvider`
+ * adds `sessionSync` to the context (`connectSessionSync` needs the router first).
  */
-export function createAppRouter(queryClient: QueryClient, notifySessionChange: () => void, history?: RouterHistory) {
-  let recovery: Promise<void> | undefined
-  const router = createRouter({
+export function createAppRouter(queryClient: QueryClient, history?: RouterHistory) {
+  return createRouter({
     routeTree,
     history,
-    context: { queryClient, reauthenticate, sessionChanged },
+    context: { queryClient, sessionSync: undefined as unknown as SessionSync },
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
     defaultPendingMs: 150,
@@ -48,27 +48,6 @@ export function createAppRouter(queryClient: QueryClient, notifySessionChange: (
     parseSearch,
     stringifySearch
   })
-
-  function reauthenticate() {
-    recovery ??= recover().finally(() => {
-      recovery = undefined
-    })
-    return recovery
-  }
-
-  async function recover() {
-    const previous = sessionScope(queryClient.getQueryData(sessionQuery.queryKey))
-    const session = await reloadSession(queryClient)
-    // A changed scope already rechecks routing when the session query succeeds.
-    if (previous === sessionScope(session)) await router.invalidate()
-  }
-
-  async function sessionChanged() {
-    notifySessionChange()
-    await reloadSession(queryClient)
-  }
-
-  return router
 }
 
 declare module "@tanstack/react-router" {
