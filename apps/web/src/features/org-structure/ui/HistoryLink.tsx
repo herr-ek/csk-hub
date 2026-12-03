@@ -1,7 +1,6 @@
+import { Link } from "@tanstack/react-router"
 import { HistoryIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/Routing"
-import { groupHistoryPath } from "@/features/org-structure/ui/command-state"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { cn } from "@/shared/utils"
 
@@ -15,7 +14,8 @@ export function HistoryLink({
   const t = useTranslations("OrgAdmin.history")
   return (
     <Link
-      href={groupHistoryPath(groupId)}
+      to="/admin/group-history/$groupId"
+      params={{ groupId: groupId }}
       aria-label={name ? t("linkFor", { name }) : undefined}
       className={cn(buttonVariants({ variant: "ghost", size: name ? "icon-xs" : "sm" }))}
     >

@@ -1,29 +1,23 @@
 import { EVENT_STATUSES, EVENT_TYPES } from "@csk-hub/shared/features/events/model"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link, useAppRouter, usePathname } from "@/core/navigation/Routing"
 import { SelectField } from "@/shared/forms/fields"
 import { buttonVariants } from "@/shared/ui/base/button"
 import type { EventListFilters } from "../../queries"
 
 /** Filters live in the address, so a filtered list can be linked and reloaded. */
-export function eventListSearch(filters: EventListFilters) {
-  const params = new URLSearchParams()
-  if (filters.when === "past") params.set("when", "past")
-  if (filters.status) params.set("status", filters.status)
-  if (filters.type) params.set("type", filters.type)
-  const search = params.toString()
-  return search ? `?${search}` : ""
+function filterSearch({ when, status, type }: EventListFilters) {
+  return { when: when === "past" ? ("past" as const) : undefined, status, type }
 }
 
 export function EventFilters({ filters }: { filters: EventListFilters }) {
   const t = useTranslations("Events.list")
   const types = useTranslations("Events.types")
   const statuses = useTranslations("Events.statuses")
-  const router = useAppRouter()
-  const pathname = usePathname()
+  const navigate = useNavigate()
 
   const apply = (next: Partial<EventListFilters>) => {
-    router.replace(`${pathname}${eventListSearch({ ...filters, ...next })}`)
+    void navigate({ to: ".", search: filterSearch({ ...filters, ...next }), replace: true })
   }
 
   return (
@@ -32,7 +26,8 @@ export function EventFilters({ filters }: { filters: EventListFilters }) {
         {(["upcoming", "past"] as const).map((when) => (
           <Link
             key={when}
-            href={`${pathname}${eventListSearch({ ...filters, when })}`}
+            to="."
+            search={filterSearch({ ...filters, when })}
             aria-current={filters.when === when ? "page" : undefined}
             className={buttonVariants({ variant: filters.when === when ? "secondary" : "ghost", size: "sm" })}
           >

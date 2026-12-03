@@ -1,6 +1,12 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useQuery, useQueryErrorResetBoundary } from "@tanstack/react-query"
-import { type ErrorComponentProps, type NotFoundRouteProps, notFound, Outlet, useRouter } from "@tanstack/react-router"
+import {
+  type ErrorComponentProps,
+  Link,
+  type NotFoundRouteProps,
+  notFound,
+  Outlet,
+  useRouter
+} from "@tanstack/react-router"
 import { useEffect } from "react"
 import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { isUnavailable } from "@/core/api-client/result"
@@ -10,7 +16,6 @@ import { saveLocalePreference } from "@/core/i18n/locale-preference"
 import { LocaleSwitcher } from "@/core/i18n/locale-switcher"
 import { useTranslations } from "@/core/i18n/translations"
 import { AppNavigation, AppQuickAccessBar } from "@/core/navigation/app-navigation"
-import { Link } from "@/core/navigation/Routing"
 import type { UnreadSources } from "@/core/navigation/unread-sources"
 import type { AffectedReads } from "@/core/realtime/ActivityConnection"
 import { ActivitySubscription } from "@/core/realtime/ActivitySubscription"
@@ -102,7 +107,7 @@ function ErrorScreen({ title, description, retry }: { title: string; description
               {t("retry")}
             </button>
           ) : null}
-          <Link href={ROUTES.home} className={buttonVariants({ variant: retry ? "outline" : "default" })}>
+          <Link to="/" className={buttonVariants({ variant: retry ? "outline" : "default" })}>
             {t("home")}
           </Link>
         </EmptyContent>

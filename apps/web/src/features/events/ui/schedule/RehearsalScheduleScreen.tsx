@@ -2,17 +2,15 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { useSearchParams } from "@/core/navigation/Routing"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { Skeleton } from "@/shared/ui/base/skeleton"
-import { rehearsalScheduleQuery, scheduleFilters } from "../../queries"
+import { type ScheduleFilters as Filters, rehearsalScheduleQuery } from "../../queries"
 import { RehearsalGenerator } from "./RehearsalGenerator"
 import { ScheduledRehearsals } from "./ScheduledRehearsals"
 import { ScheduleFilters } from "./ScheduleFilters"
 
 /** The Rehearsal schedule: the Series generator above the Choirs' Series Rehearsals. */
-export function RehearsalScheduleScreen() {
-  const filters = scheduleFilters(Object.fromEntries(useSearchParams()))
+export function RehearsalScheduleScreen({ filters }: { filters: Filters }) {
   const { data: schedule } = useSuspenseQuery(rehearsalScheduleQuery(filters))
   const t = useTranslations("Events.schedule")
   const format = useFormatter()

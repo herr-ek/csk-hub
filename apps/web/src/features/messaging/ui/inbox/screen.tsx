@@ -1,8 +1,7 @@
-import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { UserRoundIcon, UsersRoundIcon } from "lucide-react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/Routing"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { inboxQuery } from "../../queries"
@@ -28,7 +27,8 @@ export function MessagesScreen() {
           {conversations.map((conversation) => (
             <li key={conversation.id}>
               <Link
-                href={conversationPath(conversation.id)}
+                to="/messages/$conversationId"
+                params={{ conversationId: conversation.id }}
                 className="block rounded-xl border bg-card p-4 transition-colors hover:bg-accent"
               >
                 <div className="flex items-start justify-between gap-3">

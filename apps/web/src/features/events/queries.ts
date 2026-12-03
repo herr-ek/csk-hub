@@ -15,8 +15,7 @@ import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 import { browserApiClient as client } from "@/core/api-client/browser"
 import { type QueryData, read } from "@/core/api-client/result"
-
-type Search = Record<string, string | string[] | undefined>
+import { firstSearchParam, searchParam } from "@/core/navigation/search"
 
 type Dated<T> = Omit<T, "startsAt" | "endsAt"> & { startsAt: Date; endsAt: Date }
 
@@ -28,13 +27,11 @@ function dateOrNull(value: string | null) {
   return value ? new Date(value) : null
 }
 
-function one(search: Search, name: string) {
-  const value = search[name]
-  return typeof value === "string" ? value : undefined
-}
-
 /** Every Events read, so an Events change refreshes them together. */
 export const eventsQueryKey = ["events"] as const
+
+/** The Events page's address: `?type=` shows only Events of that type. */
+export const upcomingEventsSearch = z.object({ type: firstSearchParam(z.enum(EVENT_TYPES)) })
 
 /** The caller's upcoming Events and their Events capabilities. */
 export const upcomingEventsQuery = queryOptions({
@@ -83,11 +80,18 @@ export type EventListFilters = {
   type?: EventType
 }
 
-/** The filters an address asks for; anything unknown is ignored. */
-export function eventListFilters(search: Search): EventListFilters {
-  const status = EVENT_STATUSES.find((value) => value === one(search, "status"))
-  const type = EVENT_TYPES.find((value) => value === one(search, "type"))
-  return { when: one(search, "when") === "past" ? "past" : "upcoming", status, type }
+const when = searchParam(z.enum(["upcoming", "past"]))
+
+/** The management list's address: `?when=past`, `?status=` and `?type=` filter it. */
+export const eventListSearch = z.object({
+  when,
+  status: searchParam(z.enum(EVENT_STATUSES)),
+  type: searchParam(z.enum(EVENT_TYPES))
+})
+
+/** The filters an address asks for; the list shows upcoming Events unless it asks for past ones. */
+export function eventListFilters({ when, status, type }: z.output<typeof eventListSearch>): EventListFilters {
+  return { when: when ?? "upcoming", status, type }
 }
 
 /** The Events the caller may manage, and their Events capabilities. */
@@ -151,15 +155,12 @@ export type AbsenceReasonRow = QueryData<typeof absenceReasonsQuery>[number]
 
 export type ScheduleFilters = { when: "upcoming" | "past"; choirGroupId?: string }
 
-const uuid = z.uuid()
+/** The rehearsal schedule's address: `?when=past` and `?choir=<choir group ID>` filter it. */
+export const scheduleSearch = z.object({ when, choir: searchParam(z.uuid()) })
 
-/** The schedule's filters an address asks for; anything unknown is ignored. */
-export function scheduleFilters(search: Search): ScheduleFilters {
-  const choir = one(search, "choir")
-  return {
-    when: one(search, "when") === "past" ? "past" : "upcoming",
-    choirGroupId: choir && uuid.safeParse(choir).success ? choir : undefined
-  }
+/** The schedule's filters an address asks for; upcoming rehearsals unless it asks for past ones. */
+export function scheduleFilters({ when, choir }: z.output<typeof scheduleSearch>): ScheduleFilters {
+  return { when: when ?? "upcoming", choirGroupId: choir }
 }
 
 export function rehearsalScheduleQuery({ when, choirGroupId }: ScheduleFilters) {

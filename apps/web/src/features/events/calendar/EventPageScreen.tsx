@@ -1,11 +1,10 @@
 import { answersFor, byPresentValue, stockholmInstant } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { Link } from "@/core/navigation/Routing"
-import { eventManagementPath } from "@/features/events/ui/command-state"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/content-page"
@@ -36,7 +35,11 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
           <PageBreadcrumb route="events" current={page.title} />
         </div>
         {page.permissions.manage ? (
-          <Link href={eventManagementPath(page.id)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <Link
+            to="/events/manage/$eventId"
+            params={{ eventId: page.id }}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
             {t("edit")}
           </Link>
         ) : null}

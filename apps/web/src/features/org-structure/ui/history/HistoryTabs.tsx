@@ -1,10 +1,9 @@
 import { GROUP_POLICIES, type IsoDate, positionCodeKey, shiftDate } from "@csk-hub/shared/core/org-structure"
 import type { GroupHistory } from "@csk-hub/shared/features/org-structure/model"
 import { type TenureStatus, tenureStatus, yearLabel, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
+import { Link } from "@tanstack/react-router"
 import { type ReactNode, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/Routing"
-import { groupHistoryPath } from "@/features/org-structure/ui/command-state"
 import { Badge } from "@/shared/ui/base/badge"
 import { Input } from "@/shared/ui/base/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/base/tabs"
@@ -94,7 +93,8 @@ function Positions({ history }: { history: GroupHistory }) {
                 note={labels(positionCodeKey(tenure.positionCode))}
                 action={
                   <Link
-                    href={groupHistoryPath(tenure.contextGroupId)}
+                    to="/admin/group-history/$groupId"
+                    params={{ groupId: tenure.contextGroupId }}
                     className="shrink-0 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
                   >
                     {groupLabel(tenure.contextLabel)}
@@ -201,7 +201,8 @@ function HistoryRecord({
         <p className="flex flex-wrap items-center gap-2">
           {active ? (
             <Link
-              href={`/members/${encodeURIComponent(userId)}`}
+              to="/members/$memberId"
+              params={{ memberId: userId }}
               className="font-medium underline-offset-4 hover:underline"
             >
               {name}

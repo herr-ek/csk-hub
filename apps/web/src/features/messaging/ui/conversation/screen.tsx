@@ -1,11 +1,9 @@
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
-import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { Fragment } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { memberProfilePath } from "@/core/navigation/navigation-utils"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
-import { Link } from "@/core/navigation/Routing"
 import { Message, MessageContent, MessageGroup } from "@/shared/ui/base/message"
 import {
   MessageScroller,
@@ -55,7 +53,11 @@ export function ConversationScreen({
         <div className="mt-2 flex items-start justify-between gap-3">
           <h1 className="min-w-0 wrap-break-word font-heading text-2xl font-semibold">
             {conversation.kind === "direct" && conversation.otherMemberProfileId ? (
-              <Link href={memberProfilePath(conversation.otherMemberProfileId)} className="hover:underline">
+              <Link
+                to="/members/$memberId"
+                params={{ memberId: conversation.otherMemberProfileId }}
+                className="hover:underline"
+              >
                 {conversation.otherMemberName}
               </Link>
             ) : (
@@ -83,7 +85,9 @@ export function ConversationScreen({
               {conversation.nextBeforeSequence ? (
                 <Link
                   className="self-center text-sm underline"
-                  href={`${conversationPath(conversationId)}?before=${conversation.nextBeforeSequence}`}
+                  to="/messages/$conversationId"
+                  params={{ conversationId }}
+                  search={{ before: conversation.nextBeforeSequence }}
                 >
                   {t("loadOlder")}
                 </Link>

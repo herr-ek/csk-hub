@@ -1,13 +1,11 @@
 import { createEvent, type EventForm as EventFormBody } from "@csk-hub/api-client"
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { DEFAULT_PARTICIPATION_MODE, EVENT_TYPES, type EventType } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { linkOptions, useNavigate } from "@tanstack/react-router"
 import { browserApiClient as client } from "@/core/api-client/browser"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { useAppRouter } from "@/core/navigation/Routing"
-import { eventManagementPath } from "@/features/events/ui/command-state"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { eventFormOptionsQuery } from "../../queries"
 import { useEventAction } from "../commands"
@@ -20,12 +18,12 @@ const FIRST_TYPE = EVENT_TYPES[0] as EventType
 export function NewEventScreen() {
   const { data: options } = useSuspenseQuery(eventFormOptionsQuery)
   const t = useTranslations("Events")
-  const router = useAppRouter()
+  const navigate = useNavigate()
   usePageTitle(t("newPage.title"))
   const action = useEventAction(
     (formData) => createEvent({ client, body: readEventForm(formData) as EventFormBody }),
     (created) => {
-      if (created) router.push(eventManagementPath(created.id))
+      if (created) void navigate({ to: "/events/manage/$eventId", params: { eventId: created.id } })
     }
   )
 
@@ -42,7 +40,7 @@ export function NewEventScreen() {
         options={options}
         unsavedSlot="new"
         submitLabel={t("newPage.submit")}
-        cancelHref={ROUTES.eventsManage}
+        cancel={linkOptions({ to: "/events/manage" })}
       />
     </main>
   )

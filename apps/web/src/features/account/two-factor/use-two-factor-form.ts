@@ -1,17 +1,21 @@
+import { getRouteApi, useLocation } from "@tanstack/react-router"
 import { useRef, useState } from "react"
 import { authClient } from "@/core/auth/auth-client"
 import { getOAuthResumePath } from "@/core/auth/oauth/continuation"
+import { useSessionChanged } from "@/core/auth/session-sync"
 import { useTranslations } from "@/core/i18n/translations"
 import { getPostLoginPath } from "@/core/navigation/navigation-utils"
-import { useAppRouter, useSearchParams } from "@/core/navigation/Routing"
 import { getAvailableMethods, sendTwoFactorOtp, type TwoFactorMethod, verifyTwoFactorMethod } from "./service"
+
+const twoFactorRoute = getRouteApi("/_public/_sign-in/two-factor")
 
 export function useTwoFactorForm() {
   const t = useTranslations("Public.twoFactor")
-  const router = useAppRouter()
-  const searchParams = useSearchParams()
-  const methods = searchParams.get("methods")?.split(",") ?? ["totp", "otp"]
-  const returnTo = searchParams.get("returnTo") ?? undefined
+  const sessionChanged = useSessionChanged()
+  const search = twoFactorRoute.useSearch()
+  const methods = search.methods?.split(",") ?? ["totp", "otp"]
+  const returnTo = search.returnTo
+  const oauthQuery = useLocation({ select: (location) => location.searchStr })
   const availableMethods = getAvailableMethods(methods)
   const [method, setMethod] = useState<TwoFactorMethod>(availableMethods.includes("totp") ? "totp" : "otp")
   const [code, setCode] = useState("")
@@ -50,15 +54,15 @@ export function useTwoFactorForm() {
         if ("unavailable" in result) {
           try {
             const { data } = await authClient.getSession({ query: { disableCookieCache: true } })
-            if (data && searchParams.has("sig")) {
-              const resumePath = getOAuthResumePath(searchParams.toString(), new Date(data.session.createdAt))
+            if (data && new URLSearchParams(oauthQuery).has("sig")) {
+              const resumePath = getOAuthResumePath(oauthQuery, new Date(data.session.createdAt))
               if (resumePath) {
                 window.location.replace(resumePath)
                 navigating = true
                 return
               }
             } else if (data) {
-              void router.sessionChanged(getPostLoginPath(data.user.role, returnTo))
+              void sessionChanged(getPostLoginPath(data.user.role, returnTo))
               navigating = true
               return
             }
@@ -73,7 +77,7 @@ export function useTwoFactorForm() {
         return
       }
 
-      if (!result.redirecting) void router.sessionChanged(getPostLoginPath(result.role, returnTo))
+      if (!result.redirecting) void sessionChanged(getPostLoginPath(result.role, returnTo))
       navigating = true
     } finally {
       if (!navigating) {

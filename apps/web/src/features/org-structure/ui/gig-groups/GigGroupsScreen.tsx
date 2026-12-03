@@ -1,9 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { Link } from "@/core/navigation/Routing"
-import { gigGroupPath } from "@/features/org-structure/ui/command-state"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { gigGroupsQuery } from "../../queries"
@@ -34,7 +33,11 @@ export function GigGroupsScreen() {
               <Card className="h-full">
                 <CardHeader>
                   <CardTitle>
-                    <Link href={gigGroupPath(group.id)} className="underline-offset-4 hover:underline">
+                    <Link
+                      to="/admin/gig-groups/$groupId"
+                      params={{ groupId: group.id }}
+                      className="underline-offset-4 hover:underline"
+                    >
                       {group.name}
                     </Link>
                   </CardTitle>
@@ -55,7 +58,11 @@ export function GigGroupsScreen() {
           <ul className="mt-3 flex flex-col gap-2">
             {archived.map((group) => (
               <li key={group.id}>
-                <Link href={gigGroupPath(group.id)} className="underline-offset-4 hover:underline">
+                <Link
+                  to="/admin/gig-groups/$groupId"
+                  params={{ groupId: group.id }}
+                  className="underline-offset-4 hover:underline"
+                >
                   {group.name}
                 </Link>
               </li>

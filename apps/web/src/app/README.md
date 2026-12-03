@@ -11,7 +11,7 @@ them.
 | `AppRouter.tsx` | The router: preloading, pending and error defaults, query strings, and session recovery. |
 | `routes/` | One file per page and layout, in TanStack Router's file-based routing. |
 | `routeTree.gen.ts` | The route tree, generated from `routes/`. Do not edit it. |
-| `pages.ts` | Shared loader helpers `load`, `requireCapability`, `parseUuid`, `routeSearch`. |
+| `pages.ts` | Shared loader helpers `load`, `requireCapability` and `parseUuid`. |
 | `AppLayouts.tsx` | The shell and public layouts, and the error, not-found and pending screens. |
 | `query-client.ts` | Cache defaults, session-scoped reads, and 401 detection. |
 | `screens/` | Public screens the shell owns itself. |
@@ -45,9 +45,10 @@ a file named like a folder becomes that folder's layout.
 
 The Better Auth session loads at start (`sessionQuery` in `core/auth/session.ts`) and is reused
 by every navigation. It is reloaded every hour while the app is open, which is how Better Auth
-extends a session in use: API reads never extend it. Call `useAppRouter().sessionChanged(href)`
-after signing in or out to reload the session in this tab and notify other open tabs to reload theirs.
-Call `reauthenticate()` after a 401 you handle yourself. An account-status event also reloads the
+extends a session in use: API reads never extend it. After signing in or out, call the function
+`useSessionChanged()` returns (`core/auth/session-sync.ts`) with the page to go to: it reloads the
+session in this tab and notifies other open tabs to reload theirs. Call the one
+`useReauthenticate()` returns after a 401 you handle yourself. An account-status event also reloads the
 session. When a reload finds a different identity or role, the app clears the old reads and rechecks
 the current route. A background refresh that confirms 403 or 404 discards cached data for that read.
 
@@ -74,8 +75,8 @@ its layout.
 
 Queries default to `staleTime: 0`, a 30-minute `gcTime` and no refetch on focus. A revisited page
 renders its cached data at once and refreshes it in the background; the loading state shows only
-when nothing is cached. Links (`Link` from `core/navigation/Routing`) load the destination's code
-and data on hover, focus or touch. Real-time events invalidate the queries they affect: add a
+when nothing is cached. Links (TanStack Router's `Link`) load the destination's code and data on
+hover, focus or touch. Real-time events invalidate the queries they affect: add a
 feature's query keys to `affectedReads` in `AppLayouts.tsx` for the event kinds that change them
 (see `apps/api/src/core/realtime/README.md`).
 
@@ -99,9 +100,9 @@ the upcoming Events read and the unfiltered News feed when available.
    skeleton as `pendingComponent`. The Vite plugin splits the screen and skeleton into a chunk of
    their own, loaded on demand. For a path parameter, read `Route.useParams()` in a small component
    in the route file and pass it to the screen; see [a Post's page](routes/_app/news/$postId/index.tsx).
-   Use `loaderDeps` for search parameters that affect a query, with `validateSearch: routeSearch`
-   to keep them as parsed. `load` puts the queries in the cache, redirects on a 401 and renders
-   the in-shell "Page not found" state on a 403 or 404. For a paged collection, pass
+   For search parameters, see [Links, navigation and search](#links-navigation-and-search).
+   `load` puts the queries in the cache, redirects on a 401 and renders the in-shell "Page not
+   found" state on a 403 or 404. For a paged collection, pass
    `infiniteQueryOptions` so `load` loads its first page. Gate a page on a capability with
    `requireCapability` before loading it (in a layout's `beforeLoad` for a group of pages), and
    validate UUID IDs with `params: { parse }` and `parseUuid`. Guards run before the parsed
@@ -113,6 +114,52 @@ the upcoming Events read and the unfiltered News feed when available.
    [`e2e/README.md`](../../../../e2e/README.md)), and extend the instant-navigation journeys when
    the page is a navigation destination.
 
+## Links, navigation and search
+
+Link with TanStack Router's `Link` and a route path, never a path built from strings. Path
+parameters go in `params` and the query in `search`; both are type-checked against the route tree,
+so a broken link fails `bun typecheck`:
+
+```tsx
+<Link to="/news/$postId" params={{ postId }}>…</Link>
+<Link to="/admin/committees" search={{ committee: key, year }}>…</Link>
+<Link to="." search={{ when: "past" }}>…</Link> {/* the current page with another query */}
+```
+
+Navigate from code with `useNavigate()`: `navigate({ to, params, search, replace, resetScroll })`.
+Pass `href` instead only for an address that arrives as text: a sign-in's `returnTo`, an activity
+notification's link, or a page carrying a signed OAuth request. To hand a link to another component,
+build it with `linkOptions({ to, ... })` and type the prop `LinkOptions`, as `PostForm`'s `cancel`
+and `YearStepper`'s `link` do. Read the current path with `useLocation({ select: (location) =>
+location.pathname })`.
+
+Each route with search parameters declares them with a zod `validateSearch`. Build each parameter
+with `searchParam(schema)` or `firstSearchParam(schema)` from `core/navigation/search.ts`. A missing,
+malformed or repeated value then reads as `undefined` instead of failing the page, and the browser
+drops it from the address. Leave defaults out of the schema, because the router writes what the
+schema returns back into the address; apply them where the value is used, as `eventListFilters`
+does. A feature that owns the page keeps the schema in its `queries.ts`, beside the query it
+drives (`eventListSearch`, `directorySearch`):
+
+```ts
+export const Route = createFileRoute("/_app/admin/board")({
+  validateSearch: yearSearch,
+  loaderDeps: ({ search }) => ({ year: search.year }),
+  loader: ({ context, location, deps }) => load(context, location, boardRosterQuery(deps.year)),
+  component: BoardRoute
+})
+
+function BoardRoute() {
+  return <BoardScreen year={Route.useSearch().year} />
+}
+```
+
+Read the search with `Route.useSearch()` in the route file and pass it to the screen, as with path
+parameters. A form deep inside the screen may read it with `getRouteApi(id).useSearch()` instead,
+as the sign-in forms do. `AppRouter.tsx` keeps query strings as plain text instead of TanStack
+Router's JSON, so a signed OAuth request reaches the API exactly as signed. A form that must carry
+that request forward reads it whole with `useLocation({ select: (location) => location.searchStr })`.
+
 ## Writes
 
 Call the generated client from the screen, with `browserApiClient`. For a command form, wrap the
@@ -121,5 +168,6 @@ call in `runCommand` (`core/api-client/command.ts`), which returns the `CommandS
 `useCommandAction` makes a form action that refreshes given reads after a success. Read submitted
 fields with `formText`, `formValue`, `formValues` and `formFlag` (`core/api-client/form.ts`). Map an API error code to copy with `errorKind`
 (`GROUP_NAME_TAKEN` is `errors.group-name-taken` in the feature's catalogue namespace). After a
-write, invalidate the queries it changed, or call `useAppRouter().refresh()`. A 401 from any
+write, invalidate the queries it changed, or call the function `useRefreshReads()` returns
+(`core/api-client/refresh.ts`), which refreshes every read except the session. A 401 from any
 command reloads the session by itself.

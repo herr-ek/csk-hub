@@ -2,9 +2,9 @@ import { minPasswordLength } from "@csk-hub/shared/shared/schemas"
 import { type AnyFieldApi, useForm, useSelector } from "@tanstack/react-form"
 import { useRef, useState } from "react"
 import type z from "zod"
+import { useRefreshReads } from "@/core/api-client/refresh"
 import { authClient } from "@/core/auth/auth-client"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/Routing"
 import { InputField } from "@/shared/forms/fields"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { Button } from "@/shared/ui/base/button"
@@ -15,7 +15,7 @@ import { changePasswordSchema } from "./schemas"
 
 export function PasswordSettings() {
   const t = useTranslations("AccountSettings")
-  const router = useAppRouter()
+  const refreshReads = useRefreshReads()
   const [message, setMessage] = useState<string | null>(null)
   const submissionInProgress = useRef(false)
 
@@ -35,7 +35,7 @@ export function PasswordSettings() {
       } catch {
         // Refresh the settings' own reads below even if the client refresh fails.
       }
-      router.refresh()
+      refreshReads()
       toast.add({ type: "error", title: t("passwordChangeUnconfirmed") })
       return
     }

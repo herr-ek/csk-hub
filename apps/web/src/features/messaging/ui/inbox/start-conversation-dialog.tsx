@@ -1,10 +1,9 @@
-import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { MAX_GROUP_NAME_LENGTH } from "@csk-hub/shared/features/messaging/model/group-conversation"
 import { MAX_MESSAGE_BODY_LENGTH } from "@csk-hub/shared/features/messaging/model/message-body"
+import { useNavigate } from "@tanstack/react-router"
 import { PlusIcon, XIcon } from "lucide-react"
 import { type ReactNode, useActionState, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/Routing"
 import { Button } from "@/shared/ui/base/button"
 import {
   Dialog,
@@ -79,7 +78,7 @@ function StartConversationForm({
   onStarted: () => void
 }) {
   const t = useTranslations("Messages")
-  const router = useAppRouter()
+  const navigate = useNavigate()
   const [selected, setSelected] = useState<SelectedMember[]>(initialMember ? [initialMember] : [])
   const [idempotencyKey, setIdempotencyKey] = useState(createMessageIdempotencyKey)
   const [name, setName] = useState("")
@@ -89,7 +88,7 @@ function StartConversationForm({
     if (result.status === "success") {
       // Navigate here, not in an effect: React runs effects again when a hidden Activity is shown.
       onStarted()
-      router.push(conversationPath(result.conversationId))
+      void navigate({ to: "/messages/$conversationId", params: { conversationId: result.conversationId } })
     }
     return result
   }, initialState)
