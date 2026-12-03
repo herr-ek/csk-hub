@@ -1,0 +1,93 @@
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { useQueryErrorResetBoundary } from "@tanstack/react-query"
+import { type ErrorComponentProps, type NotFoundRouteProps, notFound, useRouter } from "@tanstack/react-router"
+import { isUnavailable } from "@/core/api-client/result"
+import { useTranslations } from "@/core/i18n/translations"
+import { Link } from "@/core/navigation/Routing"
+import { buttonVariants } from "@/shared/ui/base/button"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
+import { Spinner } from "@/shared/ui/base/spinner"
+
+function ErrorScreen({ title, description, retry }: { title: string; description: string; retry?: () => void }) {
+  const t = useTranslations("Errors")
+  return (
+    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-8">
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>
+            <h1 className="font-heading text-2xl font-semibold">{title}</h1>
+          </EmptyTitle>
+          <EmptyDescription>{description}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent className="flex-row justify-center">
+          {retry ? (
+            <button type="button" onClick={retry} className={buttonVariants()}>
+              {t("retry")}
+            </button>
+          ) : null}
+          <Link href={ROUTES.home} className={buttonVariants({ variant: retry ? "outline" : "default" })}>
+            {t("home")}
+          </Link>
+        </EmptyContent>
+      </Empty>
+    </main>
+  )
+}
+
+/** A missing page, or a resource the User may not see: the two look the same. */
+export function NotFoundScreen() {
+  const t = useTranslations("Errors")
+  return <ErrorScreen title={t("notFoundTitle")} description={t("notFoundDescription")} />
+}
+
+/** A page the User's role does not open, such as administration for an ordinary member. */
+export function ForbiddenScreen() {
+  const t = useTranslations("Errors")
+  return <ErrorScreen title={t("forbiddenTitle")} description={t("forbiddenDescription")} />
+}
+
+/** An unexpected failure, such as the API being unreachable. */
+export function FailedScreen({ retry }: { retry: () => void }) {
+  const t = useTranslations("Errors")
+  return <ErrorScreen title={t("failedTitle")} description={t("failedDescription")} retry={retry} />
+}
+
+/** A page still loading its code or data, for pages without a loading state of their own. */
+export function PendingScreen() {
+  return (
+    <main className="flex flex-1 items-center justify-center py-8">
+      <Spinner />
+    </main>
+  )
+}
+
+/**
+ * What a page the session's role does not open throws: a not-found carrying this, so the router
+ * renders the forbidden screen in the page's place. A thrown `Error` would do the same, but the
+ * router and React would report it in the console as a failure.
+ */
+const FORBIDDEN = { forbidden: true } as const
+
+export function forbidden() {
+  return notFound({ data: FORBIDDEN })
+}
+
+/** The not-found boundary of a guarded area: a refused role sees "No access", anything else "Page not found". */
+export function MissingOrForbidden({ data }: NotFoundRouteProps) {
+  return data === FORBIDDEN ? <ForbiddenScreen /> : <NotFoundScreen />
+}
+
+export function RouteError({ error, reset }: ErrorComponentProps) {
+  const router = useRouter()
+  const queries = useQueryErrorResetBoundary()
+  if (isUnavailable(error)) return <NotFoundScreen />
+  return (
+    <FailedScreen
+      retry={() => {
+        queries.reset()
+        reset()
+        void router.invalidate()
+      }}
+    />
+  )
+}

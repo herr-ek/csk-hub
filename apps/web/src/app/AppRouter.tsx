@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query"
 import { createRouter, type RouterHistory } from "@tanstack/react-router"
 import { reloadSession, sessionQuery, sessionScope } from "@/core/auth/session"
-import { NotFoundScreen, PendingScreen, RouteError } from "./AppLayouts"
+import { NotFoundScreen, PendingScreen, RouteError } from "./ErrorScreens"
 import { routeTree } from "./routeTree.gen"
 
 /**
