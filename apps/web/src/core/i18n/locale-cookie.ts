@@ -1,7 +1,7 @@
 import { isLocale, type Locale } from "@csk-hub/shared/core/i18n/locales"
 
 export const localeCookie = {
-  name: "NEXT_LOCALE",
+  name: "LOCALE",
   path: "/",
   maxAge: 60 * 60 * 24 * 365,
   sameSite: "lax"
@@ -22,11 +22,26 @@ export function getLocaleCookieValue(value: string | null | undefined): Locale |
 
 /** This browser's own locale choice, if it has made one. */
 export function readBrowserLocaleCookie(): Locale | undefined {
-  const value = document.cookie
+  return getLocaleCookieValue(readBrowserCookie(localeCookie.name)) ?? migrateNextLocaleCookie()
+}
+
+// Remove this fallback once the old cookies have expired: a year after the rename (`maxAge`).
+const nextLocaleCookieName = "NEXT_LOCALE"
+
+/** Moves a choice saved under next-intl's cookie name to `LOCALE`. */
+function migrateNextLocaleCookie(): Locale | undefined {
+  const locale = getLocaleCookieValue(readBrowserCookie(nextLocaleCookieName))
+  if (!locale) return undefined
+  writeBrowserLocaleCookie(locale)
+  document.cookie = `${nextLocaleCookieName}=; path=/; max-age=0`
+  return locale
+}
+
+function readBrowserCookie(name: string) {
+  return document.cookie
     .split("; ")
-    .find((cookie) => cookie.startsWith(`${localeCookie.name}=`))
-    ?.slice(localeCookie.name.length + 1)
-  return getLocaleCookieValue(value)
+    .find((cookie) => cookie.startsWith(`${name}=`))
+    ?.slice(name.length + 1)
 }
 
 export function writeBrowserLocaleCookie(locale: Locale) {
