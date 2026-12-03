@@ -1,0 +1,86 @@
+import {
+  addGroupConversationMembers,
+  leaveGroupConversation,
+  renameGroupConversation,
+  searchMessageRecipients,
+  sendMessage,
+  startConversation
+} from "@csk-hub/api-client"
+import { messagingErrorKinds } from "@csk-hub/shared/features/messaging/model/messaging-error"
+import { browserApiClient } from "@/core/api-client/browser"
+import { formText, formValues } from "@/core/api-client/form"
+import { type ApiResult, errorKind, read } from "@/core/api-client/result"
+import type { MessageCommandState } from "./composer/message-command-state"
+
+const client = browserApiClient
+
+function messageCommandError(
+  result: ApiResult<unknown>,
+  text: string
+): Extract<MessageCommandState, { status: "error" }> {
+  if (result.response?.status === 401) return { status: "error", error: "sign-in-required", text }
+  const kind = errorKind(result.error)
+  return { status: "error", error: messagingErrorKinds.find((known) => known === kind) ?? "unexpected", text }
+}
+
+async function command(
+  run: () => Promise<ApiResult<{ conversationId: string }>>,
+  text: string
+): Promise<MessageCommandState> {
+  try {
+    const result = await run()
+    if (result.data) return { status: "success", conversationId: result.data.conversationId }
+    return messageCommandError(result, text)
+  } catch {
+    return { status: "error", error: "unexpected", text }
+  }
+}
+
+/**
+ * Sends the composer's Message. A failed send keeps its idempotency key, so submitting again
+ * retries the same Message rather than sending a second one.
+ */
+export async function sendMessageCommand(_state: MessageCommandState, formData: FormData) {
+  const text = formText(formData, "text")
+  const conversationId = formText(formData, "conversationId")
+  const idempotencyKey = formText(formData, "idempotencyKey")
+  return command(() => sendMessage({ client, path: { conversationId }, body: { text, idempotencyKey } }), text)
+}
+
+/** The API picks the Conversation kind from the unique member count, as the form's labels do. */
+export async function startConversationCommand(_state: MessageCommandState, formData: FormData) {
+  const text = formText(formData, "text")
+  const body = {
+    memberIds: formValues(formData, "memberIds"),
+    text,
+    name: formText(formData, "name"),
+    idempotencyKey: formText(formData, "idempotencyKey")
+  }
+  if (!body.memberIds.length) return { status: "error" as const, error: "recipient-required" as const, text }
+  return command(() => startConversation({ client, body }), text)
+}
+
+/** Renames, adds members to or leaves a Group Conversation, as the form's `operation` says. */
+export async function groupConversationCommand(_state: MessageCommandState, formData: FormData) {
+  const name = formText(formData, "name")
+  const conversationId = formText(formData, "conversationId")
+  const path = { conversationId }
+  switch (formData.get("operation")) {
+    case "add":
+      return command(
+        () => addGroupConversationMembers({ client, path, body: { memberIds: formValues(formData, "memberIds") } }),
+        name
+      )
+    case "rename":
+      return command(() => renameGroupConversation({ client, path, body: { name } }), name)
+    case "leave":
+      return command(() => leaveGroupConversation({ client, path }), name)
+    default:
+      return { status: "error" as const, error: "conversation-unavailable" as const, text: name }
+  }
+}
+
+/** Members to message, by name or username. */
+export async function searchRecipients(query: string) {
+  return (await read(searchMessageRecipients({ client, query: { query } }))).items
+}

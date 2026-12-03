@@ -1,0 +1,18 @@
+# The Docker build context is the repository root (see deploy/Dockerfile).
+.git
+.github
+.claude
+**/node_modules
+**/dist
+tools/openapi-client
+test-results
+playwright-report
+e2e/.results
+deploy/local.env
+coverage
+**/.env*
+!.env.example
+deploy/stack.env
+deploy/local.env
+*.log
+.DS_Store

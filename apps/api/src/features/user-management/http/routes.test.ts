@@ -1,0 +1,427 @@
+import { afterAll, describe, expect, test } from "bun:test"
+import {
+  activateUser,
+  changeUserRoles,
+  deactivateUser,
+  eraseUser,
+  findExistingUserEmails,
+  getCurrentCapabilities,
+  importUsers,
+  inviteUser,
+  listUsers,
+  resendInvitation
+} from "@csk-hub/api-client"
+import { logger } from "@csk-hub/shared/core/logging"
+import { createApiHarness } from "@test/api"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { eq, ne } from "drizzle-orm"
+import { user, verification } from "@/core/db/schema/auth"
+
+const database = await createTestDatabase()
+
+function invitee(name = "Invited Ines") {
+  return { name, email: `${crypto.randomUUID()}@example.test` }
+}
+
+describeWithDatabase("User administration over HTTP", database, (t) => {
+  afterAll(() => t.drop())
+  const h = createApiHarness(t)
+
+  async function signedInClient(options?: Parameters<typeof h.signedIn>[0]) {
+    const signedIn = await h.signedIn(options)
+    return { ...signedIn, client: h.client(signedIn.cookie) }
+  }
+
+  async function listed(admin: ReturnType<typeof h.client>, userId: string) {
+    return (await listUsers({ client: admin })).data?.items.find((item) => item.id === userId)
+  }
+
+  /** How many activation links Better Auth has stored for this email. */
+  async function activationLinks(email: string) {
+    const rows = await h.db.select({ value: verification.value }).from(verification)
+    return rows.filter((row) => row.value.includes(email)).length
+  }
+
+  test("lists every User to an Admin", async () => {
+    const admin = await signedInClient({ role: "admin" })
+    const member = await h.createMember({ name: "Listed Lisa" })
+
+    expect(await listed(admin.client, member.id)).toMatchObject({
+      name: "Listed Lisa",
+      email: member.email,
+      hasPassword: true,
+      inactive: false
+    })
+  })
+
+  test("refuses every operation to an ordinary member and to a signed-out caller", async () => {
+    const member = await signedInClient()
+    const target = await h.createMember()
+    const path = { userId: target.id }
+
+    for (const [client, status] of [
+      [member.client, 403],
+      [h.client(), 401]
+    ] as const) {
+      const calls = [
+        listUsers({ client }),
+        inviteUser({ client, body: invitee() }),
+        findExistingUserEmails({ client, body: { emails: [target.email] } }),
+        importUsers({ client, body: { users: [{ row: 2, ...invitee() }] } }),
+        activateUser({ client, path }),
+        deactivateUser({ client, path }),
+        eraseUser({ client, path, body: { confirmation: `delete ${target.name}` } }),
+        resendInvitation({ client, path }),
+        changeUserRoles({ client, path, body: { roles: ["user", "admin"] } })
+      ]
+      for (const call of calls) expect((await call).response?.status).toBe(status)
+    }
+    const [row] = await h.db.select().from(user).where(eq(user.id, target.id))
+    expect(row).toMatchObject({ role: "user", banned: false })
+  })
+
+  test("invites a User, who has no password until activation, and stores their activation link", async () => {
+    const admin = await signedInClient({ role: "admin" })
+    const input = invitee()
+
+    const invited = await inviteUser({
+      client: admin.client,
+      body: { name: ` ${input.name} `, email: input.email.toUpperCase() }
+    })
+
+    expect(invited.response?.status).toBe(201)
+    expect(invited.data).toMatchObject({ delivery: "sent" })
+    expect(await listed(admin.client, invited.data?.id ?? "")).toMatchObject({
+      name: input.name,
+      email: input.email,
+      hasPassword: false,
+      role: "user"
+    })
+    expect(await activationLinks(input.email)).toBe(1)
+  })
+
+  test("refuses a taken email and answers malformed input with the field that failed", async () => {
+    const admin = await signedInClient({ role: "admin" })
+    const taken = await h.createMember()
+
+    const again = await inviteUser({ client: admin.client, body: { name: "Taken", email: taken.email.toUpperCase() } })
+    expect(again.response?.status).toBe(409)
+    expect(again.error).toEqual({ code: "EMAIL_EXISTS" })
+
+    for (const [body, field, issue] of [
+      [{ name: " ", email: invitee().email }, "name", "validation.required"],
+      [{ name: "No Mail", email: "" }, "email", "validation.required"],
+      [{ name: "Bad Mail", email: "not-an-email" }, "email", "validation.invalidEmail"]
+    ] as const) {
+      const refused = await inviteUser({ client: admin.client, body })
+      expect(refused.response?.status).toBe(400)
+      expect(refused.error).toMatchObject({ code: "VALIDATION_FAILED", issues: [{ path: [field], code: issue }] })
+    }
+  })
+
+  test("resends an invitation until the User has set a password", async () => {
+    const admin = await signedInClient({ role: "admin" })
+    const input = invitee()
+    const userId = (await inviteUser({ client: admin.client, body: input })).data?.id ?? ""
+
+    const resent = await resendInvitation({ client: admin.client, path: { userId } })
+    expect(resent.response?.status).toBe(204)
+    expect(await activationLinks(input.email)).toBe(2)
+
+    const activated = await h.createMember()
+    const refused = await resendInvitation({ client: admin.client, path: { userId: activated.id } })
+    expect(refused.response?.status).toBe(409)
+    expect(refused.error).toEqual({ code: "ALREADY_ACTIVATED" })
+  })
+
+  test("finds the emails of an import that are already taken, whatever their case", async () => {
+    const admin = await signedInClient({ role: "admin" })
+    const taken = await h.createMember()
+
+    const existing = await findExistingUserEmails({
+      client: admin.client,
+      body: { emails: [` ${taken.email.toUpperCase()} `, "nobody@example.test", ""] }
+    })
+
+    expect(existing.data).toEqual({ emails: [taken.email] })
+  })
+
+  test("imports the reviewed rows and reports the ones whose email is taken", async () => {
+    const admin = await signedInClient({ role: "admin" })
+    const taken = await h.createMember()
+    const fresh = invitee("Imported Ida")
+
+    const imported = await importUsers({
+      client: admin.client,
+      body: {
+        users: [
+          { row: 2, ...fresh },
+          { row: 3, name: "Taken Tom", email: taken.email }
+        ]
+      }
+    })
+
+    expect(imported.data).toEqual({
+      created: [{ row: 2, ...fresh }],
+      emailFailed: [],
+      failed: [{ row: 3, error: "EMAIL_EXISTS" }]
+    })
+    expect(await activationLinks(fresh.email)).toBe(1)
+  })
+
+  test("refuses an import that is empty, too long or has a malformed row, creating nobody", async () => {
+    const admin = await signedInClient({ role: "admin" })
+    const valid = invitee()
+
+    for (const users of [
+      [],
+      Array.from({ length: 51 }, (_, index) => ({ row: index + 2, ...invitee() })),
+      [
+        { row: 2, ...valid },
+        { row: 3, name: "Bad", email: "nope" }
+      ]
+    ]) {
+      const refused = await importUsers({ client: admin.client, body: { users } })
+      expect(refused.response?.status).toBe(400)
+      expect(refused.error).toMatchObject({ code: "VALIDATION_FAILED" })
+    }
+    const existing = await findExistingUserEmails({ client: admin.client, body: { emails: [valid.email] } })
+    expect(existing.data).toEqual({ emails: [] })
+  })
+
+  test("deactivation signs a User out on their next request, and activation lets them back", async () => {
+    const admin = await signedInClient({ role: "admin" })
+    const member = await signedInClient({ name: "Leaving Leo" })
+    const path = { userId: member.member.id }
+
+    expect((await deactivateUser({ client: admin.client, path })).response?.status).toBe(204)
+    expect((await getCurrentCapabilities({ client: member.client })).response?.status).toBe(401)
+    const again = await deactivateUser({ client: admin.client, path })
+    expect(again.response?.status).toBe(409)
+    expect(again.error).toEqual({ code: "ALREADY_INACTIVE" })
+
+    expect((await activateUser({ client: admin.client, path })).response?.status).toBe(204)
+    expect((await activateUser({ client: admin.client, path })).error).toEqual({ code: "ALREADY_ACTIVE" })
+    expect((await h.signIn(member.member)).response.status).toBe(200)
+  })
+
+  test("erases only an inactive User, after their name has been typed back", async () => {
+    const admin = await signedInClient({ role: "admin" })
+    const target = await h.createMember({ name: "Gone Gustav" })
+    const path = { userId: target.id }
+    const confirmed = { confirmation: "delete Gone Gustav" }
+
+    expect((await eraseUser({ client: admin.client, path, body: confirmed })).error).toEqual({
+      code: "DEACTIVATE_FIRST"
+    })
+    await deactivateUser({ client: admin.client, path })
+    for (const body of [{}, { confirmation: "delete Gustav" }]) {
+      const mistyped = await eraseUser({ client: admin.client, path, body })
+      expect(mistyped.response?.status).toBe(409)
+      expect(mistyped.error).toEqual({ code: "CONFIRMATION_MISMATCH" })
+    }
+    expect(await listed(admin.client, target.id)).toBeDefined()
+
+    expect((await eraseUser({ client: admin.client, path, body: confirmed })).response?.status).toBe(204)
+    expect(await listed(admin.client, target.id)).toBeUndefined()
+  })
+
+  test("answers a command on a missing User with USER_NOT_FOUND", async () => {
+    const admin = await signedInClient({ role: "admin" })
+    const path = { userId: "no-such-user" }
+
+    for (const call of [
+      activateUser({ client: admin.client, path }),
+      deactivateUser({ client: admin.client, path }),
+      eraseUser({ client: admin.client, path, body: {} }),
+      resendInvitation({ client: admin.client, path }),
+      changeUserRoles({ client: admin.client, path, body: { roles: ["user"] } })
+    ]) {
+      const answered = await call
+      expect(answered.response?.status).toBe(404)
+      expect(answered.error).toEqual({ code: "USER_NOT_FOUND" })
+    }
+  })
+
+  test("keeps an Admin from deactivating, erasing or changing the role of their own account", async () => {
+    const admin = await signedInClient({ role: "admin", name: "Self Sara" })
+    const path = { userId: admin.member.id }
+
+    for (const call of [
+      deactivateUser({ client: admin.client, path }),
+      eraseUser({ client: admin.client, path, body: { confirmation: "delete Self Sara" } }),
+      changeUserRoles({ client: admin.client, path, body: { roles: ["user"] } })
+    ]) {
+      const refused = await call
+      expect(refused.response?.status).toBe(409)
+      expect(refused.error).toEqual({ code: "CANNOT_CHANGE_SELF" })
+    }
+    expect((await listUsers({ client: admin.client })).response?.status).toBe(200)
+  })
+
+  test("sets a User's roles, always keeping the member role, from their next request", async () => {
+    const admin = await signedInClient({ role: "admin" })
+    const member = await signedInClient()
+    const path = { userId: member.member.id }
+
+    const promoted = await changeUserRoles({ client: admin.client, path, body: { roles: ["admin"] } })
+    expect(promoted.response?.status).toBe(204)
+    expect((await listed(admin.client, path.userId))?.role).toBe("user,admin")
+    expect((await listUsers({ client: member.client })).response?.status).toBe(200)
+
+    await changeUserRoles({ client: admin.client, path, body: { roles: ["user"] } })
+    expect((await listUsers({ client: member.client })).response?.status).toBe(403)
+  })
+
+  /**
+   * Only an Admin may call these, and never on themself, so another Admin remains unless the
+   * caller loses the role while the request runs. Each test makes that happen: it takes the
+   * caller's authority away right after the API has established it.
+   */
+  describe("the final remaining Admin", () => {
+    let demote: string | undefined
+    const racing = createApiHarness(t, {
+      override: (host) => ({
+        ...host,
+        resolveRequest: async (...args) => {
+          const resolved = await host.resolveRequest(...args)
+          if (demote) await t.db.update(user).set({ role: "user" }).where(eq(user.id, demote))
+          demote = undefined
+          return resolved
+        }
+      })
+    })
+
+    /** The caller, an Admin about to lose the role, and the only other Admin there is. */
+    async function onlyTwoAdmins() {
+      await t.db.update(user).set({ role: "user" }).where(ne(user.role, "user"))
+      const caller = await racing.signedIn({ role: "admin" })
+      const last = await racing.createMember({ role: "admin", name: "Last Lena" })
+      demote = caller.member.id
+      return { client: racing.client(caller.cookie), path: { userId: last.id } }
+    }
+
+    async function stored(userId: string) {
+      const [row] = await t.db.select().from(user).where(eq(user.id, userId))
+      return row
+    }
+
+    test("cannot be deactivated", async () => {
+      const { client, path } = await onlyTwoAdmins()
+      const refused = await deactivateUser({ client, path })
+      expect(refused.response?.status).toBe(409)
+      expect(refused.error).toEqual({ code: "LAST_ADMIN" })
+      expect(await stored(path.userId)).toMatchObject({ banned: false })
+    })
+
+    test("cannot be demoted", async () => {
+      const { client, path } = await onlyTwoAdmins()
+      const refused = await changeUserRoles({ client, path, body: { roles: ["user"] } })
+      expect(refused.error).toEqual({ code: "LAST_ADMIN" })
+      expect(await stored(path.userId)).toMatchObject({ role: "admin" })
+    })
+
+    test("cannot be erased, even while inactive", async () => {
+      const { client, path } = await onlyTwoAdmins()
+      await t.db.update(user).set({ banned: true }).where(eq(user.id, path.userId))
+      const refused = await eraseUser({ client, path, body: { confirmation: "delete Last Lena" } })
+      expect(refused.error).toEqual({ code: "LAST_ADMIN" })
+      expect(await stored(path.userId)).toBeDefined()
+    })
+
+    test("is not replaced by an inactive Admin", async () => {
+      const { client, path } = await onlyTwoAdmins()
+      const inactive = await racing.createMember({ role: "admin" })
+      await t.db.update(user).set({ banned: true }).where(eq(user.id, inactive.id))
+      const refused = await changeUserRoles({ client, path, body: { roles: ["user"] } })
+      expect(refused.error).toEqual({ code: "LAST_ADMIN" })
+    })
+  })
+
+  test("does not report a User as created when Better Auth refuses to create them", async () => {
+    const failing = createApiHarness(t, {
+      override: (host) => ({
+        ...host,
+        auth: {
+          ...host.auth,
+          api: {
+            ...host.auth.api,
+            createUser: (async () => {
+              throw new Error("account creation unavailable")
+            }) as never
+          }
+        }
+      })
+    })
+    const { cookie } = await failing.signedIn({ role: "admin" })
+    const client = failing.client(cookie)
+    const input = invitee()
+
+    const invited = await inviteUser({ client, body: input })
+    expect(invited.response?.status).toBe(500)
+    expect(invited.error).toEqual({ code: "UNAVAILABLE" })
+    expect((await listUsers({ client })).data?.items.some(({ email }) => email === input.email)).toBe(false)
+    expect(await activationLinks(input.email)).toBe(0)
+  })
+
+  describe("when the invitation email cannot be sent", () => {
+    const failing = createApiHarness(t, {
+      override: (host) => ({
+        ...host,
+        auth: {
+          ...host.auth,
+          api: {
+            ...host.auth.api,
+            signInMagicLink: (async () => {
+              throw new Error("smtp unavailable")
+            }) as never
+          }
+        }
+      })
+    })
+
+    async function failingAdmin() {
+      const caller = await failing.signedIn({ role: "admin" })
+      return failing.client(caller.cookie)
+    }
+
+    test("reports the User as created and logs the invitee's email", async () => {
+      const client = await failingAdmin()
+      const input = invitee()
+
+      const invited = await inviteUser({ client, body: input })
+
+      expect(invited.response?.status).toBe(201)
+      expect(invited.data).toMatchObject({ delivery: "email-failed" })
+      expect(await listed(client, invited.data?.id ?? "")).toMatchObject({ email: input.email })
+      expect(logger.error).toHaveBeenCalledWith(
+        "admin.users.invite-dispatch-failed",
+        expect.objectContaining({ email: input.email })
+      )
+    })
+
+    test("reports an imported row as created but not sent", async () => {
+      const client = await failingAdmin()
+      const row = { row: 2, ...invitee() }
+
+      const imported = await importUsers({ client, body: { users: [row] } })
+
+      expect(imported.data).toEqual({ created: [], emailFailed: [row], failed: [] })
+    })
+
+    test("answers a resend with UNAVAILABLE and logs the invitee’s email", async () => {
+      const client = await failingAdmin()
+      const input = invitee()
+      const userId = (await inviteUser({ client, body: input })).data?.id ?? ""
+
+      const resent = await resendInvitation({ client, path: { userId } })
+
+      expect(resent.response?.status).toBe(500)
+      expect(resent.error).toEqual({ code: "UNAVAILABLE" })
+      expect(logger.error).toHaveBeenLastCalledWith(
+        "admin.users.invite-dispatch-failed",
+        expect.objectContaining({ email: input.email })
+      )
+    })
+  })
+})

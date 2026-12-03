@@ -1,16 +1,14 @@
 {
   "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
   "ignorePatterns": [
-    "src/shared/ui/**",
-    "src/core/db/**",
-    "src/app/globals.css",
-    "types/validator.ts",
+    "apps/web/src/shared/ui/**",
+    "apps/api/src/core/db/**",
     "**/*.d.ts",
     "**/*.generated.ts",
     "**/*.generated.tsx",
     "**/*.test.ts",
     "**/*.test.tsx",
-    "src/shared/hooks/use-mobile.ts"
+    "apps/web/src/shared/hooks/use-mobile.ts"
   ],
   "ignoreDependencies": [
     "@base-ui/react",
@@ -25,12 +23,11 @@
     "pg",
     "recharts",
     "shadcn",
-    "tw-animate-css",
-    "@tanstack/react-form-nextjs"
+    "tw-animate-css"
   ],
   "typeAware": {
     "enabled": true,
-    "projects": ["tsconfig.json"],
+    "projects": ["apps/api/tsconfig.json", "apps/web/tsconfig.json", "packages/shared/tsconfig.json"],
     "require": "best-effort"
   },
   "duplicates": {

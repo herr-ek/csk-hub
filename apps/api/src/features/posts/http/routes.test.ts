@@ -1,0 +1,441 @@
+import { afterAll, beforeAll, expect, test } from "bun:test"
+import {
+  createPost,
+  discardDraft,
+  editPublishedPost,
+  getEditablePost,
+  getPost,
+  getPostComposeOptions,
+  getPostUnread,
+  listLatestPosts,
+  listNewsFeed,
+  listOwnDrafts,
+  markPostRead,
+  saveDraft,
+  unpublishPost
+} from "@csk-hub/api-client"
+import {
+  cskToday,
+  currentOrganisationYear,
+  GroupType,
+  organisationYearPeriod,
+  PositionCode
+} from "@csk-hub/shared/core/org-structure"
+import { createApiHarness } from "@test/api"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
+
+const database = await createTestDatabase()
+const today = cskToday()
+const organisationYear = currentOrganisationYear(today)
+
+const body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Rehearsal moved" }] }] }
+
+describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
+  afterAll(() => t.drop())
+  const h = createApiHarness(t)
+  let kk: string, mk: string, board: string
+
+  type Caller = Awaited<ReturnType<typeof signedIn>>
+  async function signedIn(options?: Parameters<typeof h.createMember>[0]) {
+    const { member, cookie } = await h.signedIn(options)
+    return { member, cookie, client: h.client(cookie) }
+  }
+  async function joining(userId: string, groupId: string) {
+    await t.db.insert(directMembership).values({ userId, groupId, startDate: "2020-01-01" })
+  }
+  async function appointing(userId: string, positionCode: PositionCode) {
+    await t.db.insert(positionAppointment).values({
+      userId,
+      contextGroupId: board,
+      positionCode,
+      organisationYear,
+      ...organisationYearPeriod(organisationYear)
+    })
+  }
+  /** Each search word is new, so other tests' Posts never match it. */
+  function uniqueWord() {
+    return `ord${crypto.randomUUID().replaceAll("-", "")}`
+  }
+  const toKk = [{ groupId: "", voiceFamily: null }]
+  function audience(groupId: string) {
+    return [{ groupId, voiceFamily: null }]
+  }
+
+  beforeAll(async () => {
+    const [kkGroup, mkGroup, boardGroup] = await t.db
+      .insert(group)
+      .values([
+        { name: "KK", type: GroupType.Choir },
+        { name: "MK", type: GroupType.Choir },
+        { type: GroupType.Board, organisationYear }
+      ])
+      .returning()
+    if (!kkGroup || !mkGroup || !boardGroup) throw new Error("Missing Group fixtures")
+    kk = kkGroup.id
+    mk = mkGroup.id
+    board = boardGroup.id
+    toKk[0] = { groupId: kk, voiceFamily: null }
+    await t.db.insert(choir).values([{ groupId: kk }, { groupId: mk }])
+  })
+
+  async function write(
+    author: Caller,
+    title: string,
+    { publish = true, targets = toKk, publisherGroupId = null as string | null } = {}
+  ) {
+    const response = await createPost({
+      client: author.client,
+      body: { title, body, publisherGroupId, audienceAll: false, targets, publish }
+    })
+    expect(response.response?.status).toBe(201)
+    return response.data ?? { id: "", revision: 0 }
+  }
+
+  async function feedIds(reader: Caller, query: string) {
+    return ((await listNewsFeed({ client: reader.client, query: { query } })).data?.items ?? []).map((item) => item.id)
+  }
+
+  async function kkSinger(options?: Parameters<typeof h.createMember>[0]) {
+    const singer = await signedIn(options)
+    await joining(singer.member.id, kk)
+    return singer
+  }
+
+  test("a published Post reaches its audience's feed and nobody else's", async () => {
+    const author = await kkSinger({ name: "Author Anna" })
+    const singer = await kkSinger()
+    const outsider = await signedIn()
+    await joining(outsider.member.id, mk)
+    const word = uniqueWord()
+    const before = h.delivery.scheduled
+    const { id } = await write(author, word)
+    expect(h.delivery.scheduled).toBeGreaterThan(before)
+
+    const feed = await listNewsFeed({ client: singer.client, query: { query: word } })
+    expect(feed.response?.headers.get("cache-control")).toBe("private, no-store")
+    expect(feed.data).toEqual({
+      items: [
+        {
+          id,
+          title: word,
+          authorName: "Author Anna",
+          showAuthor: true,
+          publisher: null,
+          audienceAll: false,
+          targets: [{ group: expect.objectContaining({ name: "KK", type: GroupType.Choir }), voiceFamily: null }],
+          lastEditorName: null,
+          lastEditorRecorded: false,
+          publishedAt: expect.any(String),
+          editedAt: null,
+          body,
+          unread: true
+        }
+      ],
+      nextCursor: null,
+      permissions: { create: true }
+    })
+    expect(await feedIds(outsider, word)).toEqual([])
+    expect((await getPost({ client: outsider.client, path: { postId: id } })).response?.status).toBe(404)
+    const latest = (await listLatestPosts({ client: singer.client, query: { limit: 20 } })).data?.items ?? []
+    expect(latest.find((item) => item.id === id)).toEqual(expect.not.objectContaining({ body: expect.anything() }))
+    expect((await listLatestPosts({ client: outsider.client, query: { limit: 20 } })).data?.items).not.toContainEqual(
+      expect.objectContaining({ id })
+    )
+  })
+
+  test("a Post's page carries the reader's permissions and the revision only its managers need", async () => {
+    const author = await kkSinger()
+    const singer = await kkSinger()
+    const { id } = await write(author, uniqueWord())
+
+    expect((await getPost({ client: author.client, path: { postId: id } })).data).toMatchObject({
+      id,
+      body,
+      targets: [{ voiceFamily: null }],
+      permissions: { edit: true, publish: false, recall: true, discard: false },
+      revision: 0
+    })
+    expect((await getPost({ client: singer.client, path: { postId: id } })).data).toMatchObject({
+      permissions: { edit: false, publish: false, recall: false, discard: false },
+      revision: null
+    })
+    expect((await getEditablePost({ client: singer.client, path: { postId: id } })).response?.status).toBe(404)
+    for (const postId of ["not-a-uuid", crypto.randomUUID()])
+      expect((await getPost({ client: singer.client, path: { postId } })).response?.status).toBe(404)
+  })
+
+  test("a Draft stays with its author until published, and stale saves never overwrite it", async () => {
+    const author = await kkSinger()
+    const singer = await kkSinger()
+    const word = uniqueWord()
+    // A Draft may have no audience yet.
+    const draft = await write(author, word, { publish: false, targets: [] })
+
+    expect(await feedIds(author, word)).toEqual([])
+    expect((await getPost({ client: author.client, path: { postId: draft.id } })).response?.status).toBe(404)
+    expect((await listOwnDrafts({ client: author.client })).data?.items).toContainEqual({
+      id: draft.id,
+      title: word,
+      savedAt: expect.any(String),
+      recalled: false
+    })
+    expect((await listOwnDrafts({ client: singer.client })).data?.items).not.toContainEqual(
+      expect.objectContaining({ id: draft.id })
+    )
+    const editable = await getEditablePost({ client: author.client, path: { postId: draft.id } })
+    expect(editable.data?.post).toMatchObject({
+      state: "draft",
+      targets: [],
+      revision: 0,
+      identityFixed: false,
+      recalled: false,
+      permissions: { edit: true, publish: true, recall: false, discard: true }
+    })
+    expect(editable.data?.options.audiencesByPublisher[""]).toContain(kk)
+
+    const content = { title: word, body, publisherGroupId: null, audienceAll: false, targets: toKk }
+    const saved = await saveDraft({
+      client: author.client,
+      path: { postId: draft.id },
+      body: { ...content, publish: false, revision: 0 }
+    })
+    expect(saved.data).toEqual({ id: draft.id, revision: 1 })
+    const stale = await saveDraft({
+      client: author.client,
+      path: { postId: draft.id },
+      body: { ...content, title: "Stale", publish: true, revision: 0 }
+    })
+    expect(stale.response?.status).toBe(409)
+    expect(stale.error).toEqual({ code: "POST_CHANGED" })
+    expect(await feedIds(singer, word)).toEqual([])
+
+    const published = await saveDraft({
+      client: author.client,
+      path: { postId: draft.id },
+      body: { ...content, publish: true, revision: 1 }
+    })
+    expect(published.response?.status).toBe(200)
+    expect(await feedIds(singer, word)).toEqual([draft.id])
+    expect((await listOwnDrafts({ client: author.client })).data?.items).not.toContainEqual(
+      expect.objectContaining({ id: draft.id })
+    )
+  })
+
+  test("two editors saving the same revision at once: one wins, the other is told it changed", async () => {
+    const author = await kkSinger()
+    const { id, revision } = await write(author, uniqueWord())
+    const edit = (title: string) =>
+      editPublishedPost({
+        client: author.client,
+        path: { postId: id },
+        body: { title, body, publisherGroupId: null, audienceAll: false, targets: toKk, revision }
+      })
+    const results = await Promise.all([edit("First tab"), edit("Second tab")])
+
+    expect(results.map((result) => result.response?.status).sort()).toEqual([200, 409])
+    const winner = results.find((result) => result.response?.ok)
+    expect(winner?.data?.revision).toBe(revision + 1)
+    const view = await getPost({ client: author.client, path: { postId: id } })
+    expect(["First tab", "Second tab"]).toContain(view.data?.title ?? "")
+    expect(view.data?.editedAt).toEqual(expect.any(String))
+    expect(view.data?.revision).toBe(revision + 1)
+  })
+
+  test("recalling a personal Post hides it from readers and returns it to its author's Drafts", async () => {
+    const author = await kkSinger()
+    const singer = await kkSinger()
+    const word = uniqueWord()
+    // Counted before publication: a read straight after it can, rarely, start at a database time
+    // before the Post's publishedAt when the database host's clock steps back.
+    const unreadBefore = (await getPostUnread({ client: singer.client })).data?.count ?? 0
+    const { id } = await write(author, word)
+    expect(await feedIds(singer, word)).toEqual([id])
+
+    expect(
+      (await unpublishPost({ client: singer.client, path: { postId: id }, body: { revision: 0 } })).response?.status
+    ).toBe(403)
+    expect((await unpublishPost({ client: author.client, path: { postId: id }, body: { revision: 7 } })).error).toEqual(
+      {
+        code: "POST_CHANGED"
+      }
+    )
+    const recalled = await unpublishPost({ client: author.client, path: { postId: id }, body: { revision: 0 } })
+    expect(recalled.data).toEqual({ id, revision: 1, unpublishedTo: "own" })
+
+    expect(await feedIds(singer, word)).toEqual([])
+    expect(await feedIds(author, word)).toEqual([])
+    expect((await getPost({ client: singer.client, path: { postId: id } })).response?.status).toBe(404)
+    expect((await getPostUnread({ client: singer.client })).data?.count).toBe(unreadBefore)
+    expect((await listOwnDrafts({ client: author.client })).data?.items).toContainEqual(
+      expect.objectContaining({ id, recalled: false })
+    )
+
+    expect(
+      (await discardDraft({ client: author.client, path: { postId: id }, body: { revision: 1 } })).response?.status
+    ).toBe(204)
+    expect((await getEditablePost({ client: author.client, path: { postId: id } })).response?.status).toBe(404)
+  })
+
+  test("a Group's representatives share its recalled Post, and another representative can republish it", async () => {
+    const chair = await signedIn({ name: "Chair Cilla" })
+    const secretary = await signedIn({ name: "Secretary Sam" })
+    const singer = await kkSinger()
+    await appointing(chair.member.id, PositionCode.Chair)
+    await appointing(secretary.member.id, PositionCode.Secretary)
+    const word = uniqueWord()
+
+    const options = (await getPostComposeOptions({ client: chair.client })).data
+    expect(options?.publisherIds).toEqual([board])
+    expect(options?.groups).toContainEqual({
+      id: board,
+      active: true,
+      label: expect.objectContaining({ type: GroupType.Board, organisationYear })
+    })
+    expect(options?.audiencesByPublisher[board]).toEqual(expect.arrayContaining([kk, mk]))
+    expect((await getPostComposeOptions({ client: singer.client })).data?.publisherIds).toEqual([])
+
+    // A Group-intended Draft stays private to its author until published.
+    const privateDraft = await write(chair, uniqueWord(), { publish: false, publisherGroupId: board })
+    expect(
+      (await getEditablePost({ client: secretary.client, path: { postId: privateDraft.id } })).response?.status
+    ).toBe(404)
+
+    const { id } = await write(chair, word, { publisherGroupId: board })
+    const reader = (await listNewsFeed({ client: singer.client, query: { query: word } })).data?.items[0]
+    expect(reader).toMatchObject({
+      id,
+      publisher: expect.objectContaining({ type: GroupType.Board }),
+      authorName: null,
+      showAuthor: false
+    })
+
+    const recalled = await unpublishPost({ client: secretary.client, path: { postId: id }, body: { revision: 0 } })
+    expect(recalled.data).toEqual({ id, revision: 1, unpublishedTo: "group" })
+    expect(await feedIds(singer, word)).toEqual([])
+    for (const representative of [chair, secretary])
+      expect((await listOwnDrafts({ client: representative.client })).data?.items).toContainEqual(
+        expect.objectContaining({ id, recalled: true })
+      )
+    expect((await listOwnDrafts({ client: singer.client })).data?.items).not.toContainEqual(
+      expect.objectContaining({ id })
+    )
+
+    const shared = await getEditablePost({ client: secretary.client, path: { postId: id } })
+    expect(shared.data?.post).toMatchObject({
+      state: "draft",
+      recalled: true,
+      identityFixed: true,
+      publisherGroupId: board,
+      permissions: { edit: true, publish: true, recall: false, discard: false }
+    })
+    expect(
+      (await discardDraft({ client: chair.client, path: { postId: id }, body: { revision: 1 } })).response?.status
+    ).toBe(403)
+    const republished = await saveDraft({
+      client: secretary.client,
+      path: { postId: id },
+      body: {
+        title: `${word} revised`,
+        body,
+        publisherGroupId: board,
+        audienceAll: false,
+        targets: toKk,
+        publish: true,
+        revision: 1
+      }
+    })
+    expect(republished.response?.status).toBe(200)
+    expect((await getPost({ client: chair.client, path: { postId: id } })).data).toMatchObject({
+      lastEditorName: "Secretary Sam",
+      lastEditorRecorded: true
+    })
+    expect(await feedIds(singer, word)).toEqual([id])
+  })
+
+  test("writes are validated before anything is saved", async () => {
+    const author = await kkSinger()
+    const content = { title: "Notice", body, publisherGroupId: null, audienceAll: false, targets: toKk, publish: true }
+    async function refused(changes: object) {
+      const response = await createPost({ client: author.client, body: { ...content, ...changes } })
+      return { status: response.response?.status, error: response.error }
+    }
+
+    expect(await refused({ targets: [] })).toEqual({
+      status: 400,
+      error: { code: "VALIDATION_FAILED", issues: [{ path: ["targets"], code: "validation.audienceRequired" }] }
+    })
+    expect(await refused({ targets: [...toKk, { groupId: null, voiceFamily: null }] })).toEqual({
+      status: 400,
+      error: {
+        code: "VALIDATION_FAILED",
+        issues: [{ path: ["targets", 1], code: "validation.audienceTargetIncomplete" }]
+      }
+    })
+    expect(await refused({ body: { type: "doc", content: [] } })).toMatchObject({
+      status: 400,
+      error: { issues: [{ path: ["body"] }] }
+    })
+    expect((await refused({ title: "   " })).status).toBe(400)
+    expect((await refused({ targets: [{ groupId: "not-a-uuid", voiceFamily: null }] })).status).toBe(400)
+    // An audience or publisher the author may not choose is refused, not narrowed.
+    expect(await refused({ targets: audience(mk) })).toEqual({ status: 403, error: { code: "FORBIDDEN" } })
+    expect((await refused({ publisherGroupId: kk })).status).toBe(403)
+    // A Post the author cannot see is refused like any other Post they may not change.
+    expect(
+      (
+        await saveDraft({
+          client: author.client,
+          path: { postId: crypto.randomUUID() },
+          body: { ...content, revision: 0 }
+        })
+      ).response?.status
+    ).toBe(403)
+    expect((await listNewsFeed({ client: author.client, query: { cursor: "nonsense" } })).response?.status).toBe(400)
+  })
+
+  test("the feed pages by cursor, so each Post appears exactly once", async () => {
+    const author = await kkSinger()
+    const word = uniqueWord()
+    const ids: string[] = []
+    for (let index = 0; index < 3; index++) ids.unshift((await write(author, `${word} ${index}`)).id)
+
+    const seen: string[] = []
+    let cursor: string | undefined
+    for (let page = 0; page < 3; page++) {
+      const result = await listNewsFeed({ client: author.client, query: { query: word, limit: 1, cursor } })
+      seen.push(...(result.data?.items ?? []).map((item) => item.id))
+      cursor = result.data?.nextCursor ?? undefined
+      expect(Boolean(cursor)).toBe(page < 2)
+    }
+    expect(seen).toEqual(ids)
+  })
+
+  test("opening a Post marks it read once, and only for a reader who can see it", async () => {
+    const author = await kkSinger()
+    const singer = await kkSinger()
+    const outsider = await signedIn()
+    const { id } = await write(author, uniqueWord())
+
+    const before = (await getPostUnread({ client: singer.client })).data
+    expect(before).toEqual({ count: expect.any(Number), nextChangeAt: expect.any(String) })
+    expect((await markPostRead({ client: outsider.client, path: { postId: id } })).data).toEqual({ changed: false })
+    expect((await markPostRead({ client: singer.client, path: { postId: id } })).data).toEqual({ changed: true })
+    expect((await markPostRead({ client: singer.client, path: { postId: id } })).data).toEqual({ changed: false })
+    expect((await getPostUnread({ client: singer.client })).data?.count).toBe((before?.count ?? 0) - 1)
+    const feed = (await listNewsFeed({ client: singer.client, query: { limit: 100 } })).data?.items ?? []
+    expect(feed.find((item) => item.id === id)?.unread).toBe(false)
+  })
+
+  test("signed-out callers and cross-origin writes are refused", async () => {
+    expect((await listNewsFeed({ client: h.client() })).response?.status).toBe(401)
+    expect((await getPostUnread({ client: h.client() })).response?.status).toBe(401)
+    const author = await signedIn()
+    const response = await h.request("/api/v1/posts", {
+      cookie: author.cookie,
+      origin: "https://elsewhere.example",
+      body: { title: "Notice", body, publisherGroupId: null, audienceAll: true, targets: [], publish: true }
+    })
+    expect(response.status).toBe(403)
+  })
+})

@@ -1,0 +1,73 @@
+import { readFileSync } from "node:fs"
+import { expect, type Locator, type Page } from "@playwright/test"
+import { Client } from "pg"
+import { E2E_ORIGIN, E2E_PASSWORD, type E2EFixtures } from "./fixtures"
+
+export function required(name: string) {
+  const value = process.env[name]
+  if (!value) throw new Error(`${name} is unset. Run the journeys with \`bun run e2e\`.`)
+  return value
+}
+
+export const fixtures: E2EFixtures = JSON.parse(readFileSync(required("E2E_FIXTURES"), "utf8"))
+
+/** The header's links on a desktop-sized window. */
+export const primaryNavigation = (page: Page) => page.getByRole("navigation", { name: "Primary navigation" })
+
+/** Loading placeholders: a page opened from cache or after a preload shows none. */
+export const skeletons = (page: Page) => page.locator('[data-slot="skeleton"]')
+
+/** Makes the browser's own locale choice, as the locale switcher would. */
+export async function chooseLocale(page: Page, locale: "sv" | "en" | "de") {
+  await page.context().addCookies([{ name: "NEXT_LOCALE", value: locale, url: E2E_ORIGIN }])
+}
+
+/** Clicks a button that calls Better Auth, waiting out its rate limits on the stack. */
+export async function submitRateLimited(page: Page, button: Locator, path: string) {
+  for (let attempt = 1; ; attempt++) {
+    const answered = page.waitForResponse((response) => new URL(response.url()).pathname.startsWith(path))
+    await button.click()
+    const response = await answered
+    if (response.status() !== 429 || attempt === 5) return response
+    await page.waitForTimeout(Number(response.headers()["x-retry-after"] ?? 10) * 1000)
+  }
+}
+
+const englishLogin = { identifier: "Email or username", password: "Password", submit: "Sign in" }
+
+/** Fills in and sends the login form, in English unless given another locale's labels. */
+export async function submitLogin(page: Page, identifier: string, password = E2E_PASSWORD, labels = englishLogin) {
+  await page.getByLabel(labels.identifier).fill(identifier)
+  await page.getByLabel(labels.password, { exact: true }).fill(password)
+  const button = page.getByRole("button", { name: labels.submit, exact: true })
+  return submitRateLimited(page, button, "/api/auth/sign-in")
+}
+
+/** Signs in through the login screen, in English, as a member would. */
+export async function signIn(page: Page, user: { email: string }) {
+  await chooseLocale(page, "en")
+  await page.goto("/login")
+  await submitLogin(page, user.email)
+  await expect(page).not.toHaveURL(/\/login/)
+}
+
+/** Runs SQL against the journey database, standing in for another Admin's change or an email link. */
+export async function sql(text: string, values: unknown[] = []) {
+  const client = new Client({ connectionString: required("E2E_DATABASE_URL") })
+  await client.connect()
+  try {
+    return await client.query(text, values)
+  } finally {
+    await client.end()
+  }
+}
+
+/** Marks the document, so a later check can tell that the page never reloaded. */
+export function mark(page: Page) {
+  return page.evaluate(() => Object.assign(window, { journeyMarker: "same document" }))
+}
+
+/** The mark `mark` left, if the page has not reloaded since. */
+export function marker(page: Page) {
+  return page.evaluate(() => (window as unknown as { journeyMarker?: string }).journeyMarker)
+}

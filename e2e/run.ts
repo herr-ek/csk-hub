@@ -1,0 +1,148 @@
+/**
+ * Runs the Playwright journeys. Always start them through here (`bun run e2e`), never with
+ * `playwright test` directly: this seeds the Users the journeys sign in as.
+ *
+ *   bun --env-file=.env run e2e [playwright args]   API + Vite dev server on a disposable database
+ *   bun run e2e --stack [playwright args]           the local Compose stack (deploy/local-stack.sh up)
+ *
+ * The default mode creates and migrates a throwaway database beside the local POSTGRES_URL, seeds
+ * the fixture Users, starts Playwright (which starts the API and the web app on that database, on
+ * E2E_PORT and E2E_API_PORT) and drops the database afterwards. It needs BETTER_AUTH_SECRET, as the
+ * API does. Real-time journeys need the local Redis (REDIS_URL); they get a key prefix of their own.
+ *
+ * `--stack` seeds the fixture Users into the stack's own database (published on 127.0.0.1 by
+ * compose.local.yml) and opens the stack's origin. Run it on a freshly reset stack: journeys may
+ * expect to see only their own Users.
+ */
+import { randomUUID } from "node:crypto"
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { basename, join } from "node:path"
+import { parseEnv } from "node:util"
+import { createAuth } from "../apps/api/src/core/auth/create-auth"
+import { withReleasedClaims } from "../apps/api/src/core/auth/oauth/client-claims"
+import { createDb } from "../apps/api/src/core/db/client"
+import { authMailer } from "../apps/api/src/core/email"
+import { createTestDatabase } from "../apps/api/test/database"
+import { E2E_OIDC_REDIRECT_URI, E2E_PORT, type E2EFixtures } from "./fixtures"
+import { seedUser, sessionHeaders, type UserOptions } from "./seed-users"
+
+const args = process.argv.slice(2)
+const stack = args.includes("--stack")
+const playwrightArgs = args.filter((arg) => arg !== "--stack")
+const results = join(import.meta.dir, ".results")
+
+type Target = {
+  url: string
+  origin: string
+  /** The API's own BETTER_AUTH_SECRET: two-factor secrets are encrypted with it. */
+  secret: string
+  environment: Record<string, string | undefined>
+  drop(): Promise<void>
+}
+
+async function devTarget(): Promise<Target> {
+  const secret = process.env.BETTER_AUTH_SECRET
+  const database = await createTestDatabase(join(import.meta.dir, "../apps/api/drizzle"))
+  if (!database || !secret) {
+    console.error(
+      "The journeys need a reachable local PostgreSQL (POSTGRES_URL) and BETTER_AUTH_SECRET: run them as " +
+        "`bun --env-file=.env run e2e` with `docker compose -f deploy/compose.dev.yml up -d` running."
+    )
+    await database?.drop()
+    process.exit(1)
+  }
+  return {
+    url: database.url,
+    origin: `http://localhost:${E2E_PORT}`,
+    secret,
+    environment: {
+      POSTGRES_URL: database.url,
+      ...(process.env.REDIS_URL ? { REDIS_KEY_PREFIX: `csk-e2e-${randomUUID().slice(0, 8)}` } : {})
+    },
+    drop: () => database.drop()
+  }
+}
+
+function stackTarget(): Target {
+  const file = process.env.STACK_ENV ?? join(import.meta.dir, "../deploy/local.env")
+  const stackEnv = parseEnv(readFileSync(file, "utf8"))
+  const { DB_PORT = "5434", POSTGRES_DB = "csk_hub", POSTGRES_PASSWORD, BETTER_AUTH_URL, BETTER_AUTH_SECRET } = stackEnv
+  if (!BETTER_AUTH_URL || !POSTGRES_PASSWORD || !BETTER_AUTH_SECRET) {
+    throw new Error(`${file} lacks BETTER_AUTH_URL, POSTGRES_PASSWORD or BETTER_AUTH_SECRET.`)
+  }
+  return {
+    url: `postgresql://csk_hub:${encodeURIComponent(POSTGRES_PASSWORD)}@127.0.0.1:${DB_PORT}/${encodeURIComponent(POSTGRES_DB)}?sslmode=disable`,
+    origin: BETTER_AUTH_URL,
+    secret: BETTER_AUTH_SECRET,
+    environment: {},
+    drop: async () => {}
+  }
+}
+
+const target = stack ? stackTarget() : await devTarget()
+let exitCode = 1
+let fixturesDir: string | undefined
+try {
+  const database = createDb(target.url)
+  const auth = createAuth({
+    database,
+    baseURL: target.origin,
+    production: false,
+    secret: target.secret,
+    mailer: authMailer
+  })
+  function seed(name: string, handle: string, options?: UserOptions) {
+    return seedUser(database, auth, name, handle, options)
+  }
+
+  const admin = await seed("Admin Ada", "admin", { role: "admin" })
+  const oidcClient = await auth.api.adminCreateOAuthClient({
+    headers: await sessionHeaders(auth, admin),
+    body: {
+      client_name: "Journey app",
+      redirect_uris: [E2E_OIDC_REDIRECT_URI],
+      token_endpoint_auth_method: "client_secret_basic",
+      grant_types: ["authorization_code"],
+      response_types: ["code"],
+      scope: "openid profile email",
+      metadata: withReleasedClaims({}, [])
+    }
+  })
+  const fixtures: E2EFixtures = {
+    alto: await seed("Alto Anna", "alto"),
+    tenor: await seed("Tenor Tor", "tenor"),
+    admin,
+    writer: await seed("Writer Wilma", "writer"),
+    reader: await seed("Reader Rolf", "reader"),
+    author: await seed("Author Astrid", "author"),
+    listener: await seed("Listener Lars", "listener"),
+    organiser: await seed("Organiser Olga", "organiser"),
+    singer: await seed("Singer Sixten", "singer"),
+    oidcClient: { clientId: oidcClient.client_id, name: "Journey app" }
+  }
+  await database.$client.end()
+  fixturesDir = mkdtempSync(join(tmpdir(), "csk-e2e-"))
+  const fixturesFile = join(fixturesDir, "fixtures.json")
+  writeFileSync(fixturesFile, JSON.stringify(fixtures))
+
+  const child = Bun.spawn(["bunx", "playwright", "test", ...playwrightArgs], {
+    stdio: ["inherit", "inherit", "inherit"],
+    env: {
+      ...process.env,
+      ...target.environment,
+      E2E_STACK: stack ? "1" : "",
+      E2E_BASE_URL: target.origin,
+      E2E_OUTPUT_DIR: join(results, basename(fixturesDir)),
+      PLAYWRIGHT_LAST_RUN_OUTPUT_FILE: process.env.PLAYWRIGHT_LAST_RUN_OUTPUT_FILE ?? join(results, ".last-run.json"),
+      E2E_DATABASE_URL: target.url,
+      E2E_AUTH_SECRET: target.secret,
+      E2E_FIXTURES: fixturesFile
+    }
+  })
+  exitCode = await child.exited
+} finally {
+  if (fixturesDir) rmSync(fixturesDir, { recursive: true, force: true })
+  await target.drop()
+}
+process.exit(exitCode)

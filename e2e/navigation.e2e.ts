@@ -1,0 +1,303 @@
+import { expect, type Page } from "@playwright/test"
+import { chooseLocale, fixtures, mark, marker, primaryNavigation, signIn, skeletons, sql } from "./support"
+import { test } from "./user-fixtures"
+
+const { admin, alto, tenor } = fixtures
+
+/** Long enough that a page waiting for the response would still show its loading state. */
+const SLOW_API_MS = 5_000
+
+/** Holds back every API response whose path is `path`; counts the requests. */
+async function slowDown(page: Page, path: string) {
+  const requests = { count: 0 }
+  await page.route(
+    (url) => url.pathname === path,
+    async (route) => {
+      requests.count++
+      await new Promise((resolve) => setTimeout(resolve, SLOW_API_MS))
+      await route.continue().catch(() => {})
+    }
+  )
+  return requests
+}
+
+const greeting = (page: Page) => page.getByRole("heading", { level: 1, name: `Hi ${alto.name.split(" ")[0]}` })
+const startPage = (page: Page) => page.getByRole("link", { name: "CSK Hub", exact: true })
+const directory = (page: Page) => page.getByRole("heading", { level: 1, name: "Members" })
+// By address: a stack that ran the journeys before holds earlier runs' members of the same name.
+const profileLink = (page: Page) => page.locator(`a[href="/members/${tenor.id}"]`)
+const profile = (page: Page) => page.getByRole("heading", { level: 1, name: tenor.name })
+
+test("revisiting a page while its API response is slow shows the cached page and refreshes it", async ({ page }) => {
+  await signIn(page, alto)
+  await page.goto("/members")
+  await expect(profileLink(page)).toBeVisible()
+
+  await profileLink(page).click()
+  await expect(profile(page)).toBeVisible()
+  // Suspense queries count as fresh for their first second; after that a revisit refreshes them.
+  await page.waitForTimeout(1_500)
+  const refreshes = await slowDown(page, "/api/v1/members")
+  await page.goBack()
+
+  await expect(directory(page)).toBeVisible({ timeout: 1_000 })
+  await expect(profileLink(page)).toBeVisible({ timeout: 1_000 })
+  await expect(skeletons(page)).toHaveCount(0)
+  await expect.poll(() => refreshes.count).toBeGreaterThan(0)
+})
+
+test("a cached page switches to not found after its background refresh confirms it is gone", async ({ page }) => {
+  await signIn(page, alto)
+  await page.goto("/members")
+  await profileLink(page).click()
+  await expect(profile(page)).toBeVisible()
+  await page.goBack()
+  await expect(directory(page)).toBeVisible()
+  await page.waitForTimeout(1_500)
+
+  let answer: () => void = () => {}
+  const refresh = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+  try {
+    await page.route(
+      (url) => url.pathname === `/api/v1/members/${tenor.id}`,
+      async (route) => {
+        await refresh
+        await route.fulfill({ status: 404, json: { code: "NOT_FOUND" } })
+      }
+    )
+    await profileLink(page).click()
+    await expect(profile(page)).toBeVisible()
+  } finally {
+    answer()
+  }
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible()
+  await expect(profile(page)).toHaveCount(0)
+})
+
+test("a legacy public URL keeps its query and fragment when canonicalized", async ({ page }) => {
+  await chooseLocale(page, "en")
+  for (const path of ["/en/privacy/", "/en/%70rivacy/"]) {
+    await page.goto(`${path}?from=old-link#privacy`)
+    await expect(page).toHaveURL(/\/privacy\?from=old-link#privacy$/)
+    await expect(page).toHaveTitle(/Privacy/)
+  }
+})
+
+test("switching accounts in another tab refreshes the session and cached profile", async ({ page, context }) => {
+  await signIn(page, alto)
+  await page.goto(`/members/${alto.id}`)
+  const heading = page.getByRole("heading", { name: alto.name, exact: true })
+  const editProfile = page.getByRole("link", { name: "Edit profile" })
+  await expect(heading).toBeVisible()
+  await expect(editProfile).toBeVisible()
+  await mark(page)
+
+  const otherTab = await context.newPage()
+  await context.clearCookies()
+  let releaseProfile: () => void = () => {}
+  const profileResponse = new Promise<void>((resolve) => {
+    releaseProfile = resolve
+  })
+  const profilePath = `/api/v1/members/${alto.id}`
+  await page.route(
+    (url) => url.pathname === profilePath,
+    async (route) => {
+      await profileResponse
+      await route.continue()
+    }
+  )
+  try {
+    await signIn(otherTab, tenor)
+    await expect(heading).toHaveCount(0)
+    await expect(editProfile).toHaveCount(0)
+    await page.getByRole("button", { name: "My account" }).click()
+    await expect(page.getByText(tenor.name, { exact: true })).toBeVisible()
+  } finally {
+    releaseProfile()
+  }
+
+  await expect(heading).toBeVisible()
+  await expect(editProfile).toHaveCount(0)
+  expect(await marker(page)).toBe("same document")
+})
+
+test("Home opens instantly from News while the Home reads refresh", async ({ page }) => {
+  await signIn(page, alto)
+  const latestNews = page.getByRole("heading", { name: "Latest news", exact: true })
+  const comingUp = page.getByRole("heading", { name: "Coming up", exact: true })
+  const newsHeading = page.getByRole("heading", { level: 1, name: "News", exact: true })
+  await expect(latestNews).toBeVisible()
+  await page.getByRole("main").getByRole("link", { name: "All news" }).click()
+  await expect(newsHeading).toBeVisible()
+  await page.waitForTimeout(1_500)
+
+  const latestReads = await slowDown(page, "/api/v1/posts/latest")
+  const eventsReads = await slowDown(page, "/api/v1/events")
+  await startPage(page).click()
+  await expect(latestNews).toBeVisible({ timeout: 1_000 })
+  await expect(comingUp).toBeVisible({ timeout: 1_000 })
+  await expect(skeletons(page)).toHaveCount(0)
+  await expect.poll(() => latestReads.count).toBeGreaterThan(0)
+  await expect.poll(() => eventsReads.count).toBeGreaterThan(0)
+})
+
+test("Home uses the cached News feed on its first visit", async ({ page }) => {
+  await signIn(page, alto)
+  // A fresh document has the News feed cached and has never loaded Home.
+  await page.goto("/news")
+  await expect(page.getByRole("heading", { level: 1, name: "News", exact: true })).toBeVisible()
+  await slowDown(page, "/api/v1/posts/latest")
+  await startPage(page).click()
+
+  await expect(page.getByRole("heading", { name: "Latest news", exact: true })).toBeVisible({ timeout: 1_000 })
+  await expect(skeletons(page)).toHaveCount(0)
+})
+
+test("an Admin returning to the member list sees cached Users while a fresh read runs", async ({ page }) => {
+  await signIn(page, admin)
+  await page.goto("/admin")
+  const membersLink = page.getByRole("main").getByRole("link", { name: /^Members/ })
+  const member = page.getByText(tenor.email, { exact: true })
+  await membersLink.click()
+  await expect(member).toBeVisible()
+  await page.goBack()
+  await expect(membersLink).toBeVisible()
+  await page.waitForTimeout(1_500)
+  const refreshes = await slowDown(page, "/api/v1/users")
+  await membersLink.click()
+
+  await expect(member).toBeVisible({ timeout: 1_000 })
+  await expect(skeletons(page)).toHaveCount(0)
+  await expect.poll(() => refreshes.count).toBeGreaterThan(0)
+})
+
+test("navigating between pages does not request the session again", async ({ page }) => {
+  await signIn(page, alto)
+  await expect(greeting(page)).toBeVisible()
+
+  const sessionReads: string[] = []
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/auth/get-session") sessionReads.push(request.url())
+  })
+  for (const [name, path] of [
+    ["News", /\/news$/],
+    ["Events", /\/events$/],
+    ["Members", /\/members$/]
+  ] as const) {
+    await primaryNavigation(page).getByRole("link", { name, exact: true }).click()
+    await expect(page).toHaveURL(path)
+  }
+  await profileLink(page).click()
+  await expect(profile(page)).toBeVisible()
+  await startPage(page).click()
+  await expect(greeting(page)).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}$`))
+
+  expect(sessionReads).toEqual([])
+})
+
+test("a link preloaded on intent opens without a loading state", async ({ page }) => {
+  await signIn(page, alto)
+  // A fresh document, so no profile is cached yet.
+  await page.goto("/members")
+  await expect(profileLink(page)).toBeVisible()
+
+  const profilePath = `/api/v1/members/${tenor.id}`
+  const preloaded = page.waitForResponse((response) => new URL(response.url()).pathname === profilePath)
+  await profileLink(page).hover()
+  await preloaded
+  // Any read the page still waited for would now keep it loading.
+  await slowDown(page, profilePath)
+  await profileLink(page).click()
+
+  await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}$`))
+  await expect(profile(page)).toBeVisible({ timeout: 1_000 })
+  await expect(skeletons(page)).toHaveCount(0)
+})
+
+/**
+ * An Admin broadcast as the API's worker delivers it, queued straight into the outbox: no request
+ * wakes delivery, so the worker finds it on its own. The Messaging and Posts journeys cover
+ * real-time events refreshing feature pages: a Conversation, the News feed and its unread badge.
+ */
+test("a real-time event updates an open page without a reload", async ({ page }) => {
+  test.skip(!process.env.REDIS_URL && !process.env.E2E_STACK, "Real-time delivery needs Redis (REDIS_URL).")
+  const connected = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/realtime/events" && response.status() === 200
+  )
+  await signIn(page, alto)
+  await expect(greeting(page)).toBeVisible()
+  await connected
+  await page.evaluate(() => Object.assign(window, { journeyMarker: "same document" }))
+
+  const message = `Rehearsal moved ${Date.now()}`
+  const {
+    rows: [queued]
+  } = await sql(
+    `insert into activity_delivery (user_id, change, body, href, push_after)
+     values ($1, $2, $3, '/', now() + interval '8 seconds') returning id`,
+    [
+      alto.id,
+      { kind: "notification.created", toast: { title: { key: "notification" }, description: message } },
+      message
+    ]
+  )
+
+  await expect(page.getByText(message)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText("Notification", { exact: true })).toBeVisible()
+  expect(await page.evaluate(() => (window as unknown as { journeyMarker?: string }).journeyMarker)).toBe(
+    "same document"
+  )
+  // The visible toast acknowledged the notification, so no Web Push fallback follows.
+  await expect
+    .poll(async () => (await sql(`select acknowledged_at from activity_delivery where id = $1`, [queued.id])).rows[0])
+    .toEqual({ acknowledged_at: expect.any(Date) })
+})
+
+test("a deactivated member whose session survives settles on sign-in from a deep link", async ({ page, users }) => {
+  const stranded = await users.create("Stranded Stig")
+  await signIn(page, stranded)
+  await expect(page.getByRole("heading", { level: 1, name: `Hi ${stranded.name.split(" ")[0]}` })).toBeVisible()
+  // Deactivated without Better Auth ending the session, and with no account-status event.
+  await page.route(
+    (url) => url.pathname.startsWith("/api/realtime/"),
+    (route) => route.abort()
+  )
+  await sql(`update "user" set banned = true where id = $1`, [stranded.id])
+
+  const requests: string[] = []
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url())
+    if (pathname.startsWith("/api/")) requests.push(pathname)
+  })
+  await page.goto("/members")
+
+  await expect(page).toHaveURL(/\/login/)
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible()
+  const settled = requests.length
+  await page.waitForTimeout(3_000)
+  await expect(page).toHaveURL(/\/login/)
+  expect(requests.length).toBe(settled)
+  expect(requests.filter((path) => path === "/api/auth/get-session").length).toBeLessThanOrEqual(3)
+})
+
+test("a member deactivated while the app is open is signed out without a reload", async ({ page, users }) => {
+  test.skip(!process.env.REDIS_URL && !process.env.E2E_STACK, "Real-time delivery needs Redis (REDIS_URL).")
+  const leaving = await users.create("Leaving Lea")
+  const connected = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/realtime/events" && response.status() === 200
+  )
+  await signIn(page, leaving)
+  await expect(page.getByRole("heading", { level: 1, name: `Hi ${leaving.name.split(" ")[0]}` })).toBeVisible()
+  await connected
+
+  // As an Admin's deactivation does (Better Auth's banUser ends the User's sessions). The stream
+  // rechecks the session at least every 15 seconds.
+  await sql(`update "user" set banned = true where id = $1`, [leaving.id])
+  await sql(`delete from session where user_id = $1`, [leaving.id])
+
+  await expect(page).toHaveURL(/\/login/, { timeout: 25_000 })
+})

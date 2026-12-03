@@ -1,0 +1,151 @@
+import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
+import { addDays, type EventStatus, stockholmDate, stockholmLocalDateTime } from "@csk-hub/shared/features/events/model"
+import { type AnyColumn, asc, eq, inArray, isNull, or, sql } from "drizzle-orm"
+import { AuthorizationDeniedError } from "@/core/authz"
+import type { Transaction } from "@/core/db"
+import { user } from "@/core/db/schema/auth"
+import { event, eventDetail, eventTarget, gig, location, rehearsal, socialEvent } from "@/core/db/schema/events"
+import { listActiveGroups, listGroupLabelParts } from "@/features/org-structure"
+import { type EventsAccess, getEventManagementScope, managedEventGroupIds, withEventPermission } from "../../access"
+import { getEventDeletionImpact } from "../../lifecycle"
+
+type KeptOptions = { locationIds?: string[]; groupIds?: string[]; userIds?: string[]; organiserGroupId?: string | null }
+
+export type EventFormOptions = Awaited<ReturnType<typeof getEventFormOptions>>
+
+/**
+ * What the form's pickers offer: active Locations, groups and Users, plus any archived or Inactive
+ * one the Event already uses, so editing it never silently drops a value. Groups come unsorted,
+ * with the parts a client names them by: clients sort by their own label.
+ */
+export async function getEventFormOptions({ database, authorize }: EventsAccess, kept: KeptOptions = {}) {
+  return database.transaction((tx) => loadEventFormOptions(tx, authorize, kept))
+}
+
+async function loadEventFormOptions(database: Transaction, authorize: EventsAccess["authorize"], kept: KeptOptions) {
+  const { access, facts } = await getEventManagementScope(database, authorize)
+  const groupIds = managedEventGroupIds(access, facts)
+  const locations = await database
+    .select({ id: location.id, name: location.name, active: location.active })
+    .from(location)
+    .where(or(eq(location.active, true), keep(location.id, kept.locationIds)))
+    .orderBy(asc(location.name))
+  const active = await listActiveGroups(database, kept.groupIds)
+  const labels = await listGroupLabelParts(
+    database,
+    active.map(({ id }) => id)
+  )
+  const groups = active.flatMap((group) => {
+    const label = labels.get(group.id)
+    return label ? [{ id: group.id, active: group.active, label }] : []
+  })
+  const users = await database
+    .select({
+      id: user.id,
+      name: user.name,
+      email: access.actor?.isAdmin ? user.email : sql<string | null>`null`
+    })
+    .from(user)
+    .where(or(isNull(user.banned), eq(user.banned, false), keep(user.id, kept.userIds)))
+    .orderBy(asc(user.name))
+
+  return {
+    canCreate: access.actor?.isAdmin === true || groupIds.length > 0,
+    locations,
+    // The Event's own organiser stays offered, as the Board edits Choir rehearsals it cannot organise.
+    organiserGroupIds: groups
+      .filter((group) => access.actor?.isAdmin || groupIds.includes(group.id) || group.id === kept.organiserGroupId)
+      .map(({ id }) => id),
+    groups,
+    users
+  }
+}
+
+function keep(column: AnyColumn, ids: string[] | undefined) {
+  return ids && ids.length > 0 ? inArray(column, ids) : undefined
+}
+
+export type EventEditor = NonNullable<Awaited<ReturnType<typeof getEventEditor>>>
+
+/** Null when there is no such Event or the caller may not manage it. */
+export async function getEventEditor(access: EventsAccess, eventId: string) {
+  return withEventPermission(access, { action: "event.read", eventId }, async (db) => {
+    const [row] = await db
+      .select({
+        event,
+        leaderUserId: rehearsal.leaderUserId,
+        responsibleUserId: gig.responsibleUserId,
+        contactName: gig.contactName,
+        contactDetails: gig.contactDetails,
+        costInfo: socialEvent.costInfo
+      })
+      .from(event)
+      .leftJoin(rehearsal, eq(rehearsal.eventId, event.id))
+      .leftJoin(gig, eq(gig.eventId, event.id))
+      .leftJoin(socialEvent, eq(socialEvent.eventId, event.id))
+      .where(eq(event.id, eventId))
+    if (!row) return null
+
+    const targets = await db
+      .select({ groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+      .from(eventTarget)
+      .where(eq(eventTarget.eventId, eventId))
+    const details = await db
+      .select({ label: eventDetail.label, value: eventDetail.value })
+      .from(eventDetail)
+      .where(eq(eventDetail.eventId, eventId))
+      .orderBy(asc(eventDetail.sortOrder))
+    const impact = await getEventDeletionImpact(db, eventId)
+    const stored = row.event
+    const userIds = [row.leaderUserId, row.responsibleUserId].filter((id): id is string => Boolean(id))
+    const groupIds = [stored.organiserGroupId, ...targets.map(({ groupId }) => groupId)].filter((id): id is string =>
+      Boolean(id)
+    )
+    const options = await loadEventFormOptions(db, access.authorize, {
+      locationIds: stored.locationId ? [stored.locationId] : [],
+      groupIds,
+      userIds,
+      organiserGroupId: stored.organiserGroupId
+    })
+
+    const values: EventFormValues = {
+      type: stored.type,
+      title: stored.title,
+      description: stored.description,
+      allDay: stored.allDay,
+      startsAt: stockholmLocalDateTime(stored.startsAt),
+      endsAt: stockholmLocalDateTime(stored.endsAt),
+      firstDay: stockholmDate(stored.startsAt),
+      // An all-day Event ends at 00:00 after its last day; a timed one on the day it ends.
+      lastDay: stored.allDay ? addDays(stockholmDate(stored.endsAt), -1) : stockholmDate(stored.endsAt),
+      callTime: stored.callTime ? stockholmLocalDateTime(stored.callTime) : "",
+      respondBy: stored.respondBy ? stockholmLocalDateTime(stored.respondBy) : "",
+      participationMode: stored.participationMode,
+      locationId: stored.locationId ?? "",
+      locationText: stored.locationText ?? "",
+      organiserGroupId: stored.organiserGroupId ?? "",
+      leaderUserId: row.leaderUserId ?? "",
+      responsibleUserId: row.responsibleUserId ?? "",
+      contactName: row.contactName ?? "",
+      contactDetails: row.contactDetails ?? "",
+      costInfo: row.costInfo ?? "",
+      targets: targets.map(({ groupId, voiceFamily }) => ({
+        groupId: groupId ?? "",
+        voiceFamily: voiceFamily ?? ""
+      })),
+      details
+    }
+
+    return {
+      id: stored.id,
+      title: stored.title,
+      status: stored.status as EventStatus,
+      values,
+      options,
+      impact: impact ?? { responses: 0, registrations: 0, attendance: 0 }
+    }
+  }).catch((error: unknown) => {
+    if (error instanceof AuthorizationDeniedError) return null
+    throw error
+  })
+}

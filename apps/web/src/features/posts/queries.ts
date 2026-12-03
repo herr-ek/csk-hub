@@ -1,0 +1,133 @@
+import {
+  getEditablePost,
+  getPost,
+  getPostComposeOptions,
+  getPostUnread,
+  listLatestPosts,
+  listNewsFeed,
+  listOwnDrafts
+} from "@csk-hub/api-client"
+import { infiniteQueryOptions, type QueryClient, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect } from "react"
+import { browserApiClient as client } from "@/core/api-client/browser"
+import { read } from "@/core/api-client/result"
+
+/** Every Posts read, so a Posts change refreshes them together. */
+export const postsQueryKey = ["posts"] as const
+/** The feed pages, which carry the reader's unread marks. */
+export const newsFeedQueryKey = [...postsQueryKey, "feed"] as const
+export const postUnreadQueryKey = [...postsQueryKey, "unread"] as const
+
+function published<T extends { publishedAt: string; editedAt: string | null }>(entry: T) {
+  return {
+    ...entry,
+    publishedAt: new Date(entry.publishedAt),
+    editedAt: entry.editedAt ? new Date(entry.editedAt) : null
+  }
+}
+
+/** Reads `?query=` as the feed's search words, trimmed; empty when there is none. */
+export function newsSearch(search: Record<string, string | string[] | undefined>) {
+  const value = Array.isArray(search.query) ? search.query[0] : search.query
+  return (value ?? "").trim().slice(0, 200)
+}
+
+/** The News feed, newest first, a page at a time; with `query`, only matching Posts. */
+export function newsFeedQuery(query: string) {
+  return infiniteQueryOptions({
+    queryKey: [...newsFeedQueryKey, query],
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) => {
+      const page = await read(listNewsFeed({ client, query: { query: query || undefined, cursor: pageParam } }))
+      return { ...page, items: page.items.map(published) }
+    },
+    getNextPageParam: (page) => page.nextCursor ?? undefined
+  })
+}
+
+export const ownDraftsQuery = queryOptions({
+  queryKey: [...postsQueryKey, "drafts"],
+  queryFn: async () =>
+    (await read(listOwnDrafts({ client }))).items.map((draft) => ({ ...draft, savedAt: new Date(draft.savedAt) }))
+})
+
+const LATEST_POSTS_LIMIT = 3
+
+export const latestPostsQuery = queryOptions({
+  queryKey: [...postsQueryKey, "latest", LATEST_POSTS_LIMIT],
+  queryFn: async () =>
+    (await read(listLatestPosts({ client, query: { limit: LATEST_POSTS_LIMIT } }))).items.map(published)
+})
+
+export function latestPostsQueryFromCache(queryClient: QueryClient) {
+  const feed = queryClient.getQueryState(newsFeedQuery("").queryKey)
+  const firstPage = feed?.data?.pages[0]
+  return {
+    ...latestPostsQuery,
+    initialData: () =>
+      firstPage?.items
+        .slice(0, LATEST_POSTS_LIMIT)
+        .map(({ body: _body, targets: _targets, unread: _unread, ...post }) => post),
+    initialDataUpdatedAt: feed?.isInvalidated ? 0 : feed?.dataUpdatedAt
+  }
+}
+
+export function postQuery(postId: string) {
+  return queryOptions({
+    queryKey: [...postsQueryKey, "post", postId],
+    queryFn: async () => published(await read(getPost({ client, path: { postId } })))
+  })
+}
+
+export function editablePostQuery(postId: string) {
+  return queryOptions({
+    queryKey: [...postsQueryKey, "edit", postId],
+    queryFn: async () => {
+      const { post, options } = await read(getEditablePost({ client, path: { postId } }))
+      return { post: { ...post, savedAt: new Date(post.savedAt) }, options }
+    }
+  })
+}
+
+export const composeOptionsQuery = queryOptions({
+  queryKey: [...postsQueryKey, "compose-options"],
+  queryFn: () => read(getPostComposeOptions({ client }))
+})
+
+export const postUnreadQuery = queryOptions({
+  queryKey: postUnreadQueryKey,
+  queryFn: async () => {
+    const unread = await read(getPostUnread({ client }))
+    return { count: unread.count, nextChangeAt: unread.nextChangeAt ? Date.parse(unread.nextChangeAt) : null }
+  }
+})
+
+// setTimeout's longest delay; a later change is rescheduled when this one fires.
+const MAX_DELAY = 2_147_000_000
+
+/**
+ * The caller's unread Posts, for the navigation badge; undefined while loading. When a Post next
+ * enters or leaves the 30-day unread horizon, the count and the feed's marks refresh, rather than
+ * polling for it.
+ */
+export function usePostUnreadCount() {
+  const queryClient = useQueryClient()
+  const { data } = useQuery(postUnreadQuery)
+  const at = data?.nextChangeAt ?? null
+  useEffect(() => {
+    if (at === null) return
+    let timer: ReturnType<typeof setTimeout>
+    const schedule = () => {
+      const remaining = at - Date.now() + 100
+      if (remaining > 0) {
+        timer = setTimeout(schedule, Math.min(remaining, MAX_DELAY))
+        return
+      }
+      void queryClient.invalidateQueries({ queryKey: postUnreadQueryKey })
+      void queryClient.invalidateQueries({ queryKey: newsFeedQueryKey })
+    }
+    schedule()
+    return () => clearTimeout(timer)
+  }, [at, queryClient])
+  return data?.count
+}

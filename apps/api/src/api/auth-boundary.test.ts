@@ -1,0 +1,274 @@
+import { afterAll, expect, test } from "bun:test"
+import { getCurrentActor } from "@csk-hub/api-client"
+import { clearedCookies, cookieHeader, createApiHarness, sessionCookieNames, testOrigin } from "@test/api"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { eq } from "drizzle-orm"
+import { withReleasedClaims } from "@/core/auth/oauth/client-claims"
+import { session, user } from "@/core/db/schema/auth"
+
+const database = await createTestDatabase()
+afterAll(() => database?.drop())
+
+describeWithDatabase("API auth boundary over HTTP", database, (t) => {
+  const hub = createApiHarness(t)
+
+  test("signs in with the existing session cookies and resolves the actor", async () => {
+    const member = await hub.createMember()
+
+    const { response, cookie } = await hub.signIn(member)
+
+    const sessionCookie = response.headers
+      .getSetCookie()
+      .find((value) => value.startsWith("better-auth.session_token="))
+    expect(sessionCookie).toContain("HttpOnly")
+    expect(sessionCookie).toContain("SameSite=Lax")
+    expect(sessionCookie).toContain("Path=/")
+    const me = await getCurrentActor({ client: hub.client(cookie) })
+    expect(me.response?.status).toBe(200)
+    expect(me.data).toEqual({ userId: member.id, isAdmin: false, impersonatedBy: null })
+    const betterAuthSession = await hub.request("/api/auth/get-session", { cookie })
+    expect(await betterAuthSession.json()).toMatchObject({ user: { id: member.id } })
+  })
+
+  test("keeps sign-up Invite-only", async () => {
+    const email = `${crypto.randomUUID()}@example.test`
+
+    const response = await hub.request("/api/auth/sign-up/email", {
+      body: { email, password: "uninvited-password", name: "Uninvited" }
+    })
+
+    expect(response.ok).toBe(false)
+    expect(await t.db.select().from(user).where(eq(user.email, email))).toEqual([])
+  })
+
+  test("rejects auth requests from untrusted origins", async () => {
+    const member = await hub.createMember()
+
+    const response = await hub.request("/api/auth/sign-in/email", {
+      body: { email: member.email, password: "api-test-password" },
+      origin: "https://attacker.example",
+      cookie: "csk-origin-test=1"
+    })
+
+    expect(response.status).toBe(403)
+    expect(response.headers.getSetCookie()).toEqual([])
+  })
+
+  test("applies sign-out on the next protected operation despite the cookie cache", async () => {
+    const { cookie } = await hub.signedIn()
+    expect((await hub.request("/api/v1/me", { cookie })).status).toBe(200)
+
+    expect((await hub.request("/api/auth/sign-out", { body: {}, cookie })).status).toBe(200)
+
+    const me = await hub.request("/api/v1/me", { cookie })
+    expect(me.status).toBe(401)
+    expect(await me.json()).toEqual({ code: "UNAUTHENTICATED" })
+  })
+
+  test("refuses an expired session", async () => {
+    const { member, cookie } = await hub.signedIn()
+
+    await t.db
+      .update(session)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(session.userId, member.id))
+
+    const me = await hub.request("/api/v1/me", { cookie })
+    expect(me.status).toBe(401)
+    expect(clearedCookies(me)).toEqual(sessionCookieNames())
+  })
+
+  test("refuses a revoked session and clears its cookies", async () => {
+    const { member, cookie } = await hub.signedIn()
+
+    await t.db.delete(session).where(eq(session.userId, member.id))
+
+    const me = await hub.request("/api/v1/me", { cookie })
+    expect(me.status).toBe(401)
+    expect(clearedCookies(me)).toEqual(sessionCookieNames())
+    expect(me.headers.get("cache-control")).toBe("private, no-store")
+  })
+
+  test("clears a stale session's secure cookies over HTTPS", async () => {
+    const secureHub = createApiHarness(t, { origin: "https://hub.example" })
+    const { member, cookie } = await secureHub.signedIn()
+    expect(cookie).toStartWith("__Secure-better-auth.")
+
+    await t.db.delete(session).where(eq(session.userId, member.id))
+
+    const me = await secureHub.request("/api/v1/me", { cookie })
+    expect(me.status).toBe(401)
+    expect(clearedCookies(me)).toEqual(sessionCookieNames("__Secure-"))
+    for (const value of me.headers.getSetCookie()) expect(value).toContain("Secure")
+  })
+
+  test("neither extends a session nor sets cookies while reading authority", async () => {
+    const { member, cookie } = await hub.signedIn()
+    // Old enough for Better Auth's daily refresh, which authority reads must not perform.
+    const expiresAt = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
+    await t.db.update(session).set({ expiresAt }).where(eq(session.userId, member.id))
+
+    const me = await hub.request("/api/v1/me", { cookie })
+
+    expect(me.status).toBe(200)
+    expect(me.headers.getSetCookie()).toEqual([])
+    const [stored] = await t.db.select().from(session).where(eq(session.userId, member.id))
+    expect(stored?.expiresAt.getTime()).toBe(expiresAt.getTime())
+  })
+
+  test("extends a session older than a day when the web app reloads it, and sends the renewed cookie", async () => {
+    const { member, cookie } = await hub.signedIn()
+    const day = 24 * 60 * 60 * 1000
+    // Last renewed just over a day ago: seven-day sessions, renewed once a day.
+    const expiresAt = new Date(Date.now() + 6 * day - 60_000)
+    await t.db.update(session).set({ expiresAt }).where(eq(session.userId, member.id))
+
+    const reload = await hub.request("/api/auth/get-session?disableCookieCache=true", { cookie })
+
+    expect(reload.status).toBe(200)
+    expect(await reload.json()).toMatchObject({ user: { id: member.id } })
+    expect(reload.headers.getSetCookie().some((value) => value.startsWith("better-auth.session_token="))).toBe(true)
+    const [stored] = await t.db.select().from(session).where(eq(session.userId, member.id))
+    expect(stored?.expiresAt.getTime()).toBeGreaterThan(Date.now() + 7 * day - 60 * 60 * 1000)
+  })
+
+  test("refuses an Inactive User's existing session and new sign-ins", async () => {
+    const { member, cookie } = await hub.signedIn()
+
+    await hub.setAccount(member.id, { banned: true })
+
+    expect((await hub.request("/api/v1/me", { cookie })).status).toBe(401)
+    const signIn = await hub.request("/api/auth/sign-in/email", {
+      body: { email: member.email, password: "api-test-password" }
+    })
+    expect(signIn.status).toBe(403)
+    expect(signIn.headers.getSetCookie()).toEqual([])
+  })
+
+  test("applies a changed role on the next protected operation", async () => {
+    const { member, cookie } = await hub.signedIn()
+
+    await hub.setAccount(member.id, { role: "admin" })
+
+    expect(await (await hub.request("/api/v1/me", { cookie })).json()).toMatchObject({ isAdmin: true })
+  })
+
+  test("keeps Admin impersonation unavailable", async () => {
+    const { cookie } = await hub.signedIn({ role: "admin" })
+    const member = await hub.createMember()
+
+    const response = await hub.request("/api/auth/admin/impersonate-user", { body: { userId: member.id }, cookie })
+
+    expect(response.status).toBe(403)
+    expect(await t.db.select().from(session).where(eq(session.userId, member.id))).toEqual([])
+  })
+
+  test("reports a stored impersonation in the actor facts", async () => {
+    const admin = await hub.createMember({ role: "admin" })
+    const { member, cookie } = await hub.signedIn()
+
+    await t.db.update(session).set({ impersonatedBy: admin.id }).where(eq(session.userId, member.id))
+
+    expect(await (await hub.request("/api/v1/me", { cookie })).json()).toEqual({
+      userId: member.id,
+      isAdmin: false,
+      impersonatedBy: admin.id
+    })
+  })
+})
+
+describeWithDatabase("Hub as an OIDC provider over HTTP", database, (t) => {
+  const hub = createApiHarness(t)
+  const issuer = `${testOrigin}/api/auth`
+  const redirectUri = "http://localhost:8787/callback"
+  const verifier = "v".repeat(64)
+  const challenge = Buffer.from(new Bun.CryptoHasher("sha256").update(verifier).digest()).toString("base64url")
+
+  test("serves both discovery documents at their existing paths", async () => {
+    const openId = await hub.request("/api/auth/.well-known/openid-configuration", { origin: null })
+    const authorizationServer = await hub.request("/.well-known/oauth-authorization-server/api/auth", {
+      origin: null
+    })
+
+    for (const response of [openId, authorizationServer]) {
+      expect(response.status).toBe(200)
+      // Public and briefly cacheable, unlike every personalised API response.
+      expect(response.headers.get("cache-control")).toStartWith("public, max-age=")
+    }
+    expect(await openId.json()).toMatchObject({
+      issuer,
+      authorization_endpoint: `${issuer}/oauth2/authorize`,
+      token_endpoint: `${issuer}/oauth2/token`,
+      userinfo_endpoint: `${issuer}/oauth2/userinfo`,
+      grant_types_supported: ["authorization_code", "client_credentials"]
+    })
+    expect(await authorizationServer.json()).toMatchObject({ issuer, token_endpoint: `${issuer}/oauth2/token` })
+  })
+
+  test("runs an authorization-code flow for a registered client: authorize, consent, token, userinfo", async () => {
+    const owner = await hub.signedIn({ role: "admin" })
+    const client = await hub.auth.api.adminCreateOAuthClient({
+      headers: new Headers({ cookie: owner.cookie, origin: testOrigin }),
+      body: {
+        client_name: "Test app",
+        redirect_uris: [redirectUri],
+        application_type: "web",
+        token_endpoint_auth_method: "client_secret_basic",
+        grant_types: ["authorization_code"],
+        response_types: ["code"],
+        scope: "openid profile email",
+        require_pkce: true,
+        metadata: withReleasedClaims({}, [])
+      }
+    })
+    const { member, cookie } = await hub.signedIn()
+
+    const authorize = await hub.request(
+      `/api/auth/oauth2/authorize?${new URLSearchParams({
+        client_id: client.client_id,
+        redirect_uri: redirectUri,
+        response_type: "code",
+        scope: "openid profile email",
+        state: "test-state",
+        code_challenge: challenge,
+        code_challenge_method: "S256"
+      })}`,
+      { cookie, headers: { accept: "text/html" } }
+    )
+    const consentPage = new URL(authorize.headers.get("location") ?? "", testOrigin)
+    expect(consentPage.pathname).toBe("/oauth/consent")
+
+    const consent = await hub.request("/api/auth/oauth2/consent", {
+      body: { accept: true, oauth_query: consentPage.search.slice(1) },
+      cookie
+    })
+    const callback = new URL((await consent.json()).url)
+    expect(`${callback.origin}${callback.pathname}`).toBe(redirectUri)
+    expect(callback.searchParams.get("state")).toBe("test-state")
+
+    const token = await hub.request("/api/auth/oauth2/token", {
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        redirect_uri: redirectUri,
+        code: callback.searchParams.get("code") ?? "",
+        code_verifier: verifier
+      }),
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        authorization: `Basic ${Buffer.from(`${client.client_id}:${client.client_secret}`).toString("base64")}`
+      },
+      origin: null
+    })
+    expect(token.status).toBe(200)
+    const tokens = await token.json()
+    expect(tokens.id_token).toBeString()
+
+    const userInfo = await hub.request("/api/auth/oauth2/userinfo", {
+      headers: { authorization: `Bearer ${tokens.access_token}` },
+      origin: null
+    })
+    expect(userInfo.status).toBe(200)
+    expect(await userInfo.json()).toMatchObject({ sub: member.id, email: member.email })
+    expect(cookieHeader(userInfo)).toBe("")
+  })
+})

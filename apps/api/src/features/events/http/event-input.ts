@@ -1,0 +1,110 @@
+import {
+  DETAIL_LABEL_MAX_LENGTH,
+  LONG_TEXT_MAX_LENGTH,
+  SHORT_TEXT_MAX_LENGTH,
+  TITLE_MAX_LENGTH
+} from "@csk-hub/shared/features/events/limits"
+import {
+  EVENT_TYPES,
+  type EventType,
+  isIsoDate,
+  isLocalDateTime,
+  PARTICIPATION_MODES,
+  type ParticipationMode,
+  stockholmInstant
+} from "@csk-hub/shared/features/events/model"
+import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
+import { z } from "@hono/zod-openapi"
+import type { EventInput } from "../events"
+import { EventTypeSchema, NullableEventDocumentSchema, ParticipationModeSchema, VoiceFamilySchema } from "./schemas"
+
+export const EventFormBodySchema = z
+  .object({
+    type: EventTypeSchema.optional(),
+    title: z.string().max(TITLE_MAX_LENGTH),
+    description: NullableEventDocumentSchema.optional(),
+    schedule: z.union([
+      z.object({ allDay: z.literal(false), startsAt: z.string().optional(), endsAt: z.string().optional() }),
+      z.object({ allDay: z.literal(true), firstDay: z.string().optional(), lastDay: z.string().optional() })
+    ]),
+    callTime: z.string().optional(),
+    respondBy: z.string().optional(),
+    participationMode: ParticipationModeSchema.optional(),
+    locationId: z.string().optional(),
+    locationText: optionalText(SHORT_TEXT_MAX_LENGTH),
+    organiserGroupId: z.string().optional(),
+    rehearsal: z.object({ leaderUserId: z.string().optional() }),
+    gig: z.object({
+      responsibleUserId: z.string().optional(),
+      contactName: optionalText(SHORT_TEXT_MAX_LENGTH),
+      contactDetails: optionalText(LONG_TEXT_MAX_LENGTH)
+    }),
+    social: z.object({ costInfo: optionalText(LONG_TEXT_MAX_LENGTH) }),
+    targets: z.array(z.object({ groupId: z.string().optional(), voiceFamily: VoiceFamilySchema.optional() })).max(50),
+    details: z
+      .array(z.object({ label: z.string().max(DETAIL_LABEL_MAX_LENGTH), value: z.string().max(LONG_TEXT_MAX_LENGTH) }))
+      .max(50)
+  })
+  .openapi("EventForm", {
+    description:
+      "The Event form. Times are Stockholm wall-clock `YYYY-MM-DDTHH:mm`, days `YYYY-MM-DD`; a missing field is blank."
+  })
+
+// A well-formed time Stockholm's clock skips, such as 02:30 when it springs forward, becomes an
+// invalid instant, which the module refuses as `invalid-date`.
+const instant = z
+  .string()
+  .refine(isLocalDateTime)
+  .transform((local) => stockholmInstant(local) ?? new Date(Number.NaN))
+const date = z.string().refine(isIsoDate)
+function optionalText(max: number) {
+  return z.string().max(max).optional()
+}
+
+const optionalId = z.string().min(1).max(SHORT_TEXT_MAX_LENGTH).optional()
+
+/** The module decides what of the document to keep; a client sends the editor's document or null. */
+const description = z.unknown().transform((document) => document ?? null)
+
+/**
+ * The Event form's request body, as the web app's `readEventForm` builds it, as the module's input.
+ * Stockholm wall-clock times become instants here.
+ */
+export const eventFormSchema = z
+  .object({
+    type: z.enum(EVENT_TYPES as [EventType, ...EventType[]]),
+    title: z.string().max(TITLE_MAX_LENGTH),
+    description,
+    schedule: z.discriminatedUnion("allDay", [
+      z.object({ allDay: z.literal(false), startsAt: instant, endsAt: instant }),
+      z.object({ allDay: z.literal(true), firstDay: date, lastDay: date })
+    ]),
+    callTime: instant.optional(),
+    respondBy: instant.optional(),
+    participationMode: z.enum(PARTICIPATION_MODES as [ParticipationMode, ...ParticipationMode[]]),
+    locationId: z.uuid().optional(),
+    locationText: optionalText(SHORT_TEXT_MAX_LENGTH),
+    organiserGroupId: z.uuid().optional(),
+    rehearsal: z.object({ leaderUserId: optionalId }),
+    gig: z.object({
+      responsibleUserId: optionalId,
+      contactName: optionalText(SHORT_TEXT_MAX_LENGTH),
+      contactDetails: optionalText(LONG_TEXT_MAX_LENGTH)
+    }),
+    social: z.object({ costInfo: optionalText(LONG_TEXT_MAX_LENGTH) }),
+    targets: z
+      .array(z.object({ groupId: z.uuid().optional(), voiceFamily: z.enum(VOICE_FAMILIES).optional() }))
+      .max(50),
+    details: z
+      .array(z.object({ label: z.string().max(DETAIL_LABEL_MAX_LENGTH), value: z.string().max(LONG_TEXT_MAX_LENGTH) }))
+      .max(50)
+  })
+  .transform(
+    (form): EventInput => ({
+      ...form,
+      targets: form.targets.map(({ groupId, voiceFamily }) => ({
+        groupId: groupId ?? null,
+        voiceFamily: voiceFamily ?? null
+      }))
+    })
+  )

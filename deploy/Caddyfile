@@ -1,0 +1,71 @@
+# The stack's single origin, served by the web image: the SPA's static files plus the API behind it.
+# Routing is by path only:
+#   /api/realtime/*                   the API's event stream and acknowledgements
+#   /api, /api/*, /.well-known/*      the API, which answers unknown API paths itself (404 NOT_FOUND)
+#   a path ending in a file extension that static file, or 404
+#   everything else                   the SPA's index.html (history fallback), so deep links load
+# Nothing is compressed or buffered, so server-sent events stream as they are written.
+{
+	admin off
+	# Locally Caddy issues its own certificate for localhost; installing its root into the
+	# container's trust store is pointless, so it is skipped.
+	skip_install_trust
+	# Only the proxies named in TRUSTED_PROXIES may say who the client is, and the client is the
+	# nearest address they did not add. Unset, no peer is trusted, so a client cannot claim
+	# another address and the client is whoever connected.
+	servers {
+		trusted_proxies static {$TRUSTED_PROXIES}
+		trusted_proxies_strict
+	}
+}
+
+{$SITE_ADDRESS} {
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	handle /api/realtime/* {
+		reverse_proxy api:3000 {
+			flush_interval -1
+			header_up X-Forwarded-For {client_ip}
+			# Longer than the event stream's 15-second keep-alive, so idle streams are not cut, yet a
+			# stream whose upstream went silent is closed and EventSource reconnects.
+			transport http {
+				read_timeout 60s
+			}
+		}
+	}
+
+	@api path /api /api/* /.well-known/*
+	handle @api {
+		reverse_proxy api:3000 {
+			flush_interval -1
+			# Better Auth rate-limits and records sessions by this one address.
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	handle {
+		root * /srv
+		# Hashed build output never changes under its name; everything else is revalidated.
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		@mutable not path /assets/* /service-worker.js
+		header @mutable Cache-Control "no-cache"
+		header /service-worker.js {
+			Content-Type "application/javascript; charset=utf-8"
+			Cache-Control "no-cache, no-store, must-revalidate"
+			Content-Security-Policy "default-src 'self'; script-src 'self'"
+		}
+
+		@file path_regexp file \.[A-Za-z0-9]+$
+		handle @file {
+			file_server
+		}
+		handle {
+			try_files {path} /index.html
+			file_server
+		}
+	}
+}

@@ -7,7 +7,15 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!node_modules", "!.next", "!dist", "!build", "!next-env.d.ts", "!*.md", "!drizzle", "!types"]
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/dist",
+      "!**/*.md",
+      "!apps/api/drizzle",
+      "!apps/api/openapi.json",
+      "!packages/api-client/src/generated"
+    ]
   },
   "formatter": {
     "enabled": true,
@@ -46,7 +54,6 @@
       }
     },
     "domains": {
-      "next": "recommended",
       "react": "recommended",
       "drizzle": "recommended",
       "tailwind": "recommended"
@@ -54,7 +61,7 @@
   },
   "overrides": [
     {
-      "includes": ["src/shared/ui/base/**"],
+      "includes": ["apps/web/src/shared/ui/base/**"],
       "linter": {
         "rules": {
           "style": {

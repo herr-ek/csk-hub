@@ -1,2 +1,3 @@
 [test]
-preload = ["./test/setup.ts"]
+# Each workspace has its own working directory, test configuration, and mocks.
+pathIgnorePatterns = ["apps/**", "packages/**"]

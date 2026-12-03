@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"],
+      "@messages/*": ["./messages/*"],
+      "@test/*": ["./test/*"],
+      "@csk-hub/shared/*": ["../../packages/shared/src/*"]
+    }
+  },
+  "include": ["src", "test", "*.ts"]
+}

@@ -1,0 +1,49 @@
+import { createHash } from "node:crypto"
+import { logger } from "@csk-hub/shared/core/logging"
+import { createClient } from "redis"
+import { getEnv } from "@/core/config/env"
+
+export function activityStreamKey(userId: string) {
+  const identity = createHash("sha256").update(userId).digest("hex")
+  return `${getEnv().REDIS_KEY_PREFIX}:activity:${identity}`
+}
+
+/**
+ * Opens a new connection to Redis at `url`. Only the host calls it, to build the
+ * `ConnectActivityBroker` everything else receives.
+ */
+export async function connectActivityBroker(url: string) {
+  const client = createClient({
+    url,
+    socket: { connectTimeout: 2_000, reconnectStrategy: false },
+    disableOfflineQueue: true,
+    commandsQueueMaxLength: 100
+  })
+  client.on("error", () => logger.warn("realtime.redis.connection-error"))
+  try {
+    await client.connect()
+    return client
+  } catch (error) {
+    if (client.isOpen) client.destroy()
+    throw error
+  }
+}
+
+export type ActivityBroker = Awaited<ReturnType<typeof connectActivityBroker>>
+
+/**
+ * Opens a new broker connection on each call; the caller closes it. Each blocking reader owns its
+ * connection; never share it with publishers or other tabs. The host builds it from `REDIS_URL`,
+ * and passes `null` instead when realtime is off.
+ */
+export type ConnectActivityBroker = () => Promise<ActivityBroker>
+
+/** Bounded, expiring per-User streams. Duplicate publications retain the same delivery identity. */
+export async function publishActivity(client: ActivityBroker, userId: string, deliveryId: string) {
+  await client
+    .withCommandOptions({ timeout: 2_000 })
+    .eval(
+      "local id = redis.call('XADD', KEYS[1], 'MAXLEN', '~', '1000', '*', 'delivery', ARGV[1]); redis.call('EXPIRE', KEYS[1], 86400); return id",
+      { keys: [activityStreamKey(userId)], arguments: [deliveryId] }
+    )
+}

@@ -1,0 +1,47 @@
+import { join } from "node:path"
+
+const ROOT = join(import.meta.dir, "../..")
+
+/** A reserved `.invalid` name never resolves, so nothing a test runs can reach a database there. */
+export const fakeRemoteUrl = "postgresql://operator:hunter2@db.invalid:5432/csk_hub?sslmode=require"
+
+export const cliEnvironment = {
+  auth: {
+    ENVIRONMENT: "development",
+    BETTER_AUTH_URL: "http://hub.test",
+    BETTER_AUTH_SECRET: "cli-disposable-test-secret-0123456789abcdef",
+    EMAIL_MODE: "log",
+    VAPID_PUBLIC_KEY: "unused",
+    VAPID_PRIVATE_KEY: "unused"
+  }
+}
+
+/**
+ * Runs the database CLI as an operator would, without a terminal. Both connection strings start
+ * out empty, so a developer's own never reaches a test.
+ */
+export async function runCli(
+  args: string[],
+  environment: Record<string, string>,
+  { entry = ["scripts/dev/ops.ts"] }: { entry?: string[] } = {}
+) {
+  const child = Bun.spawn([process.execPath, "--no-env-file", ...entry, ...args], {
+    cwd: ROOT,
+    env: {
+      ...process.env,
+      POSTGRES_URL: "",
+      POSTGRES_URL_PROD: "",
+      POSTGRES_RUNTIME_URL: "",
+      ...environment
+    },
+    stdin: "ignore",
+    stdout: "pipe",
+    stderr: "pipe"
+  })
+  const [code, stdout, stderr] = await Promise.all([
+    child.exited,
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text()
+  ])
+  return { code, output: `${stdout}${stderr}` }
+}

@@ -1,0 +1,23 @@
+import type { AuthorizationActor, AuthorizationPolicies } from "./model"
+
+function canAdminister(actor: AuthorizationActor): boolean {
+  return actor.isAdmin
+}
+
+/** Account-specific safeguards still apply in their workflows. */
+export const adminPolicies = {
+  "oidcClient.manage": canAdminister,
+  "admin.access": canAdminister,
+  "event.administer": canAdminister,
+  "org.manage": canAdminister,
+  "user.administer": canAdminister,
+  "notification.broadcast": canAdminister
+} satisfies Pick<
+  AuthorizationPolicies,
+  | "oidcClient.manage"
+  | "admin.access"
+  | "event.administer"
+  | "org.manage"
+  | "user.administer"
+  | "notification.broadcast"
+>

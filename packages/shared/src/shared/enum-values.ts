@@ -1,0 +1,22 @@
+// Values of Postgres enums that both the Drizzle schema and the applications use. Changing a list
+// changes the database type, so it needs a migration.
+
+export const VOICES = ["S", "A", "T", "B", "S1", "S2", "A1", "A2", "T1", "T2", "B1", "B2"] as const
+
+export const EVENT_TYPE_VALUES = [
+  "Rehearsal",
+  "Gig",
+  "Concert",
+  "Social",
+  "Rephelg",
+  "Körmöte",
+  "Booking",
+  "Meeting",
+  "Other"
+] as const
+
+export const EVENT_STATUS_VALUES = ["Draft", "Published", "Cancelled"] as const
+
+export const PARTICIPATION_MODE_VALUES = ["None", "ResponseRequired", "ResponseRequiredStrict", "Registration"] as const
+
+export const RSVP_ANSWER_VALUES = ["Yes", "No", "Maybe"] as const

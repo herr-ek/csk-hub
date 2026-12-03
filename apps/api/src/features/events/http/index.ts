@@ -1,0 +1,16 @@
+import { createRouter } from "@/core/http"
+import { absenceReasonsRouter } from "./absence-reasons"
+import { calendarRouter } from "./calendar"
+import { eventManagementRouter } from "./events"
+import { locationsRouter } from "./locations"
+import { rehearsalsRouter } from "./rehearsals"
+import { eventResponseRouter } from "./responses"
+
+/** Events, mounted under `/api/v1`. */
+export const eventsRouter = createRouter()
+  .route("/", calendarRouter)
+  .route("/", eventManagementRouter)
+  .route("/", locationsRouter)
+  .route("/", absenceReasonsRouter)
+  .route("/", rehearsalsRouter)
+  .route("/", eventResponseRouter)

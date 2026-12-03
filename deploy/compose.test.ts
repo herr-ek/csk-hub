@@ -1,0 +1,106 @@
+import { describe, expect, test } from "bun:test"
+import { readFileSync } from "node:fs"
+
+type Service = {
+  image?: string
+  command?: string[]
+  restart?: string
+  depends_on?: Record<string, { condition: string }>
+  environment?: Record<string, string>
+  ports?: string[]
+  stop_grace_period?: string
+  healthcheck?: { disable?: boolean }
+}
+
+function read(name: string) {
+  return readFileSync(new URL(name, import.meta.url), "utf8")
+}
+
+const stack = Bun.YAML.parse(read("compose.yml")) as { services: Record<string, Service> }
+const { api, web, migrate, postgres, redis } = stack.services as Record<string, Service>
+const caddyfile = read("Caddyfile")
+
+describe("Compose stack", () => {
+  test("the API does not start unless migrate has completed successfully", () => {
+    expect(api?.depends_on?.migrate).toEqual({ condition: "service_completed_successfully" })
+  })
+
+  test("migrate runs once, unattended, after the database is healthy, and is never restarted", () => {
+    expect(migrate?.command).toEqual(["bun", "cli.js", "migrate", "--yes"])
+    expect(migrate?.restart).toBe("no")
+    expect(migrate?.depends_on?.postgres).toEqual({ condition: "service_healthy" })
+  })
+
+  test("migrate has no health check: it is a job, not the API server its image also runs", () => {
+    expect(migrate?.healthcheck).toEqual({ disable: true })
+  })
+
+  test("the API image runs migrate and the API; the web image is built and versioned apart", () => {
+    expect(migrate?.image).toBeDefined()
+    expect(api?.image).toBe(migrate?.image as string)
+    expect(api?.command).toEqual(["bun", "api.js"])
+    expect(web?.image).toBeDefined()
+    expect(web?.image).not.toBe(api?.image as string)
+  })
+
+  test("only the web server publishes a port; everything else stays on the private network", () => {
+    for (const service of [postgres, redis, migrate, api]) expect(service?.ports).toBeUndefined()
+    expect(web?.ports).toHaveLength(1)
+    expect(Object.keys(stack.services).sort()).toEqual(["api", "migrate", "postgres", "redis", "web"])
+  })
+
+  test("migrate owns the schema while the API connects as the data-only runtime role", () => {
+    const owner = migrate?.environment?.POSTGRES_URL as string
+    const runtime = migrate?.environment?.POSTGRES_RUNTIME_URL as string
+    // Unexpanded `${...}` passwords make these invalid URLs, so read the user name directly.
+    const user = (url: string) => url.match(/^postgresql:\/\/([^:]+):/)?.[1]
+    expect(user(runtime)).toBeDefined()
+    expect(user(runtime)).not.toBe(user(owner))
+    expect(api?.environment?.POSTGRES_URL).toBe(runtime)
+    expect(api?.environment?.POSTGRES_RUNTIME_URL).toBeUndefined()
+  })
+
+  test("the web server holds no application secrets", () => {
+    expect(Object.keys(web?.environment ?? {})).toEqual(["SITE_ADDRESS", "TRUSTED_PROXIES"])
+  })
+
+  test("services reach each other by service name", () => {
+    expect(api?.environment?.REDIS_URL).toBe("redis://redis:6379")
+    expect(api?.environment?.POSTGRES_URL).toContain("@postgres:5432/")
+    expect(caddyfile).toMatch(/reverse_proxy api:3000/)
+  })
+
+  test("the API has time to finish its work before it is killed", () => {
+    expect(Number.parseInt(String(api?.stop_grace_period), 10)).toBeGreaterThanOrEqual(30)
+  })
+
+  test("local development gets only PostgreSQL and Redis", () => {
+    const dev = Bun.YAML.parse(read("compose.dev.yml")) as { services: Record<string, Service> }
+    expect(Object.keys(dev.services).sort()).toEqual(["postgres", "redis"])
+  })
+})
+
+describe("web server routes", () => {
+  test("API and discovery paths go to the API; only other paths fall back to the SPA", () => {
+    expect(caddyfile).toContain("@api path /api /api/* /.well-known/*")
+    expect(caddyfile).toMatch(/handle @api \{\s*reverse_proxy api:3000/)
+    expect(caddyfile.indexOf("try_files {path} /index.html")).toBeGreaterThan(caddyfile.indexOf("handle @api"))
+    // A missing asset or file answers 404 rather than the page.
+    expect(caddyfile).toMatch(/@file path_regexp [^\n]*\\\.\[/)
+    expect(caddyfile).not.toMatch(/\bencode\b/)
+  })
+
+  test("the API learns the client's address only from configured proxies, none by default", () => {
+    expect(caddyfile).toMatch(/servers \{\s*trusted_proxies static \{\$TRUSTED_PROXIES\}\s*trusted_proxies_strict/)
+    expect(web?.environment?.TRUSTED_PROXIES).toMatch(/^\$\{TRUSTED_PROXIES:-\}$/)
+    expect(caddyfile.match(/reverse_proxy api:3000/g)?.length).toBe(2)
+    expect(caddyfile.match(/header_up X-Forwarded-For \{client_ip\}/g)?.length).toBe(2)
+  })
+
+  test("event streams reach the API unbuffered, with a read timeout above the 15-second keep-alive", () => {
+    const realtime = caddyfile.match(/handle \/api\/realtime\/\* \{([\s\S]*?)\n\t\}/)?.[1] ?? ""
+    expect(realtime).toMatch(/reverse_proxy api:3000/)
+    expect(realtime).toMatch(/flush_interval -1/)
+    expect(Number(realtime.match(/read_timeout (\d+)s/)?.[1])).toBeGreaterThan(15)
+  })
+})

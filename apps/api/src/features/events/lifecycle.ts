@@ -1,0 +1,51 @@
+import { type EventStatus, statusChangesFrom } from "@csk-hub/shared/features/events/model"
+import { eq } from "drizzle-orm"
+import type { Database } from "@/core/db"
+import { event, eventAttendance, eventRegistration, eventResponse } from "@/core/db/schema/events"
+import { RuleViolation, runEventCommand } from "./operation"
+import { eventRefreshRecipients, queueEventRefresh } from "./refresh"
+
+/** Cancelling keeps the Event and everything recorded for it. */
+export function changeEventStatus(database: Database, { eventId, status }: { eventId: string; status: EventStatus }) {
+  return runEventCommand(database, async (tx) => {
+    const [row] = await tx.select({ status: event.status }).from(event).where(eq(event.id, eventId)).for("update")
+    if (!row) throw new RuleViolation("event-not-found")
+    if (!statusChangesFrom(row.status).includes(status)) throw new RuleViolation("status-change-not-allowed")
+    const selection = eq(event.id, eventId)
+    await tx.update(event).set({ status }).where(selection)
+    await queueEventRefresh(tx, await eventRefreshRecipients(tx, selection))
+  })
+}
+
+/**
+ * Deletes an Event in any status, with everything recorded for it: Responses, Registrations and
+ * Attendance included. The database never refuses, so a caller warns first with
+ * `getEventDeletionImpact`.
+ */
+export function deleteEvent(database: Database, eventId: string) {
+  return runEventCommand(database, async (tx) => {
+    const selection = eq(event.id, eventId)
+    const [locked] = await tx.select({ id: event.id }).from(event).where(selection).for("update")
+    if (!locked) throw new RuleViolation("event-not-found")
+    const recipients = await eventRefreshRecipients(tx, selection)
+    await tx.delete(event).where(selection)
+    await queueEventRefresh(tx, recipients)
+  })
+}
+
+export type EventDeletionImpact = { responses: number; registrations: number; attendance: number }
+
+export async function getEventDeletionImpact(database: Database, eventId: string): Promise<EventDeletionImpact | null> {
+  // One statement, since a transaction runs its queries one at a time.
+  const counted = (table: typeof eventResponse | typeof eventRegistration | typeof eventAttendance) =>
+    database.$count(table, eq(table.eventId, event.id))
+  const [row] = await database
+    .select({
+      responses: counted(eventResponse),
+      registrations: counted(eventRegistration),
+      attendance: counted(eventAttendance)
+    })
+    .from(event)
+    .where(eq(event.id, eventId))
+  return row ?? null
+}
