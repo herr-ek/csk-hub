@@ -33,6 +33,7 @@ import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Spinner } from "@/shared/ui/base/spinner"
 import type { RouterContext } from "./pages"
+import { useDeploymentRecovery } from "./use-deployment-recovery"
 
 /** Starts a browser without a locale choice in the member's saved locale, once it is known. */
 function SavedLocale() {
@@ -164,7 +165,9 @@ function MissingOrForbidden({ data }: NotFoundRouteProps) {
 export function RouteError({ error, reset }: ErrorComponentProps) {
   const router = useRouter()
   const queries = useQueryErrorResetBoundary()
+  const recovering = useDeploymentRecovery(error)
   if (isUnavailable(error)) return <NotFoundScreen />
+  if (recovering) return <PendingScreen />
   return (
     <FailedScreen
       retry={() => {

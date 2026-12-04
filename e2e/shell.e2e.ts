@@ -51,6 +51,46 @@ test("an Admin sees the administration link", async ({ page }) => {
   await expect(primaryNavigation(page).getByRole("link", { name: "Admin" })).toBeVisible()
 })
 
+test("a page whose code disappeared after deployment reloads at the requested URL", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, admin)
+  await page.goto("/admin")
+  await expect(page.getByRole("heading", { name: "Admin", exact: true })).toBeVisible()
+
+  // Stand in for an outdated module, including the event Vite emits in production.
+  await page.route(
+    ({ pathname }) =>
+      pathname === "/src/features/user-management/index.ts" || /^\/assets\/user-management-[^/]+\.js$/.test(pathname),
+    (route) =>
+      route.fulfill({
+        contentType: "text/javascript",
+        body: `
+          const error = new TypeError("Failed to fetch dynamically imported module");
+          window.dispatchEvent(Object.assign(new Event("vite:preloadError"), { payload: error }));
+          throw error;
+        `
+      }),
+    { times: 1 }
+  )
+  await page.route(
+    (url) => url.pathname === "/",
+    (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: '<script type="module" src="/assets/updated-entry.js"></script>'
+      }),
+    { times: 1 }
+  )
+
+  const reload = page.waitForRequest(
+    (request) => request.isNavigationRequest() && new URL(request.url()).pathname === "/admin/users"
+  )
+  await page.locator('main a[href="/admin/users"]').click()
+  await reload
+  await expect(page).toHaveURL(/\/admin\/users$/)
+  await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible()
+})
+
 test("on a phone, the menu and the quick-access bar navigate", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, alto)

@@ -16,11 +16,14 @@ import { Toaster } from "@/shared/ui/base/toast"
 import { createAppRouter } from "./AppRouter"
 import { createQueryClient } from "./query-client"
 import { registerServiceWorker } from "./service-worker"
+import { trackPreloadErrors } from "./use-deployment-recovery"
 
 // Web Analytics page views, in Vercel builds only.
 const Analytics = import.meta.env.VERCEL_ANALYTICS
   ? lazy(() => import("@vercel/analytics/react").then((m) => ({ default: m.Analytics })))
   : () => null
+
+trackPreloadErrors()
 
 // A read on screen or a command answering 401: reload the session and let the router re-check the
 // page's access.
