@@ -34,20 +34,13 @@ export function stringifySearch(search: Record<string, unknown>): string {
 /**
  * The web app's router. A link's destination code and data load on intent (hover, focus or touch);
  * cached data decides freshness, so the router keeps no separate preload cache.
- * `AppRouterProvider` adds `sessionSync` (`connectSessionSync` needs the router first) and `t`, the
- * active locale's translator, to the context. Tests may pass `t` here.
+ * `AppRouterProvider` adds `sessionSync` once connected and keeps `t` in step with locale changes.
  */
-export function createAppRouter(
-  queryClient: QueryClient,
-  { history, t }: { history?: RouterHistory; t?: Translator } = {}
-) {
+export function createAppRouter(queryClient: QueryClient, { history, t }: { history?: RouterHistory; t: Translator }) {
   return createRouter({
     routeTree,
     history,
-    context: {
-      queryClient,
-      t: t ?? (undefined as unknown as Translator)
-    },
+    context: { queryClient, t },
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
     defaultPendingMs: 150,
