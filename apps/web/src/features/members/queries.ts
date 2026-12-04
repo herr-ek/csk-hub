@@ -1,7 +1,8 @@
 import { getMemberProfile, getProfileEditor, listMembers } from "@csk-hub/api-client"
 import { queryOptions } from "@tanstack/react-query"
-import { browserApiClient as client } from "@/core/api-client/browser"
+import { z } from "zod"
 import { read } from "@/core/api-client/result"
+import { searchParam } from "@/core/navigation/search"
 
 /** Every members read: saving a profile refreshes them all. */
 export const membersQueryKey = ["members"] as const
@@ -10,7 +11,7 @@ export const membersQueryKey = ["members"] as const
 export function memberProfileQuery(memberId: string) {
   return queryOptions({
     queryKey: [...membersQueryKey, "profile", memberId],
-    queryFn: () => read(getMemberProfile({ client, path: { memberId } }))
+    queryFn: () => read(getMemberProfile({ path: { memberId } }))
   })
 }
 
@@ -18,25 +19,27 @@ export function memberProfileQuery(memberId: string) {
 export function profileEditorQuery(memberId: string) {
   return queryOptions({
     queryKey: [...membersQueryKey, "profile-editor", memberId],
-    queryFn: async () => (await read(getProfileEditor({ client, path: { memberId } }))).voices
+    queryFn: async () => (await read(getProfileEditor({ path: { memberId } }))).voices
   })
 }
 
+/** The directory's address: `?query=` holds the search words and `?page=` a positive page number. */
+export const directorySearch = z.object({
+  query: searchParam(z.string()),
+  page: searchParam(z.union([z.number(), z.string().transform(Number)]).pipe(z.int().positive()))
+})
+
 export type DirectorySearch = { query: string; page: number }
 
-/** Reads a directory search from the page's query string, bounded as the API expects it. */
-export function directorySearch(search: Record<string, unknown>): DirectorySearch {
-  const requestedPage = typeof search.page === "string" ? Number(search.page) : 1
-  return {
-    query: typeof search.query === "string" ? search.query.trim().slice(0, 200) : "",
-    page: Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
-  }
+/** The directory search an address asks for, bounded as the API expects it. */
+export function directoryRequest({ query, page }: z.output<typeof directorySearch>): DirectorySearch {
+  return { query: query?.trim().slice(0, 200) ?? "", page: page ?? 1 }
 }
 
 /** One page of the member directory. */
 export function directoryQuery(search: DirectorySearch) {
   return queryOptions({
     queryKey: [...membersQueryKey, "directory", search],
-    queryFn: () => read(listMembers({ client, query: search }))
+    queryFn: () => read(listMembers({ query: search }))
   })
 }

@@ -6,8 +6,8 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { IntlProvider } from "@/core/i18n/I18nProvider"
 import type { UserListItem } from "./UserList"
 
-const navigation = await import("@/core/navigation/Routing")
-mock.module("@/core/navigation/Routing", () => ({ ...navigation, useAppRouter: () => ({ refresh: () => {} }) }))
+const refresh = await import("@/core/api-client/refresh")
+mock.module("@/core/api-client/refresh", () => ({ ...refresh, useRefreshReads: () => async () => {} }))
 const { UserList } = await import("./UserList")
 
 describe("UserList", () => {

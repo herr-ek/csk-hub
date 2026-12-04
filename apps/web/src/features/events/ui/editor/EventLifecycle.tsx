@@ -1,7 +1,6 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { type EventStatus, statusChangesFrom } from "@csk-hub/shared/features/events/model"
+import { useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/Routing"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import type { EventEditor } from "../../queries"
@@ -26,10 +25,10 @@ export function EventLifecycle({
   impact: EventEditor["impact"]
 }) {
   const t = useTranslations("Events.lifecycle")
-  const router = useAppRouter()
+  const navigate = useNavigate()
   const changeStatus = useChangeEventStatus()
   // Leaves the deleted Event's page for the list.
-  const deleteEvent = useDeleteEvent(() => router.push(ROUTES.eventsManage))
+  const deleteEvent = useDeleteEvent(() => navigate({ to: "/events/manage" }))
   const recorded = impact.responses + impact.registrations + impact.attendance
 
   return (

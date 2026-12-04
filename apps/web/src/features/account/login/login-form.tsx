@@ -1,11 +1,11 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useForm, useSelector } from "@tanstack/react-form"
+import { getRouteApi, Link, useLocation, useNavigate } from "@tanstack/react-router"
 import { useRef, useState } from "react"
 import type z from "zod"
 import { withOAuthQuery } from "@/core/auth/oauth/continuation"
+import { useSessionChanged } from "@/core/auth/session-sync"
 import { useTranslations } from "@/core/i18n/translations"
 import { getPostLoginPath, twoFactorPath } from "@/core/navigation/navigation-utils"
-import { Link, useAppRouter, useSearchParams } from "@/core/navigation/Routing"
 import { InputField } from "@/shared/forms/fields"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { Button } from "@/shared/ui/base/button"
@@ -15,11 +15,14 @@ import { Spinner } from "@/shared/ui/base/spinner"
 import { loginSchema } from "./schemas"
 import { type LoginResult, signInWithIdentifier, signInWithPasskey } from "./service"
 
+const loginRoute = getRouteApi("/_public/_sign-in/login")
+
 export function LoginForm() {
   const t = useTranslations("Public.login")
-  const router = useAppRouter()
-  const searchParams = useSearchParams()
-  const returnTo = searchParams.get("returnTo") ?? undefined
+  const sessionChanged = useSessionChanged()
+  const navigate = useNavigate()
+  const { returnTo } = loginRoute.useSearch()
+  const oauthQuery = useLocation({ select: (location) => location.searchStr })
   const [formError, setFormError] = useState<string | null>(null)
   const [signInMethod, setSignInMethod] = useState<"password" | "passkey">()
   const signInInProgress = useRef(false)
@@ -32,9 +35,10 @@ export function LoginForm() {
 
     const result = await signIn()
     if (result.success) {
-      if (!result.redirecting) void router.sessionChanged(getPostLoginPath(result.role, returnTo))
+      if (!result.redirecting) void sessionChanged(getPostLoginPath(result.role, returnTo))
     } else if ("requiresTwoFactor" in result) {
-      router.replace(withOAuthQuery(twoFactorPath(result.methods, returnTo), searchParams.toString()))
+      // The signed OAuth request travels as it is, so this navigation takes a whole address.
+      void navigate({ href: withOAuthQuery(twoFactorPath(result.methods, returnTo), oauthQuery), replace: true })
     } else {
       setFormError(t(`errors.${result.error}`))
       signInInProgress.current = false
@@ -155,7 +159,7 @@ export function LoginForm() {
       >
         {isPasskeySubmitting ? t("passkeyPending") : t("passkey")}
       </Button>
-      <Link href={ROUTES.forgotPassword} className="text-center text-sm underline underline-offset-4">
+      <Link to="/forgot-password" className="text-center text-sm underline underline-offset-4">
         {t("forgotPassword")}
       </Link>
     </form>

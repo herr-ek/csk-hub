@@ -6,9 +6,9 @@ import type {
 } from "@csk-hub/shared/features/org-structure/model"
 import { tenureStatus, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
+import { Link } from "@tanstack/react-router"
 import { AlertCircleIcon, CheckIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/Routing"
 import { Badge } from "@/shared/ui/base/badge"
 import { cn } from "@/shared/utils"
 import { usePeople } from "../PeopleContext"
@@ -57,7 +57,11 @@ function MemberName({ member }: { member: RosterMember }) {
   return (
     <span className="min-w-0 flex-1">
       {active ? (
-        <Link href={`/members/${encodeURIComponent(member.userId)}`} className="underline-offset-4 hover:underline">
+        <Link
+          to="/members/$memberId"
+          params={{ memberId: member.userId }}
+          className="underline-offset-4 hover:underline"
+        >
           {member.name}
         </Link>
       ) : (

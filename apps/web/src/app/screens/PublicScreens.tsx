@@ -1,8 +1,6 @@
 import { app } from "@csk-hub/shared/core/config/app"
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { usePageTitle } from "@/core/navigation/page-title"
-import { Link } from "@/core/navigation/Routing"
 import { ActivationFailed, ActivationForm } from "@/features/account/activation"
 import { LoginForm } from "@/features/account/login"
 import { PasswordReset, PasswordResetRequest } from "@/features/account/password-reset"
@@ -10,7 +8,6 @@ import { TwoFactorForm } from "@/features/account/two-factor"
 
 export function LoginPage() {
   const t = useTranslations("Public.login")
-  usePageTitle(t("pageTitle"))
   return (
     <>
       <header className="flex flex-col gap-1">
@@ -24,7 +21,6 @@ export function LoginPage() {
 
 export function TwoFactorPage() {
   const t = useTranslations("Public.twoFactor")
-  usePageTitle(t("pageTitle"))
   return (
     <>
       <header className="flex flex-col gap-1">
@@ -37,22 +33,18 @@ export function TwoFactorPage() {
 }
 
 export function ActivatePage() {
-  usePageTitle(useTranslations("Public.activation")("pageTitle"))
   return <ActivationForm />
 }
 
 export function ActivationFailedPage() {
-  usePageTitle(useTranslations("Public.activationFailed")("pageTitle"))
   return <ActivationFailed />
 }
 
 export function ForgotPasswordPage() {
-  usePageTitle(useTranslations("Public.passwordReset")("requestPageTitle"))
   return <PasswordResetRequest />
 }
 
 export function ResetPasswordPage() {
-  usePageTitle(useTranslations("Public.passwordReset")("resetPageTitle"))
   return <PasswordReset />
 }
 
@@ -61,7 +53,6 @@ const articleClass =
 
 export function PrivacyPage() {
   const t = useTranslations("Public.info")
-  usePageTitle(t("privacyTitle"))
   return (
     <article className={articleClass}>
       <header className="space-y-2">
@@ -89,7 +80,6 @@ export function PrivacyPage() {
 
 export function SupportPage() {
   const t = useTranslations("Public.info")
-  usePageTitle(t("supportTitle"))
   return (
     <article className={articleClass}>
       <header className="space-y-2">
@@ -106,10 +96,10 @@ export function SupportPage() {
       <section className="space-y-2">
         <h2 className="font-semibold">{t("loginHelpTitle")}</h2>
         <p>{t("loginHelpBody")}</p>
-        <Link href={ROUTES.forgotPassword} className="block underline underline-offset-4">
+        <Link to="/forgot-password" className="block underline underline-offset-4">
           {t("resetPassword")}
         </Link>
-        <Link href={ROUTES.login} className="block underline underline-offset-4">
+        <Link to="/login" className="block underline underline-offset-4">
           {t("signIn")}
         </Link>
       </section>

@@ -5,13 +5,18 @@ import { z } from "zod"
 import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { isUnauthenticated, isUnavailable } from "@/core/api-client/result"
 import { reloadSession } from "@/core/auth/session"
+import type { SessionSync } from "@/core/auth/session-sync"
+import type { Translator } from "@/core/i18n/translations"
 import { loginPath } from "@/core/navigation/navigation-utils"
 
-/** What every route's `beforeLoad` and `loader` receive; the root route adds the session. */
+/**
+ * What every route's `beforeLoad`, `loader` and `head` receive; the root route adds the session.
+ * `t` translates in the active locale.
+ */
 export type RouterContext = {
   queryClient: QueryClient
-  reauthenticate: () => Promise<void>
-  sessionChanged: () => Promise<void>
+  sessionSync: SessionSync
+  t: Translator
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: each page's query keys have their own tuple type.
@@ -69,9 +74,4 @@ export function parseUuid(value: string) {
   const result = uuid.safeParse(value)
   if (!result.success) throw notFound()
   return result.data
-}
-
-/** Keeps a page's search parameters as the router parsed them: plain strings, and lists for repeated keys. */
-export function routeSearch(search: Record<string, string | string[] | undefined>) {
-  return search
 }

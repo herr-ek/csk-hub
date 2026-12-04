@@ -1,3 +1,4 @@
+import { Link, useLocation } from "@tanstack/react-router"
 import { motion, useReducedMotion } from "motion/react"
 import { type RefObject, useLayoutEffect, useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -7,7 +8,6 @@ import { cn } from "@/shared/utils"
 import { DESTINATIONS } from "./destinations"
 import type { NavLinkItem } from "./NavLinks"
 import { PointerLight, usePointerLight } from "./PointerLight"
-import { Link, usePathname } from "./Routing"
 import { usePendingIndex } from "./use-pending-index"
 
 /** How far the mark stays inside its link's ends, a little short of the name. */
@@ -23,7 +23,7 @@ const resize = "motion-safe:duration-300 motion-safe:ease-out"
  */
 export function TopNavigation({ items }: { items: NavLinkItem[] }) {
   const t = useTranslations("Navigation")
-  const pathname = usePathname()
+  const pathname = useLocation({ select: (location) => location.pathname })
   const reduceMotion = useReducedMotion()
   const listRef = useRef<HTMLUListElement>(null)
   const light = usePointerLight()
@@ -69,7 +69,7 @@ export function TopNavigation({ items }: { items: NavLinkItem[] }) {
                   <TooltipTrigger
                     render={
                       <Link
-                        href={item.href}
+                        to={item.href}
                         aria-current={current ? "page" : undefined}
                         onClick={() => choose(index)}
                         className={cn(

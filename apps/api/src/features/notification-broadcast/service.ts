@@ -1,3 +1,4 @@
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { and, eq, ilike, inArray, isNull, or } from "drizzle-orm"
 import { getEnv } from "@/core/config/env"
 import type { Database } from "@/core/db"
@@ -28,7 +29,7 @@ export async function notifyUsers(
       database,
       recipients.map(({ id }) => id),
       { kind: "notification.created", toast: { title: { key: "notification" }, description: message } },
-      { body: message, href: "/", push: false }
+      { body: message, href: ROUTES.home, push: false }
     )
     queued = inserted ? recipients.length : 0
     if (queued) scheduleDelivery()

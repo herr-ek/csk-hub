@@ -1,9 +1,7 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useQueryErrorResetBoundary } from "@tanstack/react-query"
-import { type ErrorComponentProps, type NotFoundRouteProps, notFound, useRouter } from "@tanstack/react-router"
+import { type ErrorComponentProps, Link, type NotFoundRouteProps, notFound, useRouter } from "@tanstack/react-router"
 import { isUnavailable } from "@/core/api-client/result"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/Routing"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Spinner } from "@/shared/ui/base/spinner"
@@ -25,7 +23,7 @@ function ErrorScreen({ title, description, retry }: { title: string; description
               {t("retry")}
             </button>
           ) : null}
-          <Link href={ROUTES.home} className={buttonVariants({ variant: retry ? "outline" : "default" })}>
+          <Link to="/" className={buttonVariants({ variant: retry ? "outline" : "default" })}>
             {t("home")}
           </Link>
         </EmptyContent>

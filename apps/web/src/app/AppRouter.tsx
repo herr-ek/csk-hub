@@ -1,12 +1,17 @@
 import type { QueryClient } from "@tanstack/react-query"
-import { createRouter, type RouterHistory } from "@tanstack/react-router"
-import { reloadSession, sessionQuery, sessionScope } from "@/core/auth/session"
+import { createRouter, type RouterHistory, RouterProvider } from "@tanstack/react-router"
+import { useEffect, useRef } from "react"
+import type { SessionSync } from "@/core/auth/session-sync"
+import { useLocale } from "@/core/i18n/I18nProvider"
+import { type Translator, useTranslations } from "@/core/i18n/translations"
 import { NotFoundScreen, PendingScreen, RouteError } from "./ErrorScreens"
 import { routeTree } from "./routeTree.gen"
 
 /**
- * Query strings stay plain strings, as the pages and their bookmarks have always used them. A
- * repeated key, as in a signed OAuth request, becomes a list so that it survives the round trip.
+ * Query strings stay plain text instead of TanStack Router's JSON values, for two reasons. A signed
+ * OAuth request (`sig`, `exp`, repeated `ba_param`) must reach the API exactly as signed, and
+ * bookmarked addresses such as `?year=2025` keep their meaning. A repeated key becomes a list, so it
+ * survives the round trip. Each route's `validateSearch` turns the text into typed values.
  */
 export function parseSearch(search: string): Record<string, unknown> {
   const parsed: Record<string, string | string[]> = {}
@@ -29,13 +34,21 @@ export function stringifySearch(search: Record<string, unknown>): string {
 /**
  * The web app's router. A link's destination code and data load on intent (hover, focus or touch);
  * cached data decides freshness, so the router keeps no separate preload cache.
+ * `AppRouterProvider` adds `sessionSync` (`connectSessionSync` needs the router first) and `t`, the
+ * active locale's translator, to the context. Tests may pass `t` here.
  */
-export function createAppRouter(queryClient: QueryClient, notifySessionChange: () => void, history?: RouterHistory) {
-  let recovery: Promise<void> | undefined
-  const router = createRouter({
+export function createAppRouter(
+  queryClient: QueryClient,
+  { history, t }: { history?: RouterHistory; t?: Translator } = {}
+) {
+  return createRouter({
     routeTree,
     history,
-    context: { queryClient, reauthenticate, sessionChanged },
+    context: {
+      queryClient,
+      sessionSync: undefined as unknown as SessionSync,
+      t: t ?? (undefined as unknown as Translator)
+    },
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
     defaultPendingMs: 150,
@@ -46,31 +59,29 @@ export function createAppRouter(queryClient: QueryClient, notifySessionChange: (
     parseSearch,
     stringifySearch
   })
+}
 
-  function reauthenticate() {
-    recovery ??= recover().finally(() => {
-      recovery = undefined
-    })
-    return recovery
-  }
+type AppRouter = ReturnType<typeof createAppRouter>
 
-  async function recover() {
-    const previous = sessionScope(queryClient.getQueryData(sessionQuery.queryKey))
-    const session = await reloadSession(queryClient)
-    // A changed scope already rechecks routing when the session query succeeds.
-    if (previous === sessionScope(session)) await router.invalidate()
-  }
-
-  async function sessionChanged() {
-    notifySessionChange()
-    await reloadSession(queryClient)
-  }
-
-  return router
+/**
+ * Renders the router with the session sync and the active locale's translator, and retitles the
+ * page when the locale changes.
+ */
+export function AppRouterProvider({ router, sessionSync }: { router: AppRouter; sessionSync: SessionSync }) {
+  const t = useTranslations()
+  const locale = useLocale()
+  const titled = useRef(locale)
+  useEffect(() => {
+    if (titled.current === locale) return
+    titled.current = locale
+    // Runs each route's `head` again, with the new translator; the reads come from the cache.
+    void router.invalidate()
+  }, [router, locale])
+  return <RouterProvider router={router} context={{ sessionSync, t }} />
 }
 
 declare module "@tanstack/react-router" {
   interface Register {
-    router: ReturnType<typeof createAppRouter>
+    router: AppRouter
   }
 }

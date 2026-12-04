@@ -1,8 +1,6 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { linkOptions } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { newsPostPath } from "@/core/navigation/navigation-utils"
-import { usePageTitle } from "@/core/navigation/page-title"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { PostTime } from "../PostTime"
@@ -21,7 +19,6 @@ export function EditPostScreen({ postId }: { postId: string }) {
   const commands = usePostCommands()
   const draft = post.state === "draft"
   const title = post.recalled ? t("editRecalled") : draft ? t("editDraft") : t("editPublished")
-  usePageTitle(title)
 
   return (
     <ContentPage>
@@ -49,7 +46,9 @@ export function EditPostScreen({ postId }: { postId: string }) {
         options={composeOptions}
         initial={post}
         unsaved={{ slot: post.id, version: String(post.revision) }}
-        cancelHref={draft ? ROUTES.news : newsPostPath(post.id)}
+        cancel={
+          draft ? linkOptions({ to: "/news" }) : linkOptions({ to: "/news/$postId", params: { postId: post.id } })
+        }
       />
     </ContentPage>
   )

@@ -1,12 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { load, routeSearch } from "@/app/pages"
+import { load } from "@/app/pages"
+import { pageTitle } from "@/core/navigation/page-title"
 import { MemberDirectoryScreen, MemberDirectorySkeleton } from "@/features/members"
-import { directoryQuery, directorySearch } from "@/features/members/queries"
+import { directoryQuery, directoryRequest, directorySearch } from "@/features/members/queries"
 
 export const Route = createFileRoute("/_app/members/")({
-  validateSearch: routeSearch,
-  loaderDeps: ({ search }) => ({ search }),
-  loader: ({ context, location, deps: { search } }) => load(context, location, directoryQuery(directorySearch(search))),
+  validateSearch: directorySearch,
+  loaderDeps: ({ search }) => ({ request: directoryRequest(search) }),
+  loader: ({ context, location, deps: { request } }) => load(context, location, directoryQuery(request)),
+  head: ({ match }) => pageTitle(match, match.context.t("MemberProfiles.directoryTitle")),
   pendingComponent: MemberDirectorySkeleton,
-  component: MemberDirectoryScreen
+  component: MemberDirectoryRoute
 })
+
+function MemberDirectoryRoute() {
+  return <MemberDirectoryScreen search={directoryRequest(Route.useSearch())} />
+}
