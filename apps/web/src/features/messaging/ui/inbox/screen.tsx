@@ -5,6 +5,7 @@ import { Outlet } from "@tanstack/react-router"
 import { UserRoundIcon, UsersRoundIcon } from "lucide-react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { Link, usePathname } from "@/core/navigation/Routing"
+import { Badge } from "@/shared/ui/base/badge"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
@@ -45,6 +46,8 @@ export function MessagesLayout() {
             {conversations.map((conversation) => {
               const href = conversationPath(conversation.id)
               const current = pathname === href
+              // An unread conversation stands out as in a phone's chat app: bold name, full-contrast preview, a count.
+              const unread = Boolean(conversation.unreadCount)
               return (
                 <li key={conversation.id}>
                   <Link
@@ -52,15 +55,16 @@ export function MessagesLayout() {
                     aria-current={current ? "page" : undefined}
                     className={cn(
                       "block rounded-xl border bg-card p-4 transition-colors hover:bg-accent",
-                      current && "border-primary/40 bg-accent"
+                      current && "border-primary/40 bg-accent",
+                      unread && "border-(--nav-current)/60 shadow-(color:--nav-current)/20 shadow-[0_0_12px]"
                     )}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="wrap-break-word font-medium">
+                        <p className={cn("wrap-break-word font-medium", unread && "font-semibold")}>
                           {conversation.otherMemberName ?? t("formerMember")}
                         </p>
-                        <p className="mt-1 truncate text-sm text-muted-foreground">
+                        <p className={cn("mt-1 truncate text-sm text-muted-foreground", unread && "text-foreground")}>
                           {conversation.preview ?? t("noMessages")}
                         </p>
                         {!conversation.canSend ? (
@@ -79,13 +83,17 @@ export function MessagesLayout() {
                             <UserRoundIcon className="size-4" aria-hidden="true" />
                           )}
                         </span>
-                        <time className="mt-1" dateTime={conversation.sentAt.toISOString()}>
+                        <time
+                          className={cn("mt-1", unread && "font-medium text-(--nav-current)")}
+                          dateTime={conversation.sentAt.toISOString()}
+                        >
                           {formatMessageSentAt(format, conversation.sentAt)}
                         </time>
                         {conversation.unreadCount ? (
-                          <p className="mt-1 font-medium text-foreground">
-                            {t("unread", { count: conversation.unreadCount })}
-                          </p>
+                          <Badge className="mt-1.5 min-w-5">
+                            <span aria-hidden="true">{conversation.unreadCount}</span>
+                            <span className="sr-only">{t("unread", { count: conversation.unreadCount })}</span>
+                          </Badge>
                         ) : null}
                       </div>
                     </div>
