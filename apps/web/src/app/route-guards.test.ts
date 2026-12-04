@@ -23,7 +23,7 @@ const admin = { user: { id: "admin-1", role: "admin" } }
 async function open(path: string, session: typeof member | null) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   queryClient.setQueryData(sessionQuery.queryKey, session as never)
-  const router = createAppRouter(queryClient, () => {}, {
+  const router = createAppRouter(queryClient, {
     t: getTranslator("en"),
     history: createMemoryHistory({ initialEntries: [path] })
   })

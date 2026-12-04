@@ -23,7 +23,7 @@ const id = "00000000-0000-4000-8000-000000000001"
 const member = { user: { id: "user-1", role: "user" } }
 
 function router(queryClient = new QueryClient(), locale: Locale = "en", path = "/") {
-  return createAppRouter(queryClient, () => {}, {
+  return createAppRouter(queryClient, {
     t: getTranslator(locale),
     history: createMemoryHistory({ initialEntries: [path] })
   })

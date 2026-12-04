@@ -17,7 +17,7 @@ export type CommandOptions<Kind extends string> = {
  * Runs a write through the generated client and reports it as the `CommandState` command forms
  * show, with what a successful call answered: success, the domain kind the API named (its 409
  * code, see `errorKind`), `invalid-input` for a request that failed validation, or `unexpected`
- * for anything else. A 401 also reloads the session (`reloadSessionOnUnauthenticatedCommand`);
+ * for anything else. A 401 also reloads the session (`connectSessionSync`);
  * the form only reports it as unexpected.
  */
 export async function sendCommand<T, Kind extends string = never>(

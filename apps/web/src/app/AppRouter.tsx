@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query"
 import { createRouter, type RouterHistory, RouterProvider } from "@tanstack/react-router"
 import { useEffect, useRef } from "react"
-import { reloadSession, sessionQuery, sessionScope } from "@/core/auth/session"
+import type { SessionSync } from "@/core/auth/session-sync"
 import { useLocale } from "@/core/i18n/I18nProvider"
 import { type Translator, useTranslations } from "@/core/i18n/translations"
 import { NotFoundScreen, PendingScreen, RouteError } from "./AppLayouts"
@@ -33,19 +33,22 @@ export function stringifySearch(search: Record<string, unknown>): string {
 
 /**
  * The web app's router. A link's destination code and data load on intent (hover, focus or touch);
- * cached data decides freshness, so the router keeps no separate preload cache. `t` translates the
- * pages' titles; `AppRouterProvider` keeps it in the active locale.
+ * cached data decides freshness, so the router keeps no separate preload cache.
+ * `AppRouterProvider` adds `sessionSync` (`connectSessionSync` needs the router first) and `t`, the
+ * active locale's translator, to the context. Tests may pass `t` here.
  */
 export function createAppRouter(
   queryClient: QueryClient,
-  notifySessionChange: () => void,
-  { t, history }: { t: Translator; history?: RouterHistory }
+  { history, t }: { history?: RouterHistory; t?: Translator } = {}
 ) {
-  let recovery: Promise<void> | undefined
-  const router = createRouter({
+  return createRouter({
     routeTree,
     history,
-    context: { queryClient, reauthenticate, sessionChanged, t },
+    context: {
+      queryClient,
+      sessionSync: undefined as unknown as SessionSync,
+      t: t ?? (undefined as unknown as Translator)
+    },
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
     defaultPendingMs: 150,
@@ -56,33 +59,15 @@ export function createAppRouter(
     parseSearch,
     stringifySearch
   })
-
-  function reauthenticate() {
-    recovery ??= recover().finally(() => {
-      recovery = undefined
-    })
-    return recovery
-  }
-
-  async function recover() {
-    const previous = sessionScope(queryClient.getQueryData(sessionQuery.queryKey))
-    const session = await reloadSession(queryClient)
-    // A changed scope already rechecks routing when the session query succeeds.
-    if (previous === sessionScope(session)) await router.invalidate()
-  }
-
-  async function sessionChanged() {
-    notifySessionChange()
-    await reloadSession(queryClient)
-  }
-
-  return router
 }
 
 type AppRouter = ReturnType<typeof createAppRouter>
 
-/** Renders the router with the active locale's translator, and retitles the page when the locale changes. */
-export function AppRouterProvider({ router }: { router: AppRouter }) {
+/**
+ * Renders the router with the session sync and the active locale's translator, and retitles the
+ * page when the locale changes.
+ */
+export function AppRouterProvider({ router, sessionSync }: { router: AppRouter; sessionSync: SessionSync }) {
   const t = useTranslations()
   const locale = useLocale()
   const titled = useRef(locale)
@@ -92,7 +77,7 @@ export function AppRouterProvider({ router }: { router: AppRouter }) {
     // Runs each route's `head` again, with the new translator; the reads come from the cache.
     void router.invalidate()
   }, [router, locale])
-  return <RouterProvider router={router} context={{ t }} />
+  return <RouterProvider router={router} context={{ sessionSync, t }} />
 }
 
 declare module "@tanstack/react-router" {

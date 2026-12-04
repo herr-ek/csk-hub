@@ -2,12 +2,10 @@ import type { Locale } from "@csk-hub/shared/core/i18n/locales"
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react"
 import { IntlProvider } from "use-intl"
-import { createTranslator } from "use-intl/core"
 import { UiLabelsProvider } from "@/shared/ui/UiLabelsProvider"
 import { LocalizedFormProvider } from "./LocalizedFormProvider"
 import { readBrowserLocaleCookie, writeBrowserLocaleCookie } from "./locale-cookie"
 import type { Messages } from "./messages"
-import type { Translator } from "./translations"
 
 export { IntlProvider, useLocale } from "use-intl"
 
@@ -21,11 +19,6 @@ const catalogues: Record<Locale, () => Promise<{ default: Messages }>> = {
 /** Loads a locale's message catalogue. */
 export async function loadMessages(locale: Locale): Promise<Messages> {
   return (await catalogues[locale]()).default
-}
-
-/** A translator outside React, for the router context until `AppRouterProvider` supplies one. */
-export function createAppTranslator(locale: Locale, messages: Messages): Translator {
-  return createTranslator({ locale, messages, timeZone })
 }
 
 /** Points the document's language and description at the active locale. */
