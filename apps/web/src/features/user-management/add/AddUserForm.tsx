@@ -1,6 +1,6 @@
 import { useActionState, useEffect, useRef } from "react"
+import { useRefreshReads } from "@/core/api-client/refresh"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/Routing"
 import { InputField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
 import { DialogClose } from "@/shared/ui/base/dialog"
@@ -13,12 +13,12 @@ export function AddUserForm() {
   const common = useTranslations("Common")
   const [state, action, pending] = useActionState<AddUserState, FormData>(addUser, { status: "idle" })
   const formRef = useRef<HTMLFormElement>(null)
-  const router = useAppRouter()
+  const refreshReads = useRefreshReads()
 
   useEffect(() => {
     if (state.status === "success" || state.status === "email-failed") {
       formRef.current?.reset()
-      router.refresh()
+      refreshReads()
       if (state.status === "success") {
         toast.add({
           type: "success",
@@ -33,7 +33,7 @@ export function AddUserForm() {
         })
       }
     }
-  }, [state, t, router])
+  }, [state, t, refreshReads])
 
   return (
     <form ref={formRef} action={action} className="space-y-6">

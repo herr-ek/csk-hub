@@ -1,8 +1,7 @@
 import { app } from "@csk-hub/shared/core/config/app"
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { Link } from "@/core/navigation/Routing"
 import { ActivationFailed, ActivationForm } from "@/features/account/activation"
 import { LoginForm } from "@/features/account/login"
 import { PasswordReset, PasswordResetRequest } from "@/features/account/password-reset"
@@ -106,10 +105,10 @@ export function SupportPage() {
       <section className="space-y-2">
         <h2 className="font-semibold">{t("loginHelpTitle")}</h2>
         <p>{t("loginHelpBody")}</p>
-        <Link href={ROUTES.forgotPassword} className="block underline underline-offset-4">
+        <Link to="/forgot-password" className="block underline underline-offset-4">
           {t("resetPassword")}
         </Link>
-        <Link href={ROUTES.login} className="block underline underline-offset-4">
+        <Link to="/login" className="block underline underline-offset-4">
           {t("signIn")}
         </Link>
       </section>

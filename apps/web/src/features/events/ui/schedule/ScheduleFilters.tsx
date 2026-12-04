@@ -1,22 +1,17 @@
+import { Link, useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link, useAppRouter, usePathname } from "@/core/navigation/Routing"
 import { SelectField } from "@/shared/forms/fields"
 import { buttonVariants } from "@/shared/ui/base/button"
 import type { ScheduleFilters as Filters } from "../../queries"
 
 /** Filters live in the address, so a filtered schedule can be linked and reloaded. */
-function scheduleSearch(filters: Filters) {
-  const params = new URLSearchParams()
-  if (filters.when === "past") params.set("when", "past")
-  if (filters.choirGroupId) params.set("choir", filters.choirGroupId)
-  const search = params.toString()
-  return search ? `?${search}` : ""
+function filterSearch(filters: Filters) {
+  return { when: filters.when === "past" ? ("past" as const) : undefined, choir: filters.choirGroupId }
 }
 
 export function ScheduleFilters({ filters, choirs }: { filters: Filters; choirs: { id: string; name: string }[] }) {
   const t = useTranslations("Events.schedule.list")
-  const router = useAppRouter()
-  const pathname = usePathname()
+  const navigate = useNavigate()
 
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
@@ -24,7 +19,8 @@ export function ScheduleFilters({ filters, choirs }: { filters: Filters; choirs:
         {(["upcoming", "past"] as const).map((when) => (
           <Link
             key={when}
-            href={`${pathname}${scheduleSearch({ ...filters, when })}`}
+            to="."
+            search={filterSearch({ ...filters, when })}
             aria-current={filters.when === when ? "page" : undefined}
             className={buttonVariants({ variant: filters.when === when ? "secondary" : "ghost", size: "sm" })}
           >
@@ -38,7 +34,7 @@ export function ScheduleFilters({ filters, choirs }: { filters: Filters; choirs:
           name="choir"
           value={filters.choirGroupId ?? ""}
           onValueChange={(choir) =>
-            router.replace(`${pathname}${scheduleSearch({ ...filters, choirGroupId: choir || undefined })}`)
+            navigate({ to: ".", search: filterSearch({ ...filters, choirGroupId: choir || undefined }), replace: true })
           }
           options={[
             { value: "", label: t("allChoirs") },

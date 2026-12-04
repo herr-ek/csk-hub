@@ -1,10 +1,9 @@
-import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { MAX_MESSAGE_BODY_LENGTH } from "@csk-hub/shared/features/messaging/model/message-body"
 import { useQueryClient } from "@tanstack/react-query"
+import { useNavigate } from "@tanstack/react-router"
 import { ArrowUpIcon } from "lucide-react"
 import { useActionState, useEffect, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/Routing"
 import { Button } from "@/shared/ui/base/button"
 import { useMessageScroller } from "@/shared/ui/base/message-scroller"
 import { Textarea } from "@/shared/ui/base/textarea"
@@ -18,7 +17,7 @@ const initialState: MessageCommandState = { status: "idle" }
 
 export function MessageComposer({ conversationId, readOnly }: { conversationId: string; readOnly: boolean }) {
   const t = useTranslations("Messages")
-  const router = useAppRouter()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { scrollToEnd } = useMessageScroller()
 
@@ -28,10 +27,15 @@ export function MessageComposer({ conversationId, readOnly }: { conversationId: 
   useEffect(() => {
     if (state.status !== "success") return
     setIdempotencyKey((currentKey) => nextMessageIdempotencyKey(currentKey))
-    router.replace(conversationPath(state.conversationId), { scroll: false })
+    void navigate({
+      to: "/messages/$conversationId",
+      params: { conversationId: state.conversationId },
+      replace: true,
+      resetScroll: false
+    })
     void queryClient.invalidateQueries({ queryKey: conversationsQueryKey })
     scrollToEnd({ behavior: "smooth" })
-  }, [router, queryClient, scrollToEnd, state])
+  }, [navigate, queryClient, scrollToEnd, state])
 
   useEffect(() => {
     if (state.status !== "error" || state.error !== "idempotency-key-reused") return

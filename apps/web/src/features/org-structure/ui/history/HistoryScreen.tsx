@@ -1,12 +1,11 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import type { GroupHistory } from "@csk-hub/shared/features/org-structure/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link, linkOptions } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { Link } from "@/core/navigation/Routing"
-import { committeePath, gigGroupPath } from "@/features/org-structure/ui/command-state"
+import { committeeLink } from "@/features/org-structure/ui/command-state"
 import { Badge } from "@/shared/ui/base/badge"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Skeleton } from "@/shared/ui/base/skeleton"
@@ -20,17 +19,23 @@ function managedOn({ id, type, organisationYear }: GroupHistory["group"]) {
   switch (type) {
     case GroupType.Choir:
     case GroupType.Section:
-      return { route: "adminChoirs", href: ROUTES.adminChoirs } as const
+      return { route: "adminChoirs", link: linkOptions({ to: "/admin/choirs" }) } as const
     case GroupType.Board:
-      return { route: "adminBoard", href: `${ROUTES.adminBoard}?year=${organisationYear}` } as const
+      return {
+        route: "adminBoard",
+        link: linkOptions({ to: "/admin/board", search: { year: organisationYear ?? undefined } })
+      } as const
     case GroupType.GigGroup:
-      return { route: "adminGigGroups", href: gigGroupPath(id) } as const
+      return {
+        route: "adminGigGroups",
+        link: linkOptions({ to: "/admin/gig-groups/$groupId", params: { groupId: id } })
+      } as const
     case GroupType.ParentsMeeting:
-      return { route: "adminChoirPositions", href: ROUTES.adminChoirPositions } as const
+      return { route: "adminChoirPositions", link: linkOptions({ to: "/admin/choir-positions" }) } as const
     default:
       return {
         route: "adminCommittees",
-        href: committeePath(type === GroupType.Other ? id : type, organisationYear ?? undefined)
+        link: committeeLink(type === GroupType.Other ? id : type, organisationYear ?? undefined)
       } as const
   }
 }
@@ -44,7 +49,7 @@ export function GroupHistoryScreen({ groupId }: { groupId: string }) {
   const { group, people, sectionVoice, today } = history
   const name = groupLabel(group.label)
   usePageTitle(t("titleFor", { name }))
-  const { route, href } = managedOn(group)
+  const { route, link } = managedOn(group)
   return (
     <PeopleProvider people={people} today={today}>
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
@@ -60,7 +65,7 @@ export function GroupHistoryScreen({ groupId }: { groupId: string }) {
               {t(group.active ? "description" : "archivedDescription")}
             </p>
           </div>
-          <Link href={href} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+          <Link {...link} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
             {t("manage", { page: routes(route) })}
           </Link>
         </div>

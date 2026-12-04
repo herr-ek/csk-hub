@@ -1,5 +1,5 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { linkOptions } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
@@ -35,7 +35,7 @@ export function NewPostScreen() {
         action={createPost}
         stage="draft"
         unsaved={{ slot: "new", version: "new" }}
-        cancelHref={ROUTES.news}
+        cancel={linkOptions({ to: "/news" })}
       />
     </ContentPage>
   )

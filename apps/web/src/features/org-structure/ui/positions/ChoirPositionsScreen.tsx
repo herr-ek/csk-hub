@@ -1,10 +1,10 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { GroupType, positionCodeKey } from "@csk-hub/shared/core/org-structure"
 import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
+import { boardLink } from "@/features/org-structure/ui/command-state"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { choirPositionsRosterQuery } from "../../queries"
@@ -76,7 +76,7 @@ export function ChoirPositionsScreen() {
                 <SlotRow
                   slot={secretary}
                   label={withYear(secretary)}
-                  managedAt={{ href: `${ROUTES.adminBoard}?year=${currentYear}`, label: t("board.setHere") }}
+                  managedAt={{ link: boardLink(currentYear), label: t("board.setHere") }}
                 />
               ) : null}
               <div className="grid gap-x-8 gap-y-3 border-t pt-3 md:grid-cols-3">

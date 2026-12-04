@@ -1,18 +1,16 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
-import { useRouterState } from "@tanstack/react-router"
+import { useNavigate, useRouterState } from "@tanstack/react-router"
 import { LoaderCircle, Search } from "lucide-react"
 import type { FormEvent, ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/Routing"
 import { Button } from "@/shared/ui/base/button"
 
 /** Searching navigates to the directory with the query in the address, so a search can be bookmarked. */
 export function DirectorySearchForm({ className, children }: { className?: string; children: ReactNode }) {
-  const router = useAppRouter()
+  const navigate = useNavigate()
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const query = String(new FormData(event.currentTarget).get("query") ?? "").trim()
-    void router.push(query ? `${ROUTES.members}?${new URLSearchParams({ query })}` : ROUTES.members)
+    void navigate({ to: "/members", search: { query: query || undefined } })
   }
   return (
     <form role="search" onSubmit={submit} className={className}>

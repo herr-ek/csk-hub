@@ -1,27 +1,23 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { memberProfilePath } from "@/core/navigation/navigation-utils"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { Link, useSearchParams } from "@/core/navigation/Routing"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Input } from "@/shared/ui/base/input"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { DirectorySearchButton, DirectorySearchForm } from "./DirectorySearchButton"
 import { MemberAvatar } from "./member-avatar"
-import { directoryQuery, directorySearch } from "./queries"
+import { type DirectorySearch, directoryQuery } from "./queries"
 
-export function MemberDirectoryScreen() {
-  const search = directorySearch(Object.fromEntries(useSearchParams()))
+export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
   const {
     data: { items: members, query, page, totalPages, total }
   } = useSuspenseQuery(directoryQuery(search))
   const t = useTranslations("MemberProfiles")
   usePageTitle(t("directoryTitle"))
-  const pagePath = (page: number) =>
-    `${ROUTES.members}?${new URLSearchParams({ ...(query ? { query } : {}), page: String(page) })}`
+  const pageSearch = (page: number) => ({ query: query || undefined, page })
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
       <div>
@@ -46,7 +42,7 @@ export function MemberDirectoryScreen() {
         </div>
         <DirectorySearchButton />
         {query ? (
-          <Link href={ROUTES.members} className={buttonVariants({ variant: "outline" })}>
+          <Link to="/members" className={buttonVariants({ variant: "outline" })}>
             {t("clearSearch")}
           </Link>
         ) : null}
@@ -59,7 +55,8 @@ export function MemberDirectoryScreen() {
           {members.map((member) => (
             <li key={member.id}>
               <Link
-                href={memberProfilePath(member.id)}
+                to="/members/$memberId"
+                params={{ memberId: member.id }}
                 className="block h-full rounded-4xl outline-offset-4 transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <Card className="h-full min-h-40">
@@ -96,7 +93,7 @@ export function MemberDirectoryScreen() {
       {totalPages > 1 ? (
         <nav aria-label={t("pagination")} className="flex flex-wrap items-center justify-between gap-3">
           {page > 1 ? (
-            <Link href={pagePath(page - 1)} className={buttonVariants({ variant: "outline" })}>
+            <Link to="/members" search={pageSearch(page - 1)} className={buttonVariants({ variant: "outline" })}>
               <ChevronLeft className="size-4" aria-hidden="true" />
               {t("previous")}
             </Link>
@@ -105,7 +102,7 @@ export function MemberDirectoryScreen() {
           )}
           <p className="text-sm text-muted-foreground">{t("pageOf", { page, total: totalPages })}</p>
           {page < totalPages ? (
-            <Link href={pagePath(page + 1)} className={buttonVariants({ variant: "outline" })}>
+            <Link to="/members" search={pageSearch(page + 1)} className={buttonVariants({ variant: "outline" })}>
               {t("next")}
               <ChevronRight className="size-4" aria-hidden="true" />
             </Link>

@@ -17,7 +17,7 @@ type ActivationFailure = (typeof FAILURES)[number] | "unavailable"
 export type ActivationState =
   | { status: "idle" }
   | { status: "error"; kind: ActivationFailure }
-  | { status: "success"; redirectTo: string }
+  | { status: "success"; redirectTo: typeof ROUTES.home }
 
 /** Sets the invited User's first password through the API, from the session their magic link opened. */
 export async function activateAccount(_state: ActivationState, formData: FormData): Promise<ActivationState> {

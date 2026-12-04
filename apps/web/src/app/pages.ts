@@ -70,8 +70,3 @@ export function parseUuid(value: string) {
   if (!result.success) throw notFound()
   return result.data
 }
-
-/** Keeps a page's search parameters as the router parsed them: plain strings, and lists for repeated keys. */
-export function routeSearch(search: Record<string, string | string[] | undefined>) {
-  return search
-}

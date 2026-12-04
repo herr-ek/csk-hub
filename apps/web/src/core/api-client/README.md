@@ -13,6 +13,8 @@ outside the contract: use `authClient` from `core/auth/auth-client.ts` for them.
   `QueryData<typeof someQuery>` names the data a query resolves to.
 - `command.ts`: `runCommand()` and `sendCommand()` report a write as the `CommandState` command
   forms show; `useCommandAction()` wraps one in a form action that refreshes reads after a success.
+- `refresh.ts`: `refreshReads()` and `useRefreshReads()` mark every cached read except the session
+  stale, after a write or when the activity stream missed events.
 - `form.ts`: `formText`, `formValue`, `formValues` and `formFlag` read a submitted form into a request body.
 - `capabilities.ts`: the signed-in User's name, photo, saved locale and capabilities, as UI hints
   only, and the freshly resolved current actor.
