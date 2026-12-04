@@ -8,7 +8,6 @@ import {
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { useQueryClient } from "@tanstack/react-query"
 import { useState, useTransition } from "react"
-import { browserApiClient } from "@/core/api-client/browser"
 import { read } from "@/core/api-client/result"
 import { useTranslations } from "@/core/i18n/translations"
 import { InputField } from "@/shared/forms/fields"
@@ -43,7 +42,7 @@ export function OidcClients({ clients }: { clients: OidcClient[] }) {
     setError(null)
     startTransition(async () => {
       try {
-        const { credentials } = await read(updateOidcClient({ client: browserApiClient, body: command }))
+        const { credentials } = await read(updateOidcClient({ body: command }))
         setEditor(undefined)
         setRotation(undefined)
         setCredentials(credentials)

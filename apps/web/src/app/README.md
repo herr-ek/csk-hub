@@ -101,9 +101,9 @@ the upcoming Events read and the unfiltered News feed when available.
 
 1. **Queries.** Put the page's query options in the feature's `queries.ts`, for example
    `features/members/queries.ts`, reading through `read(...)` from `core/api-client/result` and
-   the generated client with `browserApiClient`. Route files import them from there, so that the
-   screens stay in the chunk the router loads on demand; the architecture test allows importing a
-   feature's `queries` module from outside it.
+   the generated SDK functions, without passing a `client`. Route files import them from there, so
+   that the screens stay in the chunk the router loads on demand; the architecture test allows
+   importing a feature's `queries` module from outside it.
 2. **Screen.** Export the screen (and optionally a skeleton for its first load) from the feature's
    `index.ts`. Read the data with `useSuspenseQuery(sameQuery)`. Take required path parameters as
    props. Start the main column with `PageBreadcrumb` for pages below a section; see
@@ -219,8 +219,8 @@ that request forward reads it whole with `useLocation({ select: (location) => lo
 
 ## Writes
 
-Call the generated client from the screen, with `browserApiClient`. For a command form, wrap the
-call in `runCommand` (`core/api-client/command.ts`), which returns the `CommandState` that
+Call the generated SDK functions from the screen, without passing a `client`. For a command form,
+wrap the call in `runCommand` (`core/api-client/command.ts`), which returns the `CommandState` that
 `CommandDialog` and the feature forms show; `sendCommand` also keeps what the call answered, and
 `useCommandAction` makes a form action that refreshes given reads after a success. Read submitted
 fields with `formText`, `formValue`, `formValues` and `formFlag` (`core/api-client/form.ts`). Map an API error code to copy with `errorKind`

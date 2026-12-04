@@ -4,7 +4,6 @@ import { useQueryClient } from "@tanstack/react-query"
 import { Plus } from "lucide-react"
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import { useId, useState, useTransition } from "react"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import { sendCommand } from "@/core/api-client/command"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import type { EventCommandError } from "@/features/events/ui/command-state"
@@ -133,7 +132,7 @@ function SeriesForm({ choirs, locations, today, onCreated }: GeneratorProps & { 
     startTransition(async () => {
       setError(null)
       const { state, data } = await sendCommand(
-        previewRehearsalSeries({ client, body: { choirGroupId, weekday, firstDay, lastDay } }),
+        previewRehearsalSeries({ body: { choirGroupId, weekday, firstDay, lastDay } }),
         EVENT_COMMAND
       )
       if (state.status === "error") return setError(state.error)
@@ -148,7 +147,6 @@ function SeriesForm({ choirs, locations, today, onCreated }: GeneratorProps & { 
       setError(null)
       const { state } = await sendCommand(
         createRehearsalSeries({
-          client,
           body: {
             name,
             choirGroupId,

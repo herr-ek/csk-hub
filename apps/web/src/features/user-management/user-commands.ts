@@ -13,7 +13,6 @@ import {
 import type { ImportUserRow } from "@csk-hub/shared/features/user-management/import/schemas"
 import { USER_COMMAND_VIOLATIONS, type UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
 import { accessRoleNames } from "@csk-hub/shared/shared/roles"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import { runCommand } from "@/core/api-client/command"
 import { formValue, formValues } from "@/core/api-client/form"
 import { type ApiResult, errorKind, read } from "@/core/api-client/result"
@@ -55,17 +54,16 @@ function send(action: UserAction, userId: string, formData: FormData): Promise<A
   const path = { userId }
   switch (action) {
     case "activate":
-      return activateUser({ client, path })
+      return activateUser({ path })
     case "deactivate":
-      return deactivateUser({ client, path })
+      return deactivateUser({ path })
     case "delete":
-      return eraseUser({ client, path, body: { confirmation: formValue(formData, "confirmation") } })
+      return eraseUser({ path, body: { confirmation: formValue(formData, "confirmation") } })
     case "invite":
-      return resendInvitation({ client, path })
+      return resendInvitation({ path })
     case "role": {
       const selected = formValues(formData, "roles")
       return changeUserRoles({
-        client,
         path,
         body: { roles: accessRoleNames.filter((role) => selected.includes(role)) }
       })
@@ -109,7 +107,7 @@ export async function addUser(_state: AddUserState, formData: FormData): Promise
   const name = formValue(formData, "name")?.trim() ?? ""
   const email = formValue(formData, "email")?.trim().toLowerCase() ?? ""
   try {
-    const { data, error } = await inviteUser({ client, body: { name, email } })
+    const { data, error } = await inviteUser({ body: { name, email } })
     if (!data) return { status: "error", kind: invitationError(error) }
     return { status: data.delivery === "sent" ? "success" : "email-failed", email }
   } catch {
@@ -118,7 +116,7 @@ export async function addUser(_state: AddUserState, formData: FormData): Promise
 }
 
 export async function findExistingUserEmails(emails: string[]) {
-  return (await read(lookupEmails({ client, body: { emails } }))).emails
+  return (await read(lookupEmails({ body: { emails } }))).emails
 }
 
 export type ImportUsersState =
@@ -131,7 +129,7 @@ export type ImportUsersState =
 
 export async function importUsers(users: ImportUserRow[]): Promise<ImportUsersState> {
   try {
-    const data = await read(inviteRows({ client, body: { users } }))
+    const data = await read(inviteRows({ body: { users } }))
     return {
       ...data,
       status: "success",
