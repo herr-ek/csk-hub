@@ -1,24 +1,25 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { minPasswordLength } from "@csk-hub/shared/shared/schemas"
+import { getRouteApi, Link } from "@tanstack/react-router"
 import { useActionState, useEffect } from "react"
+import { useSessionChanged } from "@/core/auth/session-sync"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link, useAppRouter, useSearchParams } from "@/core/navigation/Routing"
 import { InputField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
 import { FieldError, FieldGroup } from "@/shared/ui/base/field"
 import { type ActivationState, activateAccount } from "./activate"
 
+const activateRoute = getRouteApi("/_public/activate")
+
 export function ActivationForm() {
   const t = useTranslations("Public.activation")
-  const router = useAppRouter()
-  const searchParams = useSearchParams()
+  const sessionChanged = useSessionChanged()
+  const { error } = activateRoute.useSearch()
   const [state, action, pending] = useActionState<ActivationState, FormData>(activateAccount, { status: "idle" })
-  const invalidLink =
-    (state.status === "error" && state.kind === "invalid-link") || searchParams.get("error") === "INVALID_TOKEN"
+  const invalidLink = (state.status === "error" && state.kind === "invalid-link") || error === "INVALID_TOKEN"
 
   useEffect(() => {
-    if (state.status === "success") void router.sessionChanged(state.redirectTo)
-  }, [router, state])
+    if (state.status === "success") void sessionChanged(state.redirectTo)
+  }, [sessionChanged, state])
 
   if (state.status === "success")
     return (
@@ -27,7 +28,7 @@ export function ActivationForm() {
           <h1 className="text-2xl font-semibold">{t("completeTitle")}</h1>
           <p>{t("completeDescription")}</p>
         </header>
-        <Link className="underline" href={state.redirectTo}>
+        <Link className="underline" to={state.redirectTo}>
           {t("continue")}
         </Link>
       </>
@@ -42,7 +43,7 @@ export function ActivationForm() {
       {invalidLink ? (
         <div className="space-y-2">
           <p className="text-destructive">{t("invalidLink")}</p>
-          <Link className="underline" href={ROUTES.forgotPassword}>
+          <Link className="underline" to="/forgot-password">
             {t("requestFreshLink")}
           </Link>
         </div>

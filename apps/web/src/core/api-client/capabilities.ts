@@ -1,6 +1,5 @@
 import { type CurrentCapabilities, getCurrentCapabilities } from "@csk-hub/api-client"
 import { queryOptions, useQuery } from "@tanstack/react-query"
-import { browserApiClient } from "./browser"
 import { read } from "./result"
 
 /**
@@ -9,7 +8,7 @@ import { read } from "./result"
  */
 export const capabilitiesQuery = queryOptions({
   queryKey: ["capabilities"],
-  queryFn: () => read(getCurrentCapabilities({ client: browserApiClient, signal: AbortSignal.timeout(5_000) }))
+  queryFn: () => read(getCurrentCapabilities({ signal: AbortSignal.timeout(5_000) }))
 })
 
 /** The current capabilities, or undefined while they load or when signed out. */

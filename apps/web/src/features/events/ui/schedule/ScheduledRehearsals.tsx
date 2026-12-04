@@ -1,12 +1,10 @@
 import { setEventLocation } from "@csk-hub/api-client"
 import type { EventStatus } from "@csk-hub/shared/features/events/model"
 import { useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useOptimistic, useTransition } from "react"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import { sendCommand } from "@/core/api-client/command"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/Routing"
-import { eventManagementPath } from "@/features/events/ui/command-state"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import { Card } from "@/shared/ui/base/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/base/select"
@@ -99,7 +97,7 @@ function RehearsalRow({ row, locations }: { row: Row; locations: Location[] }) {
     startTransition(async () => {
       setLocationId(next)
       const { state } = await sendCommand(
-        setEventLocation({ client, path: { eventId: row.id }, body: { locationId: next || null } }),
+        setEventLocation({ path: { eventId: row.id }, body: { locationId: next || null } }),
         EVENT_COMMAND
       )
       if (state.status === "success") {
@@ -140,7 +138,11 @@ function RehearsalRow({ row, locations }: { row: Row; locations: Location[] }) {
           </Select>
           {row.locationText ? <span className="text-xs text-muted-foreground">{row.locationText}</span> : null}
         </div>
-        <Link href={eventManagementPath(row.id)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+        <Link
+          to="/events/manage/$eventId"
+          params={{ eventId: row.id }}
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
           {t("edit")}
         </Link>
         {row.status === "Published" ? (

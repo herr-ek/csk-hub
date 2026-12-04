@@ -6,17 +6,16 @@ import { createRoot } from "react-dom/client"
 registerDom()
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-const push = mock((_path: string) => {})
-const router = { push }
-const navigation = await import("@/core/navigation/Routing")
-mock.module("@/core/navigation/Routing", () => ({ ...navigation, useAppRouter: () => router }))
+const navigate = mock((_options: unknown) => Promise.resolve())
+const router = await import("@tanstack/react-router")
+mock.module("@tanstack/react-router", () => ({ ...router, useNavigate: () => navigate }))
 mock.module("@/core/i18n/translations", () => ({ useTranslations: () => (key: string) => key }))
 // The real command runs; only the network below the generated client is replaced.
 const startConversation = mock(async (_body: unknown) => Response.json({ conversationId: "group-1" }))
-const { browserApiClient } = await import("@/core/api-client/browser")
-const original = browserApiClient.getConfig()
+const { client } = await import("@csk-hub/api-client")
+const original = client.getConfig()
 beforeEach(() => {
-  browserApiClient.setConfig({
+  client.setConfig({
     baseUrl: "http://hub.test",
     fetch: Object.assign(
       async (input: RequestInfo | URL, init?: RequestInit) => startConversation(await new Request(input, init).json()),
@@ -24,7 +23,7 @@ beforeEach(() => {
     )
   })
 })
-afterEach(() => browserApiClient.setConfig(original))
+afterEach(() => client.setConfig(original))
 
 // Keep the real form and action state; replace only dialog presentation and member search.
 function Container({ children }: { children?: ReactNode }) {
@@ -51,7 +50,7 @@ mock.module("../member-selection", () => ({
 const { StartConversationDialog } = await import("./start-conversation-dialog")
 
 beforeEach(() => {
-  push.mockClear()
+  navigate.mockClear()
   startConversation.mockClear()
 })
 
@@ -73,7 +72,7 @@ test("starting from a profile preselects that member in the shared first-message
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
     })
     expect(startConversation.mock.calls[0][0]).toMatchObject({ memberIds: ["member-1"], text: "Hello Ada" })
-    expect(push).toHaveBeenCalledTimes(1)
+    expect(navigate).toHaveBeenCalledTimes(1)
   } finally {
     await act(async () => root.unmount())
     container.remove()
@@ -101,13 +100,16 @@ test("returning to the inbox after creation does not reopen the conversation", a
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
     })
     expect(startConversation).toHaveBeenCalledTimes(1)
-    expect(push).toHaveBeenCalledTimes(1)
-    expect(push).toHaveBeenLastCalledWith("/messages/group-1")
+    expect(navigate).toHaveBeenCalledTimes(1)
+    expect(navigate).toHaveBeenLastCalledWith({
+      to: "/messages/$conversationId",
+      params: { conversationId: "group-1" }
+    })
 
     // React restores effects when an Activity boundary shows the inbox again.
     await renderInbox("hidden")
     await renderInbox("visible")
-    expect(push).toHaveBeenCalledTimes(1)
+    expect(navigate).toHaveBeenCalledTimes(1)
     expect(startConversation).toHaveBeenCalledTimes(1)
   } finally {
     await act(async () => root.unmount())

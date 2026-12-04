@@ -16,11 +16,11 @@ import {
   type ParticipationMode
 } from "@csk-hub/shared/features/events/model"
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
+import { Link, type LinkOptions } from "@tanstack/react-router"
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react"
 import { type FormEvent, startTransition, useActionState, useEffect, useId, useRef, useState } from "react"
 import { useUserUnsavedForm } from "@/core/auth/use-user-unsaved-form"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/Routing"
 import type { EventCommandState } from "@/features/events/ui/command-state"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { RichTextEditor } from "@/features/rich-text"
@@ -46,13 +46,13 @@ type EventFormProps = {
   options: EventFormOptions
   submitLabel: string
   /** Where Cancel leads; without it there is no Cancel, as on an Event's own page. */
-  cancelHref?: string
+  cancel?: LinkOptions
   /** Names the Event's unsaved copy: its id, or `"new"`. */
   unsavedSlot: string
 }
 
 /** Unsaved input is kept in the tab's session, so a reload does not lose it. */
-export function EventForm({ action, initial, options, submitLabel, cancelHref, unsavedSlot }: EventFormProps) {
+export function EventForm({ action, initial, options, submitLabel, cancel, unsavedSlot }: EventFormProps) {
   const t = useTranslations("Events.form")
   const common = useTranslations("Common")
   const errorMessage = useEventErrorMessage()
@@ -133,8 +133,8 @@ export function EventForm({ action, initial, options, submitLabel, cancelHref, u
           <Button type="submit" disabled={pending}>
             {pending ? t("saving") : submitLabel}
           </Button>
-          {cancelHref ? (
-            <Link href={cancelHref} className={buttonVariants({ variant: "ghost" })}>
+          {cancel ? (
+            <Link {...cancel} className={buttonVariants({ variant: "ghost" })}>
               {common("cancel")}
             </Link>
           ) : null}

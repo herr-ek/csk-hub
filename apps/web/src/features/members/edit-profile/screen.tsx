@@ -1,9 +1,7 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { ArrowLeft } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { usePageTitle } from "@/core/navigation/page-title"
-import { Link } from "@/core/navigation/Routing"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { profileEditorQuery } from "../queries"
 import { EditProfileForm } from "./form"
@@ -11,13 +9,9 @@ import { EditProfileForm } from "./form"
 export function EditProfileScreen({ memberId }: { memberId: string }) {
   const { data: voices } = useSuspenseQuery(profileEditorQuery(memberId))
   const t = useTranslations("MemberProfiles")
-  usePageTitle(t("editProfile"))
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <Link
-        href={ROUTES.account}
-        className="flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-      >
+      <Link to="/me" className="flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t("backToProfile")}
       </Link>

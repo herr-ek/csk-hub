@@ -1,8 +1,7 @@
 import { app } from "@csk-hub/shared/core/config/app"
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { Link } from "@tanstack/react-router"
 import type { ComponentProps, ReactNode } from "react"
 import { cn } from "@/shared/utils"
-import { Link } from "./Routing"
 
 type NavigationFrameProps = Omit<ComponentProps<"header">, "children"> & {
   links?: ReactNode
@@ -32,7 +31,7 @@ export function NavigationFrame({ links, end, account, ...props }: NavigationFra
       >
         <div className="mx-auto grid w-full max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-3 sm:px-6 md:h-(--header-height) lg:px-8">
           <Link
-            href={ROUTES.home}
+            to="/"
             className="pointer-events-auto col-start-2 row-start-1 rounded-md font-semibold text-base tracking-normal outline-none focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:transition-opacity motion-safe:duration-300 md:col-start-1 md:flex md:h-11 md:items-center md:justify-self-start md:group-data-collapsed/nav:pointer-events-none md:group-data-collapsed/nav:opacity-0"
           >
             {app.name}

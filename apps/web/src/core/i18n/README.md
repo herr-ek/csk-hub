@@ -26,7 +26,8 @@ or `useLocaleControl().changeLocale`, which also switches the catalogue.
 Only this module imports `use-intl`; the architecture tests enforce it. Components use
 `useTranslations` and `useFormatter` from `@/core/i18n/translations`. `I18nProvider` in
 [`I18nProvider.tsx`](./I18nProvider.tsx) wraps the app once in `main.tsx`; do not add another provider or pass
-a catalogue through props.
+a catalogue through props. Route options that cannot use hooks, such as a page's `head`, translate
+with the router context's `t` instead (see [Titles and breadcrumbs](../../app/README.md#titles-and-breadcrumbs)).
 
 Keep shared UI base components independent of this module. Shared controls read built-in labels
 from [`UiLabelsProvider`](../../shared/ui/UiLabelsProvider.tsx), which defaults to English;
