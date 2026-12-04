@@ -10,6 +10,7 @@ import { useAppForm } from "@/shared/forms/form"
 import { Alert, AlertAction, AlertDescription } from "@/shared/ui/base/alert"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import { Field, FieldError, FieldGroup, FieldTitle } from "@/shared/ui/base/field"
+import { LeaveUnsavedFormDialog } from "@/shared/ui/LeaveUnsavedFormDialog"
 import type { PostCommandError, PostFormFailure, PostFormValues, PostSave } from "../mutations"
 import { ConfirmPostCommand } from "./ConfirmPostCommand"
 import { PostAddressFields } from "./PostAddressFields"
@@ -103,6 +104,7 @@ export function PostForm({
   const startedFrom = unsaved.restored ?? initial
   return (
     <>
+      <LeaveUnsavedFormDialog leaving={unsaved.leaving} />
       {header ? (
         <div className="flex flex-wrap items-start justify-between gap-4">
           {header}
@@ -111,7 +113,8 @@ export function PostForm({
               revision={initial.revision}
               command="discard"
               mutation={discard.mutation}
-              onDone={() => navigate({ to: "/news" })}
+              // The Post is gone, so its unsaved edits have nothing left to save into.
+              onDone={() => navigate({ to: "/news", ignoreBlocker: true })}
             />
           ) : null}
         </div>

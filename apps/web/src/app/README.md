@@ -331,7 +331,13 @@ Don't read a submitted `FormData`.
   message composer does. Pass a button's intent as submit meta, as the Post form's Publish
   button does (`form.handleSubmit({ publish })`).
 - **An unsaved copy** follows the form's values from a form-level `listeners.onChange`, as
-  `EventForm` does.
+  `EventForm` does. `useUnsavedForm` (`shared/hooks/use-unsaved-form.ts`, or
+  `useUserUnsavedForm` for a signed-in Member's form) keeps it in the tab's `sessionStorage`
+  and holds any navigation away while it has changes that are not being saved, through the
+  router's `useBlocker`. Render `LeaveUnsavedFormDialog` with its `leaving` so the Member can
+  stay or leave; closing or reloading the tab gets the browser's own prompt. A save that
+  navigates away goes through without asking once `saving` is called. Navigate with
+  `ignoreBlocker: true` when the form's record is gone, as after deleting the Event or Post.
 
 A 401 from any command reloads the session by itself. `refreshReads`
 (`core/api-client/refresh.ts`) refreshes every read except the session. Only the activity stream
