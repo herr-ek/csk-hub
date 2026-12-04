@@ -17,7 +17,8 @@
     <link rel="icon" href="/favicon-dark-32x32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: dark)" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!-- Applies this browser's theme choice before the first paint, as core/theme/theme.ts does
-         once the app runs: "dark", "light", or "system" (the default) for the system setting. -->
+         once the app runs: "dark", "light", or "system" (the default) for the system setting.
+         A page-level script-src policy must allow this inline script by its SHA-256 hash. -->
     <script>
       try {
         const theme = localStorage.getItem("theme")
