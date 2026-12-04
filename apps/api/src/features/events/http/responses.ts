@@ -3,7 +3,7 @@ import { RSVP_ANSWER_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { createRoute, z } from "@hono/zod-openapi"
 import { createRouter, domainError, instant, jsonBody, jsonResponse, requireMember } from "@/core/http"
 import { respondToEvent } from "../responses"
-import { commandEventIdParams, commandFailures } from "./schemas"
+import { commandFailures, eventIdParams } from "./schemas"
 
 export const AnswerSchema = z.enum(RSVP_ANSWER_VALUES)
 
@@ -56,7 +56,7 @@ const respondToEventRoute = createRoute({
   operationId: "respondToEvent",
   summary: "Records or replaces the caller's Response. Only the Event's Audience may answer, before it starts.",
   tags: ["events"],
-  request: { params: commandEventIdParams, ...jsonBody(ResponseBodySchema) },
+  request: { params: eventIdParams, ...jsonBody(ResponseBodySchema) },
   responses: {
     200: jsonResponse(
       "Saved; `late` when given after the respond-by deadline.",
