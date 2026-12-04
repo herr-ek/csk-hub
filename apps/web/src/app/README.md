@@ -219,12 +219,54 @@ that request forward reads it whole with `useLocation({ select: (location) => lo
 
 ## Writes
 
-Call the generated SDK functions from the screen, without passing a `client`. For a command form,
-wrap the call in `runCommand` (`core/api-client/command.ts`), which returns the `CommandState` that
-`CommandDialog` and the feature forms show; `sendCommand` also keeps what the call answered, and
-`useCommandAction` makes a form action that refreshes given reads after a success. Read submitted
-fields with `formText`, `formValue`, `formValues` and `formFlag` (`core/api-client/form.ts`). Map an API error code to copy with `errorKind`
-(`GROUP_NAME_TAKEN` is `errors.group-name-taken` in the feature's catalogue namespace). After a
-write, invalidate the queries it changed, or call the function `useRefreshReads()` returns
-(`core/api-client/refresh.ts`), which refreshes every read except the session. A 401 from any
-command reloads the session by itself.
+Every write is a TanStack Query mutation. Its options live in the feature's `mutations.ts`, beside
+`queries.ts`, as one `mutationOptions(...)` per command. Commands that share failure kinds and
+reads are built with one helper, as in `features/events/mutations.ts`:
+
+```ts
+function eventMutation<Input, T>(send: (input: Input) => Promise<ApiResult<T>>) {
+  return mutationOptions<T, CommandError<EventCommandError>, Input>({
+    mutationFn: (input) => eventCommand(send(input)),
+    onSuccess: (_data, _input, _context, { client }) => {
+      void client.invalidateQueries({ queryKey: eventsQueryKey })
+    }
+  })
+}
+
+export const createLocationMutation = eventMutation((formData: FormData) =>
+  createLocation({ body: locationBody(formData) })
+)
+```
+
+- **`mutationFn`** calls the generated SDK function, without passing a `client`, and throws on
+  failure. Wrap the call in `command` (`core/api-client/command.ts`). It resolves to what the API
+  answered, or throws a `CommandError` (`shared/forms/command-state.ts`) whose `kind` the form
+  translates: the domain kind the API named, a form's own kind for a 403, `invalid-input` for
+  failed validation, or `unexpected`. Map an API error code to copy with `errorKind`
+  (`GROUP_NAME_TAKEN` is `errors.group-name-taken` in the feature's catalogue namespace). Read
+  submitted fields with `formText`, `formValue`, `formValues` and `formFlag`
+  (`core/api-client/form.ts`).
+- **`onSuccess`** invalidates only the query keys the feature owns, through the `client` that
+  TanStack Query passes in, plus the public keys of a feature whose reads the write changes. For
+  example, an org-structure change also refreshes `membersQueryKey`. Don't `return` or `await`
+  the invalidation: the mutation would stay pending until the reads arrive, and refreshed reads
+  can unmount the dialog that ran it before it reports success. Return it only when the screen
+  must wait for fresh data, as `setEventLocationMutation` does so a Rehearsal shows the chosen
+  Location until the saved one arrives.
+- **Screen effects** go in the callbacks passed to `mutate(input, { onSuccess, onError })` in the
+  component: a toast, closing a dialog, navigating, rotating messaging's idempotency key. They
+  run once for each submission, and not at all if the component has unmounted. Don't watch the
+  mutation's state in a `useEffect`.
+
+A command dialog takes the options as `mutation={renameGroupMutation}`. `CommandDialog`
+(`shared/forms/CommandDialog.tsx`) runs `useMutation`, shows the failure, and closes with a toast
+on success. Its optional `onSuccess` runs after that, such as leaving a deleted Event's page.
+`commandState(mutation)` reads a mutation as the `CommandState` that `CommandDialog`, `EventForm`
+and the other command forms show. Submit with `onSubmit` and `event.preventDefault()`, and reset
+the form yourself after a success if it should clear. A `<form action>` resets its fields when the
+action settles, even after a failure, so keep one only where that reset is wanted, as
+`AddUserForm` does, and await `mutateAsync` in it.
+
+A 401 from any command reloads the session by itself. `refreshReads`
+(`core/api-client/refresh.ts`) refreshes every read except the session. Only the activity stream
+uses it, when it can't replay what this client missed; a write never does.

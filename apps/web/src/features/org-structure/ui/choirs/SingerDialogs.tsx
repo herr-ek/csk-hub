@@ -10,7 +10,7 @@ import { type ReactElement, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { DateField, SelectField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
-import { sendChangeVoice, sendLeaveChoir, sendPlaceSinger, useOrganisationAction } from "../commands"
+import { changeVoiceMutation, leaveChoirMutation, placeSingerMutation } from "../../mutations"
 import { GroupCommandDialog } from "../group-command-dialog"
 import { Notice } from "../positions/PositionDialogs"
 
@@ -58,13 +58,12 @@ export function PlaceSingerDialog({
   trigger: ReactElement
 }) {
   const t = useTranslations("OrgAdmin.choirs")
-  const action = useOrganisationAction(sendPlaceSinger)
   return (
     <GroupCommandDialog
       trigger={trigger}
       title={t("placeTitle", { name: person.name })}
       description={person.voices.length > 0 ? t("declares", { voices: person.voices.join(", ") }) : undefined}
-      action={action}
+      mutation={placeSingerMutation}
       submitLabel={t("place")}
     >
       <input type="hidden" name="userId" value={person.id} />
@@ -131,7 +130,6 @@ export function ChangeVoiceDialog({
   today: string
 }) {
   const t = useTranslations("OrgAdmin.choirs")
-  const action = useOrganisationAction(sendChangeVoice)
   return (
     <GroupCommandDialog
       trigger={
@@ -141,7 +139,7 @@ export function ChangeVoiceDialog({
       }
       title={t("changeVoiceTitle", { name: person.name })}
       description={t("changeVoiceDescription")}
-      action={action}
+      mutation={changeVoiceMutation}
       submitLabel={t("changeVoice")}
     >
       <input type="hidden" name="userId" value={person.id} />
@@ -196,7 +194,6 @@ export function LeaveChoirDialog({
     ({ userId, contextType, contextGroupId, choirId }) =>
       userId === person.id && (contextType === GroupType.Choir ? contextGroupId : choirId) === choir.id
   )
-  const action = useOrganisationAction(sendLeaveChoir)
   return (
     <GroupCommandDialog
       trigger={
@@ -206,7 +203,7 @@ export function LeaveChoirDialog({
       }
       title={t("leaveTitle", { name: person.name, choir: choir.name })}
       description={t("leaveDescription")}
-      action={action}
+      mutation={leaveChoirMutation}
       submitLabel={t("leave", { choir: choir.name })}
       destructive
     >

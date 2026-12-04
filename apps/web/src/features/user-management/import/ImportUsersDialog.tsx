@@ -5,8 +5,8 @@ import {
   validateImportUser
 } from "@csk-hub/shared/features/user-management/import/schemas"
 import { normalizedEmailSchema } from "@csk-hub/shared/shared/schemas"
-import { useRef, useState, useTransition } from "react"
-import { useRefreshReads } from "@/core/api-client/refresh"
+import { useMutation } from "@tanstack/react-query"
+import { useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useValidationMessage } from "@/core/i18n/validation-errors"
 import { InputField } from "@/shared/forms/fields"
@@ -23,9 +23,9 @@ import { FieldError, FieldGroup } from "@/shared/ui/base/field"
 import { Input } from "@/shared/ui/base/input"
 import { Spinner } from "@/shared/ui/base/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/base/table"
-import { findExistingUserEmails, type ImportUsersState, importUsers } from "../user-commands"
+import { importUsersMutation } from "../mutations"
+import { findExistingUserEmails } from "../queries"
 
-const initialState: ImportUsersState = { status: "idle" }
 type PreviewRow = ImportUserRow & { discarded: boolean; error?: string }
 
 export function ImportUsersDialog() {
@@ -34,15 +34,15 @@ export function ImportUsersDialog() {
   const ui = useTranslations("Ui")
   const validationMessage = useValidationMessage()
   const [open, setOpen] = useState(false)
-  const [state, setState] = useState<ImportUsersState>(initialState)
   const [rows, setRows] = useState<PreviewRow[] | null>(null)
   const [parseError, setParseError] = useState<string>()
   const [fileName, setFileName] = useState("")
   const [existingEmails, setExistingEmails] = useState<Set<string>>(new Set())
-  const [pending, startTransition] = useTransition()
+  const importUsers = useMutation(importUsersMutation)
+  const pending = importUsers.isPending
+  const report = importUsers.data
   const formRef = useRef<HTMLFormElement>(null)
   const fileRequest = useRef(0)
-  const refreshReads = useRefreshReads()
 
   function validateRows(rows: PreviewRow[], existingEmails: Set<string>): PreviewRow[] {
     const emails = new Set<string>()
@@ -59,7 +59,7 @@ export function ImportUsersDialog() {
 
   async function chooseFile(file: File | undefined) {
     const request = ++fileRequest.current
-    setState(initialState)
+    importUsers.reset()
     setRows(null)
     setParseError(undefined)
     setFileName(file?.name ?? "")
@@ -97,17 +97,13 @@ export function ImportUsersDialog() {
   }
 
   function submit() {
-    startTransition(async () => {
-      const next = await importUsers(readyRows.map(({ row, name, email }) => ({ row, name, email })))
-      setState(next)
-      if (next.status === "success") await refreshReads()
-    })
+    importUsers.mutate(readyRows.map(({ row, name, email }) => ({ row, name, email })))
   }
 
   function changeOpen(nextOpen: boolean) {
-    if (pending && state.status !== "success") return
+    if (pending) return
     setOpen(nextOpen)
-    if (nextOpen) return setState(initialState)
+    if (nextOpen) return importUsers.reset()
     fileRequest.current++
     formRef.current?.reset()
     setFileName("")
@@ -116,10 +112,10 @@ export function ImportUsersDialog() {
     setExistingEmails(new Set())
   }
 
-  const error = state.status === "error" ? t("importActionErrors.invalid-preview") : parseError
+  const error = importUsers.isError ? t("importActionErrors.invalid-preview") : parseError
   const previewRows = rows && validateRows(rows, existingEmails)
   const readyRows = previewRows?.filter((row) => !row.discarded && !row.error) ?? []
-  const canConfirm = readyRows.length > 0 && !pending && state.status !== "success"
+  const canConfirm = readyRows.length > 0 && !pending && !report
 
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
@@ -152,14 +148,14 @@ export function ImportUsersDialog() {
           {previewRows ? (
             <div className="space-y-3 text-sm">
               <div>
-                {state.status === "success" ? (
+                {report ? (
                   <>
                     <p className="font-medium">{t("importReport")}</p>
                     <p className="text-muted-foreground">
                       {t("importSummary", {
-                        sent: state.created.length,
-                        emailFailed: state.emailFailed.length,
-                        failed: state.failed.length
+                        sent: report.created.length,
+                        emailFailed: report.emailFailed.length,
+                        failed: report.failed.length
                       })}
                     </p>
                   </>
@@ -183,24 +179,22 @@ export function ImportUsersDialog() {
                   </TableHeader>
                   <TableBody>
                     {previewRows.map((user) => {
-                      const failure =
-                        state.status === "success" ? state.failed.find((item) => item.row === user.row) : undefined
-                      const result =
-                        state.status === "success"
-                          ? state.created.some((item) => item.row === user.row)
-                            ? { label: t("sent"), className: "text-green-700 dark:text-green-400" }
-                            : state.emailFailed.some((item) => item.row === user.row)
+                      const failure = report ? report.failed.find((item) => item.row === user.row) : undefined
+                      const result = report
+                        ? report.created.some((item) => item.row === user.row)
+                          ? { label: t("sent"), className: "text-green-700 dark:text-green-400" }
+                          : report.emailFailed.some((item) => item.row === user.row)
+                            ? {
+                                label: t("createdInviteNotSent"),
+                                className: "text-yellow-600 dark:text-yellow-400"
+                              }
+                            : failure
                               ? {
-                                  label: t("createdInviteNotSent"),
-                                  className: "text-yellow-600 dark:text-yellow-400"
+                                  label: t(`importRowErrors.${failure.error}`),
+                                  className: "text-destructive"
                                 }
-                              : failure
-                                ? {
-                                    label: t(`importRowErrors.${failure.error}`),
-                                    className: "text-destructive"
-                                  }
-                                : null
-                          : null
+                              : null
+                        : null
 
                       return (
                         <TableRow key={user.row} className={user.discarded ? "opacity-50" : undefined}>
@@ -208,14 +202,14 @@ export function ImportUsersDialog() {
                           <TableCell>
                             <Input
                               value={user.name}
-                              disabled={pending || user.discarded || state.status === "success"}
+                              disabled={pending || user.discarded || Boolean(report)}
                               onChange={(event) => updateRow(user.row, { name: event.target.value })}
                             />
                           </TableCell>
                           <TableCell>
                             <Input
                               value={user.email}
-                              disabled={pending || user.discarded || state.status === "success"}
+                              disabled={pending || user.discarded || Boolean(report)}
                               onChange={(event) => updateRow(user.row, { email: event.target.value })}
                             />
                           </TableCell>
@@ -242,7 +236,7 @@ export function ImportUsersDialog() {
                                   : t("ready")))}
                           </TableCell>
                           <TableCell className="text-right">
-                            {state.status !== "success" ? (
+                            {!report ? (
                               <Button
                                 type="button"
                                 size="xs"
@@ -261,7 +255,7 @@ export function ImportUsersDialog() {
               </div>
             </div>
           ) : null}
-          {state.status === "success" ? (
+          {report ? (
             <Button type="button" onClick={() => changeOpen(false)}>
               {ui("close")}
             </Button>

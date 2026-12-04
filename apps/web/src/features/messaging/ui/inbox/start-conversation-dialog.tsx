@@ -1,8 +1,9 @@
 import { MAX_GROUP_NAME_LENGTH } from "@csk-hub/shared/features/messaging/model/group-conversation"
 import { MAX_MESSAGE_BODY_LENGTH } from "@csk-hub/shared/features/messaging/model/message-body"
+import { useMutation } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { PlusIcon, XIcon } from "lucide-react"
-import { type ReactNode, useActionState, useState } from "react"
+import { type FormEvent, type ReactNode, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import {
@@ -16,12 +17,9 @@ import {
 } from "@/shared/ui/base/dialog"
 import { Input } from "@/shared/ui/base/input"
 import { Textarea } from "@/shared/ui/base/textarea"
-import { startConversationCommand } from "../api-commands"
+import { startConversationMutation } from "../../mutations"
 import { createMessageIdempotencyKey } from "../composer/idempotency-key"
-import type { MessageCommandState } from "../composer/message-command-state"
 import { MemberSelection, type SelectedMember } from "../member-selection"
-
-const initialState: MessageCommandState = { status: "idle" }
 
 export function StartConversationDialog({
   initialMember,
@@ -83,18 +81,20 @@ function StartConversationForm({
   const [idempotencyKey, setIdempotencyKey] = useState(createMessageIdempotencyKey)
   const [name, setName] = useState("")
   const [text, setText] = useState("")
-  const [state, action, pending] = useActionState(async (previous: MessageCommandState, formData: FormData) => {
-    const result = await startConversationCommand(previous, formData)
-    if (result.status === "success") {
-      // Navigate here, not in an effect: React runs effects again when a hidden Activity is shown.
-      onStarted()
-      void navigate({ to: "/messages/$conversationId", params: { conversationId: result.conversationId } })
-    }
-    return result
-  }, initialState)
+  const start = useMutation(startConversationMutation)
+  const pending = start.isPending
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    start.mutate(new FormData(event.currentTarget), {
+      onSuccess: ({ conversationId }) => {
+        onStarted()
+        void navigate({ to: "/messages/$conversationId", params: { conversationId } })
+      }
+    })
+  }
   const isGroup = selected.length > 1
   return (
-    <form action={action} className="grid gap-3">
+    <form onSubmit={submit} className="grid gap-3">
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <MemberSelection
         value={selected}
@@ -135,9 +135,9 @@ function StartConversationForm({
           disabled={pending}
         />
       ) : null}
-      {state.status === "error" ? (
+      {start.error ? (
         <p className="text-sm text-destructive" role="alert">
-          {t(state.error === "unexpected" ? "startConversationFailed" : `errors.${state.error}`)}
+          {t(start.error.kind === "unexpected" ? "startConversationFailed" : `errors.${start.error.kind}`)}
         </p>
       ) : null}
       <Button

@@ -16,16 +16,17 @@ import {
   type ParticipationMode
 } from "@csk-hub/shared/features/events/model"
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
+import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
 import { Link, type LinkOptions } from "@tanstack/react-router"
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react"
-import { type FormEvent, startTransition, useActionState, useEffect, useId, useRef, useState } from "react"
+import { type FormEvent, useId, useRef, useState } from "react"
 import { useUserUnsavedForm } from "@/core/auth/use-user-unsaved-form"
 import { useTranslations } from "@/core/i18n/translations"
-import type { EventCommandState } from "@/features/events/ui/command-state"
+import type { EventCommandError } from "@/features/events/ui/command-state"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { RichTextEditor } from "@/features/rich-text"
 import { followStart } from "@/shared/date-time"
-import { IDLE } from "@/shared/forms/command-state"
+import { type CommandError, commandState } from "@/shared/forms/command-state"
 import { DateField, DateTimeField, InputField, SelectField } from "@/shared/forms/fields"
 import { Alert, AlertAction, AlertDescription } from "@/shared/ui/base/alert"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
@@ -40,8 +41,10 @@ import { eventFormVersion, parseStoredEvent, snapshotEventForm } from "./unsaved
 
 const DEFAULT_LENGTH_MINUTES = 120
 
-type EventFormProps = {
-  action: (state: EventCommandState, formData: FormData) => Promise<EventCommandState>
+type EventFormProps<Saved> = {
+  mutation: UseMutationOptions<Saved, CommandError<EventCommandError>, FormData>
+  /** Runs after a save, with what the API answered, such as opening a new Event's page. */
+  onSaved?: (saved: Saved) => void
   initial: EventFormValues
   options: EventFormOptions
   submitLabel: string
@@ -52,11 +55,21 @@ type EventFormProps = {
 }
 
 /** Unsaved input is kept in the tab's session, so a reload does not lose it. */
-export function EventForm({ action, initial, options, submitLabel, cancel, unsavedSlot }: EventFormProps) {
+export function EventForm<Saved>({
+  mutation: mutationOptions,
+  onSaved,
+  initial,
+  options,
+  submitLabel,
+  cancel,
+  unsavedSlot
+}: EventFormProps<Saved>) {
   const t = useTranslations("Events.form")
   const common = useTranslations("Common")
   const errorMessage = useEventErrorMessage()
-  const [state, formAction, pending] = useActionState(action, IDLE)
+  const mutation = useMutation(mutationOptions)
+  const state = commandState(mutation)
+  const pending = mutation.isPending
   const unsaved = useUserUnsavedForm({
     storageKey: `event.${unsavedSlot}`,
     version: eventFormVersion(initial),
@@ -65,19 +78,7 @@ export function EventForm({ action, initial, options, submitLabel, cancel, unsav
   const { saveFailed, saved } = unsaved
   const form = useRef<HTMLFormElement>(null)
   const latest = useRef<EventFormValues | null>(null)
-  const handled = useRef<number | null>(null)
   const startFrom = unsaved.restored ?? initial
-
-  // Runs once per settled submission: a failure keeps the copy for the next attempt, and a save
-  // that stays on the page drops it.
-  useEffect(() => {
-    if (state.status === "error") saveFailed()
-    if (state.status !== "success" || handled.current === state.completedAt) return
-    handled.current = state.completedAt
-    latest.current = null
-    saved()
-    toast.add({ type: "success", title: t("saved") })
-  }, [state, saveFailed, saved, t])
 
   const errorFor = (field: EventFormField) =>
     state.status === "error" && ERROR_FIELD[state.error] === field ? errorMessage(state.error) : undefined
@@ -101,8 +102,16 @@ export function EventForm({ action, initial, options, submitLabel, cancel, unsav
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     unsaved.saving()
-    const formData = new FormData(event.currentTarget)
-    startTransition(() => formAction(formData))
+    // A failure keeps the copy for the next attempt, and a save drops it.
+    mutation.mutate(new FormData(event.currentTarget), {
+      onSuccess: (data) => {
+        latest.current = null
+        saved()
+        toast.add({ type: "success", title: t("saved") })
+        onSaved?.(data)
+      },
+      onError: () => saveFailed()
+    })
   }
 
   return (

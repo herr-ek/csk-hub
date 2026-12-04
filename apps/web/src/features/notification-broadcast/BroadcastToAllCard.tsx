@@ -1,39 +1,42 @@
-import { useState, useTransition } from "react"
+import { useMutation } from "@tanstack/react-query"
+import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Textarea } from "@/shared/ui/base/textarea"
-import { sendTestNotificationToAll } from "./broadcasts"
+import { broadcastMutation } from "./mutations"
 import { type NotificationFeedback, NotificationFeedbackMessage } from "./notification-feedback"
 
 export function BroadcastToAllCard() {
   const t = useTranslations("PushNotifications")
   const [message, setMessage] = useState("")
   const [feedback, setFeedback] = useState<NotificationFeedback | null>(null)
-  const [isPending, startTransition] = useTransition()
+  const broadcast = useMutation(broadcastMutation)
+  const isPending = broadcast.isPending
 
   function sendBroadcast() {
     setFeedback(null)
-    startTransition(async () => {
-      try {
-        const result = await sendTestNotificationToAll(message)
-        setFeedback({
-          success: result.success,
-          message: result.success
-            ? result.delivery === "queued"
-              ? t("queued", { count: result.queued })
-              : t("sentToAll", {
-                  accepted: result.accepted,
-                  attempted: result.accepted + result.failed,
-                  failed: result.failed
-                })
-            : t(result.error)
-        })
-        if (result.success) setMessage("")
-      } catch {
-        setFeedback({ success: false, message: t("sendAllFailed") })
+    broadcast.mutate(
+      { message },
+      {
+        onSuccess: (result) => {
+          setFeedback({
+            success: result.success,
+            message: result.success
+              ? result.delivery === "queued"
+                ? t("queued", { count: result.queued })
+                : t("sentToAll", {
+                    accepted: result.accepted,
+                    attempted: result.accepted + result.failed,
+                    failed: result.failed
+                  })
+              : t(result.error)
+          })
+          if (result.success) setMessage("")
+        },
+        onError: () => setFeedback({ success: false, message: t("sendAllFailed") })
       }
-    })
+    )
   }
 
   return (

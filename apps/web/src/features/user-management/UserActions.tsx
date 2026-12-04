@@ -1,8 +1,8 @@
 import { app } from "@csk-hub/shared/core/config/app"
 import { ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
+import { useMutation } from "@tanstack/react-query"
 import { MoreHorizontalIcon } from "lucide-react"
-import { useState, useTransition } from "react"
-import { useRefreshReads } from "@/core/api-client/refresh"
+import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import {
   AlertDialog,
@@ -24,7 +24,7 @@ import {
 } from "@/shared/ui/base/dropdown-menu"
 import { Input } from "@/shared/ui/base/input"
 import { toast } from "@/shared/ui/base/toast"
-import { type UserAction, userCommand } from "./user-commands"
+import { type UserAction, userActionMutation } from "./mutations"
 
 const destructiveMenuItemClassName =
   "!text-destructive hover:!bg-destructive/20 focus:!bg-destructive/20 data-highlighted:!bg-destructive/20 focus:!text-destructive"
@@ -127,8 +127,8 @@ export function UserActions({
   const t = useTranslations("Members")
   const common = useTranslations("Common")
   const userActionConfig = getUserActionConfig(t, userName, email)
-  const refreshReads = useRefreshReads()
-  const [pending, startTransition] = useTransition()
+  const userAction = useMutation(userActionMutation)
+  const pending = userAction.isPending
   const [dialogAction, setDialogAction] = useState<UserAction | null>(null)
   const [deleteConfirmation, setDeleteConfirmation] = useState("")
   const [isAdmin, setIsAdmin] = useState(() => hasAdminRole(role))
@@ -144,20 +144,21 @@ export function UserActions({
 
   function submit(formData: FormData) {
     if (!dialogAction) return
-    startTransition(async () => {
-      const result = await userCommand(dialogAction, userId, formData)
-      if (result.status === "error") {
-        toast.add({
-          type: "error",
-          title: t("memberActionFailed"),
-          description: t(`memberActionErrors.${result.error}`)
-        })
-        return
+    userAction.mutate(
+      { action: dialogAction, userId, formData },
+      {
+        onSuccess: () => {
+          closeDialog()
+          toast.add({ type: "success", ...dialogCopy.success() })
+        },
+        onError: (error) =>
+          toast.add({
+            type: "error",
+            title: t("memberActionFailed"),
+            description: t(`memberActionErrors.${error.kind}`)
+          })
       }
-      closeDialog()
-      toast.add({ type: "success", ...dialogCopy.success() })
-      await refreshReads()
-    })
+    )
   }
 
   return (

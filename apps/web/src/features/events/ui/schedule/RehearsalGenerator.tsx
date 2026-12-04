@@ -1,10 +1,8 @@
-import { createRehearsalSeries, previewRehearsalSeries } from "@csk-hub/api-client"
 import { type IsoDate, WEEKDAYS, type Weekday } from "@csk-hub/shared/features/events/model"
-import { useQueryClient } from "@tanstack/react-query"
+import { useMutation } from "@tanstack/react-query"
 import { Plus } from "lucide-react"
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
-import { useId, useState, useTransition } from "react"
-import { sendCommand } from "@/core/api-client/command"
+import { useId, useState } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import type { EventCommandError } from "@/features/events/ui/command-state"
 import { DateField, InputField, SelectField } from "@/shared/forms/fields"
@@ -15,8 +13,7 @@ import { Checkbox } from "@/shared/ui/base/checkbox"
 import { Field, FieldLabel } from "@/shared/ui/base/field"
 import { TimeInput } from "@/shared/ui/base/time-input"
 import { toast } from "@/shared/ui/base/toast"
-import { eventsQueryKey } from "../../queries"
-import { EVENT_COMMAND } from "../commands"
+import { createRehearsalSeriesMutation, previewRehearsalSeriesMutation } from "../../mutations"
 import { useEventErrorMessage } from "../errors"
 
 type Choice = { id: string; name: string }
@@ -94,8 +91,9 @@ function SeriesForm({ choirs, locations, today, onCreated }: GeneratorProps & { 
   const t = useTranslations("Events.schedule.generator")
   const format = useFormatter()
   const errorMessage = useEventErrorMessage()
-  const [pending, startTransition] = useTransition()
-  const queryClient = useQueryClient()
+  const previewSeries = useMutation(previewRehearsalSeriesMutation)
+  const createSeries = useMutation(createRehearsalSeriesMutation)
+  const pending = previewSeries.isPending || createSeries.isPending
 
   const [choirGroupId, setChoirGroupId] = useState("")
   const [weekday, setWeekday] = useState<Weekday>(1)
@@ -129,41 +127,31 @@ function SeriesForm({ choirs, locations, today, onCreated }: GeneratorProps & { 
     }
 
   const showPreview = () => {
-    startTransition(async () => {
-      setError(null)
-      const { state, data } = await sendCommand(
-        previewRehearsalSeries({ body: { choirGroupId, weekday, firstDay, lastDay } }),
-        EVENT_COMMAND
-      )
-      if (state.status === "error") return setError(state.error)
-      const dates = data?.dates ?? []
-      setPreview(dates)
-      setTicked(new Set(dates.filter(({ taken }) => !taken).map(({ date }) => date)))
-    })
+    setError(null)
+    previewSeries.mutate(
+      { choirGroupId, weekday, firstDay, lastDay },
+      {
+        onSuccess: ({ dates }) => {
+          setPreview(dates)
+          setTicked(new Set(dates.filter(({ taken }) => !taken).map(({ date }) => date)))
+        },
+        onError: (failure) => setError(failure.kind)
+      }
+    )
   }
 
   const create = () => {
-    startTransition(async () => {
-      setError(null)
-      const { state } = await sendCommand(
-        createRehearsalSeries({
-          body: {
-            name,
-            choirGroupId,
-            title,
-            dates: [...ticked],
-            startTime,
-            endTime,
-            locationId: locationId || null
-          }
-        }),
-        EVENT_COMMAND
-      )
-      if (state.status === "error") return setError(state.error)
-      await queryClient.invalidateQueries({ queryKey: eventsQueryKey })
-      toast.add({ type: "success", title: t("created") })
-      onCreated()
-    })
+    setError(null)
+    createSeries.mutate(
+      { name, choirGroupId, title, dates: [...ticked], startTime, endTime, locationId: locationId || null },
+      {
+        onSuccess: () => {
+          toast.add({ type: "success", title: t("created") })
+          onCreated()
+        },
+        onError: (failure) => setError(failure.kind)
+      }
+    )
   }
 
   const toggle = (date: IsoDate, on: boolean) => {
