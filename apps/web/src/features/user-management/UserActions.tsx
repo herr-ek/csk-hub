@@ -1,9 +1,11 @@
 import { app } from "@csk-hub/shared/core/config/app"
 import { ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
+import { useSelector } from "@tanstack/react-form"
 import { useMutation } from "@tanstack/react-query"
 import { MoreHorizontalIcon } from "lucide-react"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { useAppForm } from "@/shared/forms/form"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -130,43 +132,52 @@ export function UserActions({
   const userAction = useMutation(userActionMutation)
   const pending = userAction.isPending
   const [dialogAction, setDialogAction] = useState<UserAction | null>(null)
-  const [deleteConfirmation, setDeleteConfirmation] = useState("")
-  const [isAdmin, setIsAdmin] = useState(() => hasAdminRole(role))
+  const form = useAppForm({
+    defaultValues: { confirmation: "", admin: hasAdminRole(role) },
+    onSubmit: ({ value }) => {
+      if (!dialogAction) return
+      userAction.mutate(
+        {
+          action: dialogAction,
+          userId,
+          confirmation: value.confirmation,
+          roles: value.admin ? [USER_ROLE, ADMIN_ROLE] : [USER_ROLE]
+        },
+        {
+          onSuccess: () => {
+            closeDialog()
+            toast.add({ type: "success", ...dialogCopy.success() })
+          },
+          onError: (error) =>
+            toast.add({
+              type: "error",
+              title: t("memberActionFailed"),
+              description: t(`memberActionErrors.${error.kind}`)
+            })
+        }
+      )
+    }
+  })
+  const deleteConfirmation = useSelector(form.store, (state) => state.values.confirmation)
   const requiredDeleteConfirmation = `delete ${userName}`
   const formId = `user-action-${userId}`
 
   function closeDialog() {
     setDialogAction(null)
-    setDeleteConfirmation("")
+    form.setFieldValue("confirmation", "")
   }
 
   const dialogCopy = userActionConfig[dialogAction ?? "activate"]
 
-  function submit(formData: FormData) {
-    if (!dialogAction) return
-    userAction.mutate(
-      { action: dialogAction, userId, formData },
-      {
-        onSuccess: () => {
-          closeDialog()
-          toast.add({ type: "success", ...dialogCopy.success() })
-        },
-        onError: (error) =>
-          toast.add({
-            type: "error",
-            title: t("memberActionFailed"),
-            description: t(`memberActionErrors.${error.kind}`)
-          })
-      }
-    )
-  }
-
   return (
     <>
-      <form id={formId} action={submit}>
-        <input type="hidden" name="roles" value={USER_ROLE} />
-        {isAdmin ? <input type="hidden" name="roles" value={ADMIN_ROLE} /> : null}
-      </form>
+      <form
+        id={formId}
+        onSubmit={(event) => {
+          event.preventDefault()
+          void form.handleSubmit()
+        }}
+      />
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
@@ -178,7 +189,7 @@ export function UserActions({
         <DropdownMenuContent align="end">
           <DropdownMenuItem
             onClick={() => {
-              setIsAdmin(hasAdminRole(role))
+              form.setFieldValue("admin", hasAdminRole(role))
               setDialogAction("role")
             }}
           >
@@ -222,22 +233,34 @@ export function UserActions({
               <label htmlFor={`delete-confirmation-${userId}`} className="text-sm font-medium">
                 {t("typeToConfirm", { confirmation: requiredDeleteConfirmation })}
               </label>
-              <Input
-                id={`delete-confirmation-${userId}`}
-                name="confirmation"
-                form={formId}
-                value={deleteConfirmation}
-                onChange={(event) => setDeleteConfirmation(event.target.value)}
-                placeholder={requiredDeleteConfirmation}
-                autoComplete="off"
-                spellCheck={false}
-              />
+              <form.Field name="confirmation">
+                {(field) => (
+                  <Input
+                    id={`delete-confirmation-${userId}`}
+                    name={field.name}
+                    form={formId}
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    placeholder={requiredDeleteConfirmation}
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                )}
+              </form.Field>
             </div>
           ) : null}
           {dialogAction === "role" ? (
             <div className="space-y-3">
               <div className="flex items-center gap-3">
-                <Checkbox id={`admin-role-${userId}`} checked={isAdmin} onCheckedChange={setIsAdmin} />
+                <form.Field name="admin">
+                  {(field) => (
+                    <Checkbox
+                      id={`admin-role-${userId}`}
+                      checked={field.state.value}
+                      onCheckedChange={field.handleChange}
+                    />
+                  )}
+                </form.Field>
                 <label htmlFor={`admin-role-${userId}`} className="text-sm font-medium">
                   {t("admin")}
                   <span className="block text-muted-foreground text-xs font-normal">{t("adminDescription")}</span>

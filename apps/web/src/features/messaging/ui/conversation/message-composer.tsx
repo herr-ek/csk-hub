@@ -2,8 +2,9 @@ import { MAX_MESSAGE_BODY_LENGTH } from "@csk-hub/shared/features/messaging/mode
 import { useMutation } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { ArrowUpIcon } from "lucide-react"
-import { type FormEvent, useState } from "react"
+import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { useAppForm } from "@/shared/forms/form"
 import { Button } from "@/shared/ui/base/button"
 import { useMessageScroller } from "@/shared/ui/base/message-scroller"
 import { Textarea } from "@/shared/ui/base/textarea"
@@ -22,43 +23,57 @@ export function MessageComposer({ conversationId, readOnly }: { conversationId: 
 
   // A failed send keeps the text and the key, so sending again retries the same Message, unless the
   // API has already used the key for another one.
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = event.currentTarget
-    send.mutate(new FormData(form), {
-      onSuccess: ({ conversationId }) => {
-        form.reset()
-        setIdempotencyKey((currentKey) => nextMessageIdempotencyKey(currentKey))
-        void navigate({
-          to: "/messages/$conversationId",
-          params: { conversationId },
-          replace: true,
-          resetScroll: false
-        })
-        scrollToEnd({ behavior: "smooth" })
-      },
-      onError: (error) => {
-        if (error.kind === "idempotency-key-reused") setIdempotencyKey(nextMessageIdempotencyKey)
-      }
-    })
-  }
+  const form = useAppForm({
+    defaultValues: { text: "" },
+    onSubmit: ({ value }) =>
+      send.mutate(
+        { conversationId, idempotencyKey, text: value.text },
+        {
+          onSuccess: ({ conversationId }) => {
+            form.reset()
+            setIdempotencyKey((currentKey) => nextMessageIdempotencyKey(currentKey))
+            void navigate({
+              to: "/messages/$conversationId",
+              params: { conversationId },
+              replace: true,
+              resetScroll: false
+            })
+            scrollToEnd({ behavior: "smooth" })
+          },
+          onError: (error) => {
+            if (error.kind === "idempotency-key-reused") setIdempotencyKey(nextMessageIdempotencyKey)
+          }
+        }
+      )
+  })
 
   if (readOnly) return <p className="text-sm text-muted-foreground">{t("readOnly")}</p>
 
   return (
-    <form onSubmit={submit} className="grid gap-3">
-      <input name="conversationId" type="hidden" value={conversationId} />
-      <input name="idempotencyKey" type="hidden" value={idempotencyKey} />
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        void form.handleSubmit()
+      }}
+      className="grid gap-3"
+    >
       <div className="relative">
-        <Textarea
-          name="text"
-          className="pr-14"
-          aria-label={t("messageLabel")}
-          placeholder={t("messagePlaceholder")}
-          required
-          maxLength={MAX_MESSAGE_BODY_LENGTH}
-          onKeyDown={(event) => submitOnEnter(event, pending)}
-        />
+        <form.Field name="text">
+          {(field) => (
+            <Textarea
+              name={field.name}
+              value={field.state.value}
+              onChange={(event) => field.handleChange(event.target.value)}
+              onBlur={field.handleBlur}
+              className="pr-14"
+              aria-label={t("messageLabel")}
+              placeholder={t("messagePlaceholder")}
+              required
+              maxLength={MAX_MESSAGE_BODY_LENGTH}
+              onKeyDown={(event) => submitOnEnter(event, pending)}
+            />
+          )}
+        </form.Field>
         <Button
           type="submit"
           size="icon-sm"

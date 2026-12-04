@@ -1,13 +1,17 @@
 import {
+  type AddGroupConversationMembersData,
   addGroupConversationMembers,
+  type LeaveGroupConversationData,
   leaveGroupConversation,
+  type RenameGroupConversationData,
   renameGroupConversation,
+  type SendMessageData,
+  type StartConversationData,
   sendMessage,
   startConversation
 } from "@csk-hub/api-client"
 import { messagingErrorKinds } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { type MutationFunctionContext, mutationOptions } from "@tanstack/react-query"
-import { formText, formValues } from "@/core/api-client/form"
 import { type ApiResult, errorKind } from "@/core/api-client/result"
 import { CommandError } from "@/shared/forms/command-state"
 import { conversationsQueryKey } from "./queries"
@@ -38,47 +42,53 @@ function refreshConversations(_data: unknown, _input: unknown, _context: unknown
  * Sends the composer's Message. A failed send keeps its idempotency key, so submitting again
  * retries the same Message rather than sending a second one.
  */
-export const sendMessageMutation = mutationOptions<Sent, CommandError<MessageCommandError>, FormData>({
-  mutationFn: (formData) =>
-    messagingCommand(() =>
-      sendMessage({
-        path: { conversationId: formText(formData, "conversationId") },
-        body: { text: formText(formData, "text"), idempotencyKey: formText(formData, "idempotencyKey") }
-      })
-    ),
+export const sendMessageMutation = mutationOptions<
+  Sent,
+  CommandError<MessageCommandError>,
+  SendMessageData["path"] & SendMessageData["body"]
+>({
+  mutationFn: ({ conversationId, text, idempotencyKey }) =>
+    messagingCommand(() => sendMessage({ path: { conversationId }, body: { text, idempotencyKey } })),
   onSuccess: refreshConversations
 })
 
 /** The API picks the Conversation kind from the unique member count, as the form's labels do. */
-export const startConversationMutation = mutationOptions<Sent, CommandError<MessageCommandError>, FormData>({
-  mutationFn: async (formData) => {
-    const body = {
-      memberIds: formValues(formData, "memberIds"),
-      text: formText(formData, "text"),
-      name: formText(formData, "name"),
-      idempotencyKey: formText(formData, "idempotencyKey")
-    }
+export const startConversationMutation = mutationOptions<
+  Sent,
+  CommandError<MessageCommandError>,
+  StartConversationData["body"]
+>({
+  mutationFn: async (body) => {
     if (!body.memberIds.length) throw new CommandError("recipient-required")
     return messagingCommand(() => startConversation({ body }))
   }
 })
 
-/** Renames, adds members to or leaves a Group Conversation, as the form's `operation` says. */
-export const groupConversationMutation = mutationOptions<Sent, CommandError<MessageCommandError>, FormData>({
-  mutationFn: async (formData) => {
-    const path = { conversationId: formText(formData, "conversationId") }
-    switch (formData.get("operation")) {
-      case "add":
-        return messagingCommand(() =>
-          addGroupConversationMembers({ path, body: { memberIds: formValues(formData, "memberIds") } })
-        )
-      case "rename":
-        return messagingCommand(() => renameGroupConversation({ path, body: { name: formText(formData, "name") } }))
-      case "leave":
-        return messagingCommand(() => leaveGroupConversation({ path }))
-      default:
-        throw new CommandError("conversation-unavailable")
-    }
-  },
+export const addGroupMembersMutation = mutationOptions<
+  Sent,
+  CommandError<MessageCommandError>,
+  AddGroupConversationMembersData["path"] & AddGroupConversationMembersData["body"]
+>({
+  mutationFn: ({ conversationId, memberIds }) =>
+    messagingCommand(() => addGroupConversationMembers({ path: { conversationId }, body: { memberIds } })),
+  onSuccess: refreshConversations
+})
+
+export const renameGroupMutation = mutationOptions<
+  Sent,
+  CommandError<MessageCommandError>,
+  RenameGroupConversationData["path"] & RenameGroupConversationData["body"]
+>({
+  mutationFn: ({ conversationId, name }) =>
+    messagingCommand(() => renameGroupConversation({ path: { conversationId }, body: { name } })),
+  onSuccess: refreshConversations
+})
+
+export const leaveGroupMutation = mutationOptions<
+  Sent,
+  CommandError<MessageCommandError>,
+  LeaveGroupConversationData["path"]
+>({
+  mutationFn: (path) => messagingCommand(() => leaveGroupConversation({ path })),
   onSuccess: refreshConversations
 })

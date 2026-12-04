@@ -1,0 +1,67 @@
+import { expect, test } from "bun:test"
+import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
+import { EMPTY_EVENT_FORM, eventBody } from "./form-input"
+
+const paragraph = (text: string) => ({
+  type: "doc",
+  content: [{ type: "paragraph", content: [{ type: "text", text }] }]
+})
+
+const REHEARSAL: EventFormValues = {
+  ...EMPTY_EVENT_FORM,
+  type: "Rehearsal",
+  title: "KK rehearsal",
+  description: paragraph("Bring water"),
+  startsAt: "2026-10-21T18:00",
+  endsAt: "2026-10-21T21:00",
+  // Kept from before the Admin switched to a timed Rehearsal, which shows neither.
+  firstDay: "2026-10-21",
+  lastDay: "2026-10-22",
+  participationMode: "None",
+  respondBy: "2026-10-20T12:00",
+  leaderUserId: "leader-1",
+  contactName: "Eva Berg",
+  costInfo: "100 kr",
+  targets: [
+    { groupId: "kk", voiceFamily: "" },
+    { groupId: "", voiceFamily: "B" }
+  ],
+  details: [{ label: "Dress code", value: "Kavaj" }]
+}
+
+test("the Event body holds only what the form shows, and leaves blank fields out", () => {
+  expect(eventBody(REHEARSAL)).toEqual({
+    type: "Rehearsal",
+    title: "KK rehearsal",
+    description: paragraph("Bring water"),
+    schedule: { allDay: false, startsAt: "2026-10-21T18:00", endsAt: "2026-10-21T21:00" },
+    callTime: undefined,
+    respondBy: undefined,
+    participationMode: "None",
+    locationId: undefined,
+    locationText: undefined,
+    organiserGroupId: undefined,
+    rehearsal: { leaderUserId: "leader-1" },
+    gig: { responsibleUserId: undefined, contactName: undefined, contactDetails: undefined },
+    social: { costInfo: undefined },
+    targets: [
+      { groupId: "kk", voiceFamily: undefined },
+      { groupId: undefined, voiceFamily: "B" }
+    ],
+    details: [{ label: "Dress code", value: "Kavaj" }]
+  })
+})
+
+test("an all-day Gig sends its days and its contact", () => {
+  const gig = eventBody({
+    ...REHEARSAL,
+    type: "Gig",
+    allDay: true,
+    participationMode: "ResponseRequired",
+    responsibleUserId: "user-1"
+  })
+  expect(gig.schedule).toEqual({ allDay: true, firstDay: "2026-10-21", lastDay: "2026-10-22" })
+  expect(gig.respondBy).toBe("2026-10-20T12:00")
+  expect(gig.rehearsal).toEqual({ leaderUserId: undefined })
+  expect(gig.gig).toEqual({ responsibleUserId: "user-1", contactName: "Eva Berg", contactDetails: undefined })
+})

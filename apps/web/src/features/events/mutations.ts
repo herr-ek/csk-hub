@@ -1,4 +1,5 @@
 import {
+  type AbsenceReasonInput,
   archiveAbsenceReason,
   archiveLocation,
   changeEventStatus,
@@ -8,6 +9,10 @@ import {
   createRehearsalSeries,
   deleteEvent,
   type EventForm as EventFormBody,
+  type EventResponseInput,
+  type EventStatusChange,
+  type LocationInput,
+  type PublishRehearsalDraftsInput,
   previewRehearsalSeries,
   publishRehearsalDrafts,
   type RehearsalSeriesInput,
@@ -19,15 +24,16 @@ import {
   updateEvent,
   updateLocation
 } from "@csk-hub/api-client"
-import { EVENT_VIOLATIONS, type EventStatus, type RsvpAnswer } from "@csk-hub/shared/features/events/model"
+import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
+import { EVENT_VIOLATIONS } from "@csk-hub/shared/features/events/model"
 import { mutationOptions } from "@tanstack/react-query"
 import { command } from "@/core/api-client/command"
-import { formText, formValue, formValues } from "@/core/api-client/form"
 import type { ApiResult } from "@/core/api-client/result"
 import type { CommandError } from "@/shared/forms/command-state"
+import { optionalText } from "@/shared/forms/values"
 import { eventsQueryKey } from "./queries"
 import type { EventCommandError } from "./ui/command-state"
-import { readEventForm } from "./ui/editor/form-input"
+import { eventBody } from "./ui/editor/form-input"
 
 /** The reason picker's value for the User's own words. */
 export const OTHER_REASON = "other"
@@ -54,82 +60,77 @@ function eventMutation<Input, T>(send: (input: Input) => Promise<ApiResult<T>>) 
   })
 }
 
-export const createEventMutation = eventMutation((formData: FormData) =>
-  createEvent({ body: readEventForm(formData) as EventFormBody })
+export const createEventMutation = eventMutation((values: EventFormValues) =>
+  createEvent({ body: eventBody(values) as EventFormBody })
 )
 
 export function updateEventMutation(eventId: string) {
-  return eventMutation((formData: FormData) =>
-    updateEvent({ path: { eventId }, body: readEventForm(formData) as EventFormBody })
+  return eventMutation((values: EventFormValues) =>
+    updateEvent({ path: { eventId }, body: eventBody(values) as EventFormBody })
   )
 }
 
-export const changeEventStatusMutation = eventMutation((formData: FormData) =>
-  changeEventStatus({
-    path: { eventId: formText(formData, "eventId") },
-    body: { status: formText(formData, "status") as EventStatus }
-  })
+export const changeEventStatusMutation = eventMutation(({ eventId, status }: { eventId: string } & EventStatusChange) =>
+  changeEventStatus({ path: { eventId }, body: { status } })
 )
 
-export const deleteEventMutation = eventMutation((formData: FormData) =>
-  deleteEvent({ path: { eventId: formText(formData, "eventId") } })
+export const deleteEventMutation = eventMutation(({ eventId }: { eventId: string }) =>
+  deleteEvent({ path: { eventId } })
 )
 
-/** Publishes every Draft the dialog lists as an `eventId` field. */
-export const publishRehearsalDraftsMutation = eventMutation((formData: FormData) =>
-  publishRehearsalDrafts({ body: { eventIds: formValues(formData, "eventId") } })
+/** Publishes every Draft the dialog lists. */
+export const publishRehearsalDraftsMutation = eventMutation((body: PublishRehearsalDraftsInput) =>
+  publishRehearsalDrafts({ body })
 )
 
 /**
- * The signed-in User's Response from the answer buttons or the dialog. The picker holds a preset
- * reason's id, `OTHER_REASON` for the User's own words, or nothing.
+ * The signed-in User's Response from the answer buttons or the dialog. `reason` is the picker's
+ * value: a preset reason's id, `OTHER_REASON` for the User's own words in `reasonText`, or nothing.
  */
-export const respondMutation = eventMutation((formData: FormData) => {
-  const reason = formValue(formData, "reason")
+export type ResponseInput = { eventId: string; reason?: string } & Omit<EventResponseInput, "absenceReasonId">
+
+export const respondMutation = eventMutation(({ eventId, answer, comment, reason, reasonText }: ResponseInput) => {
+  const picked = optionalText(reason)
   return respondToEvent({
-    path: { eventId: formText(formData, "eventId") },
+    path: { eventId },
     body: {
-      answer: formText(formData, "answer") as RsvpAnswer,
-      comment: formValue(formData, "comment"),
-      absenceReasonId: reason === OTHER_REASON ? undefined : reason,
-      reasonText: reason === OTHER_REASON ? formValue(formData, "reasonText") : undefined
+      answer,
+      comment: optionalText(comment),
+      absenceReasonId: picked === OTHER_REASON ? undefined : picked,
+      reasonText: picked === OTHER_REASON ? optionalText(reasonText) : undefined
     }
   })
 })
 
-function locationBody(formData: FormData) {
-  return {
-    name: formText(formData, "name"),
-    address: formValue(formData, "address"),
-    mapUrl: formValue(formData, "mapUrl")
-  }
+/** Only the name is required. */
+function locationBody({ name, address, mapUrl }: LocationInput): LocationInput {
+  return { name, address: optionalText(address), mapUrl: optionalText(mapUrl) }
 }
 
-export const createLocationMutation = eventMutation((formData: FormData) =>
-  createLocation({ body: locationBody(formData) })
+export const createLocationMutation = eventMutation((location: LocationInput) =>
+  createLocation({ body: locationBody(location) })
 )
 
-export const updateLocationMutation = eventMutation((formData: FormData) =>
-  updateLocation({ path: { locationId: formText(formData, "locationId") }, body: locationBody(formData) })
+export const updateLocationMutation = eventMutation(
+  ({ locationId, ...location }: { locationId: string } & LocationInput) =>
+    updateLocation({ path: { locationId }, body: locationBody(location) })
 )
 
-export const archiveLocationMutation = eventMutation((formData: FormData) =>
-  archiveLocation({ path: { locationId: formText(formData, "locationId") } })
+export const archiveLocationMutation = eventMutation(({ locationId }: { locationId: string }) =>
+  archiveLocation({ path: { locationId } })
 )
 
-export const createAbsenceReasonMutation = eventMutation((formData: FormData) =>
-  createAbsenceReason({ body: { label: formText(formData, "label") } })
+export const createAbsenceReasonMutation = eventMutation(({ label }: AbsenceReasonInput) =>
+  createAbsenceReason({ body: { label } })
 )
 
-export const renameAbsenceReasonMutation = eventMutation((formData: FormData) =>
-  renameAbsenceReason({
-    path: { reasonId: formText(formData, "reasonId") },
-    body: { label: formText(formData, "label") }
-  })
+export const renameAbsenceReasonMutation = eventMutation(
+  ({ reasonId, label }: { reasonId: string } & AbsenceReasonInput) =>
+    renameAbsenceReason({ path: { reasonId }, body: { label } })
 )
 
-export const archiveAbsenceReasonMutation = eventMutation((formData: FormData) =>
-  archiveAbsenceReason({ path: { reasonId: formText(formData, "reasonId") } })
+export const archiveAbsenceReasonMutation = eventMutation(({ reasonId }: { reasonId: string }) =>
+  archiveAbsenceReason({ path: { reasonId } })
 )
 
 /** The dates a Rehearsal series would take, and which already hold an Event. Changes nothing. */

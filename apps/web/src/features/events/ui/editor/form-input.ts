@@ -1,5 +1,6 @@
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
-import { formText, formValue } from "@/core/api-client/form"
+import { collectsParticipation } from "@csk-hub/shared/features/events/model"
+import { optionalText } from "@/shared/forms/values"
 
 export const EMPTY_EVENT_FORM: Omit<EventFormValues, "type" | "participationMode"> = {
   title: "",
@@ -23,61 +24,40 @@ export const EMPTY_EVENT_FORM: Omit<EventFormValues, "type" | "participationMode
   details: []
 }
 
-// The Target and Event detail rows travel as `target.<row>.<field>` and `detail.<row>.<field>`, in
-// form order. Rules the API enforces, such as a blank title or an end before the start, are left
-// to it, so its violation can name the field.
-
-export function rows(formData: FormData, prefix: string) {
-  const found = new Map<string, Record<string, string>>()
-  for (const [name, raw] of formData.entries()) {
-    const match = new RegExp(`^${prefix}\\.([\\w-]+)\\.(\\w+)$`).exec(name)
-    if (!match || typeof raw !== "string") continue
-    const [, row, field] = match as unknown as [string, string, string]
-    found.set(row, { ...found.get(row), [field]: raw })
-  }
-  return [...found.values()]
-}
-
-/** The description travels as the editor's JSON; the API decides what of the document to keep. */
-function description(formData: FormData): unknown {
-  const json = formValue(formData, "description")
-  if (!json) return null
-  try {
-    return JSON.parse(json)
-  } catch {
-    return json
-  }
-}
-
-/** The submitted Event form as the body of the create and update requests. Blank fields are left out. */
-export function readEventForm(formData: FormData) {
-  const allDay = formData.get("allDay") === "true"
+/**
+ * The Event form's values as the body of the create and update requests. A field the form does
+ * not show at the moment, such as the last day of a timed Event or a Gig's contact on a Rehearsal,
+ * is left out, as is a blank one. Rules the API enforces, such as a blank title or an end before
+ * the start, are left to it, so its violation can name the field.
+ */
+export function eventBody(values: EventFormValues) {
+  const { type, allDay } = values
+  const shown = (value: string, when: boolean) => (when ? optionalText(value) : undefined)
   return {
-    type: formValue(formData, "type"),
-    title: formText(formData, "title"),
-    description: description(formData),
+    type: values.type,
+    title: values.title,
+    // The editor's document; the API decides what of it to keep.
+    description: values.description,
     schedule: allDay
-      ? { allDay, firstDay: formValue(formData, "firstDay"), lastDay: formValue(formData, "lastDay") }
-      : { allDay, startsAt: formValue(formData, "startsAt"), endsAt: formValue(formData, "endsAt") },
-    callTime: formValue(formData, "callTime"),
-    respondBy: formValue(formData, "respondBy"),
-    participationMode: formValue(formData, "participationMode"),
-    locationId: formValue(formData, "locationId"),
-    locationText: formValue(formData, "locationText"),
-    organiserGroupId: formValue(formData, "organiserGroupId"),
-    rehearsal: { leaderUserId: formValue(formData, "leaderUserId") },
+      ? { allDay, firstDay: optionalText(values.firstDay), lastDay: optionalText(values.lastDay) }
+      : { allDay, startsAt: optionalText(values.startsAt), endsAt: optionalText(values.endsAt) },
+    callTime: optionalText(values.callTime),
+    respondBy: shown(values.respondBy, collectsParticipation(values.participationMode)),
+    participationMode: values.participationMode,
+    locationId: optionalText(values.locationId),
+    locationText: optionalText(values.locationText),
+    organiserGroupId: optionalText(values.organiserGroupId),
+    rehearsal: { leaderUserId: shown(values.leaderUserId, type === "Rehearsal") },
     gig: {
-      responsibleUserId: formValue(formData, "responsibleUserId"),
-      contactName: formValue(formData, "contactName"),
-      contactDetails: formValue(formData, "contactDetails")
+      responsibleUserId: shown(values.responsibleUserId, type === "Gig"),
+      contactName: shown(values.contactName, type === "Gig"),
+      contactDetails: shown(values.contactDetails, type === "Gig")
     },
-    social: { costInfo: formValue(formData, "costInfo") },
-    targets: rows(formData, "target").map((row) => ({
+    social: { costInfo: shown(values.costInfo, type === "Social") },
+    targets: values.targets.map((row) => ({
       groupId: row.groupId || undefined,
       voiceFamily: row.voiceFamily || undefined
     })),
-    details: rows(formData, "detail").map((row) => ({ label: row.label ?? "", value: row.value ?? "" }))
+    details: values.details.map(({ label, value }) => ({ label, value }))
   }
 }
-
-export type EventFormBody = ReturnType<typeof readEventForm>

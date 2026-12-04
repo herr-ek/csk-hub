@@ -3,6 +3,7 @@ import {
   changeUserRoles,
   deactivateUser,
   eraseUser,
+  type InviteUserData,
   type InviteUserError,
   importUsers as inviteRows,
   inviteUser,
@@ -11,13 +12,13 @@ import {
 } from "@csk-hub/api-client"
 import type { ImportUserRow } from "@csk-hub/shared/features/user-management/import/schemas"
 import { USER_COMMAND_VIOLATIONS, type UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
-import { accessRoleNames } from "@csk-hub/shared/shared/roles"
+import { type AccessRole, accessRoleNames } from "@csk-hub/shared/shared/roles"
 import { type MutationFunctionContext, mutationOptions } from "@tanstack/react-query"
 import { command } from "@/core/api-client/command"
-import { formValue, formValues } from "@/core/api-client/form"
 import { type ApiResult, errorKind, read } from "@/core/api-client/result"
 import { membersQueryKey } from "@/features/members/queries"
 import { CommandError } from "@/shared/forms/command-state"
+import { optionalText } from "@/shared/forms/values"
 import { usersQuery } from "./queries"
 
 export type UserAction = "activate" | "deactivate" | "delete" | "invite" | "role"
@@ -53,7 +54,15 @@ const lastAdminRefusals = {
   role: "cannotDemoteLastAdmin"
 } as const
 
-function send(action: UserAction, userId: string, formData: FormData): Promise<ApiResult<unknown>> {
+/** An Admin's change to one user: `confirmation` goes with a delete, and `roles` with a role change. */
+export type UserActionInput = {
+  action: UserAction
+  userId: string
+  confirmation?: string
+  roles?: AccessRole[]
+}
+
+function send({ action, userId, confirmation, roles = [] }: UserActionInput): Promise<ApiResult<unknown>> {
   const path = { userId }
   switch (action) {
     case "activate":
@@ -61,16 +70,11 @@ function send(action: UserAction, userId: string, formData: FormData): Promise<A
     case "deactivate":
       return deactivateUser({ path })
     case "delete":
-      return eraseUser({ path, body: { confirmation: formValue(formData, "confirmation") } })
+      return eraseUser({ path, body: { confirmation: optionalText(confirmation) } })
     case "invite":
       return resendInvitation({ path })
-    case "role": {
-      const selected = formValues(formData, "roles")
-      return changeUserRoles({
-        path,
-        body: { roles: accessRoleNames.filter((role) => selected.includes(role)) }
-      })
-    }
+    case "role":
+      return changeUserRoles({ path, body: { roles: accessRoleNames.filter((role) => roles.includes(role)) } })
   }
 }
 
@@ -89,14 +93,11 @@ type MemberActionError =
   | (typeof lastAdminRefusals)[keyof typeof lastAdminRefusals]
 
 /** An Admin's change to one user, failing with the label its toast translates. */
-export const userActionMutation = mutationOptions<
-  unknown,
-  CommandError<MemberActionError>,
-  { action: UserAction; userId: string; formData: FormData }
->({
-  mutationFn: async ({ action, userId, formData }) => {
+export const userActionMutation = mutationOptions<unknown, CommandError<MemberActionError>, UserActionInput>({
+  mutationFn: async (input) => {
+    const { action } = input
     try {
-      return await command(send(action, userId, formData), { kinds: commandFailures })
+      return await command(send(input), { kinds: commandFailures })
     } catch (error) {
       const kind = (error as CommandError<(typeof commandFailures)[number] | "invalid-input" | "unexpected">).kind
       const guarded = action === "deactivate" || action === "delete" || action === "role"
@@ -126,11 +127,11 @@ function invitationError(error: InviteUserError | undefined): AddUserError {
 export const addUserMutation = mutationOptions<
   { delivery: "sent" | "email-failed"; email: string },
   CommandError<AddUserError>,
-  FormData
+  InviteUserData["body"]
 >({
-  mutationFn: async (formData) => {
-    const name = formValue(formData, "name")?.trim() ?? ""
-    const email = formValue(formData, "email")?.trim().toLowerCase() ?? ""
+  mutationFn: async (invitation) => {
+    const name = invitation.name.trim()
+    const email = invitation.email.trim().toLowerCase()
     let result: Awaited<ReturnType<typeof inviteUser>>
     try {
       result = await inviteUser({ body: { name, email } })

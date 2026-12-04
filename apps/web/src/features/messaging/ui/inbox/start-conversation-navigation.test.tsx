@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test"
-import { registerDom } from "@test/dom"
+import { registerDom, typeInto } from "@test/dom"
 import { Activity, act, type ReactNode } from "react"
 import { createRoot } from "react-dom/client"
 
@@ -79,8 +79,7 @@ test("starting from a profile preselects that member in the shared first-message
     if (!form || !textarea) throw new Error("The direct composer did not mount")
     expect(container.querySelector('input[name="name"]')).toBeNull()
     await act(async () => {
-      textarea.value = "Hello Ada"
-      textarea.dispatchEvent(new Event("input", { bubbles: true }))
+      typeInto(textarea, "Hello Ada")
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
     })
     expect(startConversation.mock.calls[0][0]).toMatchObject({ memberIds: ["member-1"], text: "Hello Ada" })

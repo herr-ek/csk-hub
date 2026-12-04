@@ -88,7 +88,8 @@ export function SelectField({
   required,
   disabled
 }: FieldChrome & {
-  name: string
+  /** Submits the value with a plain form; a TanStack form field holds it instead. */
+  name?: string
   options: { value: string; label: string; disabled?: boolean }[]
   defaultValue?: string
   value?: string
@@ -131,7 +132,7 @@ export function SelectField({
  * Puts a picker's value into the form under `name`, and holds the browser's required check,
  * which a button cannot. Kept out of sight and out of the tab order; the picker is the control.
  */
-function FormValue({ name, value, required }: { name: string; value: string; required?: boolean }) {
+function FormValue({ name, value, required }: { name?: string; value: string; required?: boolean }) {
   return (
     <input
       name={name}
@@ -146,7 +147,8 @@ function FormValue({ name, value, required }: { name: string; value: string; req
 }
 
 type PickerFieldProps = FieldChrome & {
-  name: string
+  /** Submits the value with a plain form; a TanStack form field holds it instead. */
+  name?: string
   defaultValue?: string
   /** Controls the field; report changes through `onValueChange`. Omit it for an uncontrolled field. */
   value?: string

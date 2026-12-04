@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query"
 import { getRouteApi, Link } from "@tanstack/react-router"
 import { useSessionChanged } from "@/core/auth/session-sync"
 import { useTranslations } from "@/core/i18n/translations"
-import { InputField } from "@/shared/forms/fields"
+import { useAppForm } from "@/shared/forms/form"
 import { Button } from "@/shared/ui/base/button"
 import { FieldError, FieldGroup } from "@/shared/ui/base/field"
 import { activateAccountMutation } from "./mutations"
@@ -18,12 +18,15 @@ export function ActivationForm() {
   const failure = activate.error?.kind
   const invalidLink = failure === "invalid-link" || error === "INVALID_TOKEN"
 
-  // Settles with the mutation, so React resets the fields afterwards, as for any form action.
-  async function submit(formData: FormData) {
-    await activate
-      .mutateAsync(formData, { onSuccess: (redirectTo) => void sessionChanged(redirectTo) })
-      .catch(() => undefined)
-  }
+  // The fields clear once the activation settles, whether or not it went through.
+  const form = useAppForm({
+    defaultValues: { password: "", confirmPassword: "" },
+    onSubmit: ({ value }) =>
+      activate.mutate(value, {
+        onSuccess: (redirectTo) => void sessionChanged(redirectTo),
+        onSettled: () => form.reset()
+      })
+  })
 
   if (activate.isSuccess)
     return (
@@ -52,22 +55,34 @@ export function ActivationForm() {
           </Link>
         </div>
       ) : (
-        <form action={submit} className="space-y-4">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            void form.handleSubmit()
+          }}
+          className="space-y-4"
+        >
           <FieldGroup>
-            <InputField
-              label={t("password")}
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              minLength={minPasswordLength}
-            />
-            <InputField
-              label={t("confirmPassword")}
-              name="confirmPassword"
-              type="password"
-              autoComplete="new-password"
-              minLength={minPasswordLength}
-            />
+            <form.AppField name="password">
+              {(field) => (
+                <field.InputField
+                  label={t("password")}
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={minPasswordLength}
+                />
+              )}
+            </form.AppField>
+            <form.AppField name="confirmPassword">
+              {(field) => (
+                <field.InputField
+                  label={t("confirmPassword")}
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={minPasswordLength}
+                />
+              )}
+            </form.AppField>
             <FieldError>
               {failure === "password-too-short"
                 ? t("errors.password-too-short", { count: minPasswordLength })
