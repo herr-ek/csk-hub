@@ -1,4 +1,3 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { Link } from "@tanstack/react-router"
 import { LogOutIcon, SettingsIcon, UserRoundIcon } from "lucide-react"
 import { motion } from "motion/react"
@@ -9,6 +8,7 @@ import { ThemeButtons } from "@/core/theme/ThemeButtons"
 import { toast } from "@/shared/ui/base/toast"
 import { logout } from "./logout"
 import { MorphMenu, reveal, spring } from "./MorphMenu"
+import { loginPath } from "./navigation-utils"
 
 type AccountUser = { name: string; image?: string | null }
 
@@ -45,7 +45,7 @@ export function AccountMenu({ user }: { user: AccountUser }) {
         toast.add({ type: "error", title: t("logoutFailed") })
         return
       }
-      await sessionChanged(ROUTES.login)
+      await sessionChanged(loginPath())
     } catch {
       toast.add({ type: "error", title: t("logoutFailed") })
     } finally {
