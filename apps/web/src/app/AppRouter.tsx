@@ -46,7 +46,6 @@ export function createAppRouter(
     history,
     context: {
       queryClient,
-      sessionSync: undefined as unknown as SessionSync,
       t: t ?? (undefined as unknown as Translator)
     },
     defaultPreload: "intent",
