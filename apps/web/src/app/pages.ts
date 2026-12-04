@@ -5,6 +5,7 @@ import { z } from "zod"
 import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { isUnauthenticated, isUnavailable } from "@/core/api-client/result"
 import { reloadSession } from "@/core/auth/session"
+import type { SessionSync } from "@/core/auth/session-sync"
 import type { Translator } from "@/core/i18n/translations"
 import { loginPath } from "@/core/navigation/navigation-utils"
 
@@ -14,8 +15,7 @@ import { loginPath } from "@/core/navigation/navigation-utils"
  */
 export type RouterContext = {
   queryClient: QueryClient
-  reauthenticate: () => Promise<void>
-  sessionChanged: () => Promise<void>
+  sessionSync: SessionSync
   t: Translator
 }
 

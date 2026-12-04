@@ -19,7 +19,7 @@ afterAll(() => {
 function appRouter(path = "/", session: { user: { id: string; role: string } } | null = null) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   queryClient.setQueryData(sessionQuery.queryKey, session as never)
-  return createAppRouter(queryClient, () => {}, {
+  return createAppRouter(queryClient, {
     t: getTranslator("en"),
     history: createMemoryHistory({ initialEntries: [path] })
   })
