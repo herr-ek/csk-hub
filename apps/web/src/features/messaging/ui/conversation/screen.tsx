@@ -41,7 +41,9 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
     data: conversation,
     hasNextPage: hasOlder,
     fetchNextPage: loadOlder,
-    isFetchingNextPage: loadingOlder
+    isFetchingNextPage: loadingOlder,
+    // Loaded Messages stay on screen when older ones fail, so the error boundary never sees it.
+    isFetchNextPageError: loadOlderFailed
   } = useSuspenseInfiniteQuery(conversationQuery(conversationId))
   const t = useTranslations("Messages")
   const format = useFormatter()
@@ -100,6 +102,11 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                 >
                   {t("loadOlder")}
                 </Button>
+              ) : null}
+              {loadOlderFailed && !loadingOlder ? (
+                <p role="alert" className="mt-2 self-center text-center text-sm text-destructive">
+                  {t("loadOlderFailed")}
+                </p>
               ) : null}
               {first ? <TimelineBreak item={first} layout={layout[0]} /> : null}
             </div>

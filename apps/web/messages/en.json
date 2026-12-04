@@ -693,6 +693,7 @@
     "sendMessage": "Send message",
     "otherMemberInactive": "The other member is no longer active.",
     "loadOlder": "Load older messages",
+    "loadOlderFailed": "Older messages couldn’t be loaded. Please try again.",
     "sentAt": "Sent {date}",
     "errors": {
       "blank-message": "Enter a message.",
