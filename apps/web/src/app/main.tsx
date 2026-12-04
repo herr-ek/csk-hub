@@ -4,7 +4,6 @@ import "./globals.css"
 import { client } from "@csk-hub/api-client"
 import { defaultLocale } from "@csk-hub/shared/core/i18n/locales"
 import { QueryClientProvider } from "@tanstack/react-query"
-import { ThemeProvider } from "@wrksz/themes"
 import { lazy, StrictMode, Suspense } from "react"
 import { createRoot } from "react-dom/client"
 import { configureBrowserApiClient } from "@/core/api-client/browser"
@@ -13,6 +12,7 @@ import { sessionQuery } from "@/core/auth/session"
 import { connectSessionSync } from "@/core/auth/session-sync"
 import { applyDocumentLocale, I18nProvider, loadMessages } from "@/core/i18n/I18nProvider"
 import { readBrowserLocaleCookie, writeBrowserLocaleCookie } from "@/core/i18n/locale-cookie"
+import { watchTheme } from "@/core/theme/theme"
 import { Toaster } from "@/shared/ui/base/toast"
 import { AppRouterProvider, createAppRouter } from "./AppRouter"
 import { createQueryClient } from "./query-client"
@@ -28,6 +28,10 @@ const queryClient = createQueryClient()
 const router = createAppRouter(queryClient)
 const sessionSync = connectSessionSync({ queryClient, router, apiClient: client })
 import.meta.hot?.dispose(sessionSync.disconnect)
+// Called on its own line: a production build has no `import.meta.hot`, and the optional call
+// would skip its argument too.
+const stopWatchingTheme = watchTheme()
+import.meta.hot?.dispose(stopWatchingTheme)
 
 /**
  * The signed-in User's saved locale, or null when signed out or when it can't be read in time.
@@ -60,10 +64,8 @@ createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <I18nProvider initial={{ locale, messages }}>
-        <ThemeProvider>
-          <AppRouterProvider router={router} sessionSync={sessionSync} />
-          <Toaster />
-        </ThemeProvider>
+        <AppRouterProvider router={router} sessionSync={sessionSync} />
+        <Toaster />
         <Suspense fallback={null}>
           <Analytics />
         </Suspense>

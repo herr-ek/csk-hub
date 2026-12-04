@@ -87,6 +87,19 @@ or 404 from a page's loader renders "Page not found", so a refused resource look
 `_app/admin/route.tsx` has one), else in place of the route that threw it; either way inside
 its layout.
 
+## Theme
+
+The theme is this browser's choice of light, dark or system, kept in `localStorage` under
+`theme`. A small script in `index.html`'s `<head>` sets the `dark` class and `color-scheme` on
+`<html>` before the first paint, so a dark choice never shows a light start-up screen.
+`core/theme/theme.ts` does the same once the app runs: `main.tsx` calls `watchTheme()`, which
+follows the system setting while the choice is system and applies a choice made in another tab.
+Components read and change the choice with `useTheme()`. When you change what the choice means,
+change the script in `index.html` too; `e2e/theme.e2e.ts` checks the first paint.
+
+Anything the first paint depends on works this way: a few lines in `index.html` that read what the
+browser stored, not a provider that applies it after React renders.
+
 ## Data and instant navigation
 
 Queries default to `staleTime: 0`, a 30-minute `gcTime` and no refetch on focus. A revisited page
