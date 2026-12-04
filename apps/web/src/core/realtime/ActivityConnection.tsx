@@ -1,7 +1,7 @@
 import { parseSafeInternalPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import type { ActivityChange, ActivityEvent } from "@csk-hub/shared/core/realtime/events"
 import { resolveActivityToastText } from "@csk-hub/shared/core/realtime/toast-text"
-import { type QueryKey, useQueryClient } from "@tanstack/react-query"
+import { type QueryClient, type QueryKey, useQueryClient } from "@tanstack/react-query"
 import { useLocation, useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef } from "react"
 import { refreshReads } from "@/core/api-client/refresh"
@@ -12,7 +12,7 @@ import { listenToActivity } from "./activity-stream"
 import { canPresentActivity } from "./presentation"
 
 /** The cached reads an activity change affects, composed by the app from its features. */
-export type AffectedReads = (change: ActivityChange) => QueryKey[]
+export type AffectedReads = (change: ActivityChange, client: QueryClient) => QueryKey[]
 
 /**
  * One SSE connection for this session (`GET /api/realtime/events`, frames as the contract's
@@ -39,7 +39,7 @@ export function ActivityConnection({ userId, affectedReads }: { userId: string; 
     const deferred = new Map<string, ActivityEvent>()
 
     const invalidate = (change: ActivityChange) => {
-      for (const queryKey of affected.current(change)) void queryClient.invalidateQueries({ queryKey })
+      for (const queryKey of affected.current(change, queryClient)) void queryClient.invalidateQueries({ queryKey })
     }
 
     const present = async (event: ActivityEvent) => {

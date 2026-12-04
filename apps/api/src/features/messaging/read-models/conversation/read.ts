@@ -54,7 +54,7 @@ export async function markConversationRead(
       )
       .returning({ lastReadSequence: conversationReadState.lastReadSequence })
     await acknowledgeConversationActivity(tx, userId, conversationId, sequence)
-    if (moved.length) await queueActivity(tx, [userId], { kind: "unread.changed" })
+    if (moved.length) await queueActivity(tx, [userId], { kind: "unread.changed", sequence })
     return moved.length > 0
   })
 }
