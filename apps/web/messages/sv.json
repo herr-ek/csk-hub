@@ -178,7 +178,11 @@
     "toggleSidebar": "Växla sidofält",
     "pickDate": "Välj datum",
     "clearDate": "Rensa",
-    "time": "Tid"
+    "time": "Tid",
+    "leaveUnsavedTitle": "Lämna utan att spara?",
+    "leaveUnsavedDescription": "Dina ändringar finns kvar i den här fliken, och formuläret erbjuder dem igen när du kommer tillbaka.",
+    "stay": "Stanna",
+    "leave": "Lämna"
   },
   "Navigation": {
     "admin": "Administratör",

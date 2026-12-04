@@ -72,8 +72,8 @@ export function EventLifecycle({
             </>
           }
           mutation={deleteEventMutation}
-          // Leaves the deleted Event's page for the list.
-          onSuccess={() => void navigate({ to: "/events/manage" })}
+          // Leaves the deleted Event's page for the list; its unsaved edits have nothing left to save into.
+          onSuccess={() => void navigate({ to: "/events/manage", ignoreBlocker: true })}
           defaultValues={{ eventId }}
           submitLabel={t("delete")}
           successMessage={t("deleteDone")}
