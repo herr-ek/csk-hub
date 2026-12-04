@@ -3,7 +3,7 @@ import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-uti
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { ChevronLeftIcon } from "lucide-react"
-import { Fragment, useRef } from "react"
+import { Fragment, useEffect, useRef } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { memberProfilePath } from "@/core/navigation/navigation-utils"
 import { Link } from "@/core/navigation/Routing"
@@ -14,7 +14,8 @@ import {
   MessageScrollerContent,
   MessageScrollerItem,
   MessageScrollerProvider,
-  MessageScrollerViewport
+  MessageScrollerViewport,
+  useMessageScroller
 } from "@/shared/ui/base/message-scroller"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { MemberAvatar } from "@/shared/ui/member-avatar"
@@ -190,12 +191,32 @@ export function ConversationScreen({
           sequence={conversation.newestSequence}
           token={conversation.readToken}
         />
+        <FollowOwnMessage
+          sequence={conversation.newestSequence}
+          own={conversation.messages.at(-1)?.isOwnMessage ?? false}
+        />
         <div className={composerClass}>
           <MessageComposer conversationId={conversationId} readOnly={!conversation.canSend} />
         </div>
       </MessageScrollerProvider>
     </section>
   )
+}
+
+/**
+ * Scrolls to a Message the member sent once it is on the page. The send finishes before the conversation is read again,
+ * and a full page drops its oldest Message as the new one arrives, so the pane keeps its height and the scroller would
+ * not follow on its own.
+ */
+function FollowOwnMessage({ sequence, own }: { sequence: number; own: boolean }) {
+  const { scrollToEnd } = useMessageScroller()
+  const shown = useRef(sequence)
+  useEffect(() => {
+    const arrived = sequence > shown.current
+    shown.current = sequence
+    if (arrived && own) scrollToEnd({ behavior: "smooth" })
+  }, [sequence, own, scrollToEnd])
+  return null
 }
 
 export function ConversationScreenSkeleton() {

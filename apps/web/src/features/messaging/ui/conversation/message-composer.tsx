@@ -6,7 +6,6 @@ import { useActionState, useEffect, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useAppRouter } from "@/core/navigation/Routing"
 import { Button } from "@/shared/ui/base/button"
-import { useMessageScroller } from "@/shared/ui/base/message-scroller"
 import { Textarea } from "@/shared/ui/base/textarea"
 import { conversationsQueryKey } from "../../queries"
 import { sendMessageCommand } from "../api-commands"
@@ -20,7 +19,6 @@ export function MessageComposer({ conversationId, readOnly }: { conversationId: 
   const t = useTranslations("Messages")
   const router = useAppRouter()
   const queryClient = useQueryClient()
-  const { scrollToEnd } = useMessageScroller()
 
   const [idempotencyKey, setIdempotencyKey] = useState(createMessageIdempotencyKey)
   const [state, action, pending] = useActionState(sendMessageCommand, initialState)
@@ -30,8 +28,7 @@ export function MessageComposer({ conversationId, readOnly }: { conversationId: 
     setIdempotencyKey((currentKey) => nextMessageIdempotencyKey(currentKey))
     router.replace(conversationPath(state.conversationId), { scroll: false })
     void queryClient.invalidateQueries({ queryKey: conversationsQueryKey })
-    scrollToEnd({ behavior: "smooth" })
-  }, [router, queryClient, scrollToEnd, state])
+  }, [router, queryClient, state])
 
   useEffect(() => {
     if (state.status !== "error" || state.error !== "idempotency-key-reused") return
