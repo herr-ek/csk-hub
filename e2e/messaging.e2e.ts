@@ -129,6 +129,76 @@ test("a failed send keeps the text, and sending it again stores one Message unde
   await expect(timelineMessage(writing, text)).toHaveCount(1)
 })
 
+test("older Messages load above the newest ones, and the member keeps their place", async () => {
+  const stamp = Date.now()
+  const earlier = `Earlier ${stamp}`
+  // One Message, then a full page of newer ones, so the earlier one starts behind "Load older".
+  await writing.goto(direct)
+  await writing.evaluate(
+    async ({ path, texts }) => {
+      for (const text of texts) {
+        const response = await fetch(path, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text, idempotencyKey: crypto.randomUUID() })
+        })
+        if (!response.ok) throw new Error(`Sending "${text}" failed with ${response.status}`)
+      }
+    },
+    {
+      path: `/api/v1${direct.replace("/messages", "/conversations")}/messages`,
+      texts: [earlier, ...Array.from({ length: 50 }, (_, index) => `Part ${index + 1} ${stamp}`)]
+    }
+  )
+
+  // Older pages once had addresses of their own (`?before=`); one now opens the newest Messages.
+  await reading.goto(`${direct}?before=5`)
+  await expect(reading).toHaveURL((url) => url.pathname === direct && url.search === "")
+  await expect(timelineMessage(reading, `Part 50 ${stamp}`)).toBeVisible()
+  await expect(timelineMessage(reading, earlier)).toHaveCount(0)
+  await expect(messagesLink(reading)).not.toContainText("unread")
+
+  // A failed load says so and leaves the loaded Messages; the button tries again.
+  const timeline = reading.getByRole("region", { name: "Messages" })
+  const loadOlder = timeline.getByRole("button", { name: "Load older messages" })
+  const olderPage = (url: URL) =>
+    url.pathname === `/api/v1${direct.replace("/messages", "/conversations")}` && url.searchParams.has("before")
+  await reading.route(olderPage, (route) => route.abort())
+  await loadOlder.click()
+  await expect(timeline.getByRole("alert")).toHaveText("Older messages couldn’t be loaded. Please try again.")
+  await expect(timelineMessage(reading, `Part 50 ${stamp}`)).toBeVisible()
+  await reading.unroute(olderPage)
+  await loadOlder.click()
+  await expect(timelineMessage(reading, earlier)).toBeAttached()
+  await expect(timeline.getByRole("alert")).toHaveCount(0)
+
+  // Open it again to check the member keeps their place.
+  await reading.reload()
+  await expect(timelineMessage(reading, earlier)).toHaveCount(0)
+  await mark(reading)
+
+  // Scroll to the top of the loaded Messages, as a member reading back would.
+  await timeline.hover()
+  await reading.mouse.wheel(0, -100_000)
+  const first = timelineMessage(reading, `Part 1 ${stamp}`)
+  await expect(first).toBeInViewport()
+  const top = (await first.boundingBox())?.y ?? Number.NaN
+  await timeline.getByRole("button", { name: "Load older messages" }).click()
+  await expect(timelineMessage(reading, earlier)).toBeAttached()
+  await expect.poll(async () => Math.abs(((await first.boundingBox())?.y ?? Number.NaN) - top)).toBeLessThan(2)
+  expect(new URL(reading.url()).search).toBe("")
+  expect(await marker(reading)).toBe("same document")
+
+  if (realtime) {
+    // A new Message arrives at the bottom; the older ones stay loaded above.
+    const latest = `Part 51 ${stamp}`
+    await send(writing, latest)
+    await expect(timelineMessage(reading, latest)).toBeAttached({ timeout: 20_000 })
+    await expect(timelineMessage(reading, earlier)).toBeAttached()
+    await expect(messagesLink(reading)).not.toContainText("unread")
+  }
+})
+
 test("a member who leaves a Group Conversation keeps the history up to leaving, read-only", async () => {
   const name = `Basses ${Date.now()}`
   await writing.goto("/messages")
