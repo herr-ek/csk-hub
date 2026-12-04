@@ -157,10 +157,27 @@ test("older Messages load above the newest ones, and the member keeps their plac
   await expect(timelineMessage(reading, `Part 50 ${stamp}`)).toBeVisible()
   await expect(timelineMessage(reading, earlier)).toHaveCount(0)
   await expect(messagesLink(reading)).not.toContainText("unread")
+
+  // A failed load says so and leaves the loaded Messages; the button tries again.
+  const timeline = reading.getByRole("region", { name: "Messages" })
+  const loadOlder = timeline.getByRole("button", { name: "Load older messages" })
+  const olderPage = (url: URL) =>
+    url.pathname === `/api/v1${direct.replace("/messages", "/conversations")}` && url.searchParams.has("before")
+  await reading.route(olderPage, (route) => route.abort())
+  await loadOlder.click()
+  await expect(timeline.getByRole("alert")).toHaveText("Older messages couldn’t be loaded. Please try again.")
+  await expect(timelineMessage(reading, `Part 50 ${stamp}`)).toBeVisible()
+  await reading.unroute(olderPage)
+  await loadOlder.click()
+  await expect(timelineMessage(reading, earlier)).toBeAttached()
+  await expect(timeline.getByRole("alert")).toHaveCount(0)
+
+  // Open it again to check the member keeps their place.
+  await reading.reload()
+  await expect(timelineMessage(reading, earlier)).toHaveCount(0)
   await mark(reading)
 
   // Scroll to the top of the loaded Messages, as a member reading back would.
-  const timeline = reading.getByRole("region", { name: "Messages" })
   await timeline.hover()
   await reading.mouse.wheel(0, -100_000)
   const first = timelineMessage(reading, `Part 1 ${stamp}`)
