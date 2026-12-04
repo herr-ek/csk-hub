@@ -22,26 +22,11 @@ export function getLocaleCookieValue(value: string | null | undefined): Locale |
 
 /** This browser's own locale choice, if it has made one. */
 export function readBrowserLocaleCookie(): Locale | undefined {
-  return getLocaleCookieValue(readBrowserCookie(localeCookie.name)) ?? migrateNextLocaleCookie()
-}
-
-// Remove this fallback once the old cookies have expired: a year after the rename (`maxAge`).
-const nextLocaleCookieName = "NEXT_LOCALE"
-
-/** Moves a choice saved under next-intl's cookie name to `LOCALE`. */
-function migrateNextLocaleCookie(): Locale | undefined {
-  const locale = getLocaleCookieValue(readBrowserCookie(nextLocaleCookieName))
-  if (!locale) return undefined
-  writeBrowserLocaleCookie(locale)
-  document.cookie = `${nextLocaleCookieName}=; path=/; max-age=0`
-  return locale
-}
-
-function readBrowserCookie(name: string) {
-  return document.cookie
+  const value = document.cookie
     .split("; ")
-    .find((cookie) => cookie.startsWith(`${name}=`))
-    ?.slice(name.length + 1)
+    .find((cookie) => cookie.startsWith(`${localeCookie.name}=`))
+    ?.slice(localeCookie.name.length + 1)
+  return getLocaleCookieValue(value)
 }
 
 export function writeBrowserLocaleCookie(locale: Locale) {

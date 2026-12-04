@@ -19,10 +19,7 @@ its `persistLocale` where the member is signed in, so the choice is saved for th
 browsers too; the public layout does this whenever a session exists.
 
 Browser code must not write `LOCALE` directly. Use [`locale-cookie.ts`](./locale-cookie.ts),
-or `useLocaleControl().changeLocale`, which also switches the catalogue. Browsers that chose a
-language under next-intl still carry its cookie name; reading the cookie moves that choice to
-`LOCALE` and deletes the old cookie. Drop that fallback once the old cookies have
-expired, a year after the rename.
+or `useLocaleControl().changeLocale`, which also switches the catalogue.
 
 ## Translation interface
 
