@@ -4,7 +4,6 @@ import type { ParticipationMode, RsvpAnswer } from "@csk-hub/shared/features/eve
 import { Check, CircleHelp, X } from "lucide-react"
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import { type ReactElement, startTransition, useActionState, useEffect, useId, useRef, useState } from "react"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import { formText, formValue } from "@/core/api-client/form"
 import { useTranslations } from "@/core/i18n/translations"
 import { IDLE } from "@/shared/forms/command-state"
@@ -30,7 +29,6 @@ function useRespondAction() {
   return useEventAction((formData) => {
     const reason = formValue(formData, "reason")
     return respondToEvent({
-      client,
       path: { eventId: formText(formData, "eventId") },
       body: {
         answer: formText(formData, "answer") as RsvpAnswer,

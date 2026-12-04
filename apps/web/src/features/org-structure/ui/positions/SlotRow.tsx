@@ -1,8 +1,8 @@
 import { type GroupType, positionCodeKey, shiftDate } from "@csk-hub/shared/core/org-structure"
 import type { PositionSlot, SlotHolder } from "@csk-hub/shared/features/org-structure/model"
 import { holdersByStatus, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
+import { Link, type LinkOptions } from "@tanstack/react-router"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/Routing"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
 import { usePeople } from "../PeopleContext"
@@ -24,7 +24,7 @@ export function SlotRow({
   helpers?: { userId: string; type: GroupType }[]
   /** Limits who can take the Position to these Users. */
   only?: string[]
-  managedAt?: { href: string; label: string }
+  managedAt?: { link: LinkOptions; label: string }
 }) {
   const t = useTranslations("OrgAdmin.positions")
   const labels = useTranslations("Groups.positionLabels")
@@ -58,7 +58,7 @@ export function SlotRow({
       </div>
       {phase === "ended" ? null : managedAt ? (
         <Link
-          href={managedAt.href}
+          {...managedAt.link}
           className="shrink-0 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
         >
           {managedAt.label}
@@ -94,7 +94,8 @@ function HolderLink({ holder }: { holder: SlotHolder }) {
   if (holder.inactive) return <span className="font-medium">{holder.name}</span>
   return (
     <Link
-      href={`/members/${encodeURIComponent(holder.userId)}`}
+      to="/members/$memberId"
+      params={{ memberId: holder.userId }}
       className="font-medium underline-offset-4 hover:underline"
     >
       {holder.name}

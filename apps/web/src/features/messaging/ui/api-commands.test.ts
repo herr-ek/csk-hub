@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test"
-import { browserApiClient } from "@/core/api-client/browser"
+import { client } from "@csk-hub/api-client"
 import {
   groupConversationCommand,
   searchRecipients,
@@ -11,13 +11,13 @@ type Request = { method: string; path: string; body: unknown }
 
 const requests: Request[] = []
 let answer: () => Response
-const original = browserApiClient.getConfig()
+const original = client.getConfig()
 
 beforeEach(() => {
   requests.length = 0
   answer = () => Response.json({ conversationId: "conversation-1" })
   // The network is the boundary: the commands run against the real generated client.
-  browserApiClient.setConfig({
+  client.setConfig({
     baseUrl: "http://hub.test",
     fetch: Object.assign(
       async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -31,7 +31,7 @@ beforeEach(() => {
   })
 })
 afterEach(() => {
-  browserApiClient.setConfig(original)
+  client.setConfig(original)
 })
 
 const Request_ = globalThis.Request

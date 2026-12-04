@@ -1,13 +1,14 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { Link } from "@tanstack/react-router"
 import { LogOutIcon, SettingsIcon, UserRoundIcon } from "lucide-react"
 import { motion } from "motion/react"
 import { useState } from "react"
+import { useSessionChanged } from "@/core/auth/session-sync"
 import { useTranslations } from "@/core/i18n/translations"
 import { ThemeButtons } from "@/core/theme/ThemeButtons"
 import { toast } from "@/shared/ui/base/toast"
 import { logout } from "./logout"
 import { MorphMenu, reveal, spring } from "./MorphMenu"
-import { Link, useAppRouter } from "./Routing"
+import { loginPath } from "./navigation-utils"
 
 type AccountUser = { name: string; image?: string | null }
 
@@ -34,7 +35,7 @@ function UserAvatar({ user }: { user: AccountUser }) {
 
 export function AccountMenu({ user }: { user: AccountUser }) {
   const t = useTranslations("Navigation")
-  const router = useAppRouter()
+  const sessionChanged = useSessionChanged()
   const [isPending, setIsPending] = useState(false)
   async function handleLogout() {
     setIsPending(true)
@@ -44,7 +45,7 @@ export function AccountMenu({ user }: { user: AccountUser }) {
         toast.add({ type: "error", title: t("logoutFailed") })
         return
       }
-      await router.sessionChanged(ROUTES.login)
+      await sessionChanged(loginPath())
     } catch {
       toast.add({ type: "error", title: t("logoutFailed") })
     } finally {
@@ -71,11 +72,11 @@ export function AccountMenu({ user }: { user: AccountUser }) {
             </motion.p>
           </div>
           <motion.div {...reveal} className="flex flex-col gap-0.5">
-            <Link href={ROUTES.account} className={itemClass} onClick={() => close()}>
+            <Link to="/me" className={itemClass} onClick={() => close()}>
               <UserRoundIcon />
               {t("myAccount")}
             </Link>
-            <Link href={ROUTES.accountSettings} className={itemClass} onClick={() => close()}>
+            <Link to="/me/settings" className={itemClass} onClick={() => close()}>
               <SettingsIcon />
               {t("routes.accountSettings")}
             </Link>

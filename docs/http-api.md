@@ -123,8 +123,10 @@ still apply. Two kinds of response are built that way and so don't carry `X-Requ
 
 The Hono Zod OpenAPI route schemas generate the committed OpenAPI 3.0.3 contract at
 [`apps/api/openapi.json`](../apps/api/openapi.json). Hey API generates the committed SDK in
-`packages/api-client/src/generated`. Import operations and types from `@csk-hub/api-client` and the
-fetch client factory from `@csk-hub/api-client/client`.
+`packages/api-client/src/generated`. Import operations, types and the generated default `client`
+from `@csk-hub/api-client`, and the fetch client factory from `@csk-hub/api-client/client`. The web
+app configures the default `client` once at start-up, so its calls don't pass a `client`; API HTTP
+tests create their own client and pass it to each call.
 
 After changing a route, run `bun run api:generate` and commit both generated outputs. Run
 `bun run api:check` to check whether regeneration changes either. The generator in

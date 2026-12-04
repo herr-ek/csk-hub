@@ -16,10 +16,20 @@
     <link rel="icon" href="/favicon-dark-16x16.png" sizes="16x16" type="image/png" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon-dark-32x32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: dark)" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Applies this browser's theme choice before the first paint, as core/theme/theme.ts does
+         once the app runs: "dark", "light", or "system" (the default) for the system setting. -->
+    <script>
+      try {
+        const theme = localStorage.getItem("theme")
+        const dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
+        document.documentElement.classList.toggle("dark", dark)
+        document.documentElement.style.colorScheme = dark ? "dark" : "light"
+      } catch {}
+    </script>
     <!-- The start-up indicator in #root, until React renders over it once the locale is known
-         (main.tsx). The app's stylesheet and theme class aren't applied yet, so it carries the
-         app's background and text colours and follows the system theme. It covers the viewport
-         instead of taking space, so nothing moves when React replaces it. -->
+         (main.tsx). The app's stylesheet isn't loaded yet, so it carries the app's background and
+         text colours for each theme. It covers the viewport instead of taking space, so nothing
+         moves when React replaces it. -->
     <style>
       .startup {
         position: fixed;
@@ -29,11 +39,9 @@
         background: oklch(1 0 0);
         color: oklch(0.145 0 0);
       }
-      @media (prefers-color-scheme: dark) {
-        .startup {
-          background: oklch(0.145 0 0);
-          color: oklch(0.985 0 0);
-        }
+      .dark .startup {
+        background: oklch(0.145 0 0);
+        color: oklch(0.985 0 0);
       }
       .startup svg {
         width: 1rem;
