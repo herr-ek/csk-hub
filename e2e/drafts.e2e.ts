@@ -44,4 +44,20 @@ for (const [form, path] of [
     await expect(title).toHaveValue("First author's draft")
     expect(await marker(page)).toBe("same document")
   })
+
+  test(`sign out with an unsaved ${form} and restore it after signing in`, async ({ page, users }) => {
+    const author = await users.create("Draft Author", { role: "admin" })
+    await signIn(page, author)
+    await page.goto(path)
+
+    const title = page.getByLabel("Title", { exact: true })
+    await title.fill("A draft to come back to")
+    await page.getByRole("button", { name: "My account" }).click()
+    await page.getByRole("button", { name: "Logout" }).click()
+
+    await expect(page).toHaveURL(/\/login$/)
+    await signIn(page, author)
+    await page.goto(path)
+    await expect(title).toHaveValue("A draft to come back to")
+  })
 }
