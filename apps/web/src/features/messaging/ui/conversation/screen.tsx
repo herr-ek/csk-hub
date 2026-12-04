@@ -128,7 +128,8 @@ export function ConversationScreen({
       </div>
       <MessageScrollerProvider autoScroll defaultScrollPosition="end">
         <MessageScroller className={paneClass}>
-          <MessageScrollerViewport aria-label={t("title")}>
+          {/* No fade mask on phones: a mask on a scrolling pane makes iOS repaint the whole pane every frame. */}
+          <MessageScrollerViewport aria-label={t("title")} className="max-md:mask-none">
             <MessageScrollerContent className={contentClass}>
               {conversation.nextBeforeSequence ? (
                 <Link
