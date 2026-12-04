@@ -1,3 +1,4 @@
+import { useBlocker } from "@tanstack/react-router"
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 
 const STORAGE_PREFIX = "csk-hub.unsaved."
@@ -35,7 +36,7 @@ function removeStored(key: string) {
 
 /**
  * Keeps what has been typed into a form but not yet saved, so a reload or an accidental
- * navigation does not lose it, and warns before the page is left with such changes. The copy
+ * navigation does not lose it, and asks before the page is left with such changes. The copy
  * lives in this browser tab only — it is gone when the tab closes, so nothing private is left on
  * a shared computer — and is dropped once a save succeeds.
  *
@@ -46,6 +47,9 @@ function removeStored(key: string) {
  * After a mount the hook may report `restored`, which the form should start from. Call `keep`
  * with the whole form on every edit, `saving` when it submits, `saveFailed` when the action hands
  * it back an error, and `saved` when a save succeeds without leaving the page.
+ *
+ * Leaving within the app is held while `leaving` is blocked: render `LeaveUnsavedFormDialog` with
+ * it so the member can stay or go. Closing or reloading the tab gets the browser's own prompt.
  */
 export function useUnsavedForm<T>({
   storageKey,
@@ -62,7 +66,7 @@ export function useUnsavedForm<T>({
   // An effect event, so a caller's inline `parse` does not re-run the restore.
   const parseStored = useEffectEvent(parse)
 
-  // Storage is read once, after hydration, so the server and the first client render agree.
+  // Storage is read in an effect, once per form, so a parent can render the form before any copy arrives.
   useEffect(() => {
     const stored = readStored(storageKey)
     if (!stored) return
@@ -75,18 +79,18 @@ export function useUnsavedForm<T>({
     setRestored(value)
   }, [storageKey, version])
 
-  useEffect(() => {
-    const warn = (event: BeforeUnloadEvent) => {
-      if (hasCopy.current && !savingNow.current) event.preventDefault()
-    }
-    window.addEventListener("beforeunload", warn)
-    return () => {
-      window.removeEventListener("beforeunload", warn)
-      // Leaving while a save is underway means it went through: the action navigates away
-      // only on success, and a failure keeps the form, and this hook, mounted.
+  // Read when a navigation starts, so stable: the router registers the blocker only once.
+  const unsavedChanges = useCallback(() => hasCopy.current && !savingNow.current, [])
+  const leaving = useBlocker({ shouldBlockFn: unsavedChanges, enableBeforeUnload: unsavedChanges, withResolver: true })
+
+  useEffect(
+    () => () => {
+      // Leaving while a save is underway means it went through: the form navigates away only on
+      // success, and a failure keeps the form, and this hook, mounted.
       if (savingNow.current) removeStored(storageKey)
-    }
-  }, [storageKey])
+    },
+    [storageKey]
+  )
 
   // Stable, so a form can react to its own state settling without these changing under it:
   // a submission that follows a failed one must not be marked failed too.
@@ -119,5 +123,5 @@ export function useUnsavedForm<T>({
     setRestored(null)
   }, [storageKey])
 
-  return { restored, keep, saving, saveFailed, saved, discard }
+  return { restored, keep, saving, saveFailed, saved, discard, leaving }
 }

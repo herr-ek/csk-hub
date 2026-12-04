@@ -34,6 +34,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/sha
 import { Field, FieldError, FieldGroup, FieldLabel, FieldTitle } from "@/shared/ui/base/field"
 import { Switch } from "@/shared/ui/base/switch"
 import { toast } from "@/shared/ui/base/toast"
+import { LeaveUnsavedFormDialog } from "@/shared/ui/LeaveUnsavedFormDialog"
 import type { EventFormOptions } from "../../queries"
 import { ERROR_FIELD, type EventFormField, useEventErrorMessage } from "../errors"
 import { eventFormVersion, parseStoredEvent } from "./unsaved-event"
@@ -53,7 +54,7 @@ type EventFormProps<Saved> = {
   unsavedSlot: string
 }
 
-/** Unsaved input is kept in the tab's session, so a reload does not lose it. */
+/** Unsaved input is kept in the tab's session, so a reload does not lose it, and leaving it asks first. */
 export function EventForm<Saved>({
   mutation: mutationOptions,
   onSaved,
@@ -82,52 +83,55 @@ export function EventForm<Saved>({
   // A restored copy arrives after the form has started from the saved Event, so the form starts
   // over whenever the copy comes or goes.
   return (
-    <EventEditor
-      key={unsaved.restored ? "restored" : "saved"}
-      startFrom={unsaved.restored ?? initial}
-      options={options}
-      errorFor={errorFor}
-      // Every change to a value, from a field or from another field following it, updates the copy.
-      onEdit={keep}
-      notice={
-        unsaved.restored && state.status === "idle" ? (
-          <Alert>
-            <AlertDescription>{t("unsavedRestored")}</AlertDescription>
-            <AlertAction>
-              <Button type="button" variant="outline" size="sm" onClick={unsaved.discard}>
-                {t("discardUnsaved")}
-              </Button>
-            </AlertAction>
-          </Alert>
-        ) : null
-      }
-      onSubmit={(values) => {
-        unsaved.saving()
-        // A failure keeps the form, and the copy, for the next attempt; a save drops the copy.
-        mutation.mutate(values, {
-          onSuccess: (data) => {
-            saved()
-            toast.add({ type: "success", title: t("saved") })
-            onSaved?.(data)
-          },
-          onError: () => saveFailed()
-        })
-      }}
-    >
-      <div className="flex flex-col gap-3">
-        <FieldError>{errorFor("form")}</FieldError>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={pending}>
-            {pending ? t("saving") : submitLabel}
-          </Button>
-          {cancel ? (
-            <Link {...cancel} className={buttonVariants({ variant: "ghost" })}>
-              {common("cancel")}
-            </Link>
-          ) : null}
+    <>
+      <LeaveUnsavedFormDialog leaving={unsaved.leaving} />
+      <EventEditor
+        key={unsaved.restored ? "restored" : "saved"}
+        startFrom={unsaved.restored ?? initial}
+        options={options}
+        errorFor={errorFor}
+        // Every change to a value, from a field or from another field following it, updates the copy.
+        onEdit={keep}
+        notice={
+          unsaved.restored && state.status === "idle" ? (
+            <Alert>
+              <AlertDescription>{t("unsavedRestored")}</AlertDescription>
+              <AlertAction>
+                <Button type="button" variant="outline" size="sm" onClick={unsaved.discard}>
+                  {t("discardUnsaved")}
+                </Button>
+              </AlertAction>
+            </Alert>
+          ) : null
+        }
+        onSubmit={(values) => {
+          unsaved.saving()
+          // A failure keeps the form, and the copy, for the next attempt; a save drops the copy.
+          mutation.mutate(values, {
+            onSuccess: (data) => {
+              saved()
+              toast.add({ type: "success", title: t("saved") })
+              onSaved?.(data)
+            },
+            onError: () => saveFailed()
+          })
+        }}
+      >
+        <div className="flex flex-col gap-3">
+          <FieldError>{errorFor("form")}</FieldError>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" disabled={pending}>
+              {pending ? t("saving") : submitLabel}
+            </Button>
+            {cancel ? (
+              <Link {...cancel} className={buttonVariants({ variant: "ghost" })}>
+                {common("cancel")}
+              </Link>
+            ) : null}
+          </div>
         </div>
-      </div>
-    </EventEditor>
+      </EventEditor>
+    </>
   )
 }
 

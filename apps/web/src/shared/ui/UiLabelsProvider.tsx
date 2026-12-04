@@ -8,6 +8,10 @@ export type UiLabels = {
   pickDate: string
   clearDate: string
   time: string
+  leaveUnsavedTitle: string
+  leaveUnsavedDescription: string
+  stay: string
+  leave: string
 }
 
 const englishLabels: UiLabels = {
@@ -17,7 +21,11 @@ const englishLabels: UiLabels = {
   mobileSidebarDescription: "Displays the mobile sidebar.",
   pickDate: "Pick a date",
   clearDate: "Clear",
-  time: "Time"
+  time: "Time",
+  leaveUnsavedTitle: "Leave without saving?",
+  leaveUnsavedDescription: "Your changes stay in this tab, and the form offers them again when you come back.",
+  stay: "Stay",
+  leave: "Leave"
 }
 
 const UiLabelsContext = createContext<UiLabels>(englishLabels)

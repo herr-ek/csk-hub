@@ -33,7 +33,7 @@ function parseStoredPost(value: unknown): StoredPost | null {
  * `initial` is what the form starts from without a copy. After a mount the hook may report
  * `restored`, which the form should start from instead. Call `changeTitle`/`changeBody` on
  * every edit, `saving` when the form submits, and `saveFailed` when the action hands the
- * form back an error.
+ * form back an error. Render `LeaveUnsavedFormDialog` with `leaving`.
  */
 export function useUnsavedPost({ slot, version, initial }: { slot: string; version: string; initial: UnsavedPost }) {
   const unsaved = useUserUnsavedForm({ storageKey: `post.${slot}`, version, parse: parseStoredPost })
@@ -79,6 +79,7 @@ export function useUnsavedPost({ slot, version, initial }: { slot: string; versi
     changeAddress: (address: PostAddress) => change(address),
     saving: unsaved.saving,
     saveFailed: unsaved.saveFailed,
-    discard
+    discard,
+    leaving: unsaved.leaving
   }
 }
