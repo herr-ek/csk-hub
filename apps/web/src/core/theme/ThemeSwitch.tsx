@@ -1,11 +1,11 @@
 import { Select as SelectPrimitive } from "@base-ui/react/select"
-import { useTheme } from "@wrksz/themes/client"
 import { Moon, Sun } from "lucide-react"
 
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { Select, SelectContent, SelectItem, SelectValue } from "@/shared/ui/base/select"
 import { cn } from "@/shared/utils"
+import { useTheme } from "./theme"
 import { isTheme, type Theme, themes } from "./themes"
 
 export interface ThemeSwitchProps {
@@ -16,11 +16,10 @@ export interface ThemeSwitchProps {
 export function ThemeSwitch({ id, className }: ThemeSwitchProps) {
   const t = useTranslations("Theme")
   const { setTheme, theme } = useTheme()
-  const selectedTheme = isTheme(theme) ? theme : null
 
   return (
     <Select
-      value={selectedTheme}
+      value={theme}
       onValueChange={(value) => {
         if (isTheme(value)) setTheme(value)
       }}

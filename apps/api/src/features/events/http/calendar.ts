@@ -115,6 +115,7 @@ const listUpcomingEventsRoute = createRoute({
 
 const getEventPageRoute = createRoute({
   method: "get",
+  middleware: requireMember,
   path: "/events/{eventId}",
   operationId: "getEventPage",
   summary: "An Event as its Audience reads it, with the caller's own Response.",
@@ -129,16 +130,9 @@ const getEventPageRoute = createRoute({
   }
 })
 
-const eventPagePath = "/events/:eventId{[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}}"
-
-const getEventPage: RouteHandler<
-  typeof getEventPageRoute,
-  MemberEnv,
-  Record<string, never>,
-  typeof eventPagePath
-> = async (c) => {
+const getEventPage: RouteHandler<typeof getEventPageRoute, MemberEnv> = async (c) => {
   const access = eventsAccess(c.var.services.database, c.var.actor)
-  const page = await getCurrentEventPage(access, { eventId: c.req.param("eventId"), now: new Date() })
+  const page = await getCurrentEventPage(access, { eventId: c.req.valid("param").eventId, now: new Date() })
   if (!page) return notFound(c)
   const { canManage, responses, ...rest } = page
   return c.json(
@@ -161,11 +155,12 @@ const getEventPage: RouteHandler<
 }
 
 /**
- * The caller's calendar and an Event's page. The page matches UUIDs only, so it leaves
- * `/events/managed` and the other fixed paths to the routers after this one.
+ * The caller's calendar and an Event's page. A malformed Event id is 404 like a missing Event.
+ * `/events/{eventId}` would also match `/events/managed` and the other fixed paths, so the
+ * feature mounts this router after theirs.
  */
 export const calendarRouter = $(
-  createRouter()
+  createRouter({ invalidParams: notFound })
     .openapi(listUpcomingEventsRoute, async (c) => {
       const access = eventsAccess(c.var.services.database, c.var.actor)
       const [{ events }, capabilities] = await Promise.all([
@@ -185,8 +180,5 @@ export const calendarRouter = $(
         200
       )
     })
-    .get(eventPagePath, requireMember, getEventPage)
+    .openapi(getEventPageRoute, getEventPage)
 )
-
-// OpenAPI describes the page's parameter separately from Hono's UUID matcher.
-calendarRouter.openAPIRegistry.registerPath(getEventPageRoute)

@@ -25,6 +25,15 @@ Every router is assembled the same way:
   `$(createRouter<MemberEnv>().use("/users/*", requireMember, userAdministrator)).openapi(…)`.
   When several routers share the prefix, add the middleware once, in `index.ts`.
 
+Each route declares its path parameters, query and body in `request`, with ids by their format
+(`z.uuid()`). The handler reads them with `c.req.valid("param" | "query" | "json")`, never
+`c.req.param()` or a hand-written check. The router answers refused input with 400
+`VALIDATION_FAILED` before the handler runs. A route that keeps existence private answers a
+malformed id like a missing one instead: give its router `createRouter({ invalidParams: notFound })`,
+or pass the hook to one route,
+`.openapi(getEventEditorRoute, handler, validationHook({ invalidParams: notFound }))`. Messaging
+passes its own `conversationNotFound`, which answers `CONVERSATION_NOT_FOUND`.
+
 Protected operations declare the `requireMember` middleware in their route:
 `createRoute({ method, middleware: requireMember, path, ... })`. It resolves the request once,
 from its session cookies, and reloads the User, so revocation, expiry, deactivation and role
@@ -107,8 +116,12 @@ still apply. Two kinds of response are built that way and so don't carry `X-Requ
 - Better Auth's own responses (`/api/auth/*` and the OAuth discovery document). They are logged
   with an ID.
 - The event stream (`/api/realtime/events`) when it opens or answers `unavailable`, because
-  `core/realtime/stream.ts` builds its own `Response`. It isn't logged either (see above). Its 204,
-  for a caller without a session or a host without Redis, does carry the header.
+  `core/realtime/stream.ts` builds its own `Response`. It doesn't use Hono's `streamSSE`, which
+  would block on slow readers and set the wrong headers; see "Why the stream doesn't use Hono's
+  `streamSSE`" in
+  [the realtime guide](../apps/api/src/core/realtime/README.md#why-the-stream-doesnt-use-honos-streamsse).
+  It isn't logged either (see above). Its 204, for a caller without a session or a host without
+  Redis, does carry the header.
 
 ## Contract generation
 

@@ -1,5 +1,5 @@
 import { createRootRouteWithContext, HeadContent, Outlet, redirect } from "@tanstack/react-router"
-import { RouteError } from "@/app/AppLayouts"
+import { RouteError } from "@/app/ErrorScreens"
 import type { RouterContext } from "@/app/pages"
 import { canonicalPathname } from "@/core/auth/route-access"
 import { sessionQuery } from "@/core/auth/session"

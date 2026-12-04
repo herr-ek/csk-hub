@@ -1,6 +1,6 @@
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { createFileRoute } from "@tanstack/react-router"
-import { forbidden, MissingOrForbidden } from "@/app/AppLayouts"
+import { forbidden, MissingOrForbidden } from "@/app/ErrorScreens"
 
 /**
  * The Admin overview and its management pages. A non-Admin sees "No access" inside the shell,

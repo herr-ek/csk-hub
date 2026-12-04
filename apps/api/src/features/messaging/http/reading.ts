@@ -4,8 +4,8 @@ import { getConversationPage } from "../read-models/conversation/query"
 import { searchMembers } from "../read-models/inbox/member-search"
 import { listConversations } from "../read-models/inbox/query"
 import { countUnreadConversations } from "../unread/service"
-import { conversationId, conversationParams, messagingContext } from "./context"
-import { failures } from "./errors"
+import { conversationParams, messagingContext } from "./context"
+import { conversationNotFound, failures } from "./errors"
 
 const InboxSchema = z
   .object({
@@ -121,7 +121,7 @@ const getConversationRoute = createRoute({
 })
 
 /** The inbox and a Conversation's page. Its GET `/conversations/{conversationId}` comes last, after the fixed paths. */
-export const conversationReadingRouter = createRouter()
+export const conversationReadingRouter = createRouter({ invalidParams: conversationNotFound })
   .openapi(listConversationsRoute, async (c) => {
     const context = messagingContext(c.var.services.database, c.var.actor, c.var.authorization)
     const items = await listConversations(context)
@@ -138,7 +138,7 @@ export const conversationReadingRouter = createRouter()
   .openapi(getConversationRoute, async (c) => {
     const context = messagingContext(c.var.services.database, c.var.actor, c.var.authorization)
     const page = await getConversationPage(context, {
-      conversationId: conversationId(c),
+      conversationId: c.req.valid("param").conversationId,
       beforeSequence: c.req.valid("query").before
     })
     return c.json(
