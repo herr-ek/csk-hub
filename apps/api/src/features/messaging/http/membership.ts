@@ -1,8 +1,8 @@
 import { createRoute, z } from "@hono/zod-openapi"
 import { createRouter, errorResponses, jsonBody, jsonResponse, requireMember } from "@/core/http"
 import { addGroupConversationMembers, leaveGroupConversation, renameGroupConversation } from "../group-conversations"
-import { ConversationRefSchema, conversationId, conversationParams, messagingContext } from "./context"
-import { failures } from "./errors"
+import { ConversationRefSchema, conversationParams, messagingContext } from "./context"
+import { conversationNotFound, failures } from "./errors"
 
 const addGroupConversationMembersRoute = createRoute({
   method: "post",
@@ -50,11 +50,11 @@ const leaveGroupConversationRoute = createRoute({
 })
 
 /** A Group Conversation's members and name. */
-export const conversationMembershipRouter = createRouter()
+export const conversationMembershipRouter = createRouter({ invalidParams: conversationNotFound })
   .openapi(addGroupConversationMembersRoute, async (c) => {
     const context = messagingContext(c.var.services.database, c.var.actor, c.var.authorization)
     const result = await addGroupConversationMembers(context, {
-      conversationId: conversationId(c),
+      conversationId: c.req.valid("param").conversationId,
       memberIds: c.req.valid("json").memberIds
     })
     c.var.services.scheduleDelivery()
@@ -63,7 +63,7 @@ export const conversationMembershipRouter = createRouter()
   .openapi(renameGroupConversationRoute, async (c) => {
     const context = messagingContext(c.var.services.database, c.var.actor, c.var.authorization)
     const result = await renameGroupConversation(context, {
-      conversationId: conversationId(c),
+      conversationId: c.req.valid("param").conversationId,
       name: c.req.valid("json").name
     })
     c.var.services.scheduleDelivery()
@@ -71,7 +71,7 @@ export const conversationMembershipRouter = createRouter()
   })
   .openapi(leaveGroupConversationRoute, async (c) => {
     const context = messagingContext(c.var.services.database, c.var.actor, c.var.authorization)
-    const result = await leaveGroupConversation(context, conversationId(c))
+    const result = await leaveGroupConversation(context, c.req.valid("param").conversationId)
     c.var.services.scheduleDelivery()
     return c.json(result, 200)
   })
