@@ -11,7 +11,7 @@ import { loginPath } from "@/core/navigation/navigation-utils"
 /** What every route's `beforeLoad` and `loader` receive; the root route adds the session. */
 export type RouterContext = {
   queryClient: QueryClient
-  sessionSync: SessionSync
+  sessionSync?: SessionSync
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: each page's query keys have their own tuple type.
