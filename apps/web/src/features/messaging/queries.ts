@@ -22,21 +22,43 @@ async function conversationPage(conversationId: string, before: number | undefin
   }
 }
 
+type ConversationPage = Awaited<ReturnType<typeof conversationPage>>
+
 /** The loaded pages as one Conversation: its Messages oldest first, and the newest page's read marker. */
-function wholeConversation({ pages: [newest, ...older] }: InfiniteData<Awaited<ReturnType<typeof conversationPage>>>) {
+function wholeConversation({ pages: [newest, ...older] }: InfiniteData<ConversationPage>) {
   return { ...newest, messages: [...older.toReversed(), newest].flatMap((page) => page.messages) }
 }
 
 /**
+ * The newest Messages, reaching back at least to `oldestKept` when it is given. The newest page
+ * then still covers every Message it held before, however many arrived since.
+ */
+async function newestPage(conversationId: string, oldestKept: number | undefined) {
+  let page = await conversationPage(conversationId, undefined)
+  while (oldestKept !== undefined && page.nextBeforeSequence !== undefined && page.nextBeforeSequence > oldestKept) {
+    const older = await conversationPage(conversationId, page.nextBeforeSequence)
+    page = { ...page, nextBeforeSequence: older.nextBeforeSequence, messages: [...older.messages, ...page.messages] }
+  }
+  return page
+}
+
+/**
  * A Conversation, opened on its newest Messages, with older pages loaded above them on request.
- * Older pages are the "next" pages: a refetch walks them from the newest page down, so after a new
- * Message the loaded window has no gap and no repeat, and keeps its number of pages.
+ * Older pages are the "next" pages. A refetch walks them from the newest page down and fetches as
+ * many pages as were loaded, so the newest page grows to cover what it held before: otherwise each
+ * new Message would push the oldest loaded one back behind "Load older". The window has no gap and
+ * no repeat, and never shrinks.
  */
 export function conversationQuery(conversationId: string) {
+  const queryKey = [...conversationsQueryKey, "conversation", conversationId] as const
   return infiniteQueryOptions({
-    queryKey: [...conversationsQueryKey, "conversation", conversationId],
+    queryKey,
     initialPageParam: undefined as number | undefined,
-    queryFn: ({ pageParam }) => conversationPage(conversationId, pageParam),
+    queryFn: ({ client, pageParam }) => {
+      if (pageParam !== undefined) return conversationPage(conversationId, pageParam)
+      const loaded = client.getQueryData<InfiniteData<ConversationPage>>(queryKey)
+      return newestPage(conversationId, loaded?.pages[0]?.messages[0]?.sequence)
+    },
     getNextPageParam: (page) => page.nextBeforeSequence,
     select: wholeConversation
   })

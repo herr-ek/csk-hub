@@ -85,14 +85,37 @@ test("a Messaging refresh fetches the newest Messages and keeps the older ones l
 
     await queryClient.invalidateQueries({ queryKey: conversationsQueryKey })
 
-    // Both pages refetch, newest first, so the window stays whole: no gap, no repeat. It keeps its
-    // length, so the oldest loaded Message moves back behind "Load older".
+    // The newest page reaches back to cover Message 4 again, then the next page follows on from it,
+    // so the window has no gap and no repeat, and Message 2 stays loaded.
     const { data } = observer.getCurrentResult()
-    expect(sequences(data)).toEqual([3, 4, 5, 6])
-    expect(requested).toEqual([null, 4, null, 5])
-    expect(observer.getCurrentResult().hasNextPage).toBe(true)
+    expect(sequences(data)).toEqual([1, 2, 3, 4, 5, 6])
+    expect(requested).toEqual([null, 4, null, 5, 3])
     // The read marker takes the newest page's sequence and token.
     expect(data).toMatchObject({ newestSequence: 6, readToken: "token-6" })
+  } finally {
+    unsubscribe()
+  }
+})
+
+test.each<{ arrived: number[]; loaded: number[]; hasOlder: boolean }>([
+  { arrived: [], loaded: [2, 3, 4, 5], hasOlder: true },
+  // Pages hold a fixed number of Messages, so the newest page may reach a little past Message 4.
+  { arrived: [6, 7, 8, 9, 10], loaded: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], hasOlder: false }
+])("a refresh after $arrived.length new Messages keeps every loaded Message", async ({ arrived, loaded, hasOlder }) => {
+  history = [1, 2, 3, 4, 5]
+  const queryClient = new QueryClient()
+  const observer = new InfiniteQueryObserver(queryClient, conversationQuery(conversationId))
+  const unsubscribe = observer.subscribe(() => {})
+  try {
+    await observer.refetch()
+    await observer.fetchNextPage()
+    history.push(...arrived)
+
+    await queryClient.invalidateQueries({ queryKey: conversationsQueryKey })
+
+    const { data, hasNextPage } = observer.getCurrentResult()
+    expect(sequences(data)).toEqual(loaded)
+    expect(hasNextPage).toBe(hasOlder)
   } finally {
     unsubscribe()
   }
