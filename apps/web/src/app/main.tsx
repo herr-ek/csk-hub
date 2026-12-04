@@ -3,6 +3,7 @@ import "@fontsource-variable/geist-mono"
 import "./globals.css"
 import { client } from "@csk-hub/api-client"
 import { defaultLocale } from "@csk-hub/shared/core/i18n/locales"
+import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { lazy, StrictMode, Suspense } from "react"
 import { createRoot } from "react-dom/client"
@@ -12,6 +13,7 @@ import { sessionQuery } from "@/core/auth/session"
 import { connectSessionSync } from "@/core/auth/session-sync"
 import { applyDocumentLocale, I18nProvider, loadMessages } from "@/core/i18n/I18nProvider"
 import { readBrowserLocaleCookie, writeBrowserLocaleCookie } from "@/core/i18n/locale-cookie"
+import { createTranslator } from "@/core/i18n/translations"
 import { watchTheme } from "@/core/theme/theme"
 import { Toaster } from "@/shared/ui/base/toast"
 import { AppRouterProvider, createAppRouter } from "./AppRouter"
@@ -25,9 +27,6 @@ const Analytics = import.meta.env.VERCEL_ANALYTICS
 
 configureBrowserApiClient(client)
 const queryClient = createQueryClient()
-const router = createAppRouter(queryClient)
-const sessionSync = connectSessionSync({ queryClient, router, apiClient: client })
-import.meta.hot?.dispose(sessionSync.disconnect)
 // Called on its own line: a production build has no `import.meta.hot`, and the optional call
 // would skip its argument too.
 const stopWatchingTheme = watchTheme()
@@ -58,6 +57,10 @@ async function resolveInitialLocale() {
 const locale = await resolveInitialLocale()
 const messages = await loadMessages(locale)
 applyDocumentLocale(locale, messages)
+
+const router = createAppRouter(queryClient, { t: createTranslator({ locale, messages, timeZone }) })
+const sessionSync = connectSessionSync({ queryClient, router, apiClient: client })
+import.meta.hot?.dispose(sessionSync.disconnect)
 registerServiceWorker()
 
 createRoot(document.getElementById("root") as HTMLElement).render(
