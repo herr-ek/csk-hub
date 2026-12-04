@@ -6,7 +6,7 @@ outside the contract: use `authClient` from `core/auth/auth-client.ts` for them.
 
 - `browser.ts`: `browserApiClient`. Same-origin requests with the session cookie; the browser
   supplies `Origin` on writes, which the API requires. A command answering 401 reloads the
-  session.
+  session (`connectSessionSync` in `core/auth/session-sync.ts`).
 - `result.ts`: `read()` unwraps a read for a query, throwing `ApiRequestError` (status and stable
   error code); `isUnauthenticated` and `isUnavailable` classify failures for the router;
   `errorKind` is the one mapping from an API error code to the kebab-case kind features translate;

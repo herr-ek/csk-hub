@@ -5,13 +5,13 @@ import { z } from "zod"
 import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { isUnauthenticated, isUnavailable } from "@/core/api-client/result"
 import { reloadSession } from "@/core/auth/session"
+import type { SessionSync } from "@/core/auth/session-sync"
 import { loginPath } from "@/core/navigation/navigation-utils"
 
 /** What every route's `beforeLoad` and `loader` receive; the root route adds the session. */
 export type RouterContext = {
   queryClient: QueryClient
-  reauthenticate: () => Promise<void>
-  sessionChanged: () => Promise<void>
+  sessionSync: SessionSync
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: each page's query keys have their own tuple type.
