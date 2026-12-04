@@ -664,6 +664,7 @@
   "Messages": {
     "title": "Messages",
     "backToInbox": "Back to messages",
+    "chooseConversation": "Choose a conversation",
     "description": "Your private conversations.",
     "directConversations": "Direct conversations",
     "formerMember": "Former member",

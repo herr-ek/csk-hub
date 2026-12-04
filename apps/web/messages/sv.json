@@ -664,6 +664,7 @@
   "Messages": {
     "title": "Meddelanden",
     "backToInbox": "Tillbaka till meddelanden",
+    "chooseConversation": "Välj en konversation",
     "description": "Dina privata konversationer.",
     "directConversations": "Direkta konversationer",
     "formerMember": "Tidigare medlem",

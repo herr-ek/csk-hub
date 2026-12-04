@@ -664,6 +664,7 @@
   "Messages": {
     "title": "Nachrichten",
     "backToInbox": "Zurück zu den Nachrichten",
+    "chooseConversation": "Wähle eine Unterhaltung",
     "description": "Deine privaten Unterhaltungen.",
     "directConversations": "Direkte Unterhaltungen",
     "formerMember": "Ehemaliges Mitglied",
