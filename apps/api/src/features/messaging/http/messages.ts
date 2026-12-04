@@ -4,8 +4,8 @@ import { createRouter, errorResponses, jsonBody, jsonResponse, requireMember } f
 import { createGroupConversation } from "../group-conversations"
 import { markConversationRead } from "../read-models/conversation/read"
 import { sendMessage, startDirectConversation } from "../sending"
-import { ConversationRefSchema, conversationId, conversationParams, messagingContext } from "./context"
-import { failures } from "./errors"
+import { ConversationRefSchema, conversationParams, messagingContext } from "./context"
+import { conversationNotFound, failures } from "./errors"
 
 const startConversationRoute = createRoute({
   method: "post",
@@ -73,7 +73,7 @@ const markConversationReadRoute = createRoute({
 })
 
 /** Starting Conversations, sending Messages and marking them read. */
-export const messagesRouter = createRouter()
+export const messagesRouter = createRouter({ invalidParams: conversationNotFound })
   .openapi(startConversationRoute, async (c) => {
     const context = messagingContext(c.var.services.database, c.var.actor, c.var.authorization)
     const input = c.req.valid("json")
@@ -96,7 +96,7 @@ export const messagesRouter = createRouter()
   .openapi(sendMessageRoute, async (c) => {
     const context = messagingContext(c.var.services.database, c.var.actor, c.var.authorization)
     const input = c.req.valid("json")
-    const result = await sendMessage(context, { conversationId: conversationId(c), ...input })
+    const result = await sendMessage(context, { conversationId: c.req.valid("param").conversationId, ...input })
     if (result.created) c.var.services.scheduleDelivery()
     return c.json(
       { conversationId: result.conversationId, id: result.id, sequence: result.sequence, created: result.created },
@@ -106,7 +106,11 @@ export const messagesRouter = createRouter()
   .openapi(markConversationReadRoute, async (c) => {
     const context = messagingContext(c.var.services.database, c.var.actor, c.var.authorization)
     const { sequence, token } = c.req.valid("json")
-    const changed = await markConversationRead(context, { conversationId: conversationId(c), sequence, token })
+    const changed = await markConversationRead(context, {
+      conversationId: c.req.valid("param").conversationId,
+      sequence,
+      token
+    })
     if (changed) c.var.services.scheduleDelivery()
     return c.json({ changed }, 200)
   })

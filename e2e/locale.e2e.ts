@@ -13,7 +13,7 @@ test("a browser without a choice starts in Swedish, and its own choice persists 
 
   await page.reload()
   await expect(page.getByRole("heading", { level: 1, name: "Anmelden" })).toBeVisible()
-  expect((await page.context().cookies()).find((cookie) => cookie.name === "NEXT_LOCALE")?.value).toBe("de")
+  expect((await page.context().cookies()).find((cookie) => cookie.name === "LOCALE")?.value).toBe("de")
 })
 
 test("a signed-in member's choice is saved, and a new browser starts in it", async ({ browser, page, users }) => {
@@ -34,13 +34,13 @@ test("a signed-in member's choice is saved, and a new browser starts in it", asy
   const other = await browser.newPage()
   try {
     await signIn(other, changer)
-    await other.context().clearCookies({ name: "NEXT_LOCALE" })
+    await other.context().clearCookies({ name: "LOCALE" })
     await other.goto("/privacy")
     await expect(other.getByRole("heading", { level: 1, name: "Datenschutzerklärung" })).toBeVisible()
     await expect(other.locator("html")).toHaveAttribute("lang", "de")
-    expect((await other.context().cookies()).find((cookie) => cookie.name === "NEXT_LOCALE")?.value).toBe("de")
+    expect((await other.context().cookies()).find((cookie) => cookie.name === "LOCALE")?.value).toBe("de")
 
-    await other.context().clearCookies({ name: "NEXT_LOCALE" })
+    await other.context().clearCookies({ name: "LOCALE" })
     await other.addInitScript(() => {
       // React's first render replaces the start-up indicator that index.html puts in #root.
       const observer = new MutationObserver(() => {
@@ -62,11 +62,11 @@ test("a signed-in member's choice is saved, and a new browser starts in it", asy
 
 test("a failed locale lookup lets a signed-in visitor start in Swedish", async ({ page, users }) => {
   await signIn(page, await users.create("Locale Robin"))
-  await page.context().clearCookies({ name: "NEXT_LOCALE" })
+  await page.context().clearCookies({ name: "LOCALE" })
   await page.route("**/api/v1/me/capabilities", (route) => route.abort())
 
   await page.goto("/privacy")
   await expect(page.locator("html")).toHaveAttribute("lang", "sv")
   await expect(page.getByRole("heading", { level: 1, name: "Integritetspolicy" })).toBeVisible()
-  expect((await page.context().cookies()).find((cookie) => cookie.name === "NEXT_LOCALE")).toBeUndefined()
+  expect((await page.context().cookies()).find((cookie) => cookie.name === "LOCALE")).toBeUndefined()
 })
