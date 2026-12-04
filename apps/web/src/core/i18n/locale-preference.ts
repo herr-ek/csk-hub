@@ -1,7 +1,6 @@
 import { updateLocalePreference } from "@csk-hub/api-client"
 import type { Locale } from "@csk-hub/shared/core/i18n/locales"
 import { mutationOptions, useMutation } from "@tanstack/react-query"
-import { useCallback } from "react"
 import { command } from "@/core/api-client/command"
 import type { CommandError } from "@/shared/forms/command-state"
 
@@ -26,13 +25,10 @@ export const saveLocalePreferenceMutation = mutationOptions<unknown, CommandErro
 export function useSaveLocalePreference() {
   const save = useMutation(saveLocalePreferenceMutation)
   const { mutateAsync } = save
-  const persist = useCallback(
-    (locale: Locale) =>
-      mutateAsync(locale).then(
-        () => true,
-        () => false
-      ),
-    [mutateAsync]
-  )
+  const persist = (locale: Locale) =>
+    mutateAsync(locale).then(
+      () => true,
+      () => false
+    )
   return { persist, failed: save.isError }
 }

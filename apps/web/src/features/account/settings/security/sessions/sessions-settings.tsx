@@ -20,6 +20,7 @@ export function SessionsSettings({ currentSessionToken }: { currentSessionToken:
   const [error, setError] = useState<string>()
   const [pendingToken, setPendingToken] = useState<string>()
 
+  // Kept: the compiler skips this component (it has try/finally), and the effect below depends on this function.
   const loadSessions = useCallback(async () => {
     setError(undefined)
     const result = await authClient.listSessions()
