@@ -15,7 +15,7 @@ import { loginPath } from "@/core/navigation/navigation-utils"
  */
 export type RouterContext = {
   queryClient: QueryClient
-  sessionSync: SessionSync
+  sessionSync?: SessionSync
   t: Translator
 }
 
