@@ -3,7 +3,6 @@ import "@fontsource-variable/geist-mono"
 import "./globals.css"
 import { defaultLocale } from "@csk-hub/shared/core/i18n/locales"
 import { QueryClientProvider } from "@tanstack/react-query"
-import { RouterProvider } from "@tanstack/react-router"
 import { ThemeProvider } from "@wrksz/themes"
 import { lazy, StrictMode, Suspense } from "react"
 import { createRoot } from "react-dom/client"
@@ -14,7 +13,7 @@ import { connectSessionSync } from "@/core/auth/session-sync"
 import { applyDocumentLocale, I18nProvider, loadMessages } from "@/core/i18n/I18nProvider"
 import { readBrowserLocaleCookie, writeBrowserLocaleCookie } from "@/core/i18n/locale-cookie"
 import { Toaster } from "@/shared/ui/base/toast"
-import { createAppRouter } from "./AppRouter"
+import { AppRouterProvider, createAppRouter } from "./AppRouter"
 import { createQueryClient } from "./query-client"
 import { registerServiceWorker } from "./service-worker"
 
@@ -60,7 +59,7 @@ createRoot(document.getElementById("root") as HTMLElement).render(
     <QueryClientProvider client={queryClient}>
       <I18nProvider initial={{ locale, messages }}>
         <ThemeProvider>
-          <RouterProvider router={router} context={{ sessionSync }} />
+          <AppRouterProvider router={router} sessionSync={sessionSync} />
           <Toaster />
         </ThemeProvider>
         <Suspense fallback={null}>

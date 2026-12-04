@@ -1,7 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { linkOptions } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { usePageTitle } from "@/core/navigation/page-title"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { PostTime } from "../PostTime"
@@ -20,7 +19,6 @@ export function EditPostScreen({ postId }: { postId: string }) {
   const commands = usePostCommands()
   const draft = post.state === "draft"
   const title = post.recalled ? t("editRecalled") : draft ? t("editDraft") : t("editPublished")
-  usePageTitle(title)
 
   return (
     <ContentPage>
