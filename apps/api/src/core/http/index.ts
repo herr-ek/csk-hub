@@ -33,4 +33,11 @@ export type {
   ResolvedRequest
 } from "./request-context"
 export { createRequestResolver } from "./resolve-request"
-export { answerDomainError, apiErrorHandler, createRouter, type DomainErrorAnswer } from "./router"
+export {
+  answerDomainError,
+  apiErrorHandler,
+  createRouter,
+  type DomainErrorAnswer,
+  type ValidationOptions,
+  validationHook
+} from "./router"

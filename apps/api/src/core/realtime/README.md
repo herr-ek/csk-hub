@@ -126,6 +126,26 @@ Redis failures do not roll back a committed Message: publication retries with ba
 and due offline push can still proceed independently. Slow readers are
 disconnected when the stream buffer exceeds its bounded capacity.
 
+### Why the stream doesn't use Hono's `streamSSE`
+
+`stream.ts` builds its own `ReadableStream` and `Response` rather than using `streamSSE` from
+`hono/streaming`, on purpose (#215). `streamSSE` would change three things:
+
+- **Slow readers.** Each `streamSSE` write waits until the client reads it, and its buffer can't be
+  sized in bytes. A client that stops reading would stall the loop, including its session checks,
+  heartbeats and four-minute rotation, and hold its Redis connection until the socket times out.
+  The stream instead queues up to 64 KB and disconnects the reader once about 64 KB more is
+  waiting, so EventSource reconnects and replays from its cursor.
+- **Headers.** `streamSSE` sets `Cache-Control: no-cache`, `Connection: keep-alive` and
+  `Transfer-Encoding: chunked`. The stream needs `Cache-Control: private, no-store, no-transform`
+  and `X-Accel-Buffering: no`, and `Connection` is forbidden over HTTP/2.
+- **Errors.** `streamSSE` reports an error as an `event: error` frame, which isn't a documented
+  `ActivityStreamFrame`. A Redis or database failure here closes the stream, and EventSource
+  reconnects.
+
+`stream-recovery.test.ts` checks the headers, the `unavailable` answer and the slow-reader
+disconnect. Revisit this if `streamSSE` gains a byte-sized buffer or a non-blocking write.
+
 If Redis is unavailable when establishing a stream, the endpoint returns a short valid
 SSE response with a five-second retry interval and closes it. This keeps native browser
 reconnection active; returning an HTTP error could permanently stop EventSource instead.
@@ -156,7 +176,7 @@ can still refresh the view.
 `apps/web/src/core/realtime`: `ActivitySubscription` opens one EventSource per own,
 non-impersonated session from the signed-in layout; `listenToActivity` reads its frames against
 the shared schemas and drops replayed duplicates. Each change invalidates the TanStack Query reads
-the app's `affectedReads` names for its kind (`apps/web/src/app/AppLayouts.tsx`), so pages on screen
+the app's `affectedReads` names for its kind (`apps/web/src/app/realtime-reads.ts`), so pages on screen
 refetch and cached ones refresh when next shown. A `reset` refreshes every cached read except the
 session. `unauthorized` reloads the session and rechecks the current page (`reauthenticate()`).
 

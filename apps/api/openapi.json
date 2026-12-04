@@ -2560,592 +2560,6 @@
           }
         ]
       },
-      "UpcomingEvents": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/UpcomingEvent"
-            }
-          },
-          "permissions": {
-            "$ref": "#/components/schemas/EventManagementCapabilities"
-          }
-        },
-        "required": [
-          "items",
-          "permissions"
-        ],
-        "description": "Soonest first; an Event stays upcoming until it has ended."
-      },
-      "UpcomingEvent": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "Rehearsal",
-              "Gig",
-              "Concert",
-              "Social",
-              "Rephelg",
-              "Körmöte",
-              "Booking",
-              "Meeting",
-              "Other"
-            ]
-          },
-          "rehearsalKind": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "ChoirRehearsal",
-              "ExtraRehearsal",
-              "SectionalRehearsal",
-              "Rehearsal",
-              null
-            ],
-            "description": "Set exactly on a Rehearsal."
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "Published",
-              "Cancelled"
-            ]
-          },
-          "startsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "endsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "allDay": {
-            "type": "boolean"
-          },
-          "location": {
-            "type": "string",
-            "nullable": true,
-            "description": "The Event's own location text when set, otherwise its Location's name."
-          },
-          "response": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "answer": {
-                "type": "string",
-                "nullable": true,
-                "enum": [
-                  "Yes",
-                  "No",
-                  "Maybe",
-                  null
-                ]
-              },
-              "respondBy": {
-                "type": "string",
-                "nullable": true,
-                "format": "date-time"
-              }
-            },
-            "required": [
-              "answer",
-              "respondBy"
-            ],
-            "description": "Set exactly on a Published Event that collects Responses; `answer` is the caller's."
-          }
-        },
-        "required": [
-          "id",
-          "title",
-          "type",
-          "rehearsalKind",
-          "status",
-          "startsAt",
-          "endsAt",
-          "allDay",
-          "location",
-          "response"
-        ]
-      },
-      "EventManagementCapabilities": {
-        "type": "object",
-        "properties": {
-          "create": {
-            "type": "boolean",
-            "description": "May create an Event: an Admin, or an organiser of some Group."
-          },
-          "administer": {
-            "type": "boolean",
-            "description": "May administer every Event, the Locations and the Absence reasons."
-          },
-          "scheduleRehearsals": {
-            "type": "boolean",
-            "description": "May use the Rehearsal schedule."
-          }
-        },
-        "required": [
-          "create",
-          "administer",
-          "scheduleRehearsals"
-        ],
-        "description": "UI hints; every operation checks again."
-      },
-      "EventPage": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "Rehearsal",
-              "Gig",
-              "Concert",
-              "Social",
-              "Rephelg",
-              "Körmöte",
-              "Booking",
-              "Meeting",
-              "Other"
-            ]
-          },
-          "rehearsalKind": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "ChoirRehearsal",
-              "ExtraRehearsal",
-              "SectionalRehearsal",
-              "Rehearsal",
-              null
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "Published",
-              "Cancelled"
-            ]
-          },
-          "description": {
-            "type": "object",
-            "nullable": true,
-            "additionalProperties": {
-              "nullable": true
-            },
-            "description": "An Event description: the editor's document (ProseMirror JSON) with emphasis, lists and links; null when empty."
-          },
-          "startsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "endsAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "allDay": {
-            "type": "boolean"
-          },
-          "callTime": {
-            "type": "string",
-            "nullable": true,
-            "format": "date-time"
-          },
-          "locationText": {
-            "type": "string",
-            "nullable": true
-          },
-          "location": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "name": {
-                "type": "string"
-              },
-              "address": {
-                "type": "string",
-                "nullable": true
-              },
-              "mapUrl": {
-                "type": "string",
-                "nullable": true
-              }
-            },
-            "required": [
-              "name",
-              "address",
-              "mapUrl"
-            ]
-          },
-          "organiserGroup": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "type": {
-                "type": "string",
-                "enum": [
-                  "choir",
-                  "section",
-                  "board",
-                  "gig-group",
-                  "gig-committee",
-                  "social-committee",
-                  "concert-committee",
-                  "recruitment-committee",
-                  "tour-committee",
-                  "nomination-committee",
-                  "web-team",
-                  "parents-meeting",
-                  "archives",
-                  "memorisation-committee",
-                  "other"
-                ]
-              },
-              "name": {
-                "type": "string",
-                "nullable": true
-              },
-              "organisationYear": {
-                "type": "integer",
-                "nullable": true
-              },
-              "choirName": {
-                "type": "string",
-                "nullable": true
-              },
-              "sectionVoice": {
-                "type": "string",
-                "nullable": true,
-                "enum": [
-                  "S",
-                  "A",
-                  "T",
-                  "B",
-                  "S1",
-                  "S2",
-                  "A1",
-                  "A2",
-                  "T1",
-                  "T2",
-                  "B1",
-                  "B2",
-                  null
-                ]
-              }
-            },
-            "required": [
-              "type",
-              "name",
-              "organisationYear",
-              "choirName",
-              "sectionVoice"
-            ]
-          },
-          "details": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "label": {
-                  "type": "string"
-                },
-                "value": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "label",
-                "value"
-              ]
-            }
-          },
-          "leaderName": {
-            "type": "string",
-            "nullable": true
-          },
-          "responsibleName": {
-            "type": "string",
-            "nullable": true
-          },
-          "costInfo": {
-            "type": "string",
-            "nullable": true
-          },
-          "targets": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "group": {
-                  "type": "object",
-                  "nullable": true,
-                  "properties": {
-                    "type": {
-                      "type": "string",
-                      "enum": [
-                        "choir",
-                        "section",
-                        "board",
-                        "gig-group",
-                        "gig-committee",
-                        "social-committee",
-                        "concert-committee",
-                        "recruitment-committee",
-                        "tour-committee",
-                        "nomination-committee",
-                        "web-team",
-                        "parents-meeting",
-                        "archives",
-                        "memorisation-committee",
-                        "other"
-                      ]
-                    },
-                    "name": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "organisationYear": {
-                      "type": "integer",
-                      "nullable": true
-                    },
-                    "choirName": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "sectionVoice": {
-                      "type": "string",
-                      "nullable": true,
-                      "enum": [
-                        "S",
-                        "A",
-                        "T",
-                        "B",
-                        "S1",
-                        "S2",
-                        "A1",
-                        "A2",
-                        "T1",
-                        "T2",
-                        "B1",
-                        "B2",
-                        null
-                      ]
-                    }
-                  },
-                  "required": [
-                    "type",
-                    "name",
-                    "organisationYear",
-                    "choirName",
-                    "sectionVoice"
-                  ]
-                },
-                "voiceFamily": {
-                  "type": "string",
-                  "nullable": true,
-                  "enum": [
-                    "S",
-                    "A",
-                    "T",
-                    "B",
-                    null
-                  ]
-                }
-              },
-              "required": [
-                "group",
-                "voiceFamily"
-              ]
-            },
-            "description": "Unsorted; empty means everyone in CSK."
-          },
-          "permissions": {
-            "type": "object",
-            "properties": {
-              "manage": {
-                "type": "boolean",
-                "description": "May open the Event's management page."
-              },
-              "respond": {
-                "type": "boolean",
-                "description": "In the Audience of a Published Event that has not started."
-              }
-            },
-            "required": [
-              "manage",
-              "respond"
-            ],
-            "description": "UI hints; every operation checks again."
-          },
-          "responses": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "mode": {
-                "type": "string",
-                "enum": [
-                  "None",
-                  "ResponseRequired",
-                  "ResponseRequiredStrict",
-                  "Registration"
-                ]
-              },
-              "respondBy": {
-                "type": "string",
-                "nullable": true,
-                "format": "date-time"
-              },
-              "own": {
-                "type": "object",
-                "nullable": true,
-                "properties": {
-                  "answer": {
-                    "type": "string",
-                    "enum": [
-                      "Yes",
-                      "No",
-                      "Maybe"
-                    ]
-                  },
-                  "comment": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "absenceReasonId": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "reasonText": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "respondedAt": {
-                    "type": "string",
-                    "format": "date-time"
-                  },
-                  "late": {
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "answer",
-                  "comment",
-                  "absenceReasonId",
-                  "reasonText",
-                  "respondedAt",
-                  "late"
-                ]
-              },
-              "reasons": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "label": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "label"
-                  ]
-                },
-                "description": "The Absence reasons the caller may pick: the active ones and the one they already gave."
-              },
-              "summary": {
-                "type": "object",
-                "nullable": true,
-                "properties": {
-                  "byAnswer": {
-                    "type": "object",
-                    "properties": {
-                      "Yes": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      },
-                      "No": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      },
-                      "Maybe": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "required": [
-                      "Yes",
-                      "No",
-                      "Maybe"
-                    ]
-                  },
-                  "notAnswered": {
-                    "type": "integer"
-                  }
-                },
-                "required": [
-                  "byAnswer",
-                  "notAnswered"
-                ],
-                "description": "Names per answer; null on a Rehearsal for those who do not manage it."
-              }
-            },
-            "required": [
-              "mode",
-              "respondBy",
-              "own",
-              "reasons",
-              "summary"
-            ],
-            "description": "Null when the Event collects no Responses. Never carries others' comments or reasons."
-          }
-        },
-        "required": [
-          "id",
-          "title",
-          "type",
-          "rehearsalKind",
-          "status",
-          "description",
-          "startsAt",
-          "endsAt",
-          "allDay",
-          "callTime",
-          "locationText",
-          "location",
-          "organiserGroup",
-          "details",
-          "leaderName",
-          "responsibleName",
-          "costInfo",
-          "targets",
-          "permissions",
-          "responses"
-        ],
-        "description": "An Event as its Audience reads it. A Gig's external contact is never part of it."
-      },
       "ManagedEvents": {
         "type": "object",
         "properties": {
@@ -3369,6 +2783,29 @@
           "organiserGroup",
           "targets"
         ]
+      },
+      "EventManagementCapabilities": {
+        "type": "object",
+        "properties": {
+          "create": {
+            "type": "boolean",
+            "description": "May create an Event: an Admin, or an organiser of some Group."
+          },
+          "administer": {
+            "type": "boolean",
+            "description": "May administer every Event, the Locations and the Absence reasons."
+          },
+          "scheduleRehearsals": {
+            "type": "boolean",
+            "description": "May use the Rehearsal schedule."
+          }
+        },
+        "required": [
+          "create",
+          "administer",
+          "scheduleRehearsals"
+        ],
+        "description": "UI hints; every operation checks again."
       },
       "EventFormOptions": {
         "type": "object",
@@ -4472,6 +3909,569 @@
         "required": [
           "answer"
         ]
+      },
+      "UpcomingEvents": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpcomingEvent"
+            }
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/EventManagementCapabilities"
+          }
+        },
+        "required": [
+          "items",
+          "permissions"
+        ],
+        "description": "Soonest first; an Event stays upcoming until it has ended."
+      },
+      "UpcomingEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Rehearsal",
+              "Gig",
+              "Concert",
+              "Social",
+              "Rephelg",
+              "Körmöte",
+              "Booking",
+              "Meeting",
+              "Other"
+            ]
+          },
+          "rehearsalKind": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "ChoirRehearsal",
+              "ExtraRehearsal",
+              "SectionalRehearsal",
+              "Rehearsal",
+              null
+            ],
+            "description": "Set exactly on a Rehearsal."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Published",
+              "Cancelled"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "allDay": {
+            "type": "boolean"
+          },
+          "location": {
+            "type": "string",
+            "nullable": true,
+            "description": "The Event's own location text when set, otherwise its Location's name."
+          },
+          "response": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "answer": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "Yes",
+                  "No",
+                  "Maybe",
+                  null
+                ]
+              },
+              "respondBy": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "answer",
+              "respondBy"
+            ],
+            "description": "Set exactly on a Published Event that collects Responses; `answer` is the caller's."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "type",
+          "rehearsalKind",
+          "status",
+          "startsAt",
+          "endsAt",
+          "allDay",
+          "location",
+          "response"
+        ]
+      },
+      "EventPage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Rehearsal",
+              "Gig",
+              "Concert",
+              "Social",
+              "Rephelg",
+              "Körmöte",
+              "Booking",
+              "Meeting",
+              "Other"
+            ]
+          },
+          "rehearsalKind": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "ChoirRehearsal",
+              "ExtraRehearsal",
+              "SectionalRehearsal",
+              "Rehearsal",
+              null
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Published",
+              "Cancelled"
+            ]
+          },
+          "description": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": {
+              "nullable": true
+            },
+            "description": "An Event description: the editor's document (ProseMirror JSON) with emphasis, lists and links; null when empty."
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "allDay": {
+            "type": "boolean"
+          },
+          "callTime": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "locationText": {
+            "type": "string",
+            "nullable": true
+          },
+          "location": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "address": {
+                "type": "string",
+                "nullable": true
+              },
+              "mapUrl": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "required": [
+              "name",
+              "address",
+              "mapUrl"
+            ]
+          },
+          "organiserGroup": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "choir",
+                  "section",
+                  "board",
+                  "gig-group",
+                  "gig-committee",
+                  "social-committee",
+                  "concert-committee",
+                  "recruitment-committee",
+                  "tour-committee",
+                  "nomination-committee",
+                  "web-team",
+                  "parents-meeting",
+                  "archives",
+                  "memorisation-committee",
+                  "other"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              },
+              "organisationYear": {
+                "type": "integer",
+                "nullable": true
+              },
+              "choirName": {
+                "type": "string",
+                "nullable": true
+              },
+              "sectionVoice": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "S",
+                  "A",
+                  "T",
+                  "B",
+                  "S1",
+                  "S2",
+                  "A1",
+                  "A2",
+                  "T1",
+                  "T2",
+                  "B1",
+                  "B2",
+                  null
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "name",
+              "organisationYear",
+              "choirName",
+              "sectionVoice"
+            ]
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            }
+          },
+          "leaderName": {
+            "type": "string",
+            "nullable": true
+          },
+          "responsibleName": {
+            "type": "string",
+            "nullable": true
+          },
+          "costInfo": {
+            "type": "string",
+            "nullable": true
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "group": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "choir",
+                        "section",
+                        "board",
+                        "gig-group",
+                        "gig-committee",
+                        "social-committee",
+                        "concert-committee",
+                        "recruitment-committee",
+                        "tour-committee",
+                        "nomination-committee",
+                        "web-team",
+                        "parents-meeting",
+                        "archives",
+                        "memorisation-committee",
+                        "other"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "organisationYear": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "choirName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "sectionVoice": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "S",
+                        "A",
+                        "T",
+                        "B",
+                        "S1",
+                        "S2",
+                        "A1",
+                        "A2",
+                        "T1",
+                        "T2",
+                        "B1",
+                        "B2",
+                        null
+                      ]
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "name",
+                    "organisationYear",
+                    "choirName",
+                    "sectionVoice"
+                  ]
+                },
+                "voiceFamily": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "S",
+                    "A",
+                    "T",
+                    "B",
+                    null
+                  ]
+                }
+              },
+              "required": [
+                "group",
+                "voiceFamily"
+              ]
+            },
+            "description": "Unsorted; empty means everyone in CSK."
+          },
+          "permissions": {
+            "type": "object",
+            "properties": {
+              "manage": {
+                "type": "boolean",
+                "description": "May open the Event's management page."
+              },
+              "respond": {
+                "type": "boolean",
+                "description": "In the Audience of a Published Event that has not started."
+              }
+            },
+            "required": [
+              "manage",
+              "respond"
+            ],
+            "description": "UI hints; every operation checks again."
+          },
+          "responses": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "None",
+                  "ResponseRequired",
+                  "ResponseRequiredStrict",
+                  "Registration"
+                ]
+              },
+              "respondBy": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time"
+              },
+              "own": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "answer": {
+                    "type": "string",
+                    "enum": [
+                      "Yes",
+                      "No",
+                      "Maybe"
+                    ]
+                  },
+                  "comment": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "absenceReasonId": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "reasonText": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "respondedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "late": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "answer",
+                  "comment",
+                  "absenceReasonId",
+                  "reasonText",
+                  "respondedAt",
+                  "late"
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label"
+                  ]
+                },
+                "description": "The Absence reasons the caller may pick: the active ones and the one they already gave."
+              },
+              "summary": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "byAnswer": {
+                    "type": "object",
+                    "properties": {
+                      "Yes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "No": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "Maybe": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "Yes",
+                      "No",
+                      "Maybe"
+                    ]
+                  },
+                  "notAnswered": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "byAnswer",
+                  "notAnswered"
+                ],
+                "description": "Names per answer; null on a Rehearsal for those who do not manage it."
+              }
+            },
+            "required": [
+              "mode",
+              "respondBy",
+              "own",
+              "reasons",
+              "summary"
+            ],
+            "description": "Null when the Event collects no Responses. Never carries others' comments or reasons."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "type",
+          "rehearsalKind",
+          "status",
+          "description",
+          "startsAt",
+          "endsAt",
+          "allDay",
+          "callTime",
+          "locationText",
+          "location",
+          "organiserGroup",
+          "details",
+          "leaderName",
+          "responsibleName",
+          "costInfo",
+          "targets",
+          "permissions",
+          "responses"
+        ],
+        "description": "An Event as its Audience reads it. A Gig's external contact is never part of it."
       },
       "AdminOverview": {
         "type": "object",
@@ -8185,7 +8185,8 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             },
             "required": true,
             "name": "conversationId",
@@ -8265,7 +8266,8 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             },
             "required": true,
             "name": "conversationId",
@@ -8385,7 +8387,8 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             },
             "required": true,
             "name": "conversationId",
@@ -8485,7 +8488,8 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             },
             "required": true,
             "name": "conversationId",
@@ -8605,7 +8609,8 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             },
             "required": true,
             "name": "conversationId",
@@ -8711,7 +8716,8 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             },
             "required": true,
             "name": "conversationId",
@@ -9901,20 +9907,77 @@
         }
       }
     },
-    "/api/v1/events": {
+    "/api/v1/events/managed": {
       "get": {
-        "operationId": "listUpcomingEvents",
-        "summary": "The caller's upcoming Events: Published and Cancelled ones in their Audience, never a Draft.",
+        "operationId": "listManagedEvents",
+        "summary": "The Events the caller may manage, upcoming soonest first or past most recent first.",
         "tags": [
           "events"
         ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "upcoming",
+                "past"
+              ],
+              "default": "upcoming"
+            },
+            "required": false,
+            "name": "when",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Draft",
+                "Published",
+                "Cancelled"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Rehearsal",
+                "Gig",
+                "Concert",
+                "Social",
+                "Rephelg",
+                "Körmöte",
+                "Booking",
+                "Meeting",
+                "Other"
+              ]
+            },
+            "required": false,
+            "name": "type",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "The caller's calendar.",
+            "description": "The manageable Events.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UpcomingEvents"
+                  "$ref": "#/components/schemas/ManagedEvents"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
                 }
               }
             }
@@ -9930,7 +9993,50 @@
             }
           }
         }
-      },
+      }
+    },
+    "/api/v1/events/form-options": {
+      "get": {
+        "operationId": "getEventFormOptions",
+        "summary": "What the new Event form may choose from. Refused to a caller who may create no Event.",
+        "tags": [
+          "events"
+        ],
+        "responses": {
+          "200": {
+            "description": "The options.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventFormOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events": {
       "post": {
         "operationId": "createEvent",
         "summary": "Creates a Draft Event, organised by a Group the caller may organise for (any, for Admins).",
@@ -10009,20 +10115,50 @@
             }
           }
         }
+      },
+      "get": {
+        "operationId": "listUpcomingEvents",
+        "summary": "The caller's upcoming Events: Published and Cancelled ones in their Audience, never a Draft.",
+        "tags": [
+          "events"
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's calendar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpcomingEvents"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
       }
     },
-    "/api/v1/events/{eventId}": {
+    "/api/v1/events/{eventId}/editor": {
       "get": {
-        "operationId": "getEventPage",
-        "summary": "An Event as its Audience reads it, with the caller's own Response.",
-        "description": "A Draft, and any Event outside the caller's Audience unless they are an Admin or manage it, is 404 like a missing one.",
+        "operationId": "getEventEditor",
+        "summary": "An Event as its managers edit it, with the form's options and what deleting it would remove.",
+        "description": "404 for an Event the caller may not manage, as for a missing one.",
         "tags": [
           "events"
         ],
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             },
             "required": true,
             "name": "eventId",
@@ -10035,7 +10171,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EventPage"
+                  "$ref": "#/components/schemas/EventEditor"
                 }
               }
             }
@@ -10061,7 +10197,9 @@
             }
           }
         }
-      },
+      }
+    },
+    "/api/v1/events/{eventId}": {
       "put": {
         "operationId": "updateEvent",
         "summary": "Saves the whole Event form as one change. The status is untouched.",
@@ -10218,12 +10356,11 @@
             }
           }
         }
-      }
-    },
-    "/api/v1/events/managed": {
+      },
       "get": {
-        "operationId": "listManagedEvents",
-        "summary": "The Events the caller may manage, upcoming soonest first or past most recent first.",
+        "operationId": "getEventPage",
+        "summary": "An Event as its Audience reads it, with the caller's own Response.",
+        "description": "A Draft, and any Event outside the caller's Audience unless they are an Admin or manage it, is 404 like a missing one.",
         "tags": [
           "events"
         ],
@@ -10231,136 +10368,7 @@
           {
             "schema": {
               "type": "string",
-              "enum": [
-                "upcoming",
-                "past"
-              ],
-              "default": "upcoming"
-            },
-            "required": false,
-            "name": "when",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "enum": [
-                "Draft",
-                "Published",
-                "Cancelled"
-              ]
-            },
-            "required": false,
-            "name": "status",
-            "in": "query"
-          },
-          {
-            "schema": {
-              "type": "string",
-              "enum": [
-                "Rehearsal",
-                "Gig",
-                "Concert",
-                "Social",
-                "Rephelg",
-                "Körmöte",
-                "Booking",
-                "Meeting",
-                "Other"
-              ]
-            },
-            "required": false,
-            "name": "type",
-            "in": "query"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The manageable Events.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ManagedEvents"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/events/form-options": {
-      "get": {
-        "operationId": "getEventFormOptions",
-        "summary": "What the new Event form may choose from. Refused to a caller who may create no Event.",
-        "tags": [
-          "events"
-        ],
-        "responses": {
-          "200": {
-            "description": "The options.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EventFormOptions"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/events/{eventId}/editor": {
-      "get": {
-        "operationId": "getEventEditor",
-        "summary": "An Event as its managers edit it, with the form's options and what deleting it would remove.",
-        "description": "404 for an Event the caller may not manage, as for a missing one.",
-        "tags": [
-          "events"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
+              "format": "uuid"
             },
             "required": true,
             "name": "eventId",
@@ -10373,7 +10381,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EventEditor"
+                  "$ref": "#/components/schemas/EventPage"
                 }
               }
             }
