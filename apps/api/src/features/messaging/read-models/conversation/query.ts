@@ -34,7 +34,7 @@ async function getDirectConversationPage(
 
   const [otherMember] = otherMemberId
     ? await database
-        .select({ name: user.name, banned: user.banned })
+        .select({ name: user.name, image: user.image, banned: user.banned })
         .from(user)
         .where(eq(user.id, otherMemberId))
         .limit(1)
@@ -69,6 +69,7 @@ async function getDirectConversationPage(
     conversationId,
     otherMemberName: otherMember?.name ?? null,
     otherMemberProfileId: otherMember && !otherMember.banned ? otherMemberId : null,
+    otherMemberImage: otherMember && !otherMember.banned ? otherMember.image : null,
     canSend: canReceiveDirectMessages({
       exists: Boolean(otherMember),
       banned: otherMember?.banned ?? false

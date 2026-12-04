@@ -24,7 +24,7 @@ export function NavigationFrame({ links, end, account, ...props }: NavigationFra
       <header
         data-navigation=""
         className={cn(
-          "group/nav sticky top-0 z-50 border-b bg-background md:pointer-events-none md:fixed md:inset-x-0 md:border-b-0 md:bg-transparent",
+          "group/nav sticky top-0 z-50 border-b bg-background max-md:[body:has([data-full-screen])_&]:hidden md:pointer-events-none md:fixed md:inset-x-0 md:border-b-0 md:bg-transparent",
           // Keeps the header readable over whatever scrolls beneath it, without a box around it.
           "md:before:absolute md:before:inset-x-0 md:before:top-0 md:before:-z-10 md:before:h-[calc(var(--header-height)_+_2.25rem)] md:before:mask-b-from-60% md:before:bg-background/80 md:before:backdrop-blur-lg"
         )}
