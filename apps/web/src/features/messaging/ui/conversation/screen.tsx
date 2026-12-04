@@ -49,9 +49,9 @@ const titlePillClass = cn(
 )
 /** Clears the floating top bar on phones. */
 const contentClass = "gap-4 p-4 max-md:pt-[calc(max(0.5rem,env(safe-area-inset-top))+3.5rem)]"
-/** The home indicator's room below the composer, unless the keyboard already covers it. */
+/** The home indicator's room below the composer, dropped while typing: on a phone the keyboard then covers it. */
 const composerClass =
-  "max-md:px-3 max-md:pt-2 max-md:pb-[max(0.5rem,calc(env(safe-area-inset-bottom)-var(--keyboard-inset,0px)))]"
+  "max-md:px-3 max-md:pt-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:has-[textarea:focus]:pb-2"
 const paneClass = "min-h-0 flex-1 md:h-[min(60vh,40rem)] md:flex-none md:rounded-xl md:border md:bg-card"
 
 export function ConversationScreen({
