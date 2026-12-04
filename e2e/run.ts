@@ -24,12 +24,13 @@ import { withReleasedClaims } from "../apps/api/src/core/auth/oauth/client-claim
 import { createDb } from "../apps/api/src/core/db/client"
 import { authMailer } from "../apps/api/src/core/email"
 import { createTestDatabase } from "../apps/api/test/database"
-import { E2E_OIDC_REDIRECT_URI, E2E_PORT, type E2EFixtures } from "./fixtures"
+import { E2E_OIDC_REDIRECT_URI, E2E_PORT, type E2EFixtures, type E2EUser, e2eWorkers } from "./fixtures"
 import { seedUser, sessionHeaders, type UserOptions } from "./seed-users"
 
 const args = process.argv.slice(2)
 const stack = args.includes("--stack")
 const playwrightArgs = args.filter((arg) => arg !== "--stack")
+const workers = e2eWorkers(playwrightArgs, stack)
 const results = join(import.meta.dir, ".results")
 
 type Target = {
@@ -96,9 +97,24 @@ try {
     return seedUser(database, auth, name, handle, options)
   }
 
-  const admin = await seed("Admin Ada", "admin", { role: "admin" })
-  const oidcClient = await auth.api.adminCreateOAuthClient({
-    headers: await sessionHeaders(auth, admin),
+  async function seedSet(oidcClient: E2EFixtures["oidcClient"], admin: E2EUser): Promise<E2EFixtures> {
+    return {
+      alto: await seed("Alto Anna", "alto"),
+      tenor: await seed("Tenor Tor", "tenor"),
+      admin,
+      writer: await seed("Writer Wilma", "writer"),
+      reader: await seed("Reader Rolf", "reader"),
+      author: await seed("Author Astrid", "author"),
+      listener: await seed("Listener Lars", "listener"),
+      organiser: await seed("Organiser Olga", "organiser"),
+      singer: await seed("Singer Sixten", "singer"),
+      oidcClient
+    }
+  }
+
+  const firstAdmin = await seed("Admin Ada", "admin", { role: "admin" })
+  const client = await auth.api.adminCreateOAuthClient({
+    headers: await sessionHeaders(auth, firstAdmin),
     body: {
       client_name: "Journey app",
       redirect_uris: [E2E_OIDC_REDIRECT_URI],
@@ -109,18 +125,13 @@ try {
       metadata: withReleasedClaims({}, [])
     }
   })
-  const fixtures: E2EFixtures = {
-    alto: await seed("Alto Anna", "alto"),
-    tenor: await seed("Tenor Tor", "tenor"),
-    admin,
-    writer: await seed("Writer Wilma", "writer"),
-    reader: await seed("Reader Rolf", "reader"),
-    author: await seed("Author Astrid", "author"),
-    listener: await seed("Listener Lars", "listener"),
-    organiser: await seed("Organiser Olga", "organiser"),
-    singer: await seed("Singer Sixten", "singer"),
-    oidcClient: { clientId: oidcClient.client_id, name: "Journey app" }
-  }
+  const oidcClient = { clientId: client.client_id, name: "Journey app" }
+  // One set per worker, seeded side by side; the OIDC client is only read, so they share it.
+  const fixtures = await Promise.all(
+    Array.from({ length: workers }, async (_, index) =>
+      seedSet(oidcClient, index === 0 ? firstAdmin : await seed("Admin Ada", "admin", { role: "admin" }))
+    )
+  )
   await database.$client.end()
   fixturesDir = mkdtempSync(join(tmpdir(), "csk-e2e-"))
   const fixturesFile = join(fixturesDir, "fixtures.json")
@@ -137,7 +148,8 @@ try {
       PLAYWRIGHT_LAST_RUN_OUTPUT_FILE: process.env.PLAYWRIGHT_LAST_RUN_OUTPUT_FILE ?? join(results, ".last-run.json"),
       E2E_DATABASE_URL: target.url,
       E2E_AUTH_SECRET: target.secret,
-      E2E_FIXTURES: fixturesFile
+      E2E_FIXTURES: fixturesFile,
+      E2E_WORKERS: String(workers)
     }
   })
   exitCode = await child.exited

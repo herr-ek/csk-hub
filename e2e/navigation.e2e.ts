@@ -24,13 +24,15 @@ async function slowDown(page: Page, path: string) {
 const greeting = (page: Page) => page.getByRole("heading", { level: 1, name: `Hi ${alto.name.split(" ")[0]}` })
 const startPage = (page: Page) => page.getByRole("link", { name: "CSK Hub", exact: true })
 const directory = (page: Page) => page.getByRole("heading", { level: 1, name: "Members" })
-// By address: a stack that ran the journeys before holds earlier runs' members of the same name.
+// The directory narrowed to tenor: other workers' sets and earlier stack runs hold more members than
+// its first page shows. By address: they hold members of the same name too.
+const tenorsDirectory = `/members?query=${tenor.username}`
 const profileLink = (page: Page) => page.locator(`a[href="/members/${tenor.id}"]`)
 const profile = (page: Page) => page.getByRole("heading", { level: 1, name: tenor.name })
 
 test("revisiting a page while its API response is slow shows the cached page and refreshes it", async ({ page }) => {
   await signIn(page, alto)
-  await page.goto("/members")
+  await page.goto(tenorsDirectory)
   await expect(profileLink(page)).toBeVisible()
 
   await profileLink(page).click()
@@ -48,7 +50,7 @@ test("revisiting a page while its API response is slow shows the cached page and
 
 test("a cached page switches to not found after its background refresh confirms it is gone", async ({ page }) => {
   await signIn(page, alto)
-  await page.goto("/members")
+  await page.goto(tenorsDirectory)
   await profileLink(page).click()
   await expect(profile(page)).toBeVisible()
   await page.goBack()
@@ -189,6 +191,8 @@ test("navigating between pages does not request the session again", async ({ pag
     await primaryNavigation(page).getByRole("link", { name, exact: true }).click()
     await expect(page).toHaveURL(path)
   }
+  await page.getByLabel("Find a member").fill(tenor.username)
+  await page.getByRole("button", { name: "Search" }).click()
   await profileLink(page).click()
   await expect(profile(page)).toBeVisible()
   await startPage(page).click()
@@ -202,7 +206,7 @@ test("navigating between pages does not request the session again", async ({ pag
 test("a link preloaded on intent opens without a loading state", async ({ page }) => {
   await signIn(page, alto)
   // A fresh document, so no profile is cached yet.
-  await page.goto("/members")
+  await page.goto(tenorsDirectory)
   await expect(profileLink(page)).toBeVisible()
 
   const profilePath = `/api/v1/members/${tenor.id}`
