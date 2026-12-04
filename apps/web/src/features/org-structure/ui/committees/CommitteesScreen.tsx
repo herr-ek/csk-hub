@@ -101,6 +101,7 @@ export function CommitteesScreen({
             <Link
               to="/admin/committees"
               search={{ year }}
+              activeOptions={{ exact: true }}
               className="flex items-center gap-1 text-sm text-muted-foreground md:hidden"
             >
               <ChevronLeftIcon className="size-4" aria-hidden="true" />
