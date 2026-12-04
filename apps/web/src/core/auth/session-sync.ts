@@ -86,6 +86,11 @@ export function connectSessionSync({
   }
 }
 
+function requireSessionSync(sessionSync: SessionSync | undefined): SessionSync {
+  if (!sessionSync) throw new Error("The router provider must supply session sync.")
+  return sessionSync
+}
+
 /**
  * After signing in or out: reloads the session in this tab, tells the other open tabs to reload
  * theirs, drops the previous identity's reads, then replaces the current page with `href`. `href`
@@ -93,16 +98,17 @@ export function connectSessionSync({
  */
 export function useSessionChanged() {
   const router = useRouter()
+  const sessionSync = requireSessionSync(router.options.context.sessionSync)
   return useCallback(
     async (href: string) => {
-      await router.options.context.sessionSync.sessionChanged()
+      await sessionSync.sessionChanged()
       await router.navigate({ href, replace: true })
     },
-    [router]
+    [router, sessionSync]
   )
 }
 
 /** After a 401 you handle yourself or an account-status event: reloads the session and re-checks the current page's access. */
 export function useReauthenticate() {
-  return useRouter().options.context.sessionSync.reauthenticate
+  return requireSessionSync(useRouter().options.context.sessionSync).reauthenticate
 }

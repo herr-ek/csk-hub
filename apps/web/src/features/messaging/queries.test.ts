@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test"
 import { client } from "@csk-hub/api-client"
 import { InfiniteQueryObserver, QueryClient } from "@tanstack/react-query"
-import { conversationQuery, conversationsQueryKey } from "./queries"
+import { conversationQuery, conversationsQueryKey, refreshConversationMessages } from "./queries"
 
 const conversationId = "9d5c7a3e-0a51-4a0e-9b2b-4f7c8a2e1f10"
 /** The Conversation's history on the server, oldest first; a page holds the latest `pageSize` before `before`. */
@@ -116,6 +116,34 @@ test.each<{ arrived: number[]; loaded: number[]; hasOlder: boolean }>([
     const { data, hasNextPage } = observer.getCurrentResult()
     expect(sequences(data)).toEqual(loaded)
     expect(hasNextPage).toBe(hasOlder)
+  } finally {
+    unsubscribe()
+  }
+})
+
+test.each([
+  { arrived: [6], cursors: [null], expected: [2, 3, 4, 5, 6] },
+  { arrived: [6, 7, 8, 9, 10], cursors: [null, 9, 7], expected: [2, 3, 4, 5, 6, 7, 8, 9, 10] }
+])("a realtime refresh only requests the new Messages ($arrived)", async ({ arrived, cursors, expected }) => {
+  const queryClient = new QueryClient()
+  const observer = new InfiniteQueryObserver(queryClient, conversationQuery(conversationId))
+  const unsubscribe = observer.subscribe(() => {})
+  try {
+    await observer.refetch()
+    await observer.fetchNextPage()
+    requested.length = 0
+    history.push(...arrived)
+    const sequence = Math.max(...arrived)
+
+    await refreshConversationMessages(queryClient, conversationId, sequence)
+    await refreshConversationMessages(queryClient, conversationId, sequence)
+
+    const { data, hasNextPage } = observer.getCurrentResult()
+    expect(requested).toEqual([...cursors])
+    expect(sequences(data)).toEqual([...expected])
+    expect(data).toMatchObject({ newestSequence: sequence, readToken: `token-${sequence}` })
+    expect(hasNextPage).toBe(true)
+    expect(sequences((await observer.fetchNextPage()).data)).toEqual([1, ...expected])
   } finally {
     unsubscribe()
   }
