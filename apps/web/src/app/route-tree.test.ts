@@ -3,6 +3,7 @@ import { open, stat } from "node:fs/promises"
 import { join } from "node:path"
 import { Generator, getConfig } from "@tanstack/router-generator"
 
+// Keep the direct router-generator pin at the version used by router-plugin so the test and build agree.
 const root = join(import.meta.dir, "../..")
 
 /**
