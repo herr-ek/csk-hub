@@ -49,7 +49,8 @@ These casing rules govern file and directory names; keep ordinary JavaScript/Typ
 Link and navigate with TanStack Router's typed API, never with paths built from strings:
 `<Link to="/news/$postId" params={{ postId }}>`, `navigate({ to: "/members", search: { query } })`.
 Declare a route's search parameters with a zod `validateSearch` and read them with
-`Route.useSearch()`. The [web shell guide](../apps/web/src/app/README.md#links-navigation-and-search)
+`Route.useSearch()`. A path that must be text is checked with `satisfies RoutePath`. The shared
+`ROUTES` holds only the URLs the server sends to people (email, push, CLI). The [web shell guide](../apps/web/src/app/README.md#links-navigation-and-search)
 has the details.
 
 ### Database Migrations

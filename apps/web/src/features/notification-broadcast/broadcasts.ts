@@ -1,11 +1,10 @@
 import { type BroadcastResult, sendBroadcast } from "@csk-hub/api-client"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import { ApiRequestError, errorKind } from "@/core/api-client/result"
 
 type BroadcastOutcome = BroadcastResult | { success: false; error: "messageRequired" | "userRequired" }
 
 async function broadcast(message: string, userIds?: string[]): Promise<BroadcastOutcome> {
-  const { data, error, response } = await sendBroadcast({ client, body: { message, userIds } })
+  const { data, error, response } = await sendBroadcast({ body: { message, userIds } })
   if (data) return data
   const kind = errorKind(error)
   if (kind === "message-required") return { success: false, error: "messageRequired" }

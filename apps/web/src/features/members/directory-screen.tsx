@@ -2,7 +2,6 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { usePageTitle } from "@/core/navigation/page-title"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Input } from "@/shared/ui/base/input"
@@ -16,7 +15,6 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
     data: { items: members, query, page, totalPages, total }
   } = useSuspenseQuery(directoryQuery(search))
   const t = useTranslations("MemberProfiles")
-  usePageTitle(t("directoryTitle"))
   const pageSearch = (page: number) => ({ query: query || undefined, page })
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">

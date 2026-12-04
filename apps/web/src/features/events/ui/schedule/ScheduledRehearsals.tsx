@@ -3,7 +3,6 @@ import type { EventStatus } from "@csk-hub/shared/features/events/model"
 import { useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useOptimistic, useTransition } from "react"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import { sendCommand } from "@/core/api-client/command"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
@@ -98,7 +97,7 @@ function RehearsalRow({ row, locations }: { row: Row; locations: Location[] }) {
     startTransition(async () => {
       setLocationId(next)
       const { state } = await sendCommand(
-        setEventLocation({ client, path: { eventId: row.id }, body: { locationId: next || null } }),
+        setEventLocation({ path: { eventId: row.id }, body: { locationId: next || null } }),
         EVENT_COMMAND
       )
       if (state.status === "success") {

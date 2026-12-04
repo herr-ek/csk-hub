@@ -3,5 +3,5 @@ import { defineConfig } from "@hey-api/openapi-ts"
 export default defineConfig({
   input: "../../apps/api/openapi.json",
   output: "../../packages/api-client/src/generated",
-  plugins: ["@hey-api/client-fetch", "@hey-api/typescript", "@hey-api/sdk"]
+  plugins: [{ name: "@hey-api/client-fetch", includeInEntry: true }, "@hey-api/typescript", "@hey-api/sdk"]
 })

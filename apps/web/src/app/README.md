@@ -2,7 +2,7 @@
 
 The web app is a Vite React SPA (React Compiler, Tailwind) with TanStack Router and TanStack
 Query. This folder is its composition root: the router, the query client, the layouts, the error
-screens and the list of pages. Features own their screens and queries; this folder only mounts
+screens, the real-time read table and the list of pages. Features own their screens and queries; this folder only mounts
 them.
 
 | File | Holds |
@@ -12,7 +12,9 @@ them.
 | `routes/` | One file per page and layout, in TanStack Router's file-based routing. |
 | `routeTree.gen.ts` | The route tree, generated from `routes/`. Do not edit it. |
 | `pages.ts` | Shared loader helpers `load`, `requireCapability` and `parseUuid`. |
-| `AppLayouts.tsx` | The shell and public layouts, and the error, not-found and pending screens. |
+| `ErrorScreens.tsx` | The error, not-found, forbidden and pending screens, and `forbidden()`. |
+| `realtime-reads.ts` | `affectedReads`: the cached reads each real-time event kind changes. |
+| `SavedLocale.tsx` | Adopts the member's saved locale, in both layouts. |
 | `query-client.ts` | Cache defaults, and refused reads dropping their cached data. |
 | `screens/` | Public screens the shell owns itself. |
 
@@ -28,9 +30,10 @@ starting with `_` adds a layout without a URL segment:
 
 | Route | Holds |
 | --- | --- |
-| `__root.tsx` | The locale-prefix redirect and the session, for every route. |
-| `_app.tsx` | The signed-in shell. Signed-out callers go to sign-in. |
+| `__root.tsx` | The locale-prefix redirect, the session and the tab title, for every route. |
+| `_app.tsx` | The signed-in shell, with its unread badges. Signed-out callers go to sign-in. |
 | `_app/<area>/…` | Signed-in pages, such as `_app/news/$postId/index.tsx` for `/news/<id>`. |
+| `_app/<area>/route.tsx` | A section's breadcrumb, such as News above each Post. |
 | `_app/$.tsx` | "Page not found" for a path no page claims, inside the shell. |
 | `_app/admin/route.tsx` | Administration: "No access" for a non-Admin, inside the shell. |
 | `_app/admin/events/route.tsx` | Events administration, for Admins who may administer Events. |
@@ -39,7 +42,8 @@ starting with `_` adds a layout without a URL segment:
 
 A folder's `index.tsx` is the page at the folder's path. Use a folder with `index.tsx` instead of
 a file when a page has pages below it (`news/$postId/index.tsx` beside `news/$postId/edit.tsx`):
-a file named like a folder becomes that folder's layout.
+a file named like a folder becomes that folder's layout. A folder's `route.tsx` is also its layout,
+for options its pages share, such as a breadcrumb (`news/route.tsx`).
 
 ## Session and access
 
@@ -49,7 +53,7 @@ extends a session in use: API reads never extend it.
 
 `core/auth/session-sync.ts` owns what happens when the signed-in identity may have changed.
 `main.tsx` creates the query client and the router, then calls `connectSessionSync` once, and
-`RouterProvider` puts what it returns in the router context as `sessionSync`. From then on:
+`AppRouterProvider` puts what it returns in the router context as `sessionSync`. From then on:
 
 - a read on screen answering 401 (the query cache sees it) or a command answering 401 (any request
   but a GET, the API client sees it) reloads the session and rechecks the current route. A 401
@@ -102,7 +106,7 @@ Queries default to `staleTime: 0`, a 30-minute `gcTime` and no refetch on focus.
 renders its cached data at once and refreshes it in the background; the loading state shows only
 when nothing is cached. Links (TanStack Router's `Link`) load the destination's code and data on
 hover, focus or touch. Real-time events invalidate the queries they affect: add a
-feature's query keys to `affectedReads` in `AppLayouts.tsx` for the event kinds that change them
+feature's query keys to `affectedReads` in `realtime-reads.ts` for the event kinds that change them
 (see `apps/api/src/core/realtime/README.md`).
 
 The instant-navigation journeys in `e2e/navigation.e2e.ts` cover this, including Home reusing
@@ -112,18 +116,18 @@ the upcoming Events read and the unfiltered News feed when available.
 
 1. **Queries.** Put the page's query options in the feature's `queries.ts`, for example
    `features/members/queries.ts`, reading through `read(...)` from `core/api-client/result` and
-   the generated client with `browserApiClient`. Route files import them from there, so that the
-   screens stay in the chunk the router loads on demand; the architecture test allows importing a
-   feature's `queries` module from outside it.
+   the generated SDK functions, without passing a `client`. Route files import them from there, so
+   that the screens stay in the chunk the router loads on demand; the architecture test allows
+   importing a feature's `queries` module from outside it.
 2. **Screen.** Export the screen (and optionally a skeleton for its first load) from the feature's
    `index.ts`. Read the data with `useSuspenseQuery(sameQuery)`. Take required path parameters as
-   props. Set the tab title with `usePageTitle`. Start the main column with `PageBreadcrumb` for
-   pages in the menu hierarchy.
+   props. Start the main column with `PageBreadcrumb` for pages below a section; see
+   [Titles and breadcrumbs](#titles-and-breadcrumbs).
 3. **Route.** Add a file under `routes/` whose path is the page's URL, such as
    `routes/_app/news/$postId/index.tsx`, and run the dev server to add it to `routeTree.gen.ts`.
    Export `Route = createFileRoute(...)` with the `loader`, the screen as `component` and its
-   skeleton as `pendingComponent`. The Vite plugin splits the screen and skeleton into a chunk of
-   their own, loaded on demand. For a path parameter, read `Route.useParams()` in a small component
+   skeleton as `pendingComponent`, and title the page with `head`. The Vite plugin splits the
+   screen and skeleton into a chunk of their own, loaded on demand. For a path parameter, read `Route.useParams()` in a small component
    in the route file and pass it to the screen; see [a Post's page](routes/_app/news/$postId/index.tsx).
    For search parameters, see [Links, navigation and search](#links-navigation-and-search).
    `load` puts the queries in the cache, redirects on a 401 and renders the in-shell "Page not
@@ -134,10 +138,47 @@ the upcoming Events read and the unfiltered News feed when available.
    parameters are checked, so outsiders get the same answer for any ID. User IDs are Better
    Auth's own, not UUIDs.
 4. **Unread badge**, if the page has one: return the count from `useUnreadSources` in
-   `AppLayouts.tsx` under the destination's ID.
+   `routes/_app.tsx` under the destination's ID.
 5. **Journey.** Add a happy path and an invalid, expired or denied path to `e2e/` (see
    [`e2e/README.md`](../../../../e2e/README.md)), and extend the instant-navigation journeys when
    the page is a navigation destination.
+
+## Titles and breadcrumbs
+
+Each page titles the browser tab in its route's `head`, which `<HeadContent />` in `__root.tsx`
+renders. `pageTitle` (`core/navigation/page-title.ts`) formats it as "Page · CSK Hub"; a page
+without a `head`, or one that failed to load, keeps the root's "CSK Hub". `head` cannot use hooks,
+so it translates with the router context's `t`, which `AppRouterProvider` keeps in the active
+locale; changing the locale runs every `head` again:
+
+```ts
+export const Route = createFileRoute("/_app/news/")({
+  head: ({ match }) => pageTitle(match, match.context.t("Posts.title")),
+  // ...
+})
+```
+
+A page named by its data, such as a Post, returns the title from its `loader` and reads it in
+`head`. The loader translates with `context.t`, as it also runs again when the locale changes:
+
+```ts
+loader: async ({ context, location, params }) => {
+  const query = postQuery(params.postId)
+  await load(context, location, query)
+  return { title: context.queryClient.getQueryData(query.queryKey)?.title }
+},
+head: ({ match, loaderData }) => pageTitle(match, loaderData?.title),
+```
+
+The breadcrumb follows the route tree. A route names its place with `staticData: { crumb }`, a key
+of `Navigation.routes`; `PageBreadcrumb` links every matched route with a crumb, from the top
+section down (`breadcrumbTrail` in `core/navigation/breadcrumbs.ts`). Put a section's crumb in its
+folder's `route.tsx`, so every page below it shows it. A page named by its data passes its label to
+`PageBreadcrumb` as `current`; without it, the last crumb is the current page. When a page's
+breadcrumb should not follow its address, give the route `crumbParents`, the crumbs above it: the
+Event pages under `/admin/events` sit under Manage Events, and a Group's history returns them from
+its loader, as the Group's type decides which page manages it. `route-meta.test.ts` checks the
+trails and titles.
 
 ## Links, navigation and search
 
@@ -157,6 +198,12 @@ notification's link, or a page carrying a signed OAuth request. To hand a link t
 build it with `linkOptions({ to, ... })` and type the prop `LinkOptions`, as `PostForm`'s `cancel`
 and `YearStepper`'s `link` do. Read the current path with `useLocation({ select: (location) =>
 location.pathname })`.
+
+When a path must be text, such as a guard's `redirect({ href })` or the reset link the API emails,
+check it with `satisfies RoutePath` (`core/navigation/navigation-utils.ts`), so it still fails
+`bun typecheck` when the route moves. `ROUTES` in `@csk-hub/shared` lists only the URLs the server
+sends to people (email, push, CLI); the web app never imports it, and the architecture test checks
+that.
 
 Each route with search parameters declares them with a zod `validateSearch`. Build each parameter
 with `searchParam(schema)` or `firstSearchParam(schema)` from `core/navigation/search.ts`. A missing,
@@ -187,8 +234,8 @@ that request forward reads it whole with `useLocation({ select: (location) => lo
 
 ## Writes
 
-Call the generated client from the screen, with `browserApiClient`. For a command form, wrap the
-call in `runCommand` (`core/api-client/command.ts`), which returns the `CommandState` that
+Call the generated SDK functions from the screen, without passing a `client`. For a command form,
+wrap the call in `runCommand` (`core/api-client/command.ts`), which returns the `CommandState` that
 `CommandDialog` and the feature forms show; `sendCommand` also keeps what the call answered, and
 `useCommandAction` makes a form action that refreshes given reads after a success. Read submitted
 fields with `formText`, `formValue`, `formValues` and `formFlag` (`core/api-client/form.ts`). Map an API error code to copy with `errorKind`

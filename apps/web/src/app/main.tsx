@@ -1,12 +1,12 @@
 import "@fontsource-variable/inter"
 import "@fontsource-variable/geist-mono"
 import "./globals.css"
+import { client } from "@csk-hub/api-client"
 import { defaultLocale } from "@csk-hub/shared/core/i18n/locales"
 import { QueryClientProvider } from "@tanstack/react-query"
-import { RouterProvider } from "@tanstack/react-router"
 import { lazy, StrictMode, Suspense } from "react"
 import { createRoot } from "react-dom/client"
-import { browserApiClient } from "@/core/api-client/browser"
+import { configureBrowserApiClient } from "@/core/api-client/browser"
 import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { sessionQuery } from "@/core/auth/session"
 import { connectSessionSync } from "@/core/auth/session-sync"
@@ -14,7 +14,7 @@ import { applyDocumentLocale, I18nProvider, loadMessages } from "@/core/i18n/I18
 import { readBrowserLocaleCookie, writeBrowserLocaleCookie } from "@/core/i18n/locale-cookie"
 import { watchTheme } from "@/core/theme/theme"
 import { Toaster } from "@/shared/ui/base/toast"
-import { createAppRouter } from "./AppRouter"
+import { AppRouterProvider, createAppRouter } from "./AppRouter"
 import { createQueryClient } from "./query-client"
 import { registerServiceWorker } from "./service-worker"
 
@@ -23,9 +23,10 @@ const Analytics = import.meta.env.VERCEL_ANALYTICS
   ? lazy(() => import("@vercel/analytics/react").then((m) => ({ default: m.Analytics })))
   : () => null
 
+configureBrowserApiClient(client)
 const queryClient = createQueryClient()
 const router = createAppRouter(queryClient)
-const sessionSync = connectSessionSync({ queryClient, router, apiClient: browserApiClient })
+const sessionSync = connectSessionSync({ queryClient, router, apiClient: client })
 import.meta.hot?.dispose(sessionSync.disconnect)
 import.meta.hot?.dispose(watchTheme())
 
@@ -60,7 +61,7 @@ createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <I18nProvider initial={{ locale, messages }}>
-        <RouterProvider router={router} context={{ sessionSync }} />
+        <AppRouterProvider router={router} sessionSync={sessionSync} />
         <Toaster />
         <Suspense fallback={null}>
           <Analytics />

@@ -2,7 +2,6 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ArrowLeft } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { usePageTitle } from "@/core/navigation/page-title"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { profileEditorQuery } from "../queries"
 import { EditProfileForm } from "./form"
@@ -10,7 +9,6 @@ import { EditProfileForm } from "./form"
 export function EditProfileScreen({ memberId }: { memberId: string }) {
   const { data: voices } = useSuspenseQuery(profileEditorQuery(memberId))
   const t = useTranslations("MemberProfiles")
-  usePageTitle(t("editProfile"))
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8 sm:px-6">
       <Link to="/me" className="flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground">

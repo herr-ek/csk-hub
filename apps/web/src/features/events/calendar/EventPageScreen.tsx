@@ -4,7 +4,6 @@ import { Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
-import { usePageTitle } from "@/core/navigation/page-title"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/content-page"
@@ -25,14 +24,13 @@ import { ResponseBar } from "./ResponseBar"
 export function EventPageScreen({ eventId }: { eventId: string }) {
   const { data: page } = useSuspenseQuery(eventPageQuery(eventId))
   const t = useTranslations("Events.calendar.page")
-  usePageTitle(page.title)
 
   return (
     <ContentPage>
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Lets a long title truncate instead of pushing the edit link off the row. */}
         <div className="min-w-0">
-          <PageBreadcrumb route="events" current={page.title} />
+          <PageBreadcrumb current={page.title} />
         </div>
         {page.permissions.manage ? (
           <Link
@@ -236,7 +234,7 @@ function useAudienceDescription(targets: EventPage["targets"]) {
 export function EventPageScreenSkeleton() {
   return (
     <ContentPage busy>
-      <PageBreadcrumb route="events" current={<Skeleton className="h-4 w-32" />} />
+      <PageBreadcrumb current={<Skeleton className="h-4 w-32" />} />
       <div className="flex flex-col gap-4">
         <Skeleton className="h-8 w-2/3" />
         <Skeleton className="h-5 w-24" />

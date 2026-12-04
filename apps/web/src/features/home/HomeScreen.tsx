@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { useSession } from "@/core/auth/session"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { usePageTitle } from "@/core/navigation/page-title"
 import { ComingUpCard, NextEventCard } from "@/features/events"
 import { LatestPostsCard } from "@/features/posts"
 import { ContentPage } from "@/shared/layouts/content-page"
@@ -12,7 +11,6 @@ const WIDE = "md:col-span-2"
 
 export function HomeScreen() {
   const info = useTranslations("Public.info")
-  usePageTitle()
 
   return (
     <ContentPage>

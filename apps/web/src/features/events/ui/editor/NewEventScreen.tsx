@@ -2,10 +2,8 @@ import { createEvent, type EventForm as EventFormBody } from "@csk-hub/api-clien
 import { DEFAULT_PARTICIPATION_MODE, EVENT_TYPES, type EventType } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { linkOptions, useNavigate } from "@tanstack/react-router"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
-import { usePageTitle } from "@/core/navigation/page-title"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { eventFormOptionsQuery } from "../../queries"
 import { useEventAction } from "../commands"
@@ -19,9 +17,8 @@ export function NewEventScreen() {
   const { data: options } = useSuspenseQuery(eventFormOptionsQuery)
   const t = useTranslations("Events")
   const navigate = useNavigate()
-  usePageTitle(t("newPage.title"))
   const action = useEventAction(
-    (formData) => createEvent({ client, body: readEventForm(formData) as EventFormBody }),
+    (formData) => createEvent({ body: readEventForm(formData) as EventFormBody }),
     (created) => {
       if (created) void navigate({ to: "/events/manage/$eventId", params: { eventId: created.id } })
     }
@@ -30,7 +27,7 @@ export function NewEventScreen() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-col gap-2">
-        <PageBreadcrumb route="eventsNew" />
+        <PageBreadcrumb />
         <h1 className="font-heading text-2xl font-semibold">{t("newPage.title")}</h1>
         <p className="text-sm text-muted-foreground">{t("newPage.description")}</p>
       </div>
@@ -51,7 +48,7 @@ export function NewEventScreenSkeleton() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
       <div className="flex flex-col gap-2">
-        <PageBreadcrumb route="eventsNew" />
+        <PageBreadcrumb />
         <h1 className="font-heading text-2xl font-semibold">{t("newPage.title")}</h1>
       </div>
       <FormSkeleton />
