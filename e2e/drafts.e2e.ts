@@ -17,8 +17,8 @@ for (const [form, path] of [
     const origin = new URL(page.url()).origin
 
     async function switchAccount(email: string) {
-      // Replace the session while the editor stays open, as a sign-in in another tab can do.
-      expect((await page.request.post("/api/auth/sign-out", { headers: { origin } })).ok()).toBe(true)
+      // Replace the session while the editor stays open, as a sign-in in another tab can do. No
+      // sign-out first: the open real-time stream would see the session end and leave the editor.
       expect(
         (
           await page.request.post("/api/auth/sign-in/email", {

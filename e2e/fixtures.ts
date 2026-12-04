@@ -14,7 +14,27 @@ export const E2E_OIDC_REDIRECT_URI = "https://oidc-client.example.test/callback"
 
 export type E2EUser = { id: string; email: string; name: string; username: string }
 
-/** Users and clients the runner seeds into the journey database. */
+/**
+ * How many Playwright workers run the journeys: `bun run e2e --workers=N` (or `-j N`) overrides
+ * it. The stack keeps one, because its sign-in rate limits count every worker's sign-ins together.
+ */
+export function e2eWorkers(args: string[], stack: boolean) {
+  for (const [index, arg] of args.entries()) {
+    const value =
+      arg.match(/^(?:--workers|-j)=(.+)$/)?.[1] ?? (["--workers", "-j"].includes(arg) ? args[index + 1] : undefined)
+    if (value) {
+      const workers = Number(value)
+      if (!Number.isInteger(workers) || workers < 1) throw new Error(`Give --workers a whole number, not ${value}.`)
+      return workers
+    }
+  }
+  return stack ? 1 : 4
+}
+
+/**
+ * Users and clients the runner seeds into the journey database, one set per worker: journeys in
+ * different workers never sign in as the same User, so unread counts and feeds stay their own.
+ */
 export type E2EFixtures = {
   /** An ordinary member. */
   alto: E2EUser
