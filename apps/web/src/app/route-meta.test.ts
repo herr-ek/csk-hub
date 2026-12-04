@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import type { Locale } from "@csk-hub/shared/core/i18n/locales"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { QueryClient } from "@tanstack/react-query"
 import { createMemoryHistory } from "@tanstack/react-router"
 import { registerDom } from "@test/dom"
@@ -128,4 +129,8 @@ describe("breadcrumbs", () => {
     const page = { ...matches.at(-1), loaderData: { crumbParents: choirsAdmin } }
     expect(breadcrumbTrail([...matches.slice(0, -1), page] as typeof matches)).toEqual(choirsAdmin)
   })
+})
+
+test.each(Object.entries(ROUTES))("the server's %s link points to a registered route", (_name, path) => {
+  expect(Object.keys(router().routesByPath)).toContain(path)
 })
