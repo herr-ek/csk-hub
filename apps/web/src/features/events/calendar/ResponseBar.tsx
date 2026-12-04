@@ -1,12 +1,11 @@
-import { respondToEvent } from "@csk-hub/api-client"
 import { LONG_TEXT_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH } from "@csk-hub/shared/features/events/limits"
 import type { ParticipationMode, RsvpAnswer } from "@csk-hub/shared/features/events/model"
+import { useMutation } from "@tanstack/react-query"
 import { Check, CircleHelp, X } from "lucide-react"
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
-import { type ReactElement, startTransition, useActionState, useEffect, useId, useRef, useState } from "react"
-import { formText, formValue } from "@/core/api-client/form"
+import { type ReactElement, useId, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { IDLE } from "@/shared/forms/command-state"
+import { commandState } from "@/shared/forms/command-state"
 import { InputField, SelectField } from "@/shared/forms/fields"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
@@ -14,31 +13,9 @@ import { Field, FieldError, FieldLabel } from "@/shared/ui/base/field"
 import { Textarea } from "@/shared/ui/base/textarea"
 import { toast } from "@/shared/ui/base/toast"
 import { cn } from "@/shared/utils"
-import { useEventAction } from "../ui/commands"
+import { OTHER_REASON, respondMutation } from "../mutations"
 import { EventCommandDialog } from "../ui/EventCommandDialog"
 import { useEventErrorMessage } from "../ui/errors"
-
-/** The reason picker's value for the User's own words. */
-const OTHER_REASON = "other"
-
-/**
- * The signed-in User's Response from the answer buttons or the dialog. The picker holds a preset
- * reason's id, "other" for the User's own words, or nothing.
- */
-function useRespondAction() {
-  return useEventAction((formData) => {
-    const reason = formValue(formData, "reason")
-    return respondToEvent({
-      path: { eventId: formText(formData, "eventId") },
-      body: {
-        answer: formText(formData, "answer") as RsvpAnswer,
-        comment: formValue(formData, "comment"),
-        absenceReasonId: reason === OTHER_REASON ? undefined : reason,
-        reasonText: reason === OTHER_REASON ? formValue(formData, "reasonText") : undefined
-      }
-    })
-  })
-}
 
 type OwnResponse = {
   answer: RsvpAnswer
@@ -89,8 +66,9 @@ export function ResponseBar({
   const answers = useTranslations("Events.answers")
   const common = useTranslations("Common")
   const errorMessage = useEventErrorMessage()
-  const [state, formAction, pending] = useActionState(useRespondAction(), IDLE)
-  const handled = useRef<number | null>(null)
+  const respond = useMutation(respondMutation)
+  const state = commandState(respond)
+  const pending = respond.isPending
   const [changing, setChanging] = useState(false)
 
   // A newly saved answer, from a button or the dialog, ends the change.
@@ -101,19 +79,13 @@ export function ResponseBar({
     setChanging(false)
   }
 
-  useEffect(() => {
-    if (state.status !== "success" || handled.current === state.completedAt) return
-    handled.current = state.completedAt
-    toast.add({ type: "success", title: t("saved") })
-  }, [state, t])
-
   // Changing the answer keeps the comment; a reason goes only with No, so it is dropped.
   function answer(value: "Yes" | "Maybe") {
     const data = new FormData()
     data.set("eventId", eventId)
     data.set("answer", value)
     if (own?.comment) data.set("comment", own.comment)
-    startTransition(() => formAction(data))
+    respond.mutate(data, { onSuccess: () => toast.add({ type: "success", title: t("saved") }) })
   }
 
   const option = (value: RsvpAnswer) => {
@@ -228,13 +200,12 @@ function ResponseDialog({
   trigger: ReactElement
 }) {
   const t = useTranslations("Events.respond")
-  const action = useRespondAction()
   return (
     <EventCommandDialog
       trigger={trigger}
       title={title}
       description={t("privacy")}
-      action={action}
+      mutation={respondMutation}
       submitLabel={t("save")}
       successMessage={t("saved")}
     >

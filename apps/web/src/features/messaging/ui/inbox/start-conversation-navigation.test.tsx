@@ -47,9 +47,21 @@ mock.module("../member-selection", () => ({
     </>
   )
 }))
-const { StartConversationDialog } = await import("./start-conversation-dialog")
+const { StartConversationDialog: Dialog } = await import("./start-conversation-dialog")
+const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query")
+
+function StartConversationDialog(props: Parameters<typeof Dialog>[0]) {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <Dialog {...props} />
+    </QueryClientProvider>
+  )
+}
+
+let queryClient = new QueryClient()
 
 beforeEach(() => {
+  queryClient = new QueryClient()
   navigate.mockClear()
   startConversation.mockClear()
 })

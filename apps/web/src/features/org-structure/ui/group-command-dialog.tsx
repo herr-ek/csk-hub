@@ -2,12 +2,12 @@ import { useTranslations } from "@/core/i18n/translations"
 import type { GroupCommandError } from "@/features/org-structure/ui/command-state"
 import { CommandDialog, type CommandDialogProps } from "@/shared/forms/CommandDialog"
 
-type GroupCommandDialogProps = Omit<
-  CommandDialogProps<GroupCommandError>,
+type GroupCommandDialogProps<Data> = Omit<
+  CommandDialogProps<GroupCommandError, Data>,
   "pendingLabel" | "cancelLabel" | "successMessage" | "errorMessage"
 >
 
-export function GroupCommandDialog(props: GroupCommandDialogProps) {
+export function GroupCommandDialog<Data>(props: GroupCommandDialogProps<Data>) {
   const t = useTranslations("Groups")
   const common = useTranslations("Common")
   const errorMessage = useCommandErrorMessage()

@@ -1,51 +1,24 @@
-import { updateProfile } from "@csk-hub/api-client"
 import { VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
-import { useQueryClient } from "@tanstack/react-query"
+import { useMutation } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { type FormEvent, useState, useTransition } from "react"
+import { type FormEvent, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Checkbox } from "@/shared/ui/base/checkbox"
-import { membersQueryKey } from "../queries"
-
-type SaveState =
-  | { status: "idle" }
-  | { status: "success"; voices: VoiceDivision[] }
-  | { status: "error"; error: "sign-in-required" | "invalid-voices" | "unexpected" }
-
-async function saveVoices(memberId: string, voices: VoiceDivision[]): Promise<SaveState> {
-  try {
-    const { data, response } = await updateProfile({
-      path: { memberId },
-      body: { voices }
-    })
-    if (data) return { status: "success", voices: data.voices }
-    // A 401 also reloads the session, which takes the member to sign-in.
-    if (response?.status === 401) return { status: "error", error: "sign-in-required" }
-    if (response?.status === 400) return { status: "error", error: "invalid-voices" }
-    return { status: "error", error: "unexpected" }
-  } catch {
-    return { status: "error", error: "unexpected" }
-  }
-}
+import { saveVoicesMutation } from "../mutations"
 
 export function EditProfileForm({ memberId, initialVoices }: { memberId: string; initialVoices: VoiceDivision[] }) {
   const t = useTranslations("MemberProfiles")
-  const queryClient = useQueryClient()
   const [voices, setVoices] = useState(initialVoices)
-  const [state, setState] = useState<SaveState>({ status: "idle" })
-  const [pending, startTransition] = useTransition()
-  const savedVoices = state.status === "success" ? state.voices : initialVoices
+  const save = useMutation(saveVoicesMutation)
+  const pending = save.isPending
+  const savedVoices = save.data?.voices ?? initialVoices
   const changed = voices.length !== savedVoices.length || voices.some((voice) => !savedVoices.includes(voice))
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    startTransition(async () => {
-      const result = await saveVoices(memberId, voices)
-      setState(result)
-      if (result.status === "success") await queryClient.invalidateQueries({ queryKey: membersQueryKey })
-    })
+    save.mutate({ memberId, voices })
   }
 
   return (
@@ -83,12 +56,12 @@ export function EditProfileForm({ memberId, initialVoices }: { memberId: string;
           </fieldset>
         </CardContent>
       </Card>
-      {state.status === "error" ? (
+      {save.error ? (
         <p className="text-sm text-destructive" role="alert">
-          {t(`editErrors.${state.error}`)}
+          {t(`editErrors.${save.error.kind}`)}
         </p>
       ) : null}
-      {state.status === "success" && !changed ? (
+      {save.isSuccess && !changed ? (
         <p className="text-sm" role="status">
           {t("profileSaved")}
         </p>

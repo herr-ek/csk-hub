@@ -1,12 +1,12 @@
 import { minPasswordLength } from "@csk-hub/shared/shared/schemas"
+import { useMutation } from "@tanstack/react-query"
 import { getRouteApi, Link } from "@tanstack/react-router"
-import { useActionState, useEffect } from "react"
 import { useSessionChanged } from "@/core/auth/session-sync"
 import { useTranslations } from "@/core/i18n/translations"
 import { InputField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
 import { FieldError, FieldGroup } from "@/shared/ui/base/field"
-import { type ActivationState, activateAccount } from "./activate"
+import { activateAccountMutation } from "./mutations"
 
 const activateRoute = getRouteApi("/_public/activate")
 
@@ -14,21 +14,25 @@ export function ActivationForm() {
   const t = useTranslations("Public.activation")
   const sessionChanged = useSessionChanged()
   const { error } = activateRoute.useSearch()
-  const [state, action, pending] = useActionState<ActivationState, FormData>(activateAccount, { status: "idle" })
-  const invalidLink = (state.status === "error" && state.kind === "invalid-link") || error === "INVALID_TOKEN"
+  const activate = useMutation(activateAccountMutation)
+  const failure = activate.error?.kind
+  const invalidLink = failure === "invalid-link" || error === "INVALID_TOKEN"
 
-  useEffect(() => {
-    if (state.status === "success") void sessionChanged(state.redirectTo)
-  }, [sessionChanged, state])
+  // Settles with the mutation, so React resets the fields afterwards, as for any form action.
+  async function submit(formData: FormData) {
+    await activate
+      .mutateAsync(formData, { onSuccess: (redirectTo) => void sessionChanged(redirectTo) })
+      .catch(() => undefined)
+  }
 
-  if (state.status === "success")
+  if (activate.isSuccess)
     return (
       <>
         <header>
           <h1 className="text-2xl font-semibold">{t("completeTitle")}</h1>
           <p>{t("completeDescription")}</p>
         </header>
-        <Link className="underline" to={state.redirectTo}>
+        <Link className="underline" to={activate.data}>
           {t("continue")}
         </Link>
       </>
@@ -48,7 +52,7 @@ export function ActivationForm() {
           </Link>
         </div>
       ) : (
-        <form action={action} className="space-y-4">
+        <form action={submit} className="space-y-4">
           <FieldGroup>
             <InputField
               label={t("password")}
@@ -65,15 +69,15 @@ export function ActivationForm() {
               minLength={minPasswordLength}
             />
             <FieldError>
-              {state.status === "error"
-                ? state.kind === "password-too-short"
-                  ? t("errors.password-too-short", { count: minPasswordLength })
-                  : t(`errors.${state.kind}`)
-                : undefined}
+              {failure === "password-too-short"
+                ? t("errors.password-too-short", { count: minPasswordLength })
+                : failure
+                  ? t(`errors.${failure}`)
+                  : undefined}
             </FieldError>
           </FieldGroup>
-          <Button type="submit" disabled={pending}>
-            {pending ? t("submitting") : t("submit")}
+          <Button type="submit" disabled={activate.isPending}>
+            {activate.isPending ? t("submitting") : t("submit")}
           </Button>
         </form>
       )}

@@ -1,7 +1,7 @@
 import type { BroadcastRecipients } from "@csk-hub/api-client"
 import { useDebouncedValue } from "@tanstack/react-pacer/debouncer"
-import { useQuery } from "@tanstack/react-query"
-import { useState, useTransition } from "react"
+import { useMutation, useQuery } from "@tanstack/react-query"
+import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
@@ -17,7 +17,7 @@ import {
   ComboboxValue
 } from "@/shared/ui/base/combobox"
 import { Textarea } from "@/shared/ui/base/textarea"
-import { sendTestNotificationToUsers } from "./broadcasts"
+import { broadcastMutation } from "./mutations"
 import { type NotificationFeedback, NotificationFeedbackMessage } from "./notification-feedback"
 import { broadcastRecipientsQuery } from "./queries"
 
@@ -34,7 +34,8 @@ export function SendToSelectedUsersCard() {
   const requiresPush = recipients.data?.requiresPush ?? false
   const [selectedUsers, setSelectedUsers] = useState<NotificationRecipient[]>([])
   const selectedUserIds = selectedUsers.map((user) => user.id)
-  const [isPending, startTransition] = useTransition()
+  const broadcast = useMutation(broadcastMutation)
+  const isPending = broadcast.isPending
 
   function changeSelection(ids: string[]) {
     setSelectedUsers(
@@ -48,26 +49,27 @@ export function SendToSelectedUsersCard() {
   function sendToSelectedUsers() {
     if (selectedUserIds.length === 0) return
     setFeedback(null)
-    startTransition(async () => {
-      try {
-        const result = await sendTestNotificationToUsers(selectedUserIds, message)
-        setFeedback({
-          success: result.success,
-          message: result.success
-            ? result.delivery === "queued"
-              ? t("queued", { count: result.queued })
-              : t("sentToSelected", {
-                  accepted: result.accepted,
-                  attempted: result.accepted + result.failed,
-                  failed: result.failed
-                })
-            : t(result.error)
-        })
-        if (result.success) setMessage("")
-      } catch {
-        setFeedback({ success: false, message: t("sendSelectedFailed") })
+    broadcast.mutate(
+      { message, userIds: selectedUserIds },
+      {
+        onSuccess: (result) => {
+          setFeedback({
+            success: result.success,
+            message: result.success
+              ? result.delivery === "queued"
+                ? t("queued", { count: result.queued })
+                : t("sentToSelected", {
+                    accepted: result.accepted,
+                    attempted: result.accepted + result.failed,
+                    failed: result.failed
+                  })
+              : t(result.error)
+          })
+          if (result.success) setMessage("")
+        },
+        onError: () => setFeedback({ success: false, message: t("sendSelectedFailed") })
       }
-    })
+    )
   }
 
   return (

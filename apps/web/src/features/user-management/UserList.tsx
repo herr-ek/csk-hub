@@ -1,4 +1,3 @@
-import type { AdministeredUser } from "@csk-hub/api-client"
 import { app } from "@csk-hub/shared/core/config/app"
 import { parseRoles, USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { CheckIcon, TriangleAlertIcon } from "lucide-react"
@@ -8,12 +7,12 @@ import { Badge } from "@/shared/ui/base/badge"
 import { Input } from "@/shared/ui/base/input"
 import { NativeSelect, NativeSelectOption } from "@/shared/ui/base/native-select"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/base/table"
+import type { UserListItem } from "./queries"
 import { UserActions } from "./UserActions"
 
 type UserStatusFilter = "active" | "inactive" | "all"
 
 /** A row of the user list: an administered User with their join date parsed. */
-export type UserListItem = Omit<AdministeredUser, "createdAt"> & { createdAt: Date }
 
 function roleLabel(role: UserListItem["role"]) {
   return parseRoles(role)

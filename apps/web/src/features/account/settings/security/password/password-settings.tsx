@@ -1,8 +1,8 @@
 import { minPasswordLength } from "@csk-hub/shared/shared/schemas"
 import { type AnyFieldApi, useForm, useSelector } from "@tanstack/react-form"
+import { useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import type z from "zod"
-import { useRefreshReads } from "@/core/api-client/refresh"
 import { authClient } from "@/core/auth/auth-client"
 import { useTranslations } from "@/core/i18n/translations"
 import { InputField } from "@/shared/forms/fields"
@@ -11,11 +11,12 @@ import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { FieldGroup } from "@/shared/ui/base/field"
 import { toast } from "@/shared/ui/base/toast"
+import { accountSessionQuery } from "../../queries"
 import { changePasswordSchema } from "./schemas"
 
 export function PasswordSettings() {
   const t = useTranslations("AccountSettings")
-  const refreshReads = useRefreshReads()
+  const queryClient = useQueryClient()
   const [message, setMessage] = useState<string | null>(null)
   const submissionInProgress = useRef(false)
 
@@ -33,9 +34,9 @@ export function PasswordSettings() {
       try {
         await authClient.getSession()
       } catch {
-        // Refresh the settings' own reads below even if the client refresh fails.
+        // Refresh the settings' own read below even if the client refresh fails.
       }
-      refreshReads()
+      void queryClient.invalidateQueries({ queryKey: accountSessionQuery.queryKey })
       toast.add({ type: "error", title: t("passwordChangeUnconfirmed") })
       return
     }

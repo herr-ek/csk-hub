@@ -3,19 +3,18 @@ import type { ReactElement } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { InputField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
-import { sendArchiveGroup, sendCreateOtherGroup, sendRenameGroup, useOrganisationAction } from "../commands"
+import { archiveGroupMutation, createOtherGroupMutation, renameGroupMutation } from "../../mutations"
 import { GroupCommandDialog } from "../group-command-dialog"
 
 export function CreateOtherGroupDialog({ trigger }: { trigger: ReactElement }) {
   const t = useTranslations("OrgAdmin.committees")
   const groups = useTranslations("Groups")
-  const action = useOrganisationAction(sendCreateOtherGroup)
   return (
     <GroupCommandDialog
       trigger={trigger}
       title={t("create")}
       description={t("createDescription")}
-      action={action}
+      mutation={createOtherGroupMutation}
       submitLabel={groups("create")}
     >
       <InputField label={groups("name")} name="name" maxLength={NAME_MAX_LENGTH} required />
@@ -25,8 +24,6 @@ export function CreateOtherGroupDialog({ trigger }: { trigger: ReactElement }) {
 
 export function GroupNameActions({ groupId, name }: { groupId: string; name: string }) {
   const t = useTranslations("Groups")
-  const rename = useOrganisationAction(sendRenameGroup)
-  const archive = useOrganisationAction(sendArchiveGroup)
   return (
     <>
       <GroupCommandDialog
@@ -36,7 +33,7 @@ export function GroupNameActions({ groupId, name }: { groupId: string; name: str
           </Button>
         }
         title={t("renameTitle", { name })}
-        action={rename}
+        mutation={renameGroupMutation}
         submitLabel={t("rename")}
       >
         <input type="hidden" name="groupId" value={groupId} />
@@ -50,7 +47,7 @@ export function GroupNameActions({ groupId, name }: { groupId: string; name: str
         }
         title={t("archiveTitle", { name })}
         description={t("archiveDescription")}
-        action={archive}
+        mutation={archiveGroupMutation}
         submitLabel={t("archive")}
         destructive
       >

@@ -13,7 +13,7 @@ import { type ReactElement, useState } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { DateField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
-import { sendFillPosition, sendVacatePosition, useOrganisationAction } from "../commands"
+import { fillPositionMutation, vacatePositionMutation } from "../../mutations"
 import { DatesField } from "../DatesField"
 import { GroupCommandDialog } from "../group-command-dialog"
 import { usePeople } from "../PeopleContext"
@@ -60,7 +60,6 @@ export function FillPositionDialog({
   const replaced = current ?? (start > today ? planned[0] : undefined)
   const bounds = slot.organisationYear === null ? null : organisationYearPeriod(slot.organisationYear)
   const longDate = (date: string) => format.dateTime(new Date(`${date}T12:00:00Z`), { dateStyle: "long" })
-  const action = useOrganisationAction(sendFillPosition)
 
   return (
     <GroupCommandDialog
@@ -73,7 +72,7 @@ export function FillPositionDialog({
             ? t("replaceDescription", { name: replaced.name })
             : t("appointDescription")
       }
-      action={action}
+      mutation={fillPositionMutation}
       submitLabel={start > today ? t("plan") : replaced ? t("replace") : t("appoint")}
     >
       <input type="hidden" name="positionCode" value={slot.positionCode} />
@@ -128,7 +127,6 @@ export function VacatePositionDialog({ slot, holder }: { slot: PositionSlot; hol
   const positionName = usePositionName()
   const { today } = usePeople()
   const notBegun = holder.startDate >= today
-  const action = useOrganisationAction(sendVacatePosition)
   return (
     <GroupCommandDialog
       trigger={
@@ -137,7 +135,7 @@ export function VacatePositionDialog({ slot, holder }: { slot: PositionSlot; hol
         </Button>
       }
       title={t(notBegun ? "clearPlanTitle" : "leaveVacantTitle", { name: holder.name, position: positionName(slot) })}
-      action={action}
+      mutation={vacatePositionMutation}
       submitLabel={notBegun ? t("clearPlan") : t("leaveVacant")}
       destructive
     >

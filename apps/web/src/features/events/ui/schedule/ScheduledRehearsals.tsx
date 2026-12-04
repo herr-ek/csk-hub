@@ -1,20 +1,20 @@
-import { setEventLocation } from "@csk-hub/api-client"
 import type { EventStatus } from "@csk-hub/shared/features/events/model"
-import { useQueryClient } from "@tanstack/react-query"
+import { useMutation } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { useOptimistic, useTransition } from "react"
-import { sendCommand } from "@/core/api-client/command"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import { Card } from "@/shared/ui/base/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/base/select"
 import { toast } from "@/shared/ui/base/toast"
 import { cn } from "@/shared/utils"
-import { eventsQueryKey } from "../../queries"
-import { EVENT_COMMAND } from "../commands"
+import {
+  changeEventStatusMutation,
+  deleteEventMutation,
+  publishRehearsalDraftsMutation,
+  setEventLocationMutation
+} from "../../mutations"
 import { EventCommandDialog } from "../EventCommandDialog"
 import { useEventErrorMessage } from "../errors"
-import { useChangeEventStatus, useDeleteEvent, usePublishRehearsalDrafts } from "../event-commands"
 import { StatusBadge } from "../StatusBadge"
 
 type Row = {
@@ -40,7 +40,6 @@ export function ScheduledRehearsals({
   when: "upcoming" | "past"
 }) {
   const t = useTranslations("Events.schedule")
-  const publish = usePublishRehearsalDrafts()
   const drafts = rehearsals.filter(({ status }) => status === "Draft")
 
   if (rehearsals.length === 0) {
@@ -55,7 +54,7 @@ export function ScheduledRehearsals({
             trigger={<Button type="button">{t("publish.button", { count: drafts.length })}</Button>}
             title={t("publish.title")}
             description={t("publish.explanation", { count: drafts.length })}
-            action={publish}
+            mutation={publishRehearsalDraftsMutation}
             submitLabel={t("publish.button", { count: drafts.length })}
             successMessage={t("publish.done")}
           >
@@ -78,12 +77,10 @@ function RehearsalRow({ row, locations }: { row: Row; locations: Location[] }) {
   const t = useTranslations("Events.schedule.list")
   const lifecycle = useTranslations("Events.lifecycle")
   const errorMessage = useEventErrorMessage()
-  const queryClient = useQueryClient()
-  const changeStatus = useChangeEventStatus()
-  // Stays on the schedule, unlike the Event page's delete.
-  const deleteRehearsal = useDeleteEvent()
-  const [pending, startTransition] = useTransition()
-  const [locationId, setLocationId] = useOptimistic(row.locationId ?? "")
+  const saveLocation = useMutation(setEventLocationMutation)
+  const pending = saveLocation.isPending
+  // The choice shows until the saved one arrives; a failed save falls back to the saved one.
+  const locationId = pending ? saveLocation.variables.locationId : (row.locationId ?? "")
   // Archived Locations are offered only to the Rehearsal that already has one.
   const options = [
     { value: "", label: t("noLocation") },
@@ -94,18 +91,13 @@ function RehearsalRow({ row, locations }: { row: Row; locations: Location[] }) {
   const cancelled = row.status === "Cancelled"
 
   const changeLocation = (next: string) => {
-    startTransition(async () => {
-      setLocationId(next)
-      const { state } = await sendCommand(
-        setEventLocation({ path: { eventId: row.id }, body: { locationId: next || null } }),
-        EVENT_COMMAND
-      )
-      if (state.status === "success") {
-        // Refreshed inside the transition, so the optimistic choice holds until the saved one arrives.
-        await queryClient.invalidateQueries({ queryKey: eventsQueryKey })
-        toast.add({ type: "success", title: t("locationSaved") })
-      } else if (state.status === "error") toast.add({ type: "error", title: errorMessage(state.error) })
-    })
+    saveLocation.mutate(
+      { eventId: row.id, locationId: next },
+      {
+        onSuccess: () => toast.add({ type: "success", title: t("locationSaved") }),
+        onError: (error) => toast.add({ type: "error", title: errorMessage(error.kind) })
+      }
+    )
   }
 
   return (
@@ -154,7 +146,7 @@ function RehearsalRow({ row, locations }: { row: Row; locations: Location[] }) {
             }
             title={lifecycle("cancelTitle", { title: row.title })}
             description={lifecycle("cancelExplanation")}
-            action={changeStatus}
+            mutation={changeEventStatusMutation}
             submitLabel={lifecycle("cancel")}
             successMessage={lifecycle("cancelDone")}
             destructive
@@ -178,7 +170,7 @@ function RehearsalRow({ row, locations }: { row: Row; locations: Location[] }) {
                 <span className="mt-2 block font-medium">{lifecycle("deleteNothingRecorded")}</span>
               </>
             }
-            action={deleteRehearsal}
+            mutation={deleteEventMutation}
             submitLabel={lifecycle("delete")}
             successMessage={lifecycle("deleteDone")}
             destructive

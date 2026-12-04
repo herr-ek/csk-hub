@@ -19,22 +19,30 @@ import {
 } from "@csk-hub/api-client"
 import { type GroupType, ORG_STRUCTURE_VIOLATIONS, type PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
-import { useCommandAction } from "@/core/api-client/command"
+import { mutationOptions } from "@tanstack/react-query"
+import { command } from "@/core/api-client/command"
 import { formFlag, formText, formValue, formValues } from "@/core/api-client/form"
 import type { ApiResult } from "@/core/api-client/result"
 import { membersQueryKey } from "@/features/members/queries"
-import { organisationQueryKey } from "../queries"
+import type { CommandError } from "@/shared/forms/command-state"
+import { organisationQueryKey } from "./queries"
+import type { GroupCommandError } from "./ui/command-state"
 
 /**
- * An action that sends its input, a dialog's form unless it says otherwise, through the API and
+ * A write that sends its input, a dialog's form unless it says otherwise, through the API and
  * reports it as the dialogs show it. After a change, every organisation read and the member
- * profiles, which show placements, refresh.
+ * profiles, which show placements, refresh. The refresh is not awaited: the dialog reports its
+ * success before the refreshed reads re-render the page, which may replace the dialog itself.
  */
-export function useOrganisationAction<Input = FormData>(send: (input: Input) => Promise<ApiResult<unknown>>) {
-  return useCommandAction(send, { kinds: ORG_STRUCTURE_VIOLATIONS, invalidate: ORGANISATION_READS })
+function organisationMutation<Input = FormData>(send: (input: Input) => Promise<ApiResult<unknown>>) {
+  return mutationOptions<unknown, CommandError<GroupCommandError>, Input>({
+    mutationFn: (input) => command(send(input), { kinds: ORG_STRUCTURE_VIOLATIONS }),
+    onSuccess: (_data, _input, _context, { client }) => {
+      void client.invalidateQueries({ queryKey: organisationQueryKey })
+      void client.invalidateQueries({ queryKey: membersQueryKey })
+    }
+  })
 }
-
-const ORGANISATION_READS = [organisationQueryKey, membersQueryKey]
 
 /** A field the command requires; a blank one travels empty, so the API refuses it as invalid. */
 function text(formData: FormData, name: string) {
@@ -55,7 +63,7 @@ function endsAppointments(formData: FormData) {
   return formFlag(formData, "endAppointments")
 }
 
-export function sendPlaceSinger(formData: FormData) {
+function sendPlaceSinger(formData: FormData) {
   return placeSinger({
     path: { choirId: text(formData, "choirId") },
     body: {
@@ -66,7 +74,9 @@ export function sendPlaceSinger(formData: FormData) {
   })
 }
 
-export function sendChangeVoice(formData: FormData) {
+export const placeSingerMutation = organisationMutation(sendPlaceSinger)
+
+function sendChangeVoice(formData: FormData) {
   return changeSingerVoice({
     path: { choirId: text(formData, "choirId"), userId: text(formData, "userId") },
     body: {
@@ -77,14 +87,18 @@ export function sendChangeVoice(formData: FormData) {
   })
 }
 
-export function sendLeaveChoir(formData: FormData) {
+export const changeVoiceMutation = organisationMutation(sendChangeVoice)
+
+function sendLeaveChoir(formData: FormData) {
   return leaveChoir({
     path: { choirId: text(formData, "choirId"), userId: text(formData, "userId") },
     body: { lastDay: text(formData, "lastDay"), endAppointments: endsAppointments(formData) }
   })
 }
 
-export function sendFillPosition(formData: FormData) {
+export const leaveChoirMutation = organisationMutation(sendLeaveChoir)
+
+function sendFillPosition(formData: FormData) {
   return fillPosition({
     body: {
       userId: text(formData, "userId"),
@@ -98,15 +112,19 @@ export function sendFillPosition(formData: FormData) {
   })
 }
 
+export const fillPositionMutation = organisationMutation(sendFillPosition)
+
 /** Without a last day, removes a holder who has not begun before today. */
-export function sendVacatePosition(formData: FormData) {
+function sendVacatePosition(formData: FormData) {
   return endAppointment({
     path: { appointmentId: text(formData, "appointmentId") },
     body: { lastDay: optional(formData, "lastDay") }
   })
 }
 
-export function sendAddMembers(formData: FormData) {
+export const vacatePositionMutation = organisationMutation(sendVacatePosition)
+
+function sendAddMembers(formData: FormData) {
   return addOrganisationGroupMembers({
     body: {
       groupId: optional(formData, "groupId"),
@@ -120,33 +138,47 @@ export function sendAddMembers(formData: FormData) {
   })
 }
 
+export const addMembersMutation = organisationMutation(sendAddMembers)
+
 /** Without a last day, removes someone who has not begun before today. */
-export function sendRemoveMember(formData: FormData) {
+function sendRemoveMember(formData: FormData) {
   return removeGroupMember({
     path: { membershipId: text(formData, "membershipId") },
     body: { lastDay: optional(formData, "lastDay") }
   })
 }
 
-export function sendCreateOtherGroup(formData: FormData) {
+export const removeMemberMutation = organisationMutation(sendRemoveMember)
+
+function sendCreateOtherGroup(formData: FormData) {
   return createOtherGroup({ body: { name: text(formData, "name") } })
 }
 
-export function sendRenameGroup(formData: FormData) {
+export const createOtherGroupMutation = organisationMutation(sendCreateOtherGroup)
+
+function sendRenameGroup(formData: FormData) {
   return renameGroup({ path: { groupId: text(formData, "groupId") }, body: { name: text(formData, "name") } })
 }
 
-export function sendArchiveGroup(formData: FormData) {
+export const renameGroupMutation = organisationMutation(sendRenameGroup)
+
+function sendArchiveGroup(formData: FormData) {
   return archiveGroup({ path: { groupId: text(formData, "groupId") } })
 }
 
-export function sendCreateGigGroup(formData: FormData) {
+export const archiveGroupMutation = organisationMutation(sendArchiveGroup)
+
+function sendCreateGigGroup(formData: FormData) {
   return createGigGroup({ body: { name: text(formData, "name") } })
 }
 
-export function sendRefillGigGroup({ groupId, ...body }: GigGroupRefill & { groupId: string }) {
+export const createGigGroupMutation = organisationMutation(sendCreateGigGroup)
+
+function sendRefillGigGroup({ groupId, ...body }: GigGroupRefill & { groupId: string }) {
   return refillGigGroup({ path: { groupId }, body })
 }
+
+export const refillGigGroupMutation = organisationMutation(sendRefillGigGroup)
 
 function membershipBody(formData: FormData) {
   return {
@@ -157,19 +189,23 @@ function membershipBody(formData: FormData) {
   }
 }
 
-export function sendRecordMembership(formData: FormData) {
+function sendRecordMembership(formData: FormData) {
   return recordMembership({
     path: { groupId: text(formData, "groupId") },
     body: { userId: text(formData, "userId"), ...membershipBody(formData) }
   })
 }
 
-export function sendCorrectMembership(formData: FormData) {
+export const recordMembershipMutation = organisationMutation(sendRecordMembership)
+
+function sendCorrectMembership(formData: FormData) {
   return correctMembership({
     path: { membershipId: text(formData, "membershipId") },
     body: { groupId: text(formData, "groupId"), ...membershipBody(formData) }
   })
 }
+
+export const correctMembershipMutation = organisationMutation(sendCorrectMembership)
 
 function tenureBody(formData: FormData) {
   return {
@@ -182,13 +218,17 @@ function tenureBody(formData: FormData) {
   }
 }
 
-export function sendRecordTenure(formData: FormData) {
+function sendRecordTenure(formData: FormData) {
   return recordAppointment({ body: tenureBody(formData) })
 }
 
-export function sendCorrectTenure(formData: FormData) {
+export const recordTenureMutation = organisationMutation(sendRecordTenure)
+
+function sendCorrectTenure(formData: FormData) {
   return correctAppointment({
     path: { appointmentId: text(formData, "appointmentId") },
     body: tenureBody(formData)
   })
 }
+
+export const correctTenureMutation = organisationMutation(sendCorrectTenure)

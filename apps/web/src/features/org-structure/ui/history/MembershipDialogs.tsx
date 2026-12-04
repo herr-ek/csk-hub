@@ -5,7 +5,7 @@ import { useTranslations } from "@/core/i18n/translations"
 import { DateField, SelectField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
 import { useGroupLabel } from "../../group-label"
-import { sendCorrectMembership, sendRecordMembership, useOrganisationAction } from "../commands"
+import { correctMembershipMutation, recordMembershipMutation } from "../../mutations"
 import { GroupCommandDialog } from "../group-command-dialog"
 import { usePeople } from "../PeopleContext"
 import { PersonPicker } from "../PersonPicker"
@@ -15,7 +15,6 @@ type Membership = GroupHistory["memberships"][number]
 export function RecordMembershipDialog({ history }: { history: GroupHistory }) {
   const t = useTranslations("OrgAdmin.history")
   const { people } = usePeople()
-  const action = useOrganisationAction(sendRecordMembership)
   return (
     <GroupCommandDialog
       trigger={
@@ -25,7 +24,7 @@ export function RecordMembershipDialog({ history }: { history: GroupHistory }) {
       }
       title={t("recordMember")}
       description={t("recordDescription")}
-      action={action}
+      mutation={recordMembershipMutation}
       submitLabel={t("record")}
     >
       <PersonPicker label={t("person")} people={people} name="userId" />
@@ -36,7 +35,6 @@ export function RecordMembershipDialog({ history }: { history: GroupHistory }) {
 
 export function CorrectMembershipDialog({ history, membership }: { history: GroupHistory; membership: Membership }) {
   const t = useTranslations("OrgAdmin.history")
-  const action = useOrganisationAction(sendCorrectMembership)
   return (
     <GroupCommandDialog
       trigger={
@@ -46,7 +44,7 @@ export function CorrectMembershipDialog({ history, membership }: { history: Grou
       }
       title={t("correctFor", { name: membership.name })}
       description={t("correctDescription")}
-      action={action}
+      mutation={correctMembershipMutation}
       submitLabel={t("save")}
     >
       <input type="hidden" name="membershipId" value={membership.id} />

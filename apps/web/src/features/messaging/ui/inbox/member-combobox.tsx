@@ -10,7 +10,7 @@ import {
   ComboboxItem,
   ComboboxList
 } from "@/shared/ui/base/combobox"
-import { searchRecipients } from "../api-commands"
+import { searchRecipients } from "../../queries"
 
 type Member = { id: string; name: string; username: string | null }
 
