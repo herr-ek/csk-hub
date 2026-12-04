@@ -1,20 +1,20 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, redirect } from "@tanstack/react-router"
 import { load, parseUuid } from "@/app/pages"
 import { ConversationPage, ConversationScreenSkeleton } from "@/features/messaging"
-import { conversationQuery, conversationSearch } from "@/features/messaging/queries"
+import { conversationQuery } from "@/features/messaging/queries"
 
 export const Route = createFileRoute("/_app/messages/$conversationId")({
   params: { parse: ({ conversationId }) => ({ conversationId: parseUuid(conversationId) }) },
-  validateSearch: conversationSearch,
-  loaderDeps: ({ search }) => ({ before: search.before }),
-  loader: ({ context, location, params, deps }) =>
-    load(context, location, conversationQuery(params.conversationId, deps.before)),
+  beforeLoad: ({ location, params }) => {
+    // Older Messages load in place now; an address that paged back with `?before=` opens the newest.
+    if ("before" in location.search) throw redirect({ to: "/messages/$conversationId", params, replace: true })
+  },
+  loader: ({ context, location, params }) => load(context, location, conversationQuery(params.conversationId)),
   pendingComponent: ConversationScreenSkeleton,
   component: ConversationRoute
 })
 
 function ConversationRoute() {
   const { conversationId } = Route.useParams()
-  const { before } = Route.useSearch()
-  return <ConversationPage conversationId={conversationId} before={before} />
+  return <ConversationPage conversationId={conversationId} />
 }

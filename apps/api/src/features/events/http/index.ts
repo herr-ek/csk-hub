@@ -8,9 +8,10 @@ import { eventResponseRouter } from "./responses"
 
 /** Events, mounted under `/api/v1`. */
 export const eventsRouter = createRouter()
-  .route("/", calendarRouter)
   .route("/", eventManagementRouter)
   .route("/", locationsRouter)
   .route("/", absenceReasonsRouter)
   .route("/", rehearsalsRouter)
   .route("/", eventResponseRouter)
+  // Last: its `/events/{eventId}` would answer the fixed `/events/…` paths above.
+  .route("/", calendarRouter)
