@@ -1,7 +1,7 @@
 import { markConversationRead } from "@csk-hub/api-client"
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect } from "react"
-import { conversationsQueryKey } from "../../queries"
+import { refreshConversationSummaries } from "../../queries"
 
 export function ReadMarker({
   conversationId,
@@ -18,7 +18,7 @@ export function ReadMarker({
       if (!token || document.visibilityState !== "visible") return
       markConversationRead({ path: { conversationId }, body: { sequence, token } })
         .then(({ data }) => {
-          if (data?.changed) void queryClient.invalidateQueries({ queryKey: conversationsQueryKey })
+          if (data?.changed) refreshConversationSummaries(queryClient)
         })
         .catch(() => {})
     }

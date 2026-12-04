@@ -1,5 +1,11 @@
 import { getConversation, getConversationUnread, listConversations, searchMessageRecipients } from "@csk-hub/api-client"
-import { type InfiniteData, infiniteQueryOptions, queryOptions, useQuery } from "@tanstack/react-query"
+import {
+  type InfiniteData,
+  infiniteQueryOptions,
+  type QueryClient,
+  queryOptions,
+  useQuery
+} from "@tanstack/react-query"
 import { read } from "@/core/api-client/result"
 
 /** Every Messaging read, so a Messaging change refreshes them together. */
@@ -68,6 +74,57 @@ export const conversationUnreadQuery = queryOptions({
   queryKey: [...conversationsQueryKey, "unread"],
   queryFn: () => read(getConversationUnread())
 })
+
+/** Refreshes the inbox and unread badge without rereading an open Conversation. */
+export function refreshConversationSummaries(client: QueryClient) {
+  void client.invalidateQueries({ queryKey: inboxQuery.queryKey })
+  void client.invalidateQueries({ queryKey: conversationUnreadQuery.queryKey })
+}
+
+/** Append a realtime Message without refetching the loaded history. */
+export async function refreshConversationMessages(client: QueryClient, conversationId: string, sequence: number) {
+  const { queryKey } = conversationQuery(conversationId)
+  const query = client.getQueryCache().find({ queryKey })
+  if (!query) return
+  const data = client.getQueryData<InfiniteData<ConversationPage>>(queryKey)
+  const newest = data?.pages[0]
+  if (newest && newest.newestSequence >= sequence) return
+  const refetch = () => client.invalidateQueries({ queryKey, exact: true })
+  if (!query.isActive() || !data || !newest?.messages.length || query.state.fetchStatus !== "idle") return refetch()
+
+  // Catch up across pages only if more than one page arrived since the cached newest Message.
+  const fresh = await newestPage(conversationId, newest.newestSequence).catch(() => undefined)
+  if (client.getQueryCache().find({ queryKey }) !== query) return
+  const current = client.getQueryData<InfiniteData<ConversationPage>>(queryKey)
+  if (current?.pages[0] && current.pages[0].newestSequence >= sequence) return
+  // A concurrent refetch or load-older may have changed the window while the request was in flight.
+  if (
+    !fresh ||
+    fresh.newestSequence < sequence ||
+    fresh.canSend !== newest.canSend ||
+    !fresh.messages.some(({ sequence }) => sequence === newest.newestSequence) ||
+    current !== data ||
+    query.state.fetchStatus !== "idle"
+  ) {
+    return refetch()
+  }
+
+  const firstSequence = newest.messages[0]?.sequence ?? 0
+  const freshMessages = fresh.messages.filter(({ sequence }) => sequence >= firstSequence)
+  const firstFreshSequence = freshMessages[0]?.sequence ?? Infinity
+  client.setQueryData<InfiniteData<ConversationPage>>(queryKey, {
+    ...data,
+    pages: [
+      {
+        ...fresh,
+        hasOlder: newest.hasOlder,
+        nextBeforeSequence: newest.nextBeforeSequence,
+        messages: [...newest.messages.filter(({ sequence }) => sequence < firstFreshSequence), ...freshMessages]
+      },
+      ...data.pages.slice(1)
+    ]
+  })
+}
 
 /** The caller's unread Conversations, for the navigation badge; undefined while loading. */
 export function useConversationUnreadCount() {
