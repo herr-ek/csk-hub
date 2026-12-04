@@ -663,6 +663,7 @@
   },
   "Messages": {
     "title": "Messages",
+    "backToInbox": "Back to messages",
     "description": "Your private conversations.",
     "directConversations": "Direct conversations",
     "formerMember": "Former member",

@@ -89,17 +89,16 @@ function Bar({ pathname }: { pathname: string | null }) {
   return (
     <>
       {/*
-        Keeps the end of the page clear of the fixed bar. Screens pinned to the bottom, such as a conversation, look for
-        it to know the bar is there.
+        Keeps the end of the page clear of the fixed bar. A full-screen page (`data-full-screen`), such as a conversation,
+        hides the bar and its spacer on small screens.
       */}
       <div
         aria-hidden="true"
-        data-bottom-bar-spacer=""
-        className="shrink-0 md:hidden"
+        className="shrink-0 max-md:[body:has([data-full-screen])_&]:hidden md:hidden"
         style={{ height: `calc(${BAR_OFFSET} + 1rem)` }}
       />
       <div
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center md:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center max-md:[body:has([data-full-screen])_&]:hidden md:hidden"
         style={{ paddingBottom: BAR_BOTTOM }}
       >
         {/* Keeps the bar readable over whatever scrolls beneath it, as the header does, and shrinks with it. */}
