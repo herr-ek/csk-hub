@@ -54,7 +54,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     if (publish) expectSuccess(await changeEventStatus(t.db, { eventId: created.id, status: "Published" }))
     return created.id
   }
-  /** The Event form's request body, as the web app's `readEventForm` sends it. */
+  /** The Event form's request body, as the web app's `eventBody` sends it. */
   function form(overrides: Record<string, unknown> = {}) {
     return {
       type: "Meeting",

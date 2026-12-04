@@ -12,7 +12,7 @@ import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { isUnavailable } from "@/core/api-client/result"
 import { sessionScope, useSession } from "@/core/auth/session"
 import { useLocaleControl } from "@/core/i18n/I18nProvider"
-import { saveLocalePreference } from "@/core/i18n/locale-preference"
+import { useSaveLocalePreference } from "@/core/i18n/locale-preference"
 import { LocaleSwitcher } from "@/core/i18n/locale-switcher"
 import { useTranslations } from "@/core/i18n/translations"
 import { AppNavigation, AppQuickAccessBar } from "@/core/navigation/app-navigation"
@@ -78,12 +78,13 @@ function SignedInLayout() {
 /** Sign-in, recovery and information pages. A signed-in member's locale choice is saved for them. */
 export function PublicLayout() {
   const session = useSession()
+  const preference = useSaveLocalePreference()
   return (
     <CenteredPage>
       {session && <SavedLocale key={sessionScope(session)} />}
       <div className="flex w-full items-center gap-4 justify-between">
         <ThemeSwitch />
-        <LocaleSwitcher persistLocale={session ? saveLocalePreference : undefined} />
+        <LocaleSwitcher persistLocale={session ? preference.persist : undefined} />
       </div>
       <Outlet />
     </CenteredPage>
