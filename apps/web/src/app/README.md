@@ -2,7 +2,7 @@
 
 The web app is a Vite React SPA (React Compiler, Tailwind) with TanStack Router and TanStack
 Query. This folder is its composition root: the router, the query client, the layouts, the error
-screens and the list of pages. Features own their screens and queries; this folder only mounts
+screens, the real-time read table and the list of pages. Features own their screens and queries; this folder only mounts
 them.
 
 | File | Holds |
@@ -12,7 +12,9 @@ them.
 | `routes/` | One file per page and layout, in TanStack Router's file-based routing. |
 | `routeTree.gen.ts` | The route tree, generated from `routes/`. Do not edit it. |
 | `pages.ts` | Shared loader helpers `load`, `requireCapability` and `parseUuid`. |
-| `AppLayouts.tsx` | The shell and public layouts, and the error, not-found and pending screens. |
+| `ErrorScreens.tsx` | The error, not-found, forbidden and pending screens, and `forbidden()`. |
+| `realtime-reads.ts` | `affectedReads`: the cached reads each real-time event kind changes. |
+| `SavedLocale.tsx` | Adopts the member's saved locale, in both layouts. |
 | `query-client.ts` | Cache defaults, and refused reads dropping their cached data. |
 | `screens/` | Public screens the shell owns itself. |
 
@@ -29,7 +31,7 @@ starting with `_` adds a layout without a URL segment:
 | Route | Holds |
 | --- | --- |
 | `__root.tsx` | The locale-prefix redirect, the session and the tab title, for every route. |
-| `_app.tsx` | The signed-in shell. Signed-out callers go to sign-in. |
+| `_app.tsx` | The signed-in shell, with its unread badges. Signed-out callers go to sign-in. |
 | `_app/<area>/…` | Signed-in pages, such as `_app/news/$postId/index.tsx` for `/news/<id>`. |
 | `_app/<area>/route.tsx` | A section's breadcrumb, such as News above each Post. |
 | `_app/$.tsx` | "Page not found" for a path no page claims, inside the shell. |
@@ -91,7 +93,7 @@ Queries default to `staleTime: 0`, a 30-minute `gcTime` and no refetch on focus.
 renders its cached data at once and refreshes it in the background; the loading state shows only
 when nothing is cached. Links (TanStack Router's `Link`) load the destination's code and data on
 hover, focus or touch. Real-time events invalidate the queries they affect: add a
-feature's query keys to `affectedReads` in `AppLayouts.tsx` for the event kinds that change them
+feature's query keys to `affectedReads` in `realtime-reads.ts` for the event kinds that change them
 (see `apps/api/src/core/realtime/README.md`).
 
 The instant-navigation journeys in `e2e/navigation.e2e.ts` cover this, including Home reusing
@@ -123,7 +125,7 @@ the upcoming Events read and the unfiltered News feed when available.
    parameters are checked, so outsiders get the same answer for any ID. User IDs are Better
    Auth's own, not UUIDs.
 4. **Unread badge**, if the page has one: return the count from `useUnreadSources` in
-   `AppLayouts.tsx` under the destination's ID.
+   `routes/_app.tsx` under the destination's ID.
 5. **Journey.** Add a happy path and an invalid, expired or denied path to `e2e/` (see
    [`e2e/README.md`](../../../../e2e/README.md)), and extend the instant-navigation journeys when
    the page is a navigation destination.
