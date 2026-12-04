@@ -28,7 +28,10 @@ const queryClient = createQueryClient()
 const router = createAppRouter(queryClient)
 const sessionSync = connectSessionSync({ queryClient, router, apiClient: client })
 import.meta.hot?.dispose(sessionSync.disconnect)
-import.meta.hot?.dispose(watchTheme())
+// Called on its own line: a production build has no `import.meta.hot`, and the optional call
+// would skip its argument too.
+const stopWatchingTheme = watchTheme()
+import.meta.hot?.dispose(stopWatchingTheme)
 
 /**
  * The signed-in User's saved locale, or null when signed out or when it can't be read in time.
