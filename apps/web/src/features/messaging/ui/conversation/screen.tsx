@@ -1,10 +1,11 @@
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
-import { useSuspenseQuery } from "@tanstack/react-query"
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { Fragment } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
-import { Message, MessageContent, MessageGroup } from "@/shared/ui/base/message"
+import { Button } from "@/shared/ui/base/button"
+import { Message, MessageContent } from "@/shared/ui/base/message"
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -20,7 +21,7 @@ import { formatMessageSentAt } from "../message-timestamp"
 import { GroupControls } from "./group-controls"
 import { MessageComposer } from "./message-composer"
 import { ReadMarker } from "./ReadMarker"
-import { getMessageLayout } from "./timeline-layout"
+import { getMessageLayout, type MessageLayout } from "./timeline-layout"
 import { createMessageCalendarDayKey, formatMessageDay, formatMessageTime } from "./timestamp"
 
 /**
@@ -35,17 +36,17 @@ const screenClass =
 /** Fills the screen's spare height on small screens, but never shrinks below a few lines of messages. */
 const paneClass = "min-h-40 flex-1 md:h-[min(60vh,40rem)] md:flex-none"
 
-export function ConversationScreen({
-  conversationId,
-  beforeSequence
-}: {
-  conversationId: string
-  beforeSequence?: number
-}) {
-  const { data: conversation } = useSuspenseQuery(conversationQuery(conversationId, beforeSequence))
+export function ConversationScreen({ conversationId }: { conversationId: string }) {
+  const {
+    data: conversation,
+    hasNextPage: hasOlder,
+    fetchNextPage: loadOlder,
+    isFetchingNextPage: loadingOlder
+  } = useSuspenseInfiniteQuery(conversationQuery(conversationId))
   const t = useTranslations("Messages")
   const format = useFormatter()
   const layout = getMessageLayout(conversation.messages, createMessageCalendarDayKey(timeZone))
+  const first = conversation.messages[0]
   return (
     <main className={screenClass}>
       <div>
@@ -81,67 +82,59 @@ export function ConversationScreen({
       <MessageScrollerProvider autoScroll defaultScrollPosition="end">
         <MessageScroller className={cn(paneClass, "rounded-xl border bg-card")}>
           <MessageScrollerViewport aria-label={t("title")}>
-            <MessageScrollerContent className="gap-4 p-4">
-              {conversation.nextBeforeSequence ? (
-                <Link
-                  className="self-center text-sm underline"
-                  to="/messages/$conversationId"
-                  params={{ conversationId }}
-                  search={{ before: conversation.nextBeforeSequence }}
+            {/*
+             * The scroller keeps its first item in place when older Messages load above it, so each
+             * item holds only its Message: the button, the first day and the breaks between Messages
+             * sit outside the items, and a break that goes away cannot move the Message below it.
+             */}
+            <div className="flex flex-col px-4 pt-4">
+              {hasOlder ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="self-center"
+                  disabled={loadingOlder}
+                  aria-busy={loadingOlder}
+                  onClick={() => void loadOlder()}
                 >
                   {t("loadOlder")}
-                </Link>
+                </Button>
               ) : null}
-              {!conversation.messages.length ? (
-                <p className="text-sm text-muted-foreground">{t("noMessages")}</p>
-              ) : null}
-              <MessageGroup className="gap-0">
-                {conversation.messages.map((item, index) => {
-                  const itemLayout = layout[index]
-                  return (
-                    <Fragment key={item.id}>
-                      {itemLayout.showsDayDivider ? (
-                        <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
-                          <div className="h-px flex-1 bg-border" />
-                          <time dateTime={item.sentAt.toISOString()}>{formatMessageDay(format, item.sentAt)}</time>
-                          <div className="h-px flex-1 bg-border" />
-                        </div>
-                      ) : null}
-                      {itemLayout.showsTimeSeparator ? (
-                        <time
-                          className="mb-3 mt-6 self-center text-xs text-muted-foreground"
-                          dateTime={item.sentAt.toISOString()}
-                          title={formatMessageSentAt(format, item.sentAt)}
-                        >
-                          {formatMessageTime(format, item.sentAt)}
-                        </time>
-                      ) : null}
-                      <MessageScrollerItem
-                        messageId={item.id}
-                        scrollAnchor={item.sequence === conversation.newestSequence}
-                        className={itemLayout.startsNewGroup && !itemLayout.showsTimeSeparator ? "pt-3" : "pt-1"}
-                      >
-                        <Message align={item.isOwnMessage ? "end" : "start"}>
-                          <MessageContent className="w-fit! max-w-[85%]">
-                            {conversation.kind === "group" && itemLayout.startsNewGroup && !item.isOwnMessage ? (
-                              <p className="text-xs text-muted-foreground">{item.authorName ?? t("formerMember")}</p>
-                            ) : null}
-                            <div
-                              className="w-fit max-w-full self-start rounded-2xl border bg-muted px-3.5 py-2.5 group-data-[align=end]/message:self-end group-data-[align=end]/message:bg-primary group-data-[align=end]/message:text-primary-foreground"
-                              title={formatMessageSentAt(format, item.sentAt)}
-                            >
-                              <p className="whitespace-pre-wrap wrap-break-word">{item.text}</p>
-                            </div>
-                            <time className="sr-only" dateTime={item.sentAt.toISOString()}>
-                              {t("sentAt", { date: formatMessageSentAt(format, item.sentAt) })}
-                            </time>
-                          </MessageContent>
-                        </Message>
-                      </MessageScrollerItem>
-                    </Fragment>
-                  )
-                })}
-              </MessageGroup>
+              {first ? <TimelineBreak item={first} layout={layout[0]} /> : null}
+            </div>
+            <MessageScrollerContent className="gap-0 px-4 pb-4">
+              {!first ? <p className="text-sm text-muted-foreground">{t("noMessages")}</p> : null}
+              {conversation.messages.map((item, index) => {
+                const itemLayout = layout[index]
+                return (
+                  <Fragment key={item.id}>
+                    {index > 0 ? <TimelineBreak item={item} layout={itemLayout} /> : null}
+                    <MessageScrollerItem
+                      messageId={item.id}
+                      scrollAnchor={item.sequence === conversation.newestSequence}
+                      className="pt-1"
+                    >
+                      <Message align={item.isOwnMessage ? "end" : "start"}>
+                        <MessageContent className="w-fit! max-w-[85%]">
+                          {conversation.kind === "group" && itemLayout.startsNewGroup && !item.isOwnMessage ? (
+                            <p className="text-xs text-muted-foreground">{item.authorName ?? t("formerMember")}</p>
+                          ) : null}
+                          <div
+                            className="w-fit max-w-full self-start rounded-2xl border bg-muted px-3.5 py-2.5 group-data-[align=end]/message:self-end group-data-[align=end]/message:bg-primary group-data-[align=end]/message:text-primary-foreground"
+                            title={formatMessageSentAt(format, item.sentAt)}
+                          >
+                            <p className="whitespace-pre-wrap wrap-break-word">{item.text}</p>
+                          </div>
+                          <time className="sr-only" dateTime={item.sentAt.toISOString()}>
+                            {t("sentAt", { date: formatMessageSentAt(format, item.sentAt) })}
+                          </time>
+                        </MessageContent>
+                      </Message>
+                    </MessageScrollerItem>
+                  </Fragment>
+                )
+              })}
             </MessageScrollerContent>
           </MessageScrollerViewport>
           <MessageScrollerButton />
@@ -154,6 +147,32 @@ export function ConversationScreen({
         <MessageComposer conversationId={conversationId} readOnly={!conversation.canSend} />
       </MessageScrollerProvider>
     </main>
+  )
+}
+
+/** What comes before a Message: a new day, a time after a long pause, or room for a new sender. */
+function TimelineBreak({ item, layout }: { item: { sentAt: Date }; layout: MessageLayout }) {
+  const format = useFormatter()
+  if (!layout.startsNewGroup) return null
+  return (
+    <div className={cn("flex flex-col", !layout.showsTimeSeparator && "pb-2")}>
+      {layout.showsDayDivider ? (
+        <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+          <div className="h-px flex-1 bg-border" />
+          <time dateTime={item.sentAt.toISOString()}>{formatMessageDay(format, item.sentAt)}</time>
+          <div className="h-px flex-1 bg-border" />
+        </div>
+      ) : null}
+      {layout.showsTimeSeparator ? (
+        <time
+          className="mb-3 mt-6 self-center text-xs text-muted-foreground"
+          dateTime={item.sentAt.toISOString()}
+          title={formatMessageSentAt(format, item.sentAt)}
+        >
+          {formatMessageTime(format, item.sentAt)}
+        </time>
+      ) : null}
+    </div>
   )
 }
 
