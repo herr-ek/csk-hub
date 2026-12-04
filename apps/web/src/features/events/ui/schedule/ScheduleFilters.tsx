@@ -21,7 +21,7 @@ export function ScheduleFilters({ filters, choirs }: { filters: Filters; choirs:
             key={when}
             to="."
             search={filterSearch({ ...filters, when })}
-            aria-current={filters.when === when ? "page" : undefined}
+            activeOptions={{ exact: true }}
             className={buttonVariants({ variant: filters.when === when ? "secondary" : "ghost", size: "sm" })}
           >
             {t(when)}
