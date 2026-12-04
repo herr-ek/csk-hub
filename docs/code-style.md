@@ -63,6 +63,15 @@ callbacks passed to `mutate`. Don't watch a mutation's state in a `useEffect`, a
 `refreshReads` after a write. The [web shell guide](../apps/web/src/app/README.md#writes) has the
 details.
 
+### Forms In The Web App
+
+New forms use TanStack Form through `useAppForm` (`shared/forms/form.tsx`), with typed
+`defaultValues` and the shared field components bound to it (`field.InputField`,
+`field.SelectField`, ...). `onSubmit` passes the typed `value` to the feature's mutation, whose
+input is typed from the generated SDK. Keep values no field shows, such as a record's id, in
+`defaultValues` rather than hidden inputs, and don't build request bodies from `FormData`. The
+[web shell guide](../apps/web/src/app/README.md#forms) has the details.
+
 ### Database Migrations
 
 Give every new database migration a meaningful kebab-case name describing the change, such as `add-group-memberships` or `post-body-to-document`. Keep Drizzle's generated ordering prefix; avoid its default random names.

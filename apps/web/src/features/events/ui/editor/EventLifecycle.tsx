@@ -48,14 +48,12 @@ export function EventLifecycle({
               }
               title={t(`${change}Title`, { title })}
               description={t(`${change}Explanation`)}
+              defaultValues={{ eventId, status: next }}
               mutation={changeEventStatusMutation}
               submitLabel={t(change)}
               successMessage={t(`${change}Done`)}
               destructive={change === "cancel"}
-            >
-              <input type="hidden" name="eventId" value={eventId} />
-              <input type="hidden" name="status" value={next} />
-            </EventCommandDialog>
+            />
           )
         })}
         <EventCommandDialog
@@ -76,12 +74,11 @@ export function EventLifecycle({
           mutation={deleteEventMutation}
           // Leaves the deleted Event's page for the list.
           onSuccess={() => void navigate({ to: "/events/manage" })}
+          defaultValues={{ eventId }}
           submitLabel={t("delete")}
           successMessage={t("deleteDone")}
           destructive
-        >
-          <input type="hidden" name="eventId" value={eventId} />
-        </EventCommandDialog>
+        />
       </CardContent>
     </Card>
   )

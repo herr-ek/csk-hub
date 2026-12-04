@@ -54,14 +54,11 @@ export function ScheduledRehearsals({
             trigger={<Button type="button">{t("publish.button", { count: drafts.length })}</Button>}
             title={t("publish.title")}
             description={t("publish.explanation", { count: drafts.length })}
+            defaultValues={{ eventIds: drafts.map(({ id }) => id) }}
             mutation={publishRehearsalDraftsMutation}
             submitLabel={t("publish.button", { count: drafts.length })}
             successMessage={t("publish.done")}
-          >
-            {drafts.map(({ id }) => (
-              <input key={id} type="hidden" name="eventId" value={id} />
-            ))}
-          </EventCommandDialog>
+          />
         </div>
       ) : null}
       <Card className="gap-0 divide-y py-0">
@@ -146,14 +143,12 @@ function RehearsalRow({ row, locations }: { row: Row; locations: Location[] }) {
             }
             title={lifecycle("cancelTitle", { title: row.title })}
             description={lifecycle("cancelExplanation")}
+            defaultValues={{ eventId: row.id, status: "Cancelled" as const }}
             mutation={changeEventStatusMutation}
             submitLabel={lifecycle("cancel")}
             successMessage={lifecycle("cancelDone")}
             destructive
-          >
-            <input type="hidden" name="eventId" value={row.id} />
-            <input type="hidden" name="status" value="Cancelled" />
-          </EventCommandDialog>
+          />
         ) : null}
         {row.status === "Draft" ? (
           <EventCommandDialog
@@ -170,13 +165,12 @@ function RehearsalRow({ row, locations }: { row: Row; locations: Location[] }) {
                 <span className="mt-2 block font-medium">{lifecycle("deleteNothingRecorded")}</span>
               </>
             }
+            defaultValues={{ eventId: row.id }}
             mutation={deleteEventMutation}
             submitLabel={lifecycle("delete")}
             successMessage={lifecycle("deleteDone")}
             destructive
-          >
-            <input type="hidden" name="eventId" value={row.id} />
-          </EventCommandDialog>
+          />
         ) : null}
       </div>
     </div>

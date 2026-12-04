@@ -18,7 +18,7 @@ export interface LocaleSwitcherProps {
   size?: "sm" | "default"
   /**
    * Runs before the locale cookie is written, e.g. to save the member's preference
-   * (`saveLocalePreference`). Return `false` to keep the current locale.
+   * (`useSaveLocalePreference().persist`). Return `false` to keep the current locale.
    */
   persistLocale?: (locale: Locale) => Promise<boolean>
 }

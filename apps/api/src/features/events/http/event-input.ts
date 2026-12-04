@@ -67,7 +67,7 @@ const optionalId = z.string().min(1).max(SHORT_TEXT_MAX_LENGTH).optional()
 const description = z.unknown().transform((document) => document ?? null)
 
 /**
- * The Event form's request body, as the web app's `readEventForm` builds it, as the module's input.
+ * The Event form's request body, as the web app's `eventBody` builds it, as the module's input.
  * Stockholm wall-clock times become instants here.
  */
 export const eventFormSchema = z

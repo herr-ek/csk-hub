@@ -2,7 +2,13 @@ import { afterEach, beforeEach, expect, test } from "bun:test"
 import { client } from "@csk-hub/api-client"
 import { MutationObserver, QueryClient, QueryObserver, type UseMutationOptions } from "@tanstack/react-query"
 import { CommandError } from "@/shared/forms/command-state"
-import { groupConversationMutation, sendMessageMutation, startConversationMutation } from "./mutations"
+import {
+  addGroupMembersMutation,
+  leaveGroupMutation,
+  renameGroupMutation,
+  sendMessageMutation,
+  startConversationMutation
+} from "./mutations"
 import { conversationsQueryKey, searchRecipients } from "./queries"
 
 type Request = { method: string; path: string; body: unknown }
@@ -34,20 +40,13 @@ afterEach(() => {
 
 const Request_ = globalThis.Request
 
-function form(values: Record<string, string>, memberIds: string[] = []) {
-  const data = new FormData()
-  for (const [name, value] of Object.entries(values)) data.set(name, value)
-  for (const id of memberIds) data.append("memberIds", id)
-  return data
-}
-
 let queryClient: QueryClient
 beforeEach(() => {
   queryClient = new QueryClient()
 })
 
-function run<T, Kind extends string>(options: UseMutationOptions<T, CommandError<Kind>, FormData>, formData: FormData) {
-  return new MutationObserver(queryClient, options).mutate(formData)
+function run<T, Kind extends string, Input>(options: UseMutationOptions<T, CommandError<Kind>, Input>, input: Input) {
+  return new MutationObserver(queryClient, options).mutate(input)
 }
 
 /** The kind a refused command names, as its form translates it. */
@@ -64,7 +63,7 @@ const sending = { conversationId: "conversation-1", idempotencyKey: "intent-1", 
 const refusal = (status: number, code: string) => () => Response.json({ code }, { status })
 
 test("sends the composer's Message and reports its Conversation", async () => {
-  await expect(run(sendMessageMutation, form(sending))).resolves.toEqual({ conversationId: "conversation-1" })
+  await expect(run(sendMessageMutation, sending)).resolves.toEqual({ conversationId: "conversation-1" })
   expect(requests).toEqual([
     {
       method: "POST",
@@ -84,7 +83,7 @@ test("a sent Message refreshes the Messaging reads without waiting for them", as
     staleTime: Number.POSITIVE_INFINITY
   }).subscribe(() => {})
 
-  await run(sendMessageMutation, form(sending))
+  await run(sendMessageMutation, sending)
 
   expect(queryClient.getQueryState(inbox)?.fetchStatus).toBe("fetching")
   unsubscribe()
@@ -94,10 +93,10 @@ test("a failed send can be submitted again with the same idempotency key", async
   answer = () => {
     throw new TypeError("Failed to fetch")
   }
-  expect(await failure(run(sendMessageMutation, form(sending)))).toBe("unexpected")
+  expect(await failure(run(sendMessageMutation, sending))).toBe("unexpected")
 
   answer = () => Response.json({ conversationId: "conversation-1" })
-  await run(sendMessageMutation, form(sending))
+  await run(sendMessageMutation, sending)
   expect(requests.map((request) => request.body)).toEqual([
     { text: "Hello", idempotencyKey: "intent-1" },
     { text: "Hello", idempotencyKey: "intent-1" }
@@ -113,14 +112,16 @@ test.each<[number, string, string]>([
   [500, "INTERNAL", "unexpected"]
 ])("reports a %i %s send as %s", async (status, code, error) => {
   answer = refusal(status, code)
-  expect(await failure(run(sendMessageMutation, form(sending)))).toBe(error)
+  expect(await failure(run(sendMessageMutation, sending))).toBe(error)
 })
 
 test("starting forwards every selection, the name and the first Message for the API to pick the kind", async () => {
-  await run(
-    startConversationMutation,
-    form({ text: "Hello", name: "Planning", idempotencyKey: "intent-1" }, ["member-1", "member-2"])
-  )
+  await run(startConversationMutation, {
+    memberIds: ["member-1", "member-2"],
+    text: "Hello",
+    name: "Planning",
+    idempotencyKey: "intent-1"
+  })
   expect(requests).toEqual([
     {
       method: "POST",
@@ -131,12 +132,14 @@ test("starting forwards every selection, the name and the first Message for the 
 })
 
 test("no selected members cannot create a Conversation", async () => {
-  expect(await failure(run(startConversationMutation, form({ text: "Hello" })))).toBe("recipient-required")
+  expect(
+    await failure(run(startConversationMutation, { memberIds: [], text: "Hello", idempotencyKey: "intent-1" }))
+  ).toBe("recipient-required")
   expect(requests).toEqual([])
 })
 
 test("adding members forwards every selection", async () => {
-  await run(groupConversationMutation, form({ operation: "add", conversationId: "group-1" }, ["member-1", "member-2"]))
+  await run(addGroupMembersMutation, { conversationId: "group-1", memberIds: ["member-1", "member-2"] })
   expect(requests).toEqual([
     { method: "POST", path: "/api/v1/conversations/group-1/members", body: { memberIds: ["member-1", "member-2"] } }
   ])
@@ -149,11 +152,10 @@ test("a failed member search is an error, so the picker offers a retry instead o
 
 test("all Group Conversation commands report missing authentication", async () => {
   answer = refusal(401, "UNAUTHENTICATED")
-  for (const operation of ["add", "rename", "leave"]) {
-    expect(
-      await failure(run(groupConversationMutation, form({ operation, conversationId: "group-1" }, ["member-1"])))
-    ).toBe("sign-in-required")
-  }
+  const group = { conversationId: "group-1" }
+  expect(await failure(run(addGroupMembersMutation, { ...group, memberIds: ["member-1"] }))).toBe("sign-in-required")
+  expect(await failure(run(renameGroupMutation, { ...group, name: "Planning" }))).toBe("sign-in-required")
+  expect(await failure(run(leaveGroupMutation, group))).toBe("sign-in-required")
   expect(requests.map(({ method, path }) => `${method} ${path}`)).toEqual([
     "POST /api/v1/conversations/group-1/members",
     "PUT /api/v1/conversations/group-1/name",

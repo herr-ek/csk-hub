@@ -1,14 +1,15 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Skeleton } from "@/shared/ui/base/skeleton"
+import { toast } from "@/shared/ui/base/toast"
 import { cn } from "@/shared/utils"
 import { ConfirmPostCommand } from "./compose/ConfirmPostCommand"
-import { usePostCommands } from "./compose/submit"
+import { unpublishPostMutation } from "./mutations"
 import { PostAudience, useNamedTargets } from "./PostAudience"
 import { PostByline } from "./post-byline"
 import { postQuery } from "./queries"
@@ -24,7 +25,7 @@ function PostControls({
   permissions: { edit: boolean; recall: boolean }
 }) {
   const t = useTranslations("Posts")
-  const { unpublishPost } = usePostCommands()
+  const navigate = useNavigate()
   return (
     <div className="flex flex-wrap gap-2">
       {permissions.edit ? (
@@ -37,7 +38,26 @@ function PostControls({
         </Link>
       ) : null}
       {permissions.recall ? (
-        <ConfirmPostCommand revision={revision} command="unpublish" action={unpublishPost(postId)} />
+        <ConfirmPostCommand
+          revision={revision}
+          command="unpublish"
+          mutation={unpublishPostMutation(postId)}
+          // Says which unpublished collection received the Post, once the Member is back on the feed.
+          onDone={async ({ unpublishedTo }) => {
+            await navigate({ to: "/news" })
+            toast.add({
+              type: "success",
+              title: t("unpublishedTitle"),
+              description: t(
+                unpublishedTo === "group"
+                  ? "unpublishedToGroup"
+                  : unpublishedTo === "own"
+                    ? "unpublishedToOwnDrafts"
+                    : "unpublishedToAuthorDrafts"
+              )
+            })
+          }}
+        />
       ) : null}
     </div>
   )

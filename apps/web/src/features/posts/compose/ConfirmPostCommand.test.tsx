@@ -1,11 +1,11 @@
 import { afterEach, expect, mock, test } from "bun:test"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { registerDom } from "@test/dom"
 import type { ComponentProps } from "react"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { I18nProvider } from "@/core/i18n/I18nProvider"
 import { getMessages } from "@/core/i18n/messages"
-import type { PostCommandState } from "./submit"
 
 const dialog = await import("@/shared/ui/base/alert-dialog")
 const RootDialog = dialog.AlertDialog
@@ -38,13 +38,21 @@ test.each(["unpublish", "discard"] as const)(
     container = document.createElement("div")
     document.body.appendChild(container)
     root = createRoot(container)
-    const action = async (): Promise<PostCommandState> => ({ status: "error", error: "commandConflict" })
+    const confirmed: number[] = []
+    const mutation = {
+      mutationFn: async ({ revision }: { revision: number }) => {
+        confirmed.push(revision)
+      }
+    }
+    const queryClient = new QueryClient()
     const render = async (revision: number) =>
       act(async () =>
         root?.render(
-          <I18nProvider initial={{ locale: "en", messages: getMessages("en") }}>
-            <ConfirmPostCommand command={command} revision={revision} action={action} />
-          </I18nProvider>
+          <QueryClientProvider client={queryClient}>
+            <I18nProvider initial={{ locale: "en", messages: getMessages("en") }}>
+              <ConfirmPostCommand command={command} revision={revision} mutation={mutation} onDone={async () => {}} />
+            </I18nProvider>
+          </QueryClientProvider>
         )
       )
 
@@ -55,6 +63,9 @@ test.each(["unpublish", "discard"] as const)(
     await render(6)
     const form = container.querySelector("form")
     if (!form) throw new Error("Missing confirmation form")
-    expect(new FormData(form).get("revision")).toBe("5")
+    await act(async () => {
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
+    })
+    expect(confirmed).toEqual([5])
   }
 )

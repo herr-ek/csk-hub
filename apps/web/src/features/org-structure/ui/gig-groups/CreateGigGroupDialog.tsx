@@ -1,6 +1,5 @@
 import { NAME_MAX_LENGTH } from "@csk-hub/shared/features/org-structure/limits"
 import { useTranslations } from "@/core/i18n/translations"
-import { InputField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
 import { createGigGroupMutation } from "../../mutations"
 import { GroupCommandDialog } from "../group-command-dialog"
@@ -12,10 +11,15 @@ export function CreateGigGroupDialog() {
     <GroupCommandDialog
       trigger={<Button type="button">{t("create")}</Button>}
       title={t("create")}
+      defaultValues={{ name: "" }}
       mutation={createGigGroupMutation}
       submitLabel={groups("create")}
     >
-      <InputField label={groups("name")} name="name" maxLength={NAME_MAX_LENGTH} required />
+      {(form) => (
+        <form.AppField name="name">
+          {(field) => <field.InputField label={groups("name")} maxLength={NAME_MAX_LENGTH} required />}
+        </form.AppField>
+      )}
     </GroupCommandDialog>
   )
 }

@@ -14,8 +14,9 @@ Swedish (`sv`) is the fallback for signed-out visitors, missing preferences and 
 After startup, `adoptSavedLocale` can still initialize the locale when a Member signs in
 and the browser has no locale cookie.
 
-`LocaleSwitcher` switches the app at once and writes the cookie. Pass `saveLocalePreference` as
-its `persistLocale` where the member is signed in, so the choice is saved for their other
+`LocaleSwitcher` switches the app at once and writes the cookie. Pass
+`useSaveLocalePreference().persist` (a mutation, `saveLocalePreferenceMutation`) as its
+`persistLocale` where the member is signed in, so the choice is saved for their other
 browsers too; the public layout does this whenever a session exists.
 
 Browser code must not write `LOCALE` directly. Use [`locale-cookie.ts`](./locale-cookie.ts),
