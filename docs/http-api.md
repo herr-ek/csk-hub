@@ -25,6 +25,15 @@ Every router is assembled the same way:
   `$(createRouter<MemberEnv>().use("/users/*", requireMember, userAdministrator)).openapi(…)`.
   When several routers share the prefix, add the middleware once, in `index.ts`.
 
+Each route declares its path parameters, query and body in `request`, with ids by their format
+(`z.uuid()`). The handler reads them with `c.req.valid("param" | "query" | "json")`, never
+`c.req.param()` or a hand-written check. The router answers refused input with 400
+`VALIDATION_FAILED` before the handler runs. A route that keeps existence private answers a
+malformed id like a missing one instead: give its router `createRouter({ invalidParams: notFound })`,
+or pass the hook to one route,
+`.openapi(getEventEditorRoute, handler, validationHook({ invalidParams: notFound }))`. Messaging
+passes its own `conversationNotFound`, which answers `CONVERSATION_NOT_FOUND`.
+
 Protected operations declare the `requireMember` middleware in their route:
 `createRoute({ method, middleware: requireMember, path, ... })`. It resolves the request once,
 from its session cookies, and reloads the User, so revocation, expiry, deactivation and role
@@ -118,8 +127,10 @@ still apply. Two kinds of response are built that way and so don't carry `X-Requ
 
 The Hono Zod OpenAPI route schemas generate the committed OpenAPI 3.0.3 contract at
 [`apps/api/openapi.json`](../apps/api/openapi.json). Hey API generates the committed SDK in
-`packages/api-client/src/generated`. Import operations and types from `@csk-hub/api-client` and the
-fetch client factory from `@csk-hub/api-client/client`.
+`packages/api-client/src/generated`. Import operations, types and the generated default `client`
+from `@csk-hub/api-client`, and the fetch client factory from `@csk-hub/api-client/client`. The web
+app configures the default `client` once at start-up, so its calls don't pass a `client`; API HTTP
+tests create their own client and pass it to each call.
 
 After changing a route, run `bun run api:generate` and commit both generated outputs. Run
 `bun run api:check` to check whether regeneration changes either. The generator in

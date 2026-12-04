@@ -19,7 +19,6 @@ import {
 } from "@csk-hub/api-client"
 import { type GroupType, ORG_STRUCTURE_VIOLATIONS, type PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import { useCommandAction } from "@/core/api-client/command"
 import { formFlag, formText, formValue, formValues } from "@/core/api-client/form"
 import type { ApiResult } from "@/core/api-client/result"
@@ -58,7 +57,6 @@ function endsAppointments(formData: FormData) {
 
 export function sendPlaceSinger(formData: FormData) {
   return placeSinger({
-    client,
     path: { choirId: text(formData, "choirId") },
     body: {
       userId: text(formData, "userId"),
@@ -70,7 +68,6 @@ export function sendPlaceSinger(formData: FormData) {
 
 export function sendChangeVoice(formData: FormData) {
   return changeSingerVoice({
-    client,
     path: { choirId: text(formData, "choirId"), userId: text(formData, "userId") },
     body: {
       voice: text(formData, "voice") as VoiceDivision,
@@ -82,7 +79,6 @@ export function sendChangeVoice(formData: FormData) {
 
 export function sendLeaveChoir(formData: FormData) {
   return leaveChoir({
-    client,
     path: { choirId: text(formData, "choirId"), userId: text(formData, "userId") },
     body: { lastDay: text(formData, "lastDay"), endAppointments: endsAppointments(formData) }
   })
@@ -90,7 +86,6 @@ export function sendLeaveChoir(formData: FormData) {
 
 export function sendFillPosition(formData: FormData) {
   return fillPosition({
-    client,
     body: {
       userId: text(formData, "userId"),
       positionCode: text(formData, "positionCode") as PositionCode,
@@ -106,7 +101,6 @@ export function sendFillPosition(formData: FormData) {
 /** Without a last day, removes a holder who has not begun before today. */
 export function sendVacatePosition(formData: FormData) {
   return endAppointment({
-    client,
     path: { appointmentId: text(formData, "appointmentId") },
     body: { lastDay: optional(formData, "lastDay") }
   })
@@ -114,7 +108,6 @@ export function sendVacatePosition(formData: FormData) {
 
 export function sendAddMembers(formData: FormData) {
   return addOrganisationGroupMembers({
-    client,
     body: {
       groupId: optional(formData, "groupId"),
       type: optional(formData, "type") as GroupType | undefined,
@@ -130,30 +123,29 @@ export function sendAddMembers(formData: FormData) {
 /** Without a last day, removes someone who has not begun before today. */
 export function sendRemoveMember(formData: FormData) {
   return removeGroupMember({
-    client,
     path: { membershipId: text(formData, "membershipId") },
     body: { lastDay: optional(formData, "lastDay") }
   })
 }
 
 export function sendCreateOtherGroup(formData: FormData) {
-  return createOtherGroup({ client, body: { name: text(formData, "name") } })
+  return createOtherGroup({ body: { name: text(formData, "name") } })
 }
 
 export function sendRenameGroup(formData: FormData) {
-  return renameGroup({ client, path: { groupId: text(formData, "groupId") }, body: { name: text(formData, "name") } })
+  return renameGroup({ path: { groupId: text(formData, "groupId") }, body: { name: text(formData, "name") } })
 }
 
 export function sendArchiveGroup(formData: FormData) {
-  return archiveGroup({ client, path: { groupId: text(formData, "groupId") } })
+  return archiveGroup({ path: { groupId: text(formData, "groupId") } })
 }
 
 export function sendCreateGigGroup(formData: FormData) {
-  return createGigGroup({ client, body: { name: text(formData, "name") } })
+  return createGigGroup({ body: { name: text(formData, "name") } })
 }
 
 export function sendRefillGigGroup({ groupId, ...body }: GigGroupRefill & { groupId: string }) {
-  return refillGigGroup({ client, path: { groupId }, body })
+  return refillGigGroup({ path: { groupId }, body })
 }
 
 function membershipBody(formData: FormData) {
@@ -167,7 +159,6 @@ function membershipBody(formData: FormData) {
 
 export function sendRecordMembership(formData: FormData) {
   return recordMembership({
-    client,
     path: { groupId: text(formData, "groupId") },
     body: { userId: text(formData, "userId"), ...membershipBody(formData) }
   })
@@ -175,7 +166,6 @@ export function sendRecordMembership(formData: FormData) {
 
 export function sendCorrectMembership(formData: FormData) {
   return correctMembership({
-    client,
     path: { membershipId: text(formData, "membershipId") },
     body: { groupId: text(formData, "groupId"), ...membershipBody(formData) }
   })
@@ -193,12 +183,11 @@ function tenureBody(formData: FormData) {
 }
 
 export function sendRecordTenure(formData: FormData) {
-  return recordAppointment({ client, body: tenureBody(formData) })
+  return recordAppointment({ body: tenureBody(formData) })
 }
 
 export function sendCorrectTenure(formData: FormData) {
   return correctAppointment({
-    client,
     path: { appointmentId: text(formData, "appointmentId") },
     body: tenureBody(formData)
   })

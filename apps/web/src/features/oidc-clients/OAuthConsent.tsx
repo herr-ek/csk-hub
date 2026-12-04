@@ -1,12 +1,12 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { useLocation } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { useSearchString } from "@/core/navigation/Routing"
 import { OAuthConsentForm } from "./OAuthConsentForm"
 import { consentRequestQuery } from "./queries"
 
 /** The consent page: the provider redirects here with the signed authorization request as the query string. */
 export function OAuthConsentPage() {
-  return <OAuthConsent query={useSearchString()} />
+  return <OAuthConsent query={useLocation({ select: (location) => location.searchStr.replace(/^\?/, "") })} />
 }
 
 /** Asks the signed-in User whether a Hub OIDC client may sign them in. */

@@ -1,10 +1,9 @@
 import { POST_TITLE_MAX_LENGTH } from "@csk-hub/shared/features/posts/compose/schemas"
 import { postDocument } from "@csk-hub/shared/features/posts/post-document"
+import { Link, type LinkOptions } from "@tanstack/react-router"
 import { type ReactNode, useActionState, useEffect, useState } from "react"
 import { useFormStatus } from "react-dom"
 import { useTranslations } from "@/core/i18n/translations"
-import { newsPostEditPath } from "@/core/navigation/navigation-utils"
-import { Link } from "@/core/navigation/Routing"
 import { RichTextEditor } from "@/features/rich-text"
 import { InputField } from "@/shared/forms/fields"
 import { Alert, AlertAction, AlertDescription } from "@/shared/ui/base/alert"
@@ -33,7 +32,8 @@ type PostFormProps = {
    * version of the Post the form was loaded from.
    */
   unsaved: { slot: string; version: string }
-  cancelHref: string
+  /** Where Cancel leads. */
+  cancel: LinkOptions
 }
 
 const NOTHING_WRITTEN = { title: "", body: undefined, publisherGroupId: null, audienceAll: false, targets: [] }
@@ -47,7 +47,7 @@ export function PostForm({
   discardAction,
   options,
   unsaved: storage,
-  cancelHref
+  cancel
 }: PostFormProps) {
   const t = useTranslations("Posts")
   const common = useTranslations("Common")
@@ -151,7 +151,8 @@ export function PostForm({
           <FieldError>{state.status === "error" ? t(state.error) : undefined}</FieldError>
           {state.status === "error" && state.error === "editConflict" ? (
             <Link
-              href={newsPostEditPath(storage.slot)}
+              to="/news/$postId/edit"
+              params={{ postId: storage.slot }}
               target="_blank"
               rel="noopener"
               className={buttonVariants({ variant: "outline" })}
@@ -162,7 +163,7 @@ export function PostForm({
         </FieldGroup>
         <div className="flex flex-wrap items-center gap-3">
           <SubmitButtons stage={stage} canPublish={canPublish} />
-          <Link href={cancelHref} className={buttonVariants({ variant: "ghost" })}>
+          <Link {...cancel} className={buttonVariants({ variant: "ghost" })}>
             {common("cancel")}
           </Link>
         </div>

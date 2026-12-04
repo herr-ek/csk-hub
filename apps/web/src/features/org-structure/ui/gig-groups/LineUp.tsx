@@ -1,10 +1,10 @@
 import type { GigGroup, Person, RosterMember } from "@csk-hub/shared/features/org-structure/model"
 import { tenureStatus } from "@csk-hub/shared/features/org-structure/roster"
 import { familyOf, VOICE_DIVISIONS, VOICE_FAMILIES, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
+import { Link } from "@tanstack/react-router"
 import { PlusIcon, Undo2Icon, XIcon } from "lucide-react"
 import { type ReactNode, startTransition, useActionState, useEffect, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/Routing"
 import { IDLE } from "@/shared/forms/command-state"
 import { DateField } from "@/shared/forms/fields"
 import { Badge } from "@/shared/ui/base/badge"
@@ -309,7 +309,7 @@ function MemberName({ member, leads }: { member: RosterMember; leads: boolean })
   const date = useShortDate()
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <Link href={`/members/${encodeURIComponent(member.userId)}`} className="underline-offset-4 hover:underline">
+      <Link to="/members/$memberId" params={{ memberId: member.userId }} className="underline-offset-4 hover:underline">
         {member.name}
       </Link>
       {leads ? <Badge variant="outline">{labels("GigLeader")}</Badge> : null}

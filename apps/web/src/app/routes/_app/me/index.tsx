@@ -1,0 +1,17 @@
+import { createFileRoute } from "@tanstack/react-router"
+import { load } from "@/app/pages"
+import { pageTitle } from "@/core/navigation/page-title"
+import { MemberProfileSkeleton, OwnProfilePage } from "@/features/members"
+import { memberProfileQuery } from "@/features/members/queries"
+
+export const Route = createFileRoute("/_app/me/")({
+  loader: async ({ context, location }) => {
+    const query = memberProfileQuery(context.session.user.id)
+    await load(context, location, query)
+    const view = context.queryClient.getQueryData(query.queryKey)
+    return { title: view?.profile.name }
+  },
+  head: ({ match, loaderData }) => pageTitle(match, loaderData?.title),
+  pendingComponent: MemberProfileSkeleton,
+  component: OwnProfilePage
+})

@@ -1,3 +1,4 @@
+import { Link, useLocation, useNavigate } from "@tanstack/react-router"
 import { EllipsisIcon } from "lucide-react"
 import { type MouseEvent, type PointerEvent, type RefObject, Suspense, useEffect, useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -6,7 +7,6 @@ import { cn } from "@/shared/utils"
 import { DESTINATIONS, MENUS, visibleDestinations } from "./destinations"
 import { PointerLight, usePointerLight } from "./PointerLight"
 import { slotIndexAt } from "./quick-access"
-import { Link, useAppRouter, usePathname } from "./Routing"
 import { useCollapseOnScroll } from "./use-collapse-on-scroll"
 import { usePendingIndex } from "./use-pending-index"
 
@@ -60,12 +60,12 @@ export function QuickAccessBar() {
 }
 
 function CurrentBar() {
-  return <Bar pathname={usePathname()} />
+  return <Bar pathname={useLocation({ select: (location) => location.pathname })} />
 }
 
 function Bar({ pathname }: { pathname: string | null }) {
   const t = useTranslations("Navigation")
-  const router = useAppRouter()
+  const navigate = useNavigate()
   const [collapsed, setCollapsed] = useCollapseOnScroll(pathname)
   useBottomBarOffset()
 
@@ -80,7 +80,7 @@ function Bar({ pathname }: { pathname: string | null }) {
     // As on iOS, a drag released on the section already open keeps its current subpage; only a tap goes to its top.
     if (index === activeIndex) return
     choose(index)
-    router.push(SHORTCUTS[index].href)
+    void navigate({ to: SHORTCUTS[index].href })
   })
   const markIndex = dragIndex ?? pendingIndex ?? activeIndex
   const markMoving = useIsMoving(markIndex)
@@ -167,7 +167,7 @@ function Bar({ pathname }: { pathname: string | null }) {
             {SHORTCUTS.map(({ label, href, icon: Icon }, index) => (
               <Link
                 key={label}
-                href={href}
+                to={href}
                 aria-current={index === activeIndex ? "page" : undefined}
                 onClick={() => choose(index)}
                 className={slotClass(index === markIndex)}

@@ -1,10 +1,7 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
-import { EVENT_TYPES, stockholmInstant } from "@csk-hub/shared/features/events/model"
+import { EVENT_TYPES, type EventType, stockholmInstant } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { eventPath } from "@/core/navigation/navigation-utils"
-import { usePageTitle } from "@/core/navigation/page-title"
-import { Link, useSearchParams } from "@/core/navigation/Routing"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Skeleton } from "@/shared/ui/base/skeleton"
@@ -27,17 +24,13 @@ function UpcomingEventsHeader() {
 }
 
 /** The signed-in User's upcoming Events, by month and day in Europe/Stockholm, optionally of one type. */
-export function UpcomingEventsScreen() {
+export function UpcomingEventsScreen({ type }: { type: EventType | undefined }) {
   const {
     data: { events: upcoming, permissions }
   } = useSuspenseQuery(upcomingEventsQuery)
   const t = useTranslations("Events.calendar")
   const routes = useTranslations("Navigation.routes")
   const format = useFormatter()
-  usePageTitle(routes("events"))
-  const requested = useSearchParams().get("type")
-  // An unknown type in the address is ignored, as in the management list's filters.
-  const type = EVENT_TYPES.find((value) => value === requested)
   // Only the types the User has coming up are worth offering, plus the one already chosen.
   const types = EVENT_TYPES.filter((value) => value === type || upcoming.some((event) => event.type === value))
   const months = groupByDay(type ? upcoming.filter((event) => event.type === type) : upcoming)
@@ -50,7 +43,7 @@ export function UpcomingEventsScreen() {
     <ContentPage>
       <UpcomingEventsHeader />
       {permissions.create ? (
-        <Link href={ROUTES.eventsManage} className="text-sm underline">
+        <Link to="/events/manage" className="text-sm underline">
           {routes("eventsManage")}
         </Link>
       ) : null}
@@ -113,7 +106,8 @@ function UpcomingEventEntry({ event, now }: { event: UpcomingEvent; now: Date })
 
   return (
     <Link
-      href={eventPath(event.id)}
+      to="/events/$eventId"
+      params={{ eventId: event.id }}
       className="flex gap-4 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
     >
       <time

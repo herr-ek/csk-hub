@@ -14,7 +14,8 @@
       "!**/*.md",
       "!apps/api/drizzle",
       "!apps/api/openapi.json",
-      "!packages/api-client/src/generated"
+      "!packages/api-client/src/generated",
+      "!apps/web/src/app/routeTree.gen.ts"
     ]
   },
   "formatter": {

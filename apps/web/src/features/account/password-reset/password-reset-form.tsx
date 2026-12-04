@@ -1,11 +1,10 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { minPasswordLength } from "@csk-hub/shared/shared/schemas"
 import { useForm, useSelector } from "@tanstack/react-form"
+import { Link } from "@tanstack/react-router"
 import type { SubmitEvent } from "react"
 import { useRef, useState } from "react"
 import type z from "zod"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/Routing"
 import { InputField } from "@/shared/forms/fields"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { Button } from "@/shared/ui/base/button"
@@ -134,7 +133,7 @@ export function PasswordResetForm({
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? t("updating") : t("updatePassword")}
       </Button>
-      <Link href={ROUTES.login} className="text-center text-sm underline underline-offset-4">
+      <Link to="/login" className="text-center text-sm underline underline-offset-4">
         {t("returnToSignIn")}
       </Link>
     </form>

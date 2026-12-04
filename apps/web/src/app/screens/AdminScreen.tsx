@@ -1,18 +1,16 @@
 import { app } from "@csk-hub/shared/core/config/app"
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link, type LinkOptions } from "@tanstack/react-router"
 import { Bell, CalendarDays, Contact, KeyRound, Landmark, Mic, Music, User, Users } from "lucide-react"
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { usePageTitle } from "@/core/navigation/page-title"
-import { Link } from "@/core/navigation/Routing"
 import { adminOverviewQuery } from "@/features/org-structure/queries"
 import { Badge } from "@/shared/ui/base/badge"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 
 type AdminResource = {
-  href: string
+  to: NonNullable<LinkOptions["to"]>
   title: string
   description: string
   icon: typeof User
@@ -24,7 +22,7 @@ type AdminSection = { id: string; title: string; resources: AdminResource[] }
 function AdminResourceCard({ resource }: { resource: AdminResource }) {
   const ResourceIcon = resource.icon
   return (
-    <Link href={resource.href} className="group focus-visible:outline-none">
+    <Link to={resource.to} className="group focus-visible:outline-none">
       <Card className="h-full transition-colors group-hover:bg-muted/50 group-focus-visible:ring-2 group-focus-visible:ring-ring">
         <CardHeader className="flex flex-row items-center gap-4">
           <ResourceIcon className="size-12 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -71,38 +69,36 @@ function useAdminSections(): AdminSection[] {
       id: "organisation",
       title: t("sections.organisation"),
       resources: [
-        { href: ROUTES.adminUsers, title: t("members"), description: t("membersDescription"), icon: User },
-        { href: ROUTES.adminBoard, title: t("board"), description: t("boardDescription"), icon: Landmark },
-        { href: ROUTES.adminChoirs, title: t("choirs"), description: t("choirsDescription"), icon: Music },
+        { to: "/admin/users", title: t("members"), description: t("membersDescription"), icon: User },
+        { to: "/admin/board", title: t("board"), description: t("boardDescription"), icon: Landmark },
+        { to: "/admin/choirs", title: t("choirs"), description: t("choirsDescription"), icon: Music },
         {
-          href: ROUTES.adminChoirPositions,
+          to: "/admin/choir-positions",
           title: t("choirPositions"),
           description: t("choirPositionsDescription"),
           icon: Contact
         },
-        { href: ROUTES.adminCommittees, title: t("committees"), description: t("committeesDescription"), icon: Users },
-        { href: ROUTES.adminGigGroups, title: t("gigGroups"), description: t("gigGroupsDescription"), icon: Mic }
+        { to: "/admin/committees", title: t("committees"), description: t("committeesDescription"), icon: Users },
+        { to: "/admin/gig-groups", title: t("gigGroups"), description: t("gigGroupsDescription"), icon: Mic }
       ]
     },
     {
       id: "hub",
       title: app.name,
-      resources: [
-        { href: ROUTES.adminEvents, title: t("events"), description: t("eventsDescription"), icon: CalendarDays }
-      ]
+      resources: [{ to: "/admin/events", title: t("events"), description: t("eventsDescription"), icon: CalendarDays }]
     },
     {
       id: "advanced",
       title: t("sections.advanced"),
       resources: [
         {
-          href: ROUTES.adminOidcClients,
+          to: "/admin/oidc-clients",
           title: t("oidcClients"),
           description: t("oidcClientsDescription"),
           icon: KeyRound
         },
         {
-          href: ROUTES.adminNotifications,
+          to: "/admin/notifications",
           title: t("notifications"),
           description: t("notificationsDescription"),
           icon: Bell
@@ -116,7 +112,7 @@ function AdminResourcesSkeleton({ sections }: { sections: AdminSection[] }) {
   return (
     <AdminSections sections={sections} busy>
       {(resource) => (
-        <Card key={resource.href} className="h-full">
+        <Card key={resource.to} className="h-full">
           <CardHeader className="flex flex-row items-center gap-4">
             <Skeleton className="size-12 rounded-full" />
             <div className="flex flex-1 flex-col gap-2">
@@ -135,25 +131,22 @@ function AdminResources({ sections }: { sections: AdminSection[] }) {
   const t = useTranslations("Admin.attention")
   const counts: Partial<Record<string, string>> = attention
     ? {
-        [ROUTES.adminChoirs]: attention.unplaced > 0 ? t("unplaced", { count: attention.unplaced }) : undefined,
-        [ROUTES.adminBoard]: attention.board > 0 ? t("vacant", { count: attention.board }) : undefined,
-        [ROUTES.adminChoirPositions]:
+        "/admin/choirs": attention.unplaced > 0 ? t("unplaced", { count: attention.unplaced }) : undefined,
+        "/admin/board": attention.board > 0 ? t("vacant", { count: attention.board }) : undefined,
+        "/admin/choir-positions":
           attention.choirPositions > 0 ? t("vacant", { count: attention.choirPositions }) : undefined,
-        [ROUTES.adminCommittees]: attention.committees > 0 ? t("missing", { count: attention.committees }) : undefined
+        "/admin/committees": attention.committees > 0 ? t("missing", { count: attention.committees }) : undefined
       }
     : {}
   return (
     <AdminSections sections={sections}>
-      {(resource) => (
-        <AdminResourceCard key={resource.href} resource={{ ...resource, attention: counts[resource.href] }} />
-      )}
+      {(resource) => <AdminResourceCard key={resource.to} resource={{ ...resource, attention: counts[resource.to] }} />}
     </AdminSections>
   )
 }
 
 export function AdminScreen() {
   const t = useTranslations("Admin")
-  usePageTitle(t("title"))
   const sections = useAdminSections()
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">

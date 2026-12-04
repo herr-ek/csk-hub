@@ -1,9 +1,9 @@
+import { Link, useLocation } from "@tanstack/react-router"
 import { Suspense } from "react"
 import { isActiveRoute } from "@/core/navigation/navigation-utils"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { cn } from "@/shared/utils"
 import type { DestinationId } from "./destinations"
-import { Link, usePathname } from "./Routing"
 
 export type NavLinkItem = { id: DestinationId; href: string; label: string; badge?: React.ReactNode }
 
@@ -21,7 +21,7 @@ export function NavLinks(props: NavLinksProps) {
 }
 
 function CurrentNavLinks(props: NavLinksProps) {
-  const pathname = usePathname()
+  const pathname = useLocation({ select: (location) => location.pathname })
   return <NavLinkList {...props} pathname={pathname} />
 }
 
@@ -33,7 +33,7 @@ function NavLinkList({ items, pathname }: NavLinksProps & { pathname: string | n
         return (
           <li key={item.id}>
             <Link
-              href={item.href}
+              to={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
                 buttonVariants({ variant: "ghost", size: "sm" }),

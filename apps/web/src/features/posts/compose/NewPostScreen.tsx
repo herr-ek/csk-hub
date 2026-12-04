@@ -1,8 +1,7 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { linkOptions } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
-import { usePageTitle } from "@/core/navigation/page-title"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { composeOptionsQuery } from "../queries"
@@ -21,21 +20,19 @@ function ComposeHeader() {
 }
 
 export function NewPostScreen() {
-  const t = useTranslations("Posts")
-  usePageTitle(t("writePost"))
   const { data } = useSuspenseQuery(composeOptionsQuery)
   const options = useComposeOptions()(data)
   const { createPost } = usePostCommands()
   return (
     <ContentPage>
-      <PageBreadcrumb route="newsCompose" />
+      <PageBreadcrumb />
       <ComposeHeader />
       <PostForm
         options={options}
         action={createPost}
         stage="draft"
         unsaved={{ slot: "new", version: "new" }}
-        cancelHref={ROUTES.news}
+        cancel={linkOptions({ to: "/news" })}
       />
     </ContentPage>
   )
@@ -44,7 +41,7 @@ export function NewPostScreen() {
 export function NewPostScreenSkeleton() {
   return (
     <ContentPage busy>
-      <PageBreadcrumb route="newsCompose" />
+      <PageBreadcrumb />
       <ComposeHeader />
       <Skeleton className="h-56 w-full" />
     </ContentPage>

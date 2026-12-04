@@ -132,12 +132,20 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     })
     const unknown = await getConversation({ client: outsider.client, path: { conversationId: crypto.randomUUID() } })
     const malformed = await getConversation({ client: outsider.client, path: { conversationId: "nope" } })
+    const malformedSend = await sendMessage({
+      client: outsider.client,
+      path: { conversationId: "nope" },
+      body: { text: "Lost", idempotencyKey: crypto.randomUUID() }
+    })
 
     expect(foreign.response?.status).toBe(403)
     expect(foreign.error).toEqual({ code: "CONVERSATION_VIEW_FORBIDDEN" })
     expect(sent.response?.status).toBeGreaterThanOrEqual(403)
     expect(unknown.response?.status).toBe(404)
     expect(malformed.response?.status).toBe(404)
+    expect(malformed.error).toEqual({ code: "CONVERSATION_NOT_FOUND" })
+    expect(malformedSend.response?.status).toBe(404)
+    expect(malformedSend.error).toEqual({ code: "CONVERSATION_NOT_FOUND" })
     expect((await listConversations({ client: h.client() })).response?.status).toBe(401)
   })
 

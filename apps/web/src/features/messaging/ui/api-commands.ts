@@ -7,12 +7,9 @@ import {
   startConversation
 } from "@csk-hub/api-client"
 import { messagingErrorKinds } from "@csk-hub/shared/features/messaging/model/messaging-error"
-import { browserApiClient } from "@/core/api-client/browser"
 import { formText, formValues } from "@/core/api-client/form"
 import { type ApiResult, errorKind, read } from "@/core/api-client/result"
 import type { MessageCommandState } from "./composer/message-command-state"
-
-const client = browserApiClient
 
 function messageCommandError(
   result: ApiResult<unknown>,
@@ -44,7 +41,7 @@ export async function sendMessageCommand(_state: MessageCommandState, formData: 
   const text = formText(formData, "text")
   const conversationId = formText(formData, "conversationId")
   const idempotencyKey = formText(formData, "idempotencyKey")
-  return command(() => sendMessage({ client, path: { conversationId }, body: { text, idempotencyKey } }), text)
+  return command(() => sendMessage({ path: { conversationId }, body: { text, idempotencyKey } }), text)
 }
 
 /** The API picks the Conversation kind from the unique member count, as the form's labels do. */
@@ -57,7 +54,7 @@ export async function startConversationCommand(_state: MessageCommandState, form
     idempotencyKey: formText(formData, "idempotencyKey")
   }
   if (!body.memberIds.length) return { status: "error" as const, error: "recipient-required" as const, text }
-  return command(() => startConversation({ client, body }), text)
+  return command(() => startConversation({ body }), text)
 }
 
 /** Renames, adds members to or leaves a Group Conversation, as the form's `operation` says. */
@@ -68,13 +65,13 @@ export async function groupConversationCommand(_state: MessageCommandState, form
   switch (formData.get("operation")) {
     case "add":
       return command(
-        () => addGroupConversationMembers({ client, path, body: { memberIds: formValues(formData, "memberIds") } }),
+        () => addGroupConversationMembers({ path, body: { memberIds: formValues(formData, "memberIds") } }),
         name
       )
     case "rename":
-      return command(() => renameGroupConversation({ client, path, body: { name } }), name)
+      return command(() => renameGroupConversation({ path, body: { name } }), name)
     case "leave":
-      return command(() => leaveGroupConversation({ client, path }), name)
+      return command(() => leaveGroupConversation({ path }), name)
     default:
       return { status: "error" as const, error: "conversation-unavailable" as const, text: name }
   }
@@ -82,5 +79,5 @@ export async function groupConversationCommand(_state: MessageCommandState, form
 
 /** Members to message, by name or username. */
 export async function searchRecipients(query: string) {
-  return (await read(searchMessageRecipients({ client, query: { query } }))).items
+  return (await read(searchMessageRecipients({ query: { query } }))).items
 }

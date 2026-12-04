@@ -6,9 +6,9 @@ import {
 } from "@csk-hub/shared/features/user-management/import/schemas"
 import { normalizedEmailSchema } from "@csk-hub/shared/shared/schemas"
 import { useRef, useState, useTransition } from "react"
+import { useRefreshReads } from "@/core/api-client/refresh"
 import { useTranslations } from "@/core/i18n/translations"
 import { useValidationMessage } from "@/core/i18n/validation-errors"
-import { useAppRouter } from "@/core/navigation/Routing"
 import { InputField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
 import {
@@ -42,7 +42,7 @@ export function ImportUsersDialog() {
   const [pending, startTransition] = useTransition()
   const formRef = useRef<HTMLFormElement>(null)
   const fileRequest = useRef(0)
-  const router = useAppRouter()
+  const refreshReads = useRefreshReads()
 
   function validateRows(rows: PreviewRow[], existingEmails: Set<string>): PreviewRow[] {
     const emails = new Set<string>()
@@ -100,7 +100,7 @@ export function ImportUsersDialog() {
     startTransition(async () => {
       const next = await importUsers(readyRows.map(({ row, name, email }) => ({ row, name, email })))
       setState(next)
-      if (next.status === "success") await router.refresh()
+      if (next.status === "success") await refreshReads()
     })
   }
 
