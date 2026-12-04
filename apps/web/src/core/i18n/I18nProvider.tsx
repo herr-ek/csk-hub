@@ -1,6 +1,6 @@
 import type { Locale } from "@csk-hub/shared/core/i18n/locales"
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react"
+import { createContext, type ReactNode, useContext, useState } from "react"
 import { IntlProvider } from "use-intl"
 import { UiLabelsProvider } from "@/shared/ui/UiLabelsProvider"
 import { LocalizedFormProvider } from "./LocalizedFormProvider"
@@ -53,31 +53,25 @@ export function I18nProvider({
 }) {
   const [{ locale, messages }, setCurrent] = useState(initial)
 
-  const switchTo = useCallback(async (next: Locale) => {
+  async function switchTo(next: Locale) {
     const nextMessages = await loadMessages(next)
     applyDocumentLocale(next, nextMessages)
     setCurrent({ locale: next, messages: nextMessages })
-  }, [])
+  }
 
-  const changeLocale = useCallback(
-    async (next: Locale) => {
-      writeBrowserLocaleCookie(next)
-      await switchTo(next)
-    },
-    [switchTo]
-  )
+  async function changeLocale(next: Locale) {
+    writeBrowserLocaleCookie(next)
+    await switchTo(next)
+  }
 
-  const adoptSavedLocale = useCallback(
-    async (saved: Locale | null) => {
-      // A browser's own choice is authoritative; a saved locale only initializes browsers without one.
-      if (!saved || readBrowserLocaleCookie()) return
-      writeBrowserLocaleCookie(saved)
-      if (saved !== locale) await switchTo(saved)
-    },
-    [locale, switchTo]
-  )
+  async function adoptSavedLocale(saved: Locale | null) {
+    // A browser's own choice is authoritative; a saved locale only initializes browsers without one.
+    if (!saved || readBrowserLocaleCookie()) return
+    writeBrowserLocaleCookie(saved)
+    if (saved !== locale) await switchTo(saved)
+  }
 
-  const control = useMemo(() => ({ changeLocale, adoptSavedLocale }), [changeLocale, adoptSavedLocale])
+  const control = { changeLocale, adoptSavedLocale }
 
   return (
     <IntlProvider locale={locale} messages={messages} timeZone={timeZone}>
