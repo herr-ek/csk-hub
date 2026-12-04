@@ -79,8 +79,8 @@ export function useUnsavedForm<T>({
     setRestored(value)
   }, [storageKey, version])
 
-  // Read when a navigation starts, so stable: the router registers the blocker only once.
-  const unsavedChanges = useCallback(() => hasCopy.current && !savingNow.current, [])
+  // Read when a navigation starts or the tab is left, so it always sees the latest state.
+  const unsavedChanges = () => hasCopy.current && !savingNow.current
   const leaving = useBlocker({ shouldBlockFn: unsavedChanges, enableBeforeUnload: unsavedChanges, withResolver: true })
 
   useEffect(
