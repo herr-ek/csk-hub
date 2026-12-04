@@ -30,8 +30,8 @@ function featureOwning(file: string): string | null {
 /**
  * Subfeature entrypoints are legitimate targets, so a path counts as public when the
  * directory it names has an `index.ts`. A (sub)feature's `queries` module is public too: route
- * loaders import query options through it, apart from the screens they load lazily. Anything
- * else is a deep implementation import.
+ * loaders import query options through it, so the screens stay in the chunk the router loads on
+ * demand. Anything else is a deep implementation import.
  */
 function isEntrypoint(sourceRoot: string, feature: string, subpath: string): boolean {
   if (/(^|\/)queries$/.test(subpath)) return existsSync(join(root, sourceRoot, "features", feature, `${subpath}.ts`))
@@ -59,6 +59,17 @@ describe("web architecture rules", () => {
           const target = resolve(root, dirname(file), specifier)
           return forbidden.some((dir) => target === dir || target.startsWith(dir + sep))
         })
+        .map((specifier) => `${file} -> ${specifier}`)
+    )
+
+    expect(violations).toEqual([])
+  })
+
+  // `ROUTES` lists the URLs the API sends to people. Web pages link with route-tree paths.
+  test("never imports the server's ROUTES", () => {
+    const violations = [...sourceFiles("src"), ...sourceFiles("test")].flatMap((file) =>
+      specifiers(file)
+        .filter((specifier) => specifier === "@csk-hub/shared/core/navigation/site")
         .map((specifier) => `${file} -> ${specifier}`)
     )
 

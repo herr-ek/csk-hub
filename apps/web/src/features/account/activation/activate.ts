@@ -1,5 +1,4 @@
 import { activateAccount as activate } from "@csk-hub/api-client"
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { formValue } from "@/core/api-client/form"
 import { errorKind } from "@/core/api-client/result"
 
@@ -16,7 +15,7 @@ type ActivationFailure = (typeof FAILURES)[number] | "unavailable"
 export type ActivationState =
   | { status: "idle" }
   | { status: "error"; kind: ActivationFailure }
-  | { status: "success"; redirectTo: string }
+  | { status: "success"; redirectTo: "/" }
 
 /** Sets the invited User's first password through the API, from the session their magic link opened. */
 export async function activateAccount(_state: ActivationState, formData: FormData): Promise<ActivationState> {
@@ -27,7 +26,7 @@ export async function activateAccount(_state: ActivationState, formData: FormDat
         confirmPassword: formValue(formData, "confirmPassword") ?? ""
       }
     })
-    if (response?.ok) return { status: "success", redirectTo: ROUTES.home }
+    if (response?.ok) return { status: "success", redirectTo: "/" }
     const kind = FAILURES.find((failure) => failure === errorKind(error))
     return { status: "error", kind: kind ?? "unavailable" }
   } catch {

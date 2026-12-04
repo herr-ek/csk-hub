@@ -8,8 +8,12 @@ import {
   getGigGroups,
   getGroupHistory
 } from "@csk-hub/api-client"
+import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { queryOptions } from "@tanstack/react-query"
+import { z } from "zod"
 import { read } from "@/core/api-client/result"
+import type { Crumb } from "@/core/navigation/breadcrumbs"
+import { firstSearchParam, searchParam } from "@/core/navigation/search"
 
 /** Every organisation read, so a change to the organisation refreshes them together. */
 export const organisationQueryKey = ["organisation"] as const
@@ -58,6 +62,23 @@ export function gigGroupQuery(groupId: string) {
   })
 }
 
+/** The administration page that manages a Group of a type: where its history's breadcrumb leads back to. */
+export function managingPage(type: GroupType): Crumb {
+  switch (type) {
+    case GroupType.Choir:
+    case GroupType.Section:
+      return { label: "adminChoirs", to: "/admin/choirs" }
+    case GroupType.Board:
+      return { label: "adminBoard", to: "/admin/board" }
+    case GroupType.GigGroup:
+      return { label: "adminGigGroups", to: "/admin/gig-groups" }
+    case GroupType.ParentsMeeting:
+      return { label: "adminChoirPositions", to: "/admin/choir-positions" }
+    default:
+      return { label: "adminCommittees", to: "/admin/committees" }
+  }
+}
+
 export function groupHistoryQuery(groupId: string) {
   return queryOptions({
     queryKey: [...organisationQueryKey, "history", groupId],
@@ -65,7 +86,8 @@ export function groupHistoryQuery(groupId: string) {
   })
 }
 
-/** The `?year=` of a year-by-year page. */
-export function yearSearch(search: Record<string, string | string[] | undefined>) {
-  return typeof search.year === "string" ? search.year : undefined
-}
+/** A year-by-year page's address: `?year=` names the organisation year shown; the API settles what it means. */
+export const yearSearch = z.object({ year: searchParam(z.union([z.string(), z.int().transform(String)])) })
+
+/** The committees page's address: a year, and `?committee=`, a Group type or an Other Group's ID. */
+export const committeesSearch = z.object({ committee: firstSearchParam(z.string()), ...yearSearch.shape })

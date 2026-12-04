@@ -1,10 +1,9 @@
 import { updateProfile } from "@csk-hub/api-client"
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { type FormEvent, useState, useTransition } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/Routing"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Checkbox } from "@/shared/ui/base/checkbox"
@@ -98,7 +97,7 @@ export function EditProfileForm({ memberId, initialVoices }: { memberId: string;
         <Button type="submit" disabled={pending || !changed}>
           {t(pending ? "savingProfile" : "saveProfile")}
         </Button>
-        <Link href={ROUTES.account} className={buttonVariants({ variant: "outline" })}>
+        <Link to="/me" className={buttonVariants({ variant: "outline" })}>
           {t("backToProfile")}
         </Link>
       </div>

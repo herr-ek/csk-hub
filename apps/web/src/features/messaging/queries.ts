@@ -1,6 +1,8 @@
 import { getConversation, getConversationUnread, listConversations } from "@csk-hub/api-client"
 import { queryOptions, useQuery } from "@tanstack/react-query"
+import { z } from "zod"
 import { read } from "@/core/api-client/result"
+import { firstSearchParam } from "@/core/navigation/search"
 
 /** Every Messaging read, so a Messaging change refreshes them together. */
 export const conversationsQueryKey = ["conversations"] as const
@@ -27,13 +29,10 @@ export function conversationQuery(conversationId: string, before?: number) {
   })
 }
 
-/** Reads `?before=` as a positive Message sequence, ignoring anything else. */
-export function beforeSequence(search: Record<string, string | string[] | undefined>) {
-  const value = Array.isArray(search.before) ? search.before[0] : search.before
-  if (!value || !/^\d+$/.test(value)) return undefined
-  const sequence = Number(value)
-  return Number.isSafeInteger(sequence) && sequence > 0 ? sequence : undefined
-}
+/** A Conversation's address: `?before=` is a positive Message sequence, to show older Messages. */
+export const conversationSearch = z.object({
+  before: firstSearchParam(z.union([z.number(), z.string().regex(/^\d+$/).transform(Number)]).pipe(z.int().positive()))
+})
 
 export const conversationUnreadQuery = queryOptions({
   queryKey: [...conversationsQueryKey, "unread"],

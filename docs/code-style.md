@@ -44,6 +44,15 @@ holds.
 
 These casing rules govern file and directory names; keep ordinary JavaScript/TypeScript variables and functions in camelCase and types in PascalCase.
 
+### Links And Navigation In The Web App
+
+Link and navigate with TanStack Router's typed API, never with paths built from strings:
+`<Link to="/news/$postId" params={{ postId }}>`, `navigate({ to: "/members", search: { query } })`.
+Declare a route's search parameters with a zod `validateSearch` and read them with
+`Route.useSearch()`. A path that must be text is checked with `satisfies RoutePath`. The shared
+`ROUTES` holds only the URLs the server sends to people (email, push, CLI). The [web shell guide](../apps/web/src/app/README.md#links-navigation-and-search)
+has the details.
+
 ### Database Migrations
 
 Give every new database migration a meaningful kebab-case name describing the change, such as `add-group-memberships` or `post-body-to-document`. Keep Drizzle's generated ordering prefix; avoid its default random names.

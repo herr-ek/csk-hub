@@ -2,7 +2,6 @@ import { type EventForm as EventFormBody, updateEvent } from "@csk-hub/api-clien
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
-import { usePageTitle } from "@/core/navigation/page-title"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { eventEditorQuery } from "../../queries"
 import { useEventAction } from "../commands"
@@ -17,7 +16,6 @@ import { FormSkeleton } from "./NewEventScreen"
 export function EventScreen({ eventId }: { eventId: string }) {
   const { data: editor } = useSuspenseQuery(eventEditorQuery(eventId))
   const t = useTranslations("Events")
-  usePageTitle(editor.title)
   const action = useEventAction((formData) =>
     updateEvent({ path: { eventId: editor.id }, body: readEventForm(formData) as EventFormBody })
   )
@@ -25,7 +23,7 @@ export function EventScreen({ eventId }: { eventId: string }) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-col gap-2">
-        <PageBreadcrumb route="eventsManage" current={editor.title} />
+        <PageBreadcrumb current={editor.title} />
         <h1 className="flex flex-wrap items-center gap-2 font-heading text-2xl font-semibold">
           <span className={editor.status === "Cancelled" ? "line-through" : undefined}>{editor.title}</span>
           <StatusBadge status={editor.status} />
@@ -48,7 +46,7 @@ export function EventScreenSkeleton() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
       <div className="flex flex-col gap-2">
-        <PageBreadcrumb route="eventsManage" current={<Skeleton className="h-4 w-32" />} />
+        <PageBreadcrumb current={<Skeleton className="h-4 w-32" />} />
         <Skeleton className="h-8 w-64" />
       </div>
       <Skeleton className="h-28 w-full rounded-xl" />

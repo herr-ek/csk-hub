@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url"
 import babel from "@rolldown/plugin-babel"
 import tailwindcss from "@tailwindcss/vite"
+import { tanstackRouter } from "@tanstack/router-plugin/vite"
 import react, { reactCompilerPreset } from "@vitejs/plugin-react"
 import { defineConfig, loadEnv, type Plugin } from "vite"
 
@@ -28,7 +29,21 @@ export default defineConfig(({ mode }) => {
   // Event streams pass through unbuffered; the API sees the browser's own Origin.
   const proxy = { target: env.API_DEV_ORIGIN || `http://localhost:${env.PORT || 3101}`, xfwd: true }
   return {
-    plugins: [webOnly, tailwindcss(), react(), babel({ presets: [reactCompilerPreset()] })],
+    plugins: [
+      webOnly,
+      // File-based routes (paths in tsr.config.json); it regenerates the committed routeTree.gen.ts.
+      // It must come before react(). A page's screen and its skeleton load together, on demand.
+      tanstackRouter({
+        target: "react",
+        autoCodeSplitting: true,
+        codeSplittingOptions: {
+          defaultBehavior: [["component", "pendingComponent"], ["errorComponent"], ["notFoundComponent"]]
+        }
+      }),
+      tailwindcss(),
+      react(),
+      babel({ presets: [reactCompilerPreset()] })
+    ],
     resolve: {
       alias: [
         { find: /^@\//, replacement: path("./src/") },

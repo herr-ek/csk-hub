@@ -9,7 +9,9 @@ import {
 } from "@csk-hub/api-client"
 import { infiniteQueryOptions, type QueryClient, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect } from "react"
+import { z } from "zod"
 import { read } from "@/core/api-client/result"
+import { firstSearchParam } from "@/core/navigation/search"
 
 /** Every Posts read, so a Posts change refreshes them together. */
 export const postsQueryKey = ["posts"] as const
@@ -25,11 +27,10 @@ function published<T extends { publishedAt: string; editedAt: string | null }>(e
   }
 }
 
-/** Reads `?query=` as the feed's search words, trimmed; empty when there is none. */
-export function newsSearch(search: Record<string, string | string[] | undefined>) {
-  const value = Array.isArray(search.query) ? search.query[0] : search.query
-  return (value ?? "").trim().slice(0, 200)
-}
+/** The News page's address: `?query=` holds the feed's search words, trimmed, and is left out when empty. */
+export const newsSearch = z.object({
+  query: firstSearchParam(z.string().transform((query) => query.trim().slice(0, 200) || undefined))
+})
 
 /** The News feed, newest first, a page at a time; with `query`, only matching Posts. */
 export function newsFeedQuery(query: string) {

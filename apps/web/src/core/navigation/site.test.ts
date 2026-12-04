@@ -1,25 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { getPostLoginPath, isActiveRoute, loginPath, twoFactorPath } from "./navigation-utils"
-import { ROUTE_PARENTS, routeTrail } from "./route-hierarchy"
-
-describe("route hierarchy", () => {
-  test("a top-level section is its own trail", () => {
-    expect(routeTrail("news")).toEqual(["news"])
-  })
-
-  test("nested routes list their ancestors from the top", () => {
-    expect(routeTrail("newsCompose")).toEqual(["news", "newsCompose"])
-    expect(routeTrail("adminCommittees")).toEqual(["admin", "adminCommittees"])
-    expect(routeTrail("adminChoirPositions")).toEqual(["admin", "adminChoirPositions"])
-  })
-
-  test("every parent is a known route", () => {
-    for (const parent of Object.values(ROUTE_PARENTS)) {
-      expect(Object.keys(ROUTES)).toContain(parent)
-    }
-  })
-})
 
 describe("active route", () => {
   test("matches the page and its descendants", () => {

@@ -1,9 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { newsPostEditPath } from "@/core/navigation/navigation-utils"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
-import { usePageTitle } from "@/core/navigation/page-title"
-import { Link } from "@/core/navigation/Routing"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { buttonVariants } from "@/shared/ui/base/button"
@@ -31,7 +29,8 @@ function PostControls({
     <div className="flex flex-wrap gap-2">
       {permissions.edit ? (
         <Link
-          href={newsPostEditPath(postId)} // `cn` settles the base border against the outline one, as `Button` does.
+          to="/news/$postId/edit"
+          params={{ postId: postId }} // `cn` settles the base border against the outline one, as `Button` does.
           className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
         >
           {t("editPost")}
@@ -47,7 +46,6 @@ function PostControls({
 export function PostScreen({ postId }: { postId: string }) {
   const { data: post } = useSuspenseQuery(postQuery(postId))
   const namedTargets = useNamedTargets()
-  usePageTitle(post.title)
 
   return (
     <ContentPage>
@@ -55,7 +53,7 @@ export function PostScreen({ postId }: { postId: string }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Lets a long title truncate instead of pushing the controls off the row. */}
         <div className="min-w-0">
-          <PageBreadcrumb route="news" current={post.title} />
+          <PageBreadcrumb current={post.title} />
         </div>
         {post.revision !== null ? (
           <PostControls postId={post.id} revision={post.revision} permissions={post.permissions} />
@@ -78,7 +76,7 @@ export function PostScreen({ postId }: { postId: string }) {
 export function PostScreenSkeleton() {
   return (
     <ContentPage busy>
-      <PageBreadcrumb route="news" current={<Skeleton className="h-4 w-32" />} />
+      <PageBreadcrumb current={<Skeleton className="h-4 w-32" />} />
       <div className="flex flex-col gap-4">
         <Skeleton className="h-8 w-2/3" />
         <Skeleton className="h-4 w-48" />
