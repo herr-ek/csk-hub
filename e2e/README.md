@@ -7,6 +7,7 @@ which seeds the shared Users and passes the database configuration to Playwright
 docker compose -f deploy/compose.dev.yml up -d   # PostgreSQL and Redis
 bun --env-file=.env run e2e                      # API + Vite dev server on a disposable database
 bun --env-file=.env run e2e shell                # only the files matching "shell"
+bun --env-file=.env run e2e --last-failed        # only the journeys that failed last run
 bun --env-file=.env run e2e --headed             # any other Playwright argument passes through
 
 deploy/local-stack.sh up                         # the Compose stack (see deploy/README.md)
@@ -15,7 +16,7 @@ bun run e2e --stack                              # the same journeys through the
 
 **Dev mode** creates and migrates a throwaway database beside `POSTGRES_URL`, seeds the fixture
 Users, starts the API and Vite on ports of their own (`E2E_PORT`, default 3200, and the port
-after it), so the journeys run beside `bun run dev`, and drops the database at the end. It needs
+after it, or free ports when those are taken), so the journeys run beside `bun run dev`, and drops the database at the end. It needs
 `POSTGRES_URL` and `BETTER_AUTH_SECRET` from the env file; with `REDIS_URL` set, the API gets a
 Redis key prefix of its own. The dev web server uses a fixture VAPID public key because the push
 journey stubs browser push.
