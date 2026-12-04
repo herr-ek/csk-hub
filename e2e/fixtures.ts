@@ -1,3 +1,5 @@
+import { availableParallelism } from "node:os"
+
 /**
  * Where the journeys run in dev mode: Vite on E2E_PORT, the API beside it on E2E_API_PORT. They
  * default to ports of their own, so the journeys run beside `bun run dev` (3000 and 3101).
@@ -28,7 +30,8 @@ export function e2eWorkers(args: string[], stack: boolean) {
       return workers
     }
   }
-  return stack ? 1 : 4
+  // Six is where the long serial journeys start to set the pace; smaller machines get half their cores.
+  return stack ? 1 : Math.min(6, Math.max(1, Math.floor(availableParallelism() / 2)))
 }
 
 /**

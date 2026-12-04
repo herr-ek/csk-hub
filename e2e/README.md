@@ -9,7 +9,7 @@ bun --env-file=.env run e2e                      # API + Vite dev server on a di
 bun --env-file=.env run e2e shell                # only the files matching "shell"
 bun --env-file=.env run e2e --last-failed        # only the journeys that failed last run
 bun --env-file=.env run e2e --headed             # any other Playwright argument passes through
-bun --env-file=.env run e2e --workers=1          # one worker (the default is 4)
+bun --env-file=.env run e2e --workers=1          # one worker (the default is 6, fewer on small machines)
 
 deploy/local-stack.sh up                         # the Compose stack (see deploy/README.md)
 bun run e2e --stack                              # the same journeys through the stack's origin
@@ -34,7 +34,7 @@ so `submitLogin` waits out a 429.
 
 ## Workers
 
-Journeys run in parallel, four workers by default. The runner seeds one fixture set (`alto`,
+Journeys run in parallel, six workers by default (half the cores on smaller machines). The runner seeds one fixture set (`alto`,
 `tenor`, `admin`, …) per worker and `support.ts` hands each worker its own by
 `TEST_PARALLEL_INDEX`, so journeys in different workers never sign in as the same User and never
 see each other's unread counts. Pass `--workers` to `bun run e2e`, not to Playwright alone: the

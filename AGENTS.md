@@ -29,8 +29,8 @@ Run the checks that cover the change, not the whole pipeline after every edit:
   in `apps/api` (Bun filters by path or with `-t <name>`), and the affected journeys with
   `bun --env-file=.env run e2e posts`.
 - Before handing work back, run `bun run pr` (tests, lint, typecheck, `api:check`).
-- Run `bun run pr:full` once before opening or updating a PR, or when asked. Do not use it to
-  check a fix to one failing test.
+- Ask the user before running `bun run pr:full`, and run it only when they agree or ask for it,
+  typically once before opening a PR. Never run it to check a fix to one failing test.
 - When something fails, fix it and rerun only that part: the failing test file, the journeys
   that failed with `bun --env-file=.env run e2e --last-failed`, or the one check (`bun lint`,
   `bun typecheck`). A failure unrelated to the change, such as a busy port or a missing local
