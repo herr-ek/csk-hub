@@ -3,7 +3,6 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ArrowLeft, Award, MessageCircle, Music2, PencilLine, Settings, Users } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { usePageTitle } from "@/core/navigation/page-title"
 import { StartConversationDialog } from "@/features/messaging"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { Badge } from "@/shared/ui/base/badge"
@@ -20,7 +19,6 @@ export function MemberProfileScreen({ memberId }: { memberId: string }) {
   const { data } = useSuspenseQuery(memberProfileQuery(memberId))
   const t = useTranslations("MemberProfiles")
   const { profile } = data
-  usePageTitle(profile.name)
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-8 sm:px-6">
       <Link to="/members" className="flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground">

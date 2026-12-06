@@ -1,5 +1,4 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
-import { Link } from "@tanstack/react-router"
+import { Link, useMatches } from "@tanstack/react-router"
 import { Fragment, type ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import {
@@ -10,29 +9,31 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator
 } from "@/shared/ui/base/breadcrumb"
-import { type MenuRouteId, routeTrail } from "./route-hierarchy"
+import { breadcrumbTrail } from "./breadcrumbs"
 
 export interface PageBreadcrumbProps {
-  /** The deepest known route; its ancestors come from `ROUTE_PARENTS`. */
-  route: MenuRouteId
-  /** The page's own label when it sits below `route`, such as a post title. Without it, `route` is the current page. */
+  /**
+   * The page's own label when its data names it, such as a Post's title, below the route's
+   * crumbs. Without it, the last crumb is the current page.
+   */
   current?: ReactNode
 }
 
-/** Render it first in the screen's main column. */
-export function PageBreadcrumb({ route, current }: PageBreadcrumbProps) {
+/** The current page's place in the route tree (`breadcrumbTrail`). Render it first in the screen's main column. */
+export function PageBreadcrumb({ current }: PageBreadcrumbProps) {
   const t = useTranslations("Navigation")
-  const trail = routeTrail(route)
+  const trail = breadcrumbTrail(useMatches())
   const links = current === undefined ? trail.slice(0, -1) : trail
-  const page = current === undefined ? t(`routes.${route}`) : current
+  const last = trail.at(-1)
+  const page = current ?? (last ? t(`routes.${last.label}`) : null)
 
   return (
     <Breadcrumb aria-label={t("breadcrumb")}>
       <BreadcrumbList className="flex-nowrap">
-        {links.map((id) => (
-          <Fragment key={id}>
+        {links.map(({ label, to }) => (
+          <Fragment key={to}>
             <BreadcrumbItem className="shrink-0">
-              <BreadcrumbLink render={<Link to={ROUTES[id]} />}>{t(`routes.${id}`)}</BreadcrumbLink>
+              <BreadcrumbLink render={<Link to={to} />}>{t(`routes.${label}`)}</BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
           </Fragment>

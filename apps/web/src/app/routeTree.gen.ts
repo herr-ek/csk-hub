@@ -14,7 +14,10 @@ import { Route as PublicRouteImport } from './routes/_public'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSplatRouteImport } from './routes/_app/$'
 import { Route as AppAdminRouteRouteImport } from './routes/_app/admin/route'
+import { Route as AppEventsRouteRouteImport } from './routes/_app/events/route'
+import { Route as AppMeRouteRouteImport } from './routes/_app/me/route'
 import { Route as AppMessagesRouteRouteImport } from './routes/_app/messages/route'
+import { Route as AppNewsRouteRouteImport } from './routes/_app/news/route'
 import { Route as PublicSignInRouteImport } from './routes/_public/_sign-in'
 import { Route as PublicActivateRouteImport } from './routes/_public/activate'
 import { Route as PublicPrivacyRouteImport } from './routes/_public/privacy'
@@ -26,11 +29,13 @@ import { Route as AppAdminChoirPositionsRouteImport } from './routes/_app/admin/
 import { Route as AppAdminChoirsRouteImport } from './routes/_app/admin/choirs'
 import { Route as AppAdminCommitteesRouteImport } from './routes/_app/admin/committees'
 import { Route as AppAdminEventsRouteRouteImport } from './routes/_app/admin/events/route'
+import { Route as AppAdminGigGroupsRouteRouteImport } from './routes/_app/admin/gig-groups/route'
 import { Route as AppAdminNotificationsRouteImport } from './routes/_app/admin/notifications'
 import { Route as AppAdminOidcClientsRouteImport } from './routes/_app/admin/oidc-clients'
 import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
 import { Route as AppEventsIndexRouteImport } from './routes/_app/events/index'
 import { Route as AppEventsEventIdRouteImport } from './routes/_app/events/$eventId'
+import { Route as AppEventsManageRouteRouteImport } from './routes/_app/events/manage/route'
 import { Route as AppMeIndexRouteImport } from './routes/_app/me/index'
 import { Route as AppMeEditRouteImport } from './routes/_app/me/edit'
 import { Route as AppMeSettingsRouteImport } from './routes/_app/me/settings'
@@ -84,9 +89,24 @@ const AppAdminRouteRoute = AppAdminRouteRouteImport.update({
   path: '/admin',
   getParentRoute: () => AppRoute,
 } as any)
+const AppEventsRouteRoute = AppEventsRouteRouteImport.update({
+  id: '/events',
+  path: '/events',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMeRouteRoute = AppMeRouteRouteImport.update({
+  id: '/me',
+  path: '/me',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMessagesRouteRoute = AppMessagesRouteRouteImport.update({
   id: '/messages',
   path: '/messages',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNewsRouteRoute = AppNewsRouteRouteImport.update({
+  id: '/news',
+  path: '/news',
   getParentRoute: () => AppRoute,
 } as any)
 const PublicSignInRoute = PublicSignInRouteImport.update({
@@ -143,6 +163,11 @@ const AppAdminEventsRouteRoute = AppAdminEventsRouteRouteImport.update({
   path: '/events',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
+const AppAdminGigGroupsRouteRoute = AppAdminGigGroupsRouteRouteImport.update({
+  id: '/gig-groups',
+  path: '/gig-groups',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
 const AppAdminNotificationsRoute = AppAdminNotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
@@ -159,29 +184,34 @@ const AppAdminUsersRoute = AppAdminUsersRouteImport.update({
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
 const AppEventsIndexRoute = AppEventsIndexRouteImport.update({
-  id: '/events/',
-  path: '/events/',
-  getParentRoute: () => AppRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppEventsRouteRoute,
 } as any)
 const AppEventsEventIdRoute = AppEventsEventIdRouteImport.update({
-  id: '/events/$eventId',
-  path: '/events/$eventId',
-  getParentRoute: () => AppRoute,
+  id: '/$eventId',
+  path: '/$eventId',
+  getParentRoute: () => AppEventsRouteRoute,
+} as any)
+const AppEventsManageRouteRoute = AppEventsManageRouteRouteImport.update({
+  id: '/manage',
+  path: '/manage',
+  getParentRoute: () => AppEventsRouteRoute,
 } as any)
 const AppMeIndexRoute = AppMeIndexRouteImport.update({
-  id: '/me/',
-  path: '/me/',
-  getParentRoute: () => AppRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppMeRouteRoute,
 } as any)
 const AppMeEditRoute = AppMeEditRouteImport.update({
-  id: '/me/edit',
-  path: '/me/edit',
-  getParentRoute: () => AppRoute,
+  id: '/edit',
+  path: '/edit',
+  getParentRoute: () => AppMeRouteRoute,
 } as any)
 const AppMeSettingsRoute = AppMeSettingsRouteImport.update({
-  id: '/me/settings',
-  path: '/me/settings',
-  getParentRoute: () => AppRoute,
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppMeRouteRoute,
 } as any)
 const AppMembersIndexRoute = AppMembersIndexRouteImport.update({
   id: '/members/',
@@ -205,14 +235,14 @@ const AppMessagesConversationIdRoute =
     getParentRoute: () => AppMessagesRouteRoute,
   } as any)
 const AppNewsIndexRoute = AppNewsIndexRouteImport.update({
-  id: '/news/',
-  path: '/news/',
-  getParentRoute: () => AppRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppNewsRouteRoute,
 } as any)
 const AppNewsNewRoute = AppNewsNewRouteImport.update({
-  id: '/news/new',
-  path: '/news/new',
-  getParentRoute: () => AppRoute,
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppNewsRouteRoute,
 } as any)
 const AppOauthConsentRoute = AppOauthConsentRouteImport.update({
   id: '/oauth/consent',
@@ -274,15 +304,15 @@ const AppAdminEventsNewRoute = AppAdminEventsNewRouteImport.update({
   getParentRoute: () => AppAdminEventsRouteRoute,
 } as any)
 const AppAdminGigGroupsIndexRoute = AppAdminGigGroupsIndexRouteImport.update({
-  id: '/gig-groups/',
-  path: '/gig-groups/',
-  getParentRoute: () => AppAdminRouteRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAdminGigGroupsRouteRoute,
 } as any)
 const AppAdminGigGroupsGroupIdRoute =
   AppAdminGigGroupsGroupIdRouteImport.update({
-    id: '/gig-groups/$groupId',
-    path: '/gig-groups/$groupId',
-    getParentRoute: () => AppAdminRouteRoute,
+    id: '/$groupId',
+    path: '/$groupId',
+    getParentRoute: () => AppAdminGigGroupsRouteRoute,
   } as any)
 const AppAdminGroupHistoryGroupIdRoute =
   AppAdminGroupHistoryGroupIdRouteImport.update({
@@ -291,46 +321,51 @@ const AppAdminGroupHistoryGroupIdRoute =
     getParentRoute: () => AppAdminRouteRoute,
   } as any)
 const AppEventsManageIndexRoute = AppEventsManageIndexRouteImport.update({
-  id: '/events/manage/',
-  path: '/events/manage/',
-  getParentRoute: () => AppRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppEventsManageRouteRoute,
 } as any)
 const AppEventsManageEventIdRoute = AppEventsManageEventIdRouteImport.update({
-  id: '/events/manage/$eventId',
-  path: '/events/manage/$eventId',
-  getParentRoute: () => AppRoute,
+  id: '/$eventId',
+  path: '/$eventId',
+  getParentRoute: () => AppEventsManageRouteRoute,
 } as any)
 const AppEventsManageNewRoute = AppEventsManageNewRouteImport.update({
-  id: '/events/manage/new',
-  path: '/events/manage/new',
-  getParentRoute: () => AppRoute,
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppEventsManageRouteRoute,
 } as any)
 const AppEventsManageRehearsalsRoute =
   AppEventsManageRehearsalsRouteImport.update({
-    id: '/events/manage/rehearsals',
-    path: '/events/manage/rehearsals',
-    getParentRoute: () => AppRoute,
+    id: '/rehearsals',
+    path: '/rehearsals',
+    getParentRoute: () => AppEventsManageRouteRoute,
   } as any)
 const AppNewsPostIdIndexRoute = AppNewsPostIdIndexRouteImport.update({
-  id: '/news/$postId/',
-  path: '/news/$postId/',
-  getParentRoute: () => AppRoute,
+  id: '/$postId/',
+  path: '/$postId/',
+  getParentRoute: () => AppNewsRouteRoute,
 } as any)
 const AppNewsPostIdEditRoute = AppNewsPostIdEditRouteImport.update({
-  id: '/news/$postId/edit',
-  path: '/news/$postId/edit',
-  getParentRoute: () => AppRoute,
+  id: '/$postId/edit',
+  path: '/$postId/edit',
+  getParentRoute: () => AppNewsRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/admin': typeof AppAdminRouteRouteWithChildren
+  '/events': typeof AppEventsRouteRouteWithChildren
+  '/me': typeof AppMeRouteRouteWithChildren
   '/messages': typeof AppMessagesRouteRouteWithChildren
+  '/news': typeof AppNewsRouteRouteWithChildren
   '/$': typeof AppSplatRoute
   '/activate': typeof PublicActivateRoute
   '/privacy': typeof PublicPrivacyRoute
   '/support': typeof PublicSupportRoute
   '/admin/events': typeof AppAdminEventsRouteRouteWithChildren
+  '/admin/gig-groups': typeof AppAdminGigGroupsRouteRouteWithChildren
+  '/events/manage': typeof AppEventsManageRouteRouteWithChildren
   '/admin/$': typeof AppAdminSplatRoute
   '/admin/board': typeof AppAdminBoardRoute
   '/admin/choir-positions': typeof AppAdminChoirPositionsRoute
@@ -424,7 +459,10 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/_public': typeof PublicRouteWithChildren
   '/_app/admin': typeof AppAdminRouteRouteWithChildren
+  '/_app/events': typeof AppEventsRouteRouteWithChildren
+  '/_app/me': typeof AppMeRouteRouteWithChildren
   '/_app/messages': typeof AppMessagesRouteRouteWithChildren
+  '/_app/news': typeof AppNewsRouteRouteWithChildren
   '/_app/$': typeof AppSplatRoute
   '/_public/_sign-in': typeof PublicSignInRouteWithChildren
   '/_public/activate': typeof PublicActivateRoute
@@ -432,6 +470,8 @@ export interface FileRoutesById {
   '/_public/support': typeof PublicSupportRoute
   '/_app/': typeof AppIndexRoute
   '/_app/admin/events': typeof AppAdminEventsRouteRouteWithChildren
+  '/_app/admin/gig-groups': typeof AppAdminGigGroupsRouteRouteWithChildren
+  '/_app/events/manage': typeof AppEventsManageRouteRouteWithChildren
   '/_app/admin/$': typeof AppAdminSplatRoute
   '/_app/admin/board': typeof AppAdminBoardRoute
   '/_app/admin/choir-positions': typeof AppAdminChoirPositionsRoute
@@ -478,12 +518,17 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/events'
+    | '/me'
     | '/messages'
+    | '/news'
     | '/$'
     | '/activate'
     | '/privacy'
     | '/support'
     | '/admin/events'
+    | '/admin/gig-groups'
+    | '/events/manage'
     | '/admin/$'
     | '/admin/board'
     | '/admin/choir-positions'
@@ -576,7 +621,10 @@ export interface FileRouteTypes {
     | '/_app'
     | '/_public'
     | '/_app/admin'
+    | '/_app/events'
+    | '/_app/me'
     | '/_app/messages'
+    | '/_app/news'
     | '/_app/$'
     | '/_public/_sign-in'
     | '/_public/activate'
@@ -584,6 +632,8 @@ export interface FileRouteTypes {
     | '/_public/support'
     | '/_app/'
     | '/_app/admin/events'
+    | '/_app/admin/gig-groups'
+    | '/_app/events/manage'
     | '/_app/admin/$'
     | '/_app/admin/board'
     | '/_app/admin/choir-positions'
@@ -668,11 +718,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminRouteRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/events': {
+      id: '/_app/events'
+      path: '/events'
+      fullPath: '/events'
+      preLoaderRoute: typeof AppEventsRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/me': {
+      id: '/_app/me'
+      path: '/me'
+      fullPath: '/me'
+      preLoaderRoute: typeof AppMeRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/messages': {
       id: '/_app/messages'
       path: '/messages'
       fullPath: '/messages'
       preLoaderRoute: typeof AppMessagesRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/news': {
+      id: '/_app/news'
+      path: '/news'
+      fullPath: '/news'
+      preLoaderRoute: typeof AppNewsRouteRouteImport
       parentRoute: typeof AppRoute
     }
     '/_public/_sign-in': {
@@ -752,6 +823,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminEventsRouteRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
+    '/_app/admin/gig-groups': {
+      id: '/_app/admin/gig-groups'
+      path: '/gig-groups'
+      fullPath: '/admin/gig-groups'
+      preLoaderRoute: typeof AppAdminGigGroupsRouteRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
     '/_app/admin/notifications': {
       id: '/_app/admin/notifications'
       path: '/notifications'
@@ -775,38 +853,45 @@ declare module '@tanstack/react-router' {
     }
     '/_app/events/': {
       id: '/_app/events/'
-      path: '/events'
+      path: '/'
       fullPath: '/events/'
       preLoaderRoute: typeof AppEventsIndexRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppEventsRouteRoute
     }
     '/_app/events/$eventId': {
       id: '/_app/events/$eventId'
-      path: '/events/$eventId'
+      path: '/$eventId'
       fullPath: '/events/$eventId'
       preLoaderRoute: typeof AppEventsEventIdRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppEventsRouteRoute
+    }
+    '/_app/events/manage': {
+      id: '/_app/events/manage'
+      path: '/manage'
+      fullPath: '/events/manage'
+      preLoaderRoute: typeof AppEventsManageRouteRouteImport
+      parentRoute: typeof AppEventsRouteRoute
     }
     '/_app/me/': {
       id: '/_app/me/'
-      path: '/me'
+      path: '/'
       fullPath: '/me/'
       preLoaderRoute: typeof AppMeIndexRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppMeRouteRoute
     }
     '/_app/me/edit': {
       id: '/_app/me/edit'
-      path: '/me/edit'
+      path: '/edit'
       fullPath: '/me/edit'
       preLoaderRoute: typeof AppMeEditRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppMeRouteRoute
     }
     '/_app/me/settings': {
       id: '/_app/me/settings'
-      path: '/me/settings'
+      path: '/settings'
       fullPath: '/me/settings'
       preLoaderRoute: typeof AppMeSettingsRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppMeRouteRoute
     }
     '/_app/members/': {
       id: '/_app/members/'
@@ -838,17 +923,17 @@ declare module '@tanstack/react-router' {
     }
     '/_app/news/': {
       id: '/_app/news/'
-      path: '/news'
+      path: '/'
       fullPath: '/news/'
       preLoaderRoute: typeof AppNewsIndexRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppNewsRouteRoute
     }
     '/_app/news/new': {
       id: '/_app/news/new'
-      path: '/news/new'
+      path: '/new'
       fullPath: '/news/new'
       preLoaderRoute: typeof AppNewsNewRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppNewsRouteRoute
     }
     '/_app/oauth/consent': {
       id: '/_app/oauth/consent'
@@ -929,17 +1014,17 @@ declare module '@tanstack/react-router' {
     }
     '/_app/admin/gig-groups/': {
       id: '/_app/admin/gig-groups/'
-      path: '/gig-groups'
+      path: '/'
       fullPath: '/admin/gig-groups/'
       preLoaderRoute: typeof AppAdminGigGroupsIndexRouteImport
-      parentRoute: typeof AppAdminRouteRoute
+      parentRoute: typeof AppAdminGigGroupsRouteRoute
     }
     '/_app/admin/gig-groups/$groupId': {
       id: '/_app/admin/gig-groups/$groupId'
-      path: '/gig-groups/$groupId'
+      path: '/$groupId'
       fullPath: '/admin/gig-groups/$groupId'
       preLoaderRoute: typeof AppAdminGigGroupsGroupIdRouteImport
-      parentRoute: typeof AppAdminRouteRoute
+      parentRoute: typeof AppAdminGigGroupsRouteRoute
     }
     '/_app/admin/group-history/$groupId': {
       id: '/_app/admin/group-history/$groupId'
@@ -950,45 +1035,45 @@ declare module '@tanstack/react-router' {
     }
     '/_app/events/manage/': {
       id: '/_app/events/manage/'
-      path: '/events/manage'
+      path: '/'
       fullPath: '/events/manage/'
       preLoaderRoute: typeof AppEventsManageIndexRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppEventsManageRouteRoute
     }
     '/_app/events/manage/$eventId': {
       id: '/_app/events/manage/$eventId'
-      path: '/events/manage/$eventId'
+      path: '/$eventId'
       fullPath: '/events/manage/$eventId'
       preLoaderRoute: typeof AppEventsManageEventIdRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppEventsManageRouteRoute
     }
     '/_app/events/manage/new': {
       id: '/_app/events/manage/new'
-      path: '/events/manage/new'
+      path: '/new'
       fullPath: '/events/manage/new'
       preLoaderRoute: typeof AppEventsManageNewRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppEventsManageRouteRoute
     }
     '/_app/events/manage/rehearsals': {
       id: '/_app/events/manage/rehearsals'
-      path: '/events/manage/rehearsals'
+      path: '/rehearsals'
       fullPath: '/events/manage/rehearsals'
       preLoaderRoute: typeof AppEventsManageRehearsalsRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppEventsManageRouteRoute
     }
     '/_app/news/$postId/': {
       id: '/_app/news/$postId/'
-      path: '/news/$postId'
+      path: '/$postId'
       fullPath: '/news/$postId/'
       preLoaderRoute: typeof AppNewsPostIdIndexRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppNewsRouteRoute
     }
     '/_app/news/$postId/edit': {
       id: '/_app/news/$postId/edit'
-      path: '/news/$postId/edit'
+      path: '/$postId/edit'
       fullPath: '/news/$postId/edit'
       preLoaderRoute: typeof AppNewsPostIdEditRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppNewsRouteRoute
     }
   }
 }
@@ -1012,8 +1097,25 @@ const AppAdminEventsRouteRouteChildren: AppAdminEventsRouteRouteChildren = {
 const AppAdminEventsRouteRouteWithChildren =
   AppAdminEventsRouteRoute._addFileChildren(AppAdminEventsRouteRouteChildren)
 
+interface AppAdminGigGroupsRouteRouteChildren {
+  AppAdminGigGroupsGroupIdRoute: typeof AppAdminGigGroupsGroupIdRoute
+  AppAdminGigGroupsIndexRoute: typeof AppAdminGigGroupsIndexRoute
+}
+
+const AppAdminGigGroupsRouteRouteChildren: AppAdminGigGroupsRouteRouteChildren =
+  {
+    AppAdminGigGroupsGroupIdRoute: AppAdminGigGroupsGroupIdRoute,
+    AppAdminGigGroupsIndexRoute: AppAdminGigGroupsIndexRoute,
+  }
+
+const AppAdminGigGroupsRouteRouteWithChildren =
+  AppAdminGigGroupsRouteRoute._addFileChildren(
+    AppAdminGigGroupsRouteRouteChildren,
+  )
+
 interface AppAdminRouteRouteChildren {
   AppAdminEventsRouteRoute: typeof AppAdminEventsRouteRouteWithChildren
+  AppAdminGigGroupsRouteRoute: typeof AppAdminGigGroupsRouteRouteWithChildren
   AppAdminSplatRoute: typeof AppAdminSplatRoute
   AppAdminBoardRoute: typeof AppAdminBoardRoute
   AppAdminChoirPositionsRoute: typeof AppAdminChoirPositionsRoute
@@ -1023,13 +1125,12 @@ interface AppAdminRouteRouteChildren {
   AppAdminOidcClientsRoute: typeof AppAdminOidcClientsRoute
   AppAdminUsersRoute: typeof AppAdminUsersRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
-  AppAdminGigGroupsGroupIdRoute: typeof AppAdminGigGroupsGroupIdRoute
   AppAdminGroupHistoryGroupIdRoute: typeof AppAdminGroupHistoryGroupIdRoute
-  AppAdminGigGroupsIndexRoute: typeof AppAdminGigGroupsIndexRoute
 }
 
 const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminEventsRouteRoute: AppAdminEventsRouteRouteWithChildren,
+  AppAdminGigGroupsRouteRoute: AppAdminGigGroupsRouteRouteWithChildren,
   AppAdminSplatRoute: AppAdminSplatRoute,
   AppAdminBoardRoute: AppAdminBoardRoute,
   AppAdminChoirPositionsRoute: AppAdminChoirPositionsRoute,
@@ -1039,13 +1140,60 @@ const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminOidcClientsRoute: AppAdminOidcClientsRoute,
   AppAdminUsersRoute: AppAdminUsersRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
-  AppAdminGigGroupsGroupIdRoute: AppAdminGigGroupsGroupIdRoute,
   AppAdminGroupHistoryGroupIdRoute: AppAdminGroupHistoryGroupIdRoute,
-  AppAdminGigGroupsIndexRoute: AppAdminGigGroupsIndexRoute,
 }
 
 const AppAdminRouteRouteWithChildren = AppAdminRouteRoute._addFileChildren(
   AppAdminRouteRouteChildren,
+)
+
+interface AppEventsManageRouteRouteChildren {
+  AppEventsManageEventIdRoute: typeof AppEventsManageEventIdRoute
+  AppEventsManageNewRoute: typeof AppEventsManageNewRoute
+  AppEventsManageRehearsalsRoute: typeof AppEventsManageRehearsalsRoute
+  AppEventsManageIndexRoute: typeof AppEventsManageIndexRoute
+}
+
+const AppEventsManageRouteRouteChildren: AppEventsManageRouteRouteChildren = {
+  AppEventsManageEventIdRoute: AppEventsManageEventIdRoute,
+  AppEventsManageNewRoute: AppEventsManageNewRoute,
+  AppEventsManageRehearsalsRoute: AppEventsManageRehearsalsRoute,
+  AppEventsManageIndexRoute: AppEventsManageIndexRoute,
+}
+
+const AppEventsManageRouteRouteWithChildren =
+  AppEventsManageRouteRoute._addFileChildren(AppEventsManageRouteRouteChildren)
+
+interface AppEventsRouteRouteChildren {
+  AppEventsManageRouteRoute: typeof AppEventsManageRouteRouteWithChildren
+  AppEventsEventIdRoute: typeof AppEventsEventIdRoute
+  AppEventsIndexRoute: typeof AppEventsIndexRoute
+}
+
+const AppEventsRouteRouteChildren: AppEventsRouteRouteChildren = {
+  AppEventsManageRouteRoute: AppEventsManageRouteRouteWithChildren,
+  AppEventsEventIdRoute: AppEventsEventIdRoute,
+  AppEventsIndexRoute: AppEventsIndexRoute,
+}
+
+const AppEventsRouteRouteWithChildren = AppEventsRouteRoute._addFileChildren(
+  AppEventsRouteRouteChildren,
+)
+
+interface AppMeRouteRouteChildren {
+  AppMeEditRoute: typeof AppMeEditRoute
+  AppMeSettingsRoute: typeof AppMeSettingsRoute
+  AppMeIndexRoute: typeof AppMeIndexRoute
+}
+
+const AppMeRouteRouteChildren: AppMeRouteRouteChildren = {
+  AppMeEditRoute: AppMeEditRoute,
+  AppMeSettingsRoute: AppMeSettingsRoute,
+  AppMeIndexRoute: AppMeIndexRoute,
+}
+
+const AppMeRouteRouteWithChildren = AppMeRouteRoute._addFileChildren(
+  AppMeRouteRouteChildren,
 )
 
 interface AppMessagesRouteRouteChildren {
@@ -1061,50 +1209,48 @@ const AppMessagesRouteRouteChildren: AppMessagesRouteRouteChildren = {
 const AppMessagesRouteRouteWithChildren =
   AppMessagesRouteRoute._addFileChildren(AppMessagesRouteRouteChildren)
 
+interface AppNewsRouteRouteChildren {
+  AppNewsNewRoute: typeof AppNewsNewRoute
+  AppNewsIndexRoute: typeof AppNewsIndexRoute
+  AppNewsPostIdEditRoute: typeof AppNewsPostIdEditRoute
+  AppNewsPostIdIndexRoute: typeof AppNewsPostIdIndexRoute
+}
+
+const AppNewsRouteRouteChildren: AppNewsRouteRouteChildren = {
+  AppNewsNewRoute: AppNewsNewRoute,
+  AppNewsIndexRoute: AppNewsIndexRoute,
+  AppNewsPostIdEditRoute: AppNewsPostIdEditRoute,
+  AppNewsPostIdIndexRoute: AppNewsPostIdIndexRoute,
+}
+
+const AppNewsRouteRouteWithChildren = AppNewsRouteRoute._addFileChildren(
+  AppNewsRouteRouteChildren,
+)
+
 interface AppRouteChildren {
   AppAdminRouteRoute: typeof AppAdminRouteRouteWithChildren
+  AppEventsRouteRoute: typeof AppEventsRouteRouteWithChildren
+  AppMeRouteRoute: typeof AppMeRouteRouteWithChildren
   AppMessagesRouteRoute: typeof AppMessagesRouteRouteWithChildren
+  AppNewsRouteRoute: typeof AppNewsRouteRouteWithChildren
   AppSplatRoute: typeof AppSplatRoute
   AppIndexRoute: typeof AppIndexRoute
-  AppEventsEventIdRoute: typeof AppEventsEventIdRoute
-  AppMeEditRoute: typeof AppMeEditRoute
-  AppMeSettingsRoute: typeof AppMeSettingsRoute
   AppMembersMemberIdRoute: typeof AppMembersMemberIdRoute
-  AppNewsNewRoute: typeof AppNewsNewRoute
   AppOauthConsentRoute: typeof AppOauthConsentRoute
-  AppEventsIndexRoute: typeof AppEventsIndexRoute
-  AppMeIndexRoute: typeof AppMeIndexRoute
   AppMembersIndexRoute: typeof AppMembersIndexRoute
-  AppNewsIndexRoute: typeof AppNewsIndexRoute
-  AppEventsManageEventIdRoute: typeof AppEventsManageEventIdRoute
-  AppEventsManageNewRoute: typeof AppEventsManageNewRoute
-  AppEventsManageRehearsalsRoute: typeof AppEventsManageRehearsalsRoute
-  AppNewsPostIdEditRoute: typeof AppNewsPostIdEditRoute
-  AppEventsManageIndexRoute: typeof AppEventsManageIndexRoute
-  AppNewsPostIdIndexRoute: typeof AppNewsPostIdIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppAdminRouteRoute: AppAdminRouteRouteWithChildren,
+  AppEventsRouteRoute: AppEventsRouteRouteWithChildren,
+  AppMeRouteRoute: AppMeRouteRouteWithChildren,
   AppMessagesRouteRoute: AppMessagesRouteRouteWithChildren,
+  AppNewsRouteRoute: AppNewsRouteRouteWithChildren,
   AppSplatRoute: AppSplatRoute,
   AppIndexRoute: AppIndexRoute,
-  AppEventsEventIdRoute: AppEventsEventIdRoute,
-  AppMeEditRoute: AppMeEditRoute,
-  AppMeSettingsRoute: AppMeSettingsRoute,
   AppMembersMemberIdRoute: AppMembersMemberIdRoute,
-  AppNewsNewRoute: AppNewsNewRoute,
   AppOauthConsentRoute: AppOauthConsentRoute,
-  AppEventsIndexRoute: AppEventsIndexRoute,
-  AppMeIndexRoute: AppMeIndexRoute,
   AppMembersIndexRoute: AppMembersIndexRoute,
-  AppNewsIndexRoute: AppNewsIndexRoute,
-  AppEventsManageEventIdRoute: AppEventsManageEventIdRoute,
-  AppEventsManageNewRoute: AppEventsManageNewRoute,
-  AppEventsManageRehearsalsRoute: AppEventsManageRehearsalsRoute,
-  AppNewsPostIdEditRoute: AppNewsPostIdEditRoute,
-  AppEventsManageIndexRoute: AppEventsManageIndexRoute,
-  AppNewsPostIdIndexRoute: AppNewsPostIdIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

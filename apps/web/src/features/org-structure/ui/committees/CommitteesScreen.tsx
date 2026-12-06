@@ -6,7 +6,6 @@ import { Link, linkOptions } from "@tanstack/react-router"
 import { ChevronLeftIcon, PlusIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
-import { usePageTitle } from "@/core/navigation/page-title"
 import { boardLink, committeeLink } from "@/features/org-structure/ui/command-state"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
@@ -36,7 +35,6 @@ export function CommitteesScreen({
   const t = useTranslations("OrgAdmin")
   const types = useTranslations("Groups.types")
   const labels = useTranslations("Groups.positionLabels")
-  usePageTitle(t("committees.title"))
   const { committees, choirs, helpers, people, today, year, years, setUp } = data
   const selected = committees.find(({ key }) => key === requestedCommittee) ?? committees[0]
   if (!selected) return null
@@ -71,7 +69,7 @@ export function CommitteesScreen({
   return (
     <PeopleProvider people={people} today={today}>
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <PageBreadcrumb route="adminCommittees" />
+        <PageBreadcrumb />
         <h1 className={cn("font-heading text-2xl font-semibold", requestedCommittee && "max-md:hidden")}>
           {t("committees.title")}
         </h1>
@@ -201,7 +199,7 @@ export function CommitteesScreenSkeleton() {
   const t = useTranslations("OrgAdmin.committees")
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
-      <PageBreadcrumb route="adminCommittees" />
+      <PageBreadcrumb />
       <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
       <div className="grid gap-6 md:grid-cols-[15rem_1fr]">
         <Skeleton className="h-80 rounded-2xl" />

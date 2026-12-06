@@ -5,6 +5,7 @@ import { inboxQuery } from "@/features/messaging/queries"
 
 /** `/messages` draws the inbox around its children: nothing chosen yet, or one conversation. */
 export const Route = createFileRoute("/_app/messages")({
+  staticData: { crumb: "messages" },
   loader: ({ context, location }) => load(context, location, inboxQuery),
   pendingComponent: MessagesScreenSkeleton,
   component: MessagesLayout

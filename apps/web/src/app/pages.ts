@@ -6,12 +6,17 @@ import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { isUnauthenticated, isUnavailable } from "@/core/api-client/result"
 import { reloadSession } from "@/core/auth/session"
 import type { SessionSync } from "@/core/auth/session-sync"
+import type { Translator } from "@/core/i18n/translations"
 import { loginRedirect } from "@/core/navigation/navigation-utils"
 
-/** What every route's `beforeLoad` and `loader` receive; the root route adds the session. */
+/**
+ * What every route's `beforeLoad`, `loader` and `head` receive; the root route adds the session.
+ * `t` translates in the active locale.
+ */
 export type RouterContext = {
   queryClient: QueryClient
   sessionSync?: SessionSync
+  t: Translator
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: each page's query keys have their own tuple type.
