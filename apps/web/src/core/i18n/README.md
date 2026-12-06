@@ -7,7 +7,7 @@ file before adding user-facing copy.
 
 ## Choosing the locale
 
-URLs never carry a locale. Before mounting React, the app uses a valid `NEXT_LOCALE` cookie
+URLs never carry a locale. Before mounting React, the app uses a valid `LOCALE` cookie
 or checks the session and loads the signed-in Member's saved locale from their capabilities.
 It records a saved locale in the cookie and loads the chosen catalogue (`loadMessages`).
 Swedish (`sv`) is the fallback for signed-out visitors, missing preferences and failed lookups.
@@ -18,7 +18,7 @@ and the browser has no locale cookie.
 its `persistLocale` where the member is signed in, so the choice is saved for their other
 browsers too; the public layout does this whenever a session exists.
 
-Browser code must not write `NEXT_LOCALE` directly. Use [`locale-cookie.ts`](./locale-cookie.ts),
+Browser code must not write `LOCALE` directly. Use [`locale-cookie.ts`](./locale-cookie.ts),
 or `useLocaleControl().changeLocale`, which also switches the catalogue.
 
 ## Translation interface

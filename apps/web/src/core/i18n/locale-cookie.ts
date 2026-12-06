@@ -1,7 +1,7 @@
 import { isLocale, type Locale } from "@csk-hub/shared/core/i18n/locales"
 
 export const localeCookie = {
-  name: "NEXT_LOCALE",
+  name: "LOCALE",
   path: "/",
   maxAge: 60 * 60 * 24 * 365,
   sameSite: "lax"
