@@ -439,6 +439,10 @@ export type ConversationPage = {
      * Direct only: the active member's id.
      */
     otherMemberProfileId: string | null;
+    /**
+     * Direct only: the active member's avatar URL.
+     */
+    otherMemberImage: string | null;
     canSend: boolean;
     members: Array<{
         id: string;
