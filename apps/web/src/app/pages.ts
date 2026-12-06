@@ -1,11 +1,11 @@
 import type { CurrentCapabilities } from "@csk-hub/api-client"
 import type { QueryClient, UseSuspenseQueryOptions } from "@tanstack/react-query"
-import { notFound, type ParsedLocation, redirect } from "@tanstack/react-router"
+import { notFound, type ParsedLocation } from "@tanstack/react-router"
 import { z } from "zod"
 import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { isUnauthenticated, isUnavailable } from "@/core/api-client/result"
 import { reloadSession } from "@/core/auth/session"
-import { loginPath } from "@/core/navigation/navigation-utils"
+import { loginRedirect } from "@/core/navigation/navigation-utils"
 
 /** What every route's `beforeLoad` and `loader` receive; the root route adds the session. */
 export type RouterContext = {
@@ -41,7 +41,7 @@ export async function load(
   } catch (error) {
     if (isUnauthenticated(error)) {
       await reloadSession(context.queryClient)
-      throw redirect({ href: loginPath(location.href) })
+      throw loginRedirect(location.href)
     }
     if (isUnavailable(error)) throw notFound()
     throw error
