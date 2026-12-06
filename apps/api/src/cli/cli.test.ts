@@ -24,16 +24,21 @@ const PRODUCTION_CAPABLE = [
 
 const LOCAL_ONLY = ["reset", "seed-users", "seed-groups", "seed-posts", "seed-events", "seed-demo"]
 
-test.each(["--help", "-h"])("prints usage and exits successfully for %s without a database", async (flag) => {
-  const { code, output } = await runCli([flag], {})
+// Each case below starts its own CLI process and shares nothing, so they run concurrently.
 
-  expect(code).toBe(0)
-  expect(output).toContain("Usage: bun run ops")
-})
+test.concurrent.each(["--help", "-h"])(
+  "prints usage and exits successfully for %s without a database",
+  async (flag) => {
+    const { code, output } = await runCli([flag], {})
+
+    expect(code).toBe(0)
+    expect(output).toContain("Usage: bun run ops")
+  }
+)
 
 describe("production guard", () => {
   describe.each(PRODUCTION_CAPABLE)("%s %s", (...command) => {
-    test.each([
+    test.concurrent.each([
       ["with --prod", ["--prod"], { POSTGRES_URL: "", POSTGRES_URL_PROD: fakeRemoteUrl }],
       ["as POSTGRES_URL, without --prod", [], { POSTGRES_URL: fakeRemoteUrl, POSTGRES_URL_PROD: "" }]
     ])("refuses a non-local database %s when nobody can confirm", async (_, flags, environment) => {
@@ -99,7 +104,7 @@ describe("production guard", () => {
 })
 
 describe("local-only commands", () => {
-  test.each(LOCAL_ONLY)("%s refuses a non-local POSTGRES_URL, even with --yes", async (command) => {
+  test.concurrent.each(LOCAL_ONLY)("%s refuses a non-local POSTGRES_URL, even with --yes", async (command) => {
     const { code, output } = await runCli([command, "--yes"], { POSTGRES_URL: fakeRemoteUrl, POSTGRES_URL_PROD: "" })
 
     expect(code).toBe(1)
@@ -108,7 +113,7 @@ describe("local-only commands", () => {
     expect(output).not.toContain("hunter2")
   })
 
-  test.each(LOCAL_ONLY)("%s refuses --prod", async (command) => {
+  test.concurrent.each(LOCAL_ONLY)("%s refuses --prod", async (command) => {
     const { code, output } = await runCli([command, "--prod", "--yes"], {
       POSTGRES_URL: "postgresql://nobody@localhost:1/unused",
       POSTGRES_URL_PROD: fakeRemoteUrl
@@ -130,11 +135,14 @@ describe("local-only commands", () => {
 })
 
 describe("usage", () => {
-  test.each([["seed-admin"], ["reference-data"], ["nonsense"]])("rejects the unknown command %s", async (command) => {
-    const { code, output } = await runCli([command], {})
-    expect(code).toBe(1)
-    expect(output).toContain("admin bootstrap --email")
-  })
+  test.concurrent.each([["seed-admin"], ["reference-data"], ["nonsense"]])(
+    "rejects the unknown command %s",
+    async (command) => {
+      const { code, output } = await runCli([command], {})
+      expect(code).toBe(1)
+      expect(output).toContain("admin bootstrap --email")
+    }
+  )
 
   test("admin bootstrap needs an email and a name", async () => {
     const { code, output } = await runCli(["admin", "bootstrap", "--email", "person@example.test"], {
