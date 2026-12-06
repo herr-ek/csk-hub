@@ -99,6 +99,7 @@ Prerequisites: [Bun](https://bun.sh/), Docker, and OpenSSL.
    Redis services in step 3 and install the browser once with `bunx playwright install chromium`.
    This command requires both services and runs the browser journeys with realtime enabled.
    `bun run pr` is the quicker check and allows skips when the integration services are absent.
+   While working, run only the affected suites and journeys; see `e2e/README.md`.
 
 6. Run the browser journeys (Playwright) against the API and the web app on a disposable
    database, or against the Compose stack with `--stack`; see [`e2e/README.md`](e2e/README.md):
