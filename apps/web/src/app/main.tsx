@@ -5,7 +5,6 @@ import { client } from "@csk-hub/api-client"
 import { defaultLocale } from "@csk-hub/shared/core/i18n/locales"
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { QueryClientProvider } from "@tanstack/react-query"
-import { ThemeProvider } from "@wrksz/themes"
 import { lazy, StrictMode, Suspense } from "react"
 import { createRoot } from "react-dom/client"
 import { configureBrowserApiClient } from "@/core/api-client/browser"
@@ -15,6 +14,7 @@ import { connectSessionSync } from "@/core/auth/session-sync"
 import { applyDocumentLocale, I18nProvider, loadMessages } from "@/core/i18n/I18nProvider"
 import { readBrowserLocaleCookie, writeBrowserLocaleCookie } from "@/core/i18n/locale-cookie"
 import { createTranslator } from "@/core/i18n/translations"
+import { watchTheme } from "@/core/theme/theme"
 import { Toaster } from "@/shared/ui/base/toast"
 import { AppRouterProvider, createAppRouter } from "./AppRouter"
 import { createQueryClient } from "./query-client"
@@ -27,6 +27,7 @@ const Analytics = import.meta.env.VERCEL_ANALYTICS
 
 configureBrowserApiClient(client)
 const queryClient = createQueryClient()
+watchTheme()
 
 /**
  * The signed-in User's saved locale, or null when signed out or when it can't be read in time.
@@ -63,10 +64,8 @@ createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <I18nProvider initial={{ locale, messages }}>
-        <ThemeProvider>
-          <AppRouterProvider router={router} sessionSync={sessionSync} />
-          <Toaster />
-        </ThemeProvider>
+        <AppRouterProvider router={router} sessionSync={sessionSync} />
+        <Toaster />
         <Suspense fallback={null}>
           <Analytics />
         </Suspense>
