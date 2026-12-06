@@ -385,6 +385,16 @@ export const listLatestPosts = <ThrowOnError extends boolean = false>(options?: 
 export const getPost = <ThrowOnError extends boolean = false>(options: Options<GetPostData, ThrowOnError>): RequestResult<GetPostResponses, GetPostErrors, ThrowOnError> => (options.client ?? client).get<GetPostResponses, GetPostErrors, ThrowOnError>({ url: '/api/v1/posts/{postId}', ...options });
 
 /**
+ * The Events the caller may manage, upcoming soonest first or past most recent first.
+ */
+export const listManagedEvents = <ThrowOnError extends boolean = false>(options?: Options<ListManagedEventsData, ThrowOnError>): RequestResult<ListManagedEventsResponses, ListManagedEventsErrors, ThrowOnError> => (options?.client ?? client).get<ListManagedEventsResponses, ListManagedEventsErrors, ThrowOnError>({ url: '/api/v1/events/managed', ...options });
+
+/**
+ * What the new Event form may choose from. Refused to a caller who may create no Event.
+ */
+export const getEventFormOptions = <ThrowOnError extends boolean = false>(options?: Options<GetEventFormOptionsData, ThrowOnError>): RequestResult<GetEventFormOptionsResponses, GetEventFormOptionsErrors, ThrowOnError> => (options?.client ?? client).get<GetEventFormOptionsResponses, GetEventFormOptionsErrors, ThrowOnError>({ url: '/api/v1/events/form-options', ...options });
+
+/**
  * The caller's upcoming Events: Published and Cancelled ones in their Audience, never a Draft.
  */
 export const listUpcomingEvents = <ThrowOnError extends boolean = false>(options?: Options<ListUpcomingEventsData, ThrowOnError>): RequestResult<ListUpcomingEventsResponses, ListUpcomingEventsErrors, ThrowOnError> => (options?.client ?? client).get<ListUpcomingEventsResponses, ListUpcomingEventsErrors, ThrowOnError>({ url: '/api/v1/events', ...options });
@@ -400,6 +410,13 @@ export const createEvent = <ThrowOnError extends boolean = false>(options: Optio
         ...options.headers
     }
 });
+
+/**
+ * An Event as its managers edit it, with the form's options and what deleting it would remove.
+ *
+ * 404 for an Event the caller may not manage, as for a missing one.
+ */
+export const getEventEditor = <ThrowOnError extends boolean = false>(options: Options<GetEventEditorData, ThrowOnError>): RequestResult<GetEventEditorResponses, GetEventEditorErrors, ThrowOnError> => (options.client ?? client).get<GetEventEditorResponses, GetEventEditorErrors, ThrowOnError>({ url: '/api/v1/events/{eventId}/editor', ...options });
 
 /**
  * Deletes an Event in any status with everything recorded for it; the editor's `impact` says what.
@@ -426,23 +443,6 @@ export const updateEvent = <ThrowOnError extends boolean = false>(options: Optio
         ...options.headers
     }
 });
-
-/**
- * The Events the caller may manage, upcoming soonest first or past most recent first.
- */
-export const listManagedEvents = <ThrowOnError extends boolean = false>(options?: Options<ListManagedEventsData, ThrowOnError>): RequestResult<ListManagedEventsResponses, ListManagedEventsErrors, ThrowOnError> => (options?.client ?? client).get<ListManagedEventsResponses, ListManagedEventsErrors, ThrowOnError>({ url: '/api/v1/events/managed', ...options });
-
-/**
- * What the new Event form may choose from. Refused to a caller who may create no Event.
- */
-export const getEventFormOptions = <ThrowOnError extends boolean = false>(options?: Options<GetEventFormOptionsData, ThrowOnError>): RequestResult<GetEventFormOptionsResponses, GetEventFormOptionsErrors, ThrowOnError> => (options?.client ?? client).get<GetEventFormOptionsResponses, GetEventFormOptionsErrors, ThrowOnError>({ url: '/api/v1/events/form-options', ...options });
-
-/**
- * An Event as its managers edit it, with the form's options and what deleting it would remove.
- *
- * 404 for an Event the caller may not manage, as for a missing one.
- */
-export const getEventEditor = <ThrowOnError extends boolean = false>(options: Options<GetEventEditorData, ThrowOnError>): RequestResult<GetEventEditorResponses, GetEventEditorErrors, ThrowOnError> => (options.client ?? client).get<GetEventEditorResponses, GetEventEditorErrors, ThrowOnError>({ url: '/api/v1/events/{eventId}/editor', ...options });
 
 /**
  * Publishes, cancels or reinstates an Event. A Published Event never returns to Draft.
