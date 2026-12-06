@@ -72,6 +72,16 @@ input is typed from the generated SDK. Keep values no field shows, such as a rec
 `defaultValues` rather than hidden inputs, and don't build request bodies from `FormData`. The
 [web shell guide](../apps/web/src/app/README.md#forms) has the details.
 
+### Memoization In The Web App
+
+The React Compiler memoizes components and hooks, so values and functions keep their identity
+between renders while their inputs are unchanged, including those an effect depends on. Don't
+write `useMemo`, `useCallback` or `memo` by hand. Keep one only when a measured problem needs it,
+or when the compiler skips the component (it bails out on code it can't compile, such as
+`try`/`finally`) and an effect depends on the value. Give each kept one a one-line comment that
+says why. Prefer fixing what makes the compiler skip a component over adding a memo. The
+generated components in `shared/ui/base` are left as generated.
+
 ### Database Migrations
 
 Give every new database migration a meaningful kebab-case name describing the change, such as `add-group-memberships` or `post-body-to-document`. Keep Drizzle's generated ordering prefix; avoid its default random names.

@@ -32,6 +32,7 @@ export function PushNotificationSettings() {
   const refreshVersion = useRef(0)
   const isChangingSubscription = useRef(false)
 
+  // Kept: the compiler skips this component (it has try/finally), and the effect below depends on this function.
   const loadSubscriptionState = useCallback(async () => {
     if (isChangingSubscription.current) return
     const version = ++refreshVersion.current

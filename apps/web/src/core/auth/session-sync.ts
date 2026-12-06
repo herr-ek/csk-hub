@@ -1,7 +1,6 @@
 import type { Client } from "@csk-hub/api-client/client"
 import type { QueryClient } from "@tanstack/react-query"
 import { useRouter } from "@tanstack/react-router"
-import { useCallback } from "react"
 import { isUnauthenticated } from "@/core/api-client/result"
 import { reloadSession, sessionQuery, sessionScope } from "./session"
 
@@ -99,13 +98,10 @@ function requireSessionSync(sessionSync: SessionSync | undefined): SessionSync {
 export function useSessionChanged() {
   const router = useRouter()
   const sessionSync = requireSessionSync(router.options.context.sessionSync)
-  return useCallback(
-    async (href: string) => {
-      await sessionSync.sessionChanged()
-      await router.navigate({ href, replace: true })
-    },
-    [router, sessionSync]
-  )
+  return async (href: string) => {
+    await sessionSync.sessionChanged()
+    await router.navigate({ href, replace: true })
+  }
 }
 
 /** After a 401 you handle yourself or an account-status event: reloads the session and re-checks the current page's access. */

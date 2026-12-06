@@ -1,7 +1,7 @@
 import { app } from "@csk-hub/shared/core/config/app"
 import { parseRoles, USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { CheckIcon, TriangleAlertIcon } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { Badge } from "@/shared/ui/base/badge"
 import { Input } from "@/shared/ui/base/input"
@@ -27,15 +27,12 @@ export function UserList({ users }: { users: UserListItem[] }) {
   const format = useFormatter()
   const [query, setQuery] = useState("")
   const [status, setStatus] = useState<UserStatusFilter>("active")
-  const visibleUsers = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase()
-
-    return users.filter((user) => {
-      if (status === "active" && user.inactive) return false
-      if (status === "inactive" && !user.inactive) return false
-      return !normalizedQuery || `${user.name} ${user.email}`.toLocaleLowerCase().includes(normalizedQuery)
-    })
-  }, [users, query, status])
+  const normalizedQuery = query.trim().toLocaleLowerCase()
+  const visibleUsers = users.filter((user) => {
+    if (status === "active" && user.inactive) return false
+    if (status === "inactive" && !user.inactive) return false
+    return !normalizedQuery || `${user.name} ${user.email}`.toLocaleLowerCase().includes(normalizedQuery)
+  })
 
   return (
     <>
