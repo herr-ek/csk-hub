@@ -13,7 +13,6 @@ import { EVENT_STATUSES, EVENT_TYPES, type EventStatus, type EventType } from "@
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import { type QueryData, read } from "@/core/api-client/result"
 import { firstSearchParam, searchParam } from "@/core/navigation/search"
 
@@ -37,7 +36,7 @@ export const upcomingEventsSearch = z.object({ type: firstSearchParam(z.enum(EVE
 export const upcomingEventsQuery = queryOptions({
   queryKey: [...eventsQueryKey, "upcoming"],
   queryFn: async () => {
-    const upcoming = await read(listUpcomingEvents({ client }))
+    const upcoming = await read(listUpcomingEvents())
     return {
       events: upcoming.items.map((item) => ({
         ...dated(item),
@@ -54,7 +53,7 @@ export function eventPageQuery(eventId: string) {
   return queryOptions({
     queryKey: [...eventsQueryKey, "page", eventId],
     queryFn: async () => {
-      const page = await read(getEventPage({ client, path: { eventId } }))
+      const page = await read(getEventPage({ path: { eventId } }))
       const { responses } = page
       return {
         ...dated(page),
@@ -99,7 +98,7 @@ export function managedEventsQuery({ when, status, type }: EventListFilters) {
   return queryOptions({
     queryKey: [...eventsQueryKey, "managed", { when, status, type }],
     queryFn: async () => {
-      const managed = await read(listManagedEvents({ client, query: { when, status, type } }))
+      const managed = await read(listManagedEvents({ query: { when, status, type } }))
       return { items: managed.items.map(dated), permissions: managed.permissions }
     }
   })
@@ -109,7 +108,7 @@ export type ManagedEvent = QueryData<ReturnType<typeof managedEventsQuery>>["ite
 
 export const eventFormOptionsQuery = queryOptions({
   queryKey: [...eventsQueryKey, "form-options"],
-  queryFn: () => read(getEventFormOptions({ client }))
+  queryFn: () => read(getEventFormOptions())
 })
 
 export type EventFormOptions = QueryData<typeof eventFormOptionsQuery>
@@ -118,7 +117,7 @@ export function eventEditorQuery(eventId: string) {
   return queryOptions({
     queryKey: [...eventsQueryKey, "editor", eventId],
     queryFn: async () => {
-      const editor = await read(getEventEditor({ client, path: { eventId } }))
+      const editor = await read(getEventEditor({ path: { eventId } }))
       return {
         ...editor,
         values: {
@@ -141,14 +140,14 @@ export type EventEditor = QueryData<ReturnType<typeof eventEditorQuery>>
 
 export const locationsQuery = queryOptions({
   queryKey: [...eventsQueryKey, "locations"],
-  queryFn: async () => (await read(listLocations({ client }))).items
+  queryFn: async () => (await read(listLocations())).items
 })
 
 export type LocationRow = QueryData<typeof locationsQuery>[number]
 
 export const absenceReasonsQuery = queryOptions({
   queryKey: [...eventsQueryKey, "absence-reasons"],
-  queryFn: async () => (await read(listAbsenceReasons({ client }))).items
+  queryFn: async () => (await read(listAbsenceReasons())).items
 })
 
 export type AbsenceReasonRow = QueryData<typeof absenceReasonsQuery>[number]
@@ -167,7 +166,7 @@ export function rehearsalScheduleQuery({ when, choirGroupId }: ScheduleFilters) 
   return queryOptions({
     queryKey: [...eventsQueryKey, "rehearsal-schedule", { when, choirGroupId }],
     queryFn: async () => {
-      const schedule = await read(getRehearsalSchedule({ client, query: { when, choir: choirGroupId } }))
+      const schedule = await read(getRehearsalSchedule({ query: { when, choir: choirGroupId } }))
       return { ...schedule, rehearsals: schedule.rehearsals.map(dated) }
     }
   })

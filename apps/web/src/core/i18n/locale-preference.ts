@@ -1,6 +1,5 @@
 import { updateLocalePreference } from "@csk-hub/api-client"
 import type { Locale } from "@csk-hub/shared/core/i18n/locales"
-import { browserApiClient } from "@/core/api-client/browser"
 
 /** A valid cookie is authoritative; the saved locale only initializes browsers without one. */
 export function resolveLocalePreference(
@@ -16,7 +15,7 @@ export function resolveLocalePreference(
  */
 export async function saveLocalePreference(locale: Locale): Promise<boolean> {
   try {
-    const { response } = await updateLocalePreference({ client: browserApiClient, body: { locale } })
+    const { response } = await updateLocalePreference({ body: { locale } })
     return response?.ok ?? false
   } catch {
     return false

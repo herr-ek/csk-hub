@@ -1,13 +1,14 @@
 import "@fontsource-variable/inter"
 import "@fontsource-variable/geist-mono"
 import "./globals.css"
+import { client } from "@csk-hub/api-client"
 import { defaultLocale } from "@csk-hub/shared/core/i18n/locales"
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { ThemeProvider } from "@wrksz/themes"
 import { lazy, StrictMode, Suspense } from "react"
 import { createRoot } from "react-dom/client"
-import { browserApiClient } from "@/core/api-client/browser"
+import { configureBrowserApiClient } from "@/core/api-client/browser"
 import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { sessionQuery } from "@/core/auth/session"
 import { connectSessionSync } from "@/core/auth/session-sync"
@@ -24,6 +25,7 @@ const Analytics = import.meta.env.VERCEL_ANALYTICS
   ? lazy(() => import("@vercel/analytics/react").then((m) => ({ default: m.Analytics })))
   : () => null
 
+configureBrowserApiClient(client)
 const queryClient = createQueryClient()
 
 /**
@@ -53,7 +55,7 @@ const messages = await loadMessages(locale)
 applyDocumentLocale(locale, messages)
 
 const router = createAppRouter(queryClient, { t: createTranslator({ locale, messages, timeZone }) })
-const sessionSync = connectSessionSync({ queryClient, router, apiClient: browserApiClient })
+const sessionSync = connectSessionSync({ queryClient, router, apiClient: client })
 import.meta.hot?.dispose(sessionSync.disconnect)
 registerServiceWorker()
 

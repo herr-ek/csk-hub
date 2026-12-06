@@ -1,7 +1,11 @@
-import { createClient } from "@csk-hub/api-client/client"
+import type { Client } from "@csk-hub/api-client/client"
 
 /**
- * The generated API client for browser code. Requests go to the page's own origin with the session
- * cookie; the browser sets `Origin` on writes, which the API requires.
+ * Configures the generated client for browser code, once at start-up (`app/main.tsx` passes the
+ * generated default `client`, which every SDK call uses). Requests go to the page's own origin
+ * with the session cookie; the browser sets `Origin` on writes, which the API requires. A command
+ * answering 401 reloads the session through `connectSessionSync`.
  */
-export const browserApiClient = createClient({ baseUrl: "", credentials: "same-origin", cache: "no-store" })
+export function configureBrowserApiClient(client: Client) {
+  client.setConfig({ baseUrl: "", credentials: "same-origin", cache: "no-store" })
+}

@@ -1,6 +1,5 @@
 import { type EventForm as EventFormBody, updateEvent } from "@csk-hub/api-client"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { Skeleton } from "@/shared/ui/base/skeleton"
@@ -18,7 +17,7 @@ export function EventScreen({ eventId }: { eventId: string }) {
   const { data: editor } = useSuspenseQuery(eventEditorQuery(eventId))
   const t = useTranslations("Events")
   const action = useEventAction((formData) =>
-    updateEvent({ client, path: { eventId: editor.id }, body: readEventForm(formData) as EventFormBody })
+    updateEvent({ path: { eventId: editor.id }, body: readEventForm(formData) as EventFormBody })
   )
 
   return (

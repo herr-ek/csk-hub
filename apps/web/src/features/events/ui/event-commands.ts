@@ -10,7 +10,6 @@ import {
   updateLocation
 } from "@csk-hub/api-client"
 import type { EventStatus } from "@csk-hub/shared/features/events/model"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import { formText, formValue, formValues } from "@/core/api-client/form"
 import { useEventAction } from "./commands"
 
@@ -20,7 +19,6 @@ import { useEventAction } from "./commands"
 export function useChangeEventStatus() {
   return useEventAction((formData) =>
     changeEventStatus({
-      client,
       path: { eventId: formText(formData, "eventId") },
       body: { status: formText(formData, "status") as EventStatus }
     })
@@ -29,14 +27,12 @@ export function useChangeEventStatus() {
 
 /** `then` runs once the Event is gone, such as leaving its page. */
 export function useDeleteEvent(then?: () => void) {
-  return useEventAction((formData) => deleteEvent({ client, path: { eventId: formText(formData, "eventId") } }), then)
+  return useEventAction((formData) => deleteEvent({ path: { eventId: formText(formData, "eventId") } }), then)
 }
 
 /** Publishes every Draft the dialog lists as an `eventId` field. */
 export function usePublishRehearsalDrafts() {
-  return useEventAction((formData) =>
-    publishRehearsalDrafts({ client, body: { eventIds: formValues(formData, "eventId") } })
-  )
+  return useEventAction((formData) => publishRehearsalDrafts({ body: { eventIds: formValues(formData, "eventId") } }))
 }
 
 function locationBody(formData: FormData) {
@@ -48,29 +44,26 @@ function locationBody(formData: FormData) {
 }
 
 export function useCreateLocation() {
-  return useEventAction((formData) => createLocation({ client, body: locationBody(formData) }))
+  return useEventAction((formData) => createLocation({ body: locationBody(formData) }))
 }
 
 export function useUpdateLocation() {
   return useEventAction((formData) =>
-    updateLocation({ client, path: { locationId: formText(formData, "locationId") }, body: locationBody(formData) })
+    updateLocation({ path: { locationId: formText(formData, "locationId") }, body: locationBody(formData) })
   )
 }
 
 export function useArchiveLocation() {
-  return useEventAction((formData) =>
-    archiveLocation({ client, path: { locationId: formText(formData, "locationId") } })
-  )
+  return useEventAction((formData) => archiveLocation({ path: { locationId: formText(formData, "locationId") } }))
 }
 
 export function useCreateAbsenceReason() {
-  return useEventAction((formData) => createAbsenceReason({ client, body: { label: formText(formData, "label") } }))
+  return useEventAction((formData) => createAbsenceReason({ body: { label: formText(formData, "label") } }))
 }
 
 export function useRenameAbsenceReason() {
   return useEventAction((formData) =>
     renameAbsenceReason({
-      client,
       path: { reasonId: formText(formData, "reasonId") },
       body: { label: formText(formData, "label") }
     })
@@ -78,7 +71,5 @@ export function useRenameAbsenceReason() {
 }
 
 export function useArchiveAbsenceReason() {
-  return useEventAction((formData) =>
-    archiveAbsenceReason({ client, path: { reasonId: formText(formData, "reasonId") } })
-  )
+  return useEventAction((formData) => archiveAbsenceReason({ path: { reasonId: formText(formData, "reasonId") } }))
 }

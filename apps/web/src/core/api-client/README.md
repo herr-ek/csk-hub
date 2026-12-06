@@ -4,9 +4,12 @@ The web app reaches authoritative behaviour only through Hub's HTTP API, using t
 generated into `generated/` (`bun run api:generate`; never edit it). Better Auth's endpoints are
 outside the contract: use `authClient` from `core/auth/auth-client.ts` for them.
 
-- `browser.ts`: `browserApiClient`. Same-origin requests with the session cookie; the browser
-  supplies `Origin` on writes, which the API requires. A command answering 401 reloads the
-  session (`connectSessionSync` in `core/auth/session-sync.ts`).
+- `browser.ts`: `configureBrowserApiClient`, which `app/main.tsx` calls once at start-up on the
+  generated default `client` from `@csk-hub/api-client`. Every SDK call uses that client, so
+  features don't pass one. Requests are same-origin with the session cookie; the browser supplies
+  `Origin` on writes, which the API requires. A command answering 401 reloads the session
+  (`connectSessionSync` in `core/auth/session-sync.ts`). Tests replace the network with
+  `client.setConfig({ baseUrl, fetch })` and restore the config after.
 - `result.ts`: `read()` unwraps a read for a query, throwing `ApiRequestError` (status and stable
   error code); `isUnauthenticated` and `isUnavailable` classify failures for the router;
   `errorKind` is the one mapping from an API error code to the kebab-case kind features translate;

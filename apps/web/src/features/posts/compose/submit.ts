@@ -16,7 +16,6 @@ import {
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import { formText } from "@/core/api-client/form"
 import { type ApiResult, errorKind } from "@/core/api-client/result"
 import { useTranslations } from "@/core/i18n/translations"
@@ -205,7 +204,7 @@ export function usePostCommands() {
   const createPost: PostFormAction = async (_state, formData) => {
     const publish = publishRequested(formData)
     const result = await submitPost(formData, publish, (content) =>
-      createPostRequest({ client, body: { ...requestBody(content), publish } })
+      createPostRequest({ body: { ...requestBody(content), publish } })
     )
     if ("state" in result) return result.state
     await navigate({ to: publish ? "/news/$postId" : "/news/$postId/edit", params: { postId: result.saved.id } })
@@ -222,7 +221,6 @@ export function usePostCommands() {
       const publish = publishRequested(formData)
       const result = await submitPost(formData, publish, (content) =>
         saveDraftRequest({
-          client,
           path: { postId },
           body: { ...requestBody(content), publish, revision: revision.data }
         })
@@ -245,7 +243,6 @@ export function usePostCommands() {
       if (!revision.success) return { status: "error", error: "editConflict", values: readValues(formData) }
       const result = await submitPost(formData, true, (content) =>
         editPublishedPostRequest({
-          client,
           path: { postId },
           body: { ...requestBody(content), revision: revision.data }
         })
@@ -288,7 +285,7 @@ export function usePostCommands() {
       confirm<Recalled>(
         "unpublish",
         formData,
-        (revision) => unpublishPostRequest({ client, path: { postId }, body: { revision } }),
+        (revision) => unpublishPostRequest({ path: { postId }, body: { revision } }),
         ({ unpublishedTo }) =>
           toast.add({
             type: "success",
@@ -310,7 +307,7 @@ export function usePostCommands() {
       confirm<unknown>(
         "discard",
         formData,
-        (revision) => discardDraftRequest({ client, path: { postId }, body: { revision } }),
+        (revision) => discardDraftRequest({ path: { postId }, body: { revision } }),
         () => {}
       )
 

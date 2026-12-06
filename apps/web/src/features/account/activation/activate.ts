@@ -1,5 +1,4 @@
 import { activateAccount as activate } from "@csk-hub/api-client"
-import { browserApiClient } from "@/core/api-client/browser"
 import { formValue } from "@/core/api-client/form"
 import { errorKind } from "@/core/api-client/result"
 
@@ -22,7 +21,6 @@ export type ActivationState =
 export async function activateAccount(_state: ActivationState, formData: FormData): Promise<ActivationState> {
   try {
     const { error, response } = await activate({
-      client: browserApiClient,
       body: {
         password: formValue(formData, "password") ?? "",
         confirmPassword: formValue(formData, "confirmPassword") ?? ""

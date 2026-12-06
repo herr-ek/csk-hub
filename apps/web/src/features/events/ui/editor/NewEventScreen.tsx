@@ -2,7 +2,6 @@ import { createEvent, type EventForm as EventFormBody } from "@csk-hub/api-clien
 import { DEFAULT_PARTICIPATION_MODE, EVENT_TYPES, type EventType } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { linkOptions, useNavigate } from "@tanstack/react-router"
-import { browserApiClient as client } from "@/core/api-client/browser"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { Skeleton } from "@/shared/ui/base/skeleton"
@@ -19,7 +18,7 @@ export function NewEventScreen() {
   const t = useTranslations("Events")
   const navigate = useNavigate()
   const action = useEventAction(
-    (formData) => createEvent({ client, body: readEventForm(formData) as EventFormBody }),
+    (formData) => createEvent({ body: readEventForm(formData) as EventFormBody }),
     (created) => {
       if (created) void navigate({ to: "/events/manage/$eventId", params: { eventId: created.id } })
     }
