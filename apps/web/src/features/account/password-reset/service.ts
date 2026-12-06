@@ -1,11 +1,11 @@
 import { logger } from "@csk-hub/shared/core/logging"
 import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { authClient } from "@/core/auth/auth-client"
-import type { RoutePath } from "@/core/navigation/navigation-utils"
+import type { AppPath } from "@/core/navigation/navigation-utils"
 import { type LoginResult, signInWithEmailPassword } from "../login/service"
 
 /** The reset email links here; the API sends it to the address the User entered. */
-const RESET_PASSWORD = "/reset-password" satisfies RoutePath
+const RESET_PASSWORD = "/reset-password" satisfies AppPath
 
 export type PasswordResetFailureKind =
   | "request-failed"

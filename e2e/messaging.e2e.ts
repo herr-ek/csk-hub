@@ -180,15 +180,30 @@ test("older Messages load above the newest ones, and the member keeps their plac
   await expect(timelineMessage(reading, earlier)).toHaveCount(0)
   await mark(reading)
 
-  // Scroll to the top of the loaded Messages, as a member reading back would.
+  // Scrolling up slowly loads older Messages without the button, before the reader reaches the top.
+  // The page is held until the first loaded Message's position is measured, to check it stays put
+  // once the older ones arrive above it.
+  const { promise: held, resolve: release } = Promise.withResolvers<void>()
+  let requested = false
+  await reading.route(olderPage, async (route) => {
+    requested = true
+    await held
+    await route.continue()
+  })
   await timeline.hover()
-  await reading.mouse.wheel(0, -100_000)
+  await expect
+    .poll(async () => {
+      if (!requested) await reading.mouse.wheel(0, -150)
+      return requested
+    })
+    .toBe(true)
+  expect(await timeline.evaluate((viewport) => viewport.scrollTop)).toBeGreaterThan(0)
   const first = timelineMessage(reading, `Part 1 ${stamp}`)
-  await expect(first).toBeInViewport()
   const top = (await first.boundingBox())?.y ?? Number.NaN
-  await timeline.getByRole("button", { name: "Load older messages" }).click()
+  release()
   await expect(timelineMessage(reading, earlier)).toBeAttached()
   await expect.poll(async () => Math.abs(((await first.boundingBox())?.y ?? Number.NaN) - top)).toBeLessThan(2)
+  await reading.unroute(olderPage)
   expect(new URL(reading.url()).search).toBe("")
   expect(await marker(reading)).toBe("same document")
 
