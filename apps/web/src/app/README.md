@@ -98,9 +98,6 @@ follows the system setting while the choice is system and applies a choice made 
 Components read and change the choice with `useTheme()`. When you change what the choice means,
 change the script in `index.html` too; `e2e/theme.e2e.ts` checks the first paint.
 
-Anything the first paint depends on works this way: a few lines in `index.html` that read what the
-browser stored, not a provider that applies it after React renders.
-
 ## Data and instant navigation
 
 Queries default to `staleTime: 0`, a 30-minute `gcTime` and no refetch on focus. A revisited page
