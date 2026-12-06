@@ -28,9 +28,12 @@ test.afterAll(async () => {
 
 const realtime = Boolean(process.env.REDIS_URL || process.env.E2E_STACK)
 
-/** A Message in the open timeline, leaving out the toast that may repeat its text. */
+/**
+ * A Message in the open timeline, leaving out the toast that may repeat its text and the inbox
+ * beside the conversation, whose region shares the timeline's name.
+ */
 const timelineMessage = (page: Page, text: string) =>
-  page.getByRole("region", { name: "Messages" }).getByText(text, { exact: true })
+  page.locator("section[data-full-screen]").getByRole("region", { name: "Messages" }).getByText(text, { exact: true })
 
 const messagesLink = (page: Page) => primaryNavigation(page).getByRole("link", { name: /^Messages/ })
 
@@ -72,7 +75,7 @@ test("a member starts a Direct Conversation from a profile, and the unread badge
   await row.getByRole("link").click()
   await expect(timelineMessage(reading, opening)).toBeVisible()
   await expect(messagesLink(reading)).not.toContainText("unread")
-  await reading.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Messages" }).click()
+  await reading.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: "Messages" }).click()
   await expect(row).toBeVisible()
   await expect(row.getByText(/unread/)).toHaveCount(0)
   expect(await marker(reading)).toBe("same document")
@@ -159,7 +162,7 @@ test("older Messages load above the newest ones, and the member keeps their plac
   await expect(messagesLink(reading)).not.toContainText("unread")
 
   // A failed load says so and leaves the loaded Messages; the button tries again.
-  const timeline = reading.getByRole("region", { name: "Messages" })
+  const timeline = reading.locator("section[data-full-screen]").getByRole("region", { name: "Messages" })
   const loadOlder = timeline.getByRole("button", { name: "Load older messages" })
   const olderPage = (url: URL) =>
     url.pathname === `/api/v1${direct.replace("/messages", "/conversations")}` && url.searchParams.has("before")
@@ -208,7 +211,7 @@ test("a member who leaves a Group Conversation keeps the history up to leaving, 
   await select(dialog, alto)
   await dialog.getByLabel("Group name").fill(name)
   await dialog.getByRole("button", { name: "Create group conversation" }).click()
-  await expect(writing.getByRole("heading", { level: 1, name })).toBeVisible()
+  await expect(writing.getByRole("heading", { level: 2, name })).toBeVisible()
   const group = new URL(writing.url()).pathname
   await send(writing, "Before leaving")
   await expect(timelineMessage(writing, "Before leaving")).toBeVisible()
