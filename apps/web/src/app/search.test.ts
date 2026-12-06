@@ -18,7 +18,7 @@ afterAll(() => {
 function appRouter(path = "/", session: { user: { id: string; role: string } } | null = null) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   queryClient.setQueryData(sessionQuery.queryKey, session as never)
-  return createAppRouter(queryClient, () => {}, createMemoryHistory({ initialEntries: [path] }))
+  return createAppRouter(queryClient, createMemoryHistory({ initialEntries: [path] }))
 }
 
 test("links build the addresses the pages have always used", () => {

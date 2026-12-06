@@ -7,13 +7,13 @@ them.
 
 | File | Holds |
 | --- | --- |
-| `main.tsx` | Start-up: locale, query client, router, theme, service worker. |
-| `AppRouter.tsx` | The router: preloading, pending and error defaults, query strings, and session recovery. |
+| `main.tsx` | Start-up: query client, router, session sync, locale, theme, service worker. |
+| `AppRouter.tsx` | The router: preloading, pending and error defaults, and query strings. |
 | `routes/` | One file per page and layout, in TanStack Router's file-based routing. |
 | `routeTree.gen.ts` | The route tree, generated from `routes/`. Do not edit it. |
 | `pages.ts` | Shared loader helpers `load`, `requireCapability` and `parseUuid`. |
 | `AppLayouts.tsx` | The shell and public layouts, and the error, not-found and pending screens. |
-| `query-client.ts` | Cache defaults, session-scoped reads, and 401 detection. |
+| `query-client.ts` | Cache defaults, and refused reads dropping their cached data. |
 | `screens/` | Public screens the shell owns itself. |
 
 Run it with `bun run dev` (web on 3000, API on 3101). Vite proxies `/api` and `/.well-known`.
@@ -46,12 +46,24 @@ a file named like a folder becomes that folder's layout.
 
 The Better Auth session loads at start (`sessionQuery` in `core/auth/session.ts`) and is reused
 by every navigation. It is reloaded every hour while the app is open, which is how Better Auth
-extends a session in use: API reads never extend it. After signing in or out, call the function
-`useSessionChanged()` returns (`core/auth/session-sync.ts`) with the page to go to: it reloads the
-session in this tab and notifies other open tabs to reload theirs. Call the one
-`useReauthenticate()` returns after a 401 you handle yourself. An account-status event also reloads the
-session. When a reload finds a different identity or role, the app clears the old reads and rechecks
-the current route. A background refresh that confirms 403 or 404 discards cached data for that read.
+extends a session in use: API reads never extend it.
+
+`core/auth/session-sync.ts` owns what happens when the signed-in identity may have changed.
+`main.tsx` creates the query client and the router, then calls `connectSessionSync` once, and
+`RouterProvider` puts what it returns in the router context as `sessionSync`. From then on:
+
+- a read on screen answering 401 (the query cache sees it) or a command answering 401 (any request
+  but a GET, the API client sees it) reloads the session and rechecks the current route. A 401
+  from a read nobody watches, such as a preload, is left to the page's loader;
+- when a reload finds a different identity or role, the cached reads of the previous one are
+  dropped and the current route is rechecked;
+- signing in or out in another open tab reloads the session in this one.
+
+After signing in or out, call the function `useSessionChanged()` returns with the page to go to:
+it tells the other open tabs, reloads the session in this tab, then opens the page. Call the one
+`useReauthenticate()` returns after a 401 you handle yourself; an account-status event does the
+same. A background refresh that confirms 403 or 404 discards cached data for that read
+(`query-client.ts`).
 
 Layout routes guard their pages in `beforeLoad`, before any page loads. The root route puts the
 session in the router context, so every `beforeLoad` and `loader` reads it as `context.session`:
