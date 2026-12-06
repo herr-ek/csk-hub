@@ -100,7 +100,8 @@ export function useSessionChanged() {
   const sessionSync = requireSessionSync(router.options.context.sessionSync)
   return async (href: string) => {
     await sessionSync.sessionChanged()
-    await router.navigate({ href, replace: true })
+    // The identity has already changed, so an unsaved form cannot keep this page open.
+    await router.navigate({ href, replace: true, ignoreBlocker: true })
   }
 }
 

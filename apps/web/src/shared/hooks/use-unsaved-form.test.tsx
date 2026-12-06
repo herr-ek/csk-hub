@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { registerDom } from "@test/dom"
+import { pageRouter } from "@test/router"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { useUnsavedForm } from "./use-unsaved-form"
@@ -15,6 +16,7 @@ type Unsaved = ReturnType<typeof useUnsavedForm<string>>
 
 let root: Root | undefined
 let unsaved: Unsaved
+let page: ReturnType<typeof pageRouter>
 
 const parse = (value: unknown) => (typeof value === "string" ? value : null)
 
@@ -28,8 +30,23 @@ async function open() {
   const container = document.createElement("div")
   document.body.appendChild(container)
   root = createRoot(container)
-  await act(async () => root?.render(<Form />))
+  page = pageRouter(Form)
+  await act(async () => {
+    await page.router.load()
+    root?.render(page.element)
+  })
 }
+
+/** Starts a navigation away; `arrived` settles once a blocker lets it through. */
+async function navigateAway() {
+  let arrived: Promise<void> = Promise.resolve()
+  await act(async () => {
+    arrived = page.leave()
+  })
+  return { arrived }
+}
+
+const path = () => page.router.state.location.pathname
 
 function leavingIsWarned() {
   const event = new window.Event("beforeunload", { cancelable: true })
@@ -44,6 +61,34 @@ afterEach(async () => {
 })
 
 describe("keeping an unsaved form", () => {
+  test("navigating away from unsaved changes waits until the member chooses to leave", async () => {
+    await open()
+    unsaved.keep("typed")
+
+    await navigateAway()
+    expect(unsaved.leaving.status).toBe("blocked")
+    await act(async () => unsaved.leaving.reset?.())
+    expect(path()).toBe("/")
+    expect(unsaved.leaving.status).toBe("idle")
+
+    const { arrived } = await navigateAway()
+    await act(async () => {
+      unsaved.leaving.proceed?.()
+      await arrived
+    })
+    expect(path()).toBe("/elsewhere")
+  })
+
+  test("a save that leaves the page goes without asking", async () => {
+    await open()
+    unsaved.keep("typed")
+    unsaved.saving()
+
+    const { arrived } = await navigateAway()
+    await act(async () => arrived)
+    expect(path()).toBe("/elsewhere")
+  })
+
   test("a save that stays on the page drops the copy and the warning", async () => {
     await open()
     unsaved.keep("typed")
