@@ -119,6 +119,24 @@ describe("breadcrumbs", () => {
     ])
   })
 
+  // Without its own crumb, a page's breadcrumb would show the section above it as the current page.
+  test("end at the page itself, unless the page is named by its data", () => {
+    // These pages sit in a section but show no breadcrumb.
+    const withoutBreadcrumb = ["/_app/me/edit", "/_app/news/$postId/edit"]
+    const pages = Object.values(router().routesById).filter(
+      (route) => !route.children && !route.id.endsWith("/$") && !withoutBreadcrumb.includes(route.id)
+    )
+    const misnamed = pages.flatMap((route) => {
+      const { fullPath } = route
+      // A page named by its data, such as a Post, ends its address with the parameter that picks the data.
+      if (/\/\$\w+\/?$/.test(fullPath)) return []
+      const path = fullPath.replace(/\$\w+/g, id).replace(/\/$/, "")
+      const last = trailOf(path).at(-1)
+      return last && last.to !== path ? [`${route.id} ends at ${last.to}`] : []
+    })
+    expect(misnamed).toEqual([])
+  })
+
   test("take the sections above a page from its loader when its data decides them", () => {
     const choirsAdmin: Crumb[] = [
       { label: "admin", to: "/admin" },

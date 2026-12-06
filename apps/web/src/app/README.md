@@ -164,7 +164,9 @@ folder's `route.tsx`, so every page below it shows it. A page named by its data 
 breadcrumb should not follow its address, give the route `crumbParents`, the crumbs above it: the
 Event pages under `/admin/events` sit under Manage Events, and a Group's history returns them from
 its loader, as the Group's type decides which page manages it. `route-meta.test.ts` checks the
-trails and titles.
+trails and titles, and fails when a page below a section has no crumb of its own and isn't named by
+its data, since its breadcrumb would show the section as the current page. A page that shows no
+breadcrumb goes in that test's `withoutBreadcrumb` list instead.
 
 ## Links, navigation and search
 
