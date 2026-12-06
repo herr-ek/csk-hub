@@ -58,10 +58,12 @@ function MessageScrollerItem({
   ...props
 }: React.ComponentProps<typeof MessageScrollerPrimitive.Item>) {
   return (
+    // No `content-visibility: auto`: messages scrolled into view would grow or shrink from a guessed height, and Safari
+    // has no scroll anchoring to hide the jump. A page holds at most 50 messages, so skipping them saves little.
     <MessageScrollerPrimitive.Item
       data-slot="message-scroller-item"
       scrollAnchor={scrollAnchor}
-      className={cn("min-w-0 shrink-0 [contain-intrinsic-size:auto_10rem] [content-visibility:auto]", className)}
+      className={cn("min-w-0 shrink-0", className)}
       {...props}
     />
   )
