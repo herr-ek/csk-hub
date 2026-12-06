@@ -9,8 +9,8 @@ import { buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Input } from "@/shared/ui/base/input"
 import { Skeleton } from "@/shared/ui/base/skeleton"
+import { MemberAvatar } from "@/shared/ui/member-avatar"
 import { DirectorySearchButton, DirectorySearchForm } from "./DirectorySearchButton"
-import { MemberAvatar } from "./member-avatar"
 import { directoryQuery, directorySearch } from "./queries"
 
 export function MemberDirectoryScreen() {
