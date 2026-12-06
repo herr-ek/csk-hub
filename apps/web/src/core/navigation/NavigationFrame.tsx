@@ -11,8 +11,8 @@ type NavigationFrameProps = Omit<ComponentProps<"header">, "children"> & {
 }
 
 /**
- * The header: on small screens a bar with the title in the middle, from `md` up text floating over the page, which
- * blurs away beneath it, with the title at the start. It is `--header-height` tall from `md` up.
+ * The header: text and buttons floating over the page, which blurs away beneath it. On small screens the title is in
+ * the middle, from `md` up at the start. It is `--header-height` tall from `md` up.
  *
  * Collapsing: `CollapsingHeader` sets `data-collapsed` on it, and the title here, `TopNavigation` and the
  * `compact-nav` CSS variant read it.
@@ -23,9 +23,9 @@ export function NavigationFrame({ links, end, account, ...props }: NavigationFra
       <header
         data-navigation=""
         className={cn(
-          "group/nav sticky top-0 z-50 border-b bg-background md:pointer-events-none md:fixed md:inset-x-0 md:border-b-0 md:bg-transparent",
+          "group/nav sticky top-0 z-50 max-md:[body:has([data-full-screen])_&]:hidden md:pointer-events-none md:fixed md:inset-x-0",
           // Keeps the header readable over whatever scrolls beneath it, without a box around it.
-          "md:before:absolute md:before:inset-x-0 md:before:top-0 md:before:-z-10 md:before:h-[calc(var(--header-height)_+_2.25rem)] md:before:mask-b-from-60% md:before:bg-background/80 md:before:backdrop-blur-lg"
+          "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-z-10 before:h-[calc(100%_+_2.25rem)] before:mask-b-from-60% before:bg-background/80 before:backdrop-blur-lg"
         )}
         {...props}
       >
