@@ -1,4 +1,3 @@
-import type { LinkOptions } from "@tanstack/react-router"
 import {
   CalendarDays,
   CircleUser,
@@ -10,9 +9,10 @@ import {
   Shield,
   Users
 } from "lucide-react"
+import type { AppPath } from "./navigation-utils"
 
 type Destination = {
-  href: NonNullable<LinkOptions["to"]>
+  href: AppPath
   label: "events" | "news" | "messages" | "members" | "admin" | "login" | "profile" | "routes.home"
   icon: LucideIcon
   shownTo: "user" | "admin" | "signedOut"
