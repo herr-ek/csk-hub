@@ -7,7 +7,7 @@
  *
  * The default mode creates and migrates a throwaway database beside the local POSTGRES_URL, seeds
  * the fixture Users, starts Playwright (which starts the API and the web app on that database, on
- * E2E_PORT and E2E_API_PORT) and drops the database afterwards. It needs BETTER_AUTH_SECRET, as the
+ * E2E_PORT and E2E_API_PORT, or free ports when those are taken) and drops the database afterwards. It needs BETTER_AUTH_SECRET, as the
  * API does. Real-time journeys need the local Redis (REDIS_URL); they get a key prefix of their own.
  *
  * `--stack` seeds the fixture Users into the stack's own database (published on 127.0.0.1 by
@@ -24,12 +24,13 @@ import { withReleasedClaims } from "../apps/api/src/core/auth/oauth/client-claim
 import { createDb } from "../apps/api/src/core/db/client"
 import { authMailer } from "../apps/api/src/core/email"
 import { createTestDatabase } from "../apps/api/test/database"
-import { E2E_OIDC_REDIRECT_URI, E2E_PORT, type E2EFixtures } from "./fixtures"
+import { E2E_API_PORT, E2E_OIDC_REDIRECT_URI, E2E_PORT, type E2EFixtures, type E2EUser, e2eWorkers } from "./fixtures"
 import { seedUser, sessionHeaders, type UserOptions } from "./seed-users"
 
 const args = process.argv.slice(2)
 const stack = args.includes("--stack")
 const playwrightArgs = args.filter((arg) => arg !== "--stack")
+const workers = e2eWorkers(playwrightArgs, stack)
 const results = join(import.meta.dir, ".results")
 
 type Target = {
@@ -39,6 +40,40 @@ type Target = {
   secret: string
   environment: Record<string, string | undefined>
   drop(): Promise<void>
+}
+
+/**
+ * The preferred ports when they are free, otherwise ones the OS picks, so a server left over from
+ * an interrupted run does not fail the next run. Ports set in the environment are kept as given.
+ */
+function freePorts(preferred: { port: number; fixed: boolean }[]) {
+  type Server = ReturnType<typeof listen>
+  const listen = (hostname: string, port: number) => Bun.listen({ hostname, port, socket: { data() {} } })
+  // "localhost" may resolve to either family, so a free port is one free on both.
+  const hold = (port: number): Server[] | undefined => {
+    let v4: Server | undefined
+    try {
+      v4 = listen("127.0.0.1", port)
+      return [v4, listen("::1", v4.port)]
+    } catch {
+      v4?.stop(true)
+      return undefined
+    }
+  }
+  const held: Server[] = []
+  const ports = preferred.map(({ port, fixed }) => {
+    if (fixed) return port
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const servers = hold(attempt === 0 ? port : 0)
+      if (servers) {
+        held.push(...servers)
+        return servers[0].port
+      }
+    }
+    throw new Error("No free local port for the journeys.")
+  })
+  for (const server of held) server.stop(true)
+  return ports
 }
 
 async function devTarget(): Promise<Target> {
@@ -52,11 +87,17 @@ async function devTarget(): Promise<Target> {
     await database?.drop()
     process.exit(1)
   }
+  const [webPort, apiPort] = freePorts([
+    { port: E2E_PORT, fixed: Boolean(process.env.E2E_PORT) },
+    { port: E2E_API_PORT, fixed: Boolean(process.env.E2E_API_PORT) }
+  ])
   return {
     url: database.url,
-    origin: `http://localhost:${E2E_PORT}`,
+    origin: `http://localhost:${webPort}`,
     secret,
     environment: {
+      E2E_PORT: String(webPort),
+      E2E_API_PORT: String(apiPort),
       POSTGRES_URL: database.url,
       ...(process.env.REDIS_URL ? { REDIS_KEY_PREFIX: `csk-e2e-${randomUUID().slice(0, 8)}` } : {})
     },
@@ -96,9 +137,24 @@ try {
     return seedUser(database, auth, name, handle, options)
   }
 
-  const admin = await seed("Admin Ada", "admin", { role: "admin" })
-  const oidcClient = await auth.api.adminCreateOAuthClient({
-    headers: await sessionHeaders(auth, admin),
+  async function seedSet(oidcClient: E2EFixtures["oidcClient"], admin: E2EUser): Promise<E2EFixtures> {
+    return {
+      alto: await seed("Alto Anna", "alto"),
+      tenor: await seed("Tenor Tor", "tenor"),
+      admin,
+      writer: await seed("Writer Wilma", "writer"),
+      reader: await seed("Reader Rolf", "reader"),
+      author: await seed("Author Astrid", "author"),
+      listener: await seed("Listener Lars", "listener"),
+      organiser: await seed("Organiser Olga", "organiser"),
+      singer: await seed("Singer Sixten", "singer"),
+      oidcClient
+    }
+  }
+
+  const firstAdmin = await seed("Admin Ada", "admin", { role: "admin" })
+  const client = await auth.api.adminCreateOAuthClient({
+    headers: await sessionHeaders(auth, firstAdmin),
     body: {
       client_name: "Journey app",
       redirect_uris: [E2E_OIDC_REDIRECT_URI],
@@ -109,18 +165,13 @@ try {
       metadata: withReleasedClaims({}, [])
     }
   })
-  const fixtures: E2EFixtures = {
-    alto: await seed("Alto Anna", "alto"),
-    tenor: await seed("Tenor Tor", "tenor"),
-    admin,
-    writer: await seed("Writer Wilma", "writer"),
-    reader: await seed("Reader Rolf", "reader"),
-    author: await seed("Author Astrid", "author"),
-    listener: await seed("Listener Lars", "listener"),
-    organiser: await seed("Organiser Olga", "organiser"),
-    singer: await seed("Singer Sixten", "singer"),
-    oidcClient: { clientId: oidcClient.client_id, name: "Journey app" }
-  }
+  const oidcClient = { clientId: client.client_id, name: "Journey app" }
+  // One set per worker, seeded side by side; the OIDC client is only read, so they share it.
+  const fixtures = await Promise.all(
+    Array.from({ length: workers }, async (_, index) =>
+      seedSet(oidcClient, index === 0 ? firstAdmin : await seed("Admin Ada", "admin", { role: "admin" }))
+    )
+  )
   await database.$client.end()
   fixturesDir = mkdtempSync(join(tmpdir(), "csk-e2e-"))
   const fixturesFile = join(fixturesDir, "fixtures.json")
@@ -137,7 +188,8 @@ try {
       PLAYWRIGHT_LAST_RUN_OUTPUT_FILE: process.env.PLAYWRIGHT_LAST_RUN_OUTPUT_FILE ?? join(results, ".last-run.json"),
       E2E_DATABASE_URL: target.url,
       E2E_AUTH_SECRET: target.secret,
-      E2E_FIXTURES: fixturesFile
+      E2E_FIXTURES: fixturesFile,
+      E2E_WORKERS: String(workers)
     }
   })
   exitCode = await child.exited

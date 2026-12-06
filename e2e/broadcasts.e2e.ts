@@ -18,7 +18,7 @@ test("an Admin sends to a selected User and they receive the in-app notification
     await signIn(page, fixtures.admin)
     await page.goto("/admin/notifications")
     await page.getByLabel("Search users").fill(fixtures.alto.email)
-    await page.getByRole("option", { name: new RegExp(fixtures.alto.name) }).click()
+    await page.getByRole("option", { name: new RegExp(fixtures.alto.username) }).click()
     const card = page.locator("[data-slot=card]").filter({
       has: page.getByRole("button", { name: "Send to selected users", exact: true })
     })
