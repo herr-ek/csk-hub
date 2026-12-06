@@ -27,10 +27,7 @@ const Analytics = import.meta.env.VERCEL_ANALYTICS
 
 configureBrowserApiClient(client)
 const queryClient = createQueryClient()
-// Called on its own line: a production build has no `import.meta.hot`, and the optional call
-// would skip its argument too.
-const stopWatchingTheme = watchTheme()
-import.meta.hot?.dispose(stopWatchingTheme)
+watchTheme()
 
 /**
  * The signed-in User's saved locale, or null when signed out or when it can't be read in time.
