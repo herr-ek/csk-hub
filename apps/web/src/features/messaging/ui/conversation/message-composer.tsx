@@ -5,7 +5,6 @@ import { ArrowUpIcon } from "lucide-react"
 import { useActionState, useEffect, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
-import { useMessageScroller } from "@/shared/ui/base/message-scroller"
 import { Textarea } from "@/shared/ui/base/textarea"
 import { conversationsQueryKey } from "../../queries"
 import { sendMessageCommand } from "../api-commands"
@@ -19,7 +18,6 @@ export function MessageComposer({ conversationId, readOnly }: { conversationId: 
   const t = useTranslations("Messages")
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { scrollToEnd } = useMessageScroller()
 
   const [idempotencyKey, setIdempotencyKey] = useState(createMessageIdempotencyKey)
   const [state, action, pending] = useActionState(sendMessageCommand, initialState)
@@ -34,8 +32,7 @@ export function MessageComposer({ conversationId, readOnly }: { conversationId: 
       resetScroll: false
     })
     void queryClient.invalidateQueries({ queryKey: conversationsQueryKey })
-    scrollToEnd({ behavior: "smooth" })
-  }, [navigate, queryClient, scrollToEnd, state])
+  }, [navigate, queryClient, state])
 
   useEffect(() => {
     if (state.status !== "error" || state.error !== "idempotency-key-reused") return
@@ -51,7 +48,8 @@ export function MessageComposer({ conversationId, readOnly }: { conversationId: 
       <div className="relative">
         <Textarea
           name="text"
-          className="pr-14"
+          // Grows with the text up to a few lines, then scrolls. On phones it is a one-line pill until then.
+          className="max-h-40 overflow-y-auto pr-14 max-md:min-h-11 max-md:rounded-[1.375rem] max-md:py-2.5 max-md:pr-11"
           aria-label={t("messageLabel")}
           placeholder={t("messagePlaceholder")}
           required
@@ -62,8 +60,10 @@ export function MessageComposer({ conversationId, readOnly }: { conversationId: 
         <Button
           type="submit"
           size="icon-sm"
-          className="absolute right-3 bottom-3 rounded-full"
+          className="absolute right-3 bottom-3 rounded-full max-md:right-1.5 max-md:bottom-1.5"
           disabled={pending}
+          // Keeps focus, and the phone's keyboard, in the text box after sending.
+          onPointerDown={(event) => event.preventDefault()}
           aria-label={pending ? t("sending") : t("sendMessage")}
           title={pending ? t("sending") : t("sendMessage")}
         >
