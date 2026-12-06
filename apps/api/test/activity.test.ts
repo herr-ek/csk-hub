@@ -67,7 +67,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
       sendToUsers: push
     }))
     const env = (await import("@/core/config/env")).getEnv()
-    const { queueActivity } = await import("@/core/realtime/outbox")
+    const { PUSH_GRACE_MS, queueActivity } = await import("@/core/realtime/outbox")
     const { activityEventSchema, activityReadySchema } = await import("@csk-hub/shared/core/realtime/events")
     const { activityStreamKey, connectActivityBroker } = await import("@/core/realtime/broker")
     const sending = await import("@/features/messaging/sending")
@@ -717,21 +717,29 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         expect(await nextActivityDelay(testDatabase.db)).toBeNull()
       })
 
-      test("a woken worker publishes immediately and sends push after the eight-second grace", async () => {
+      test("a woken worker publishes immediately and sends push once the grace period ends", async () => {
         await withWorker(async (worker) => {
           const { recipient } = await direct()
           const delivery = await messageDelivery(recipient.userId)
           if (!delivery.pushAfter) throw new Error("Expected a push deadline")
+          expect(delivery.pushAfter.getTime() - delivery.createdAt.getTime()).toBe(PUSH_GRACE_MS)
           worker.wake()
           await waitUntil(async () => (await storedDelivery(delivery.id)).publishedAt !== null)
           expect(push).not.toHaveBeenCalled()
-          await waitUntil(async () => (await storedDelivery(delivery.id)).pushCompletedAt !== null, 12_000)
+          // End the grace period early rather than waiting it out; the worker recomputes its deadline.
+          const [{ pushAfter } = { pushAfter: null }] = await testDatabase.db
+            .update(activityDelivery)
+            .set({ pushAfter: sql`now() + interval '200 milliseconds'` })
+            .where(eq(activityDelivery.id, delivery.id))
+            .returning({ pushAfter: activityDelivery.pushAfter })
+          worker.wake()
+          await waitUntil(async () => (await storedDelivery(delivery.id)).pushCompletedAt !== null)
           const completed = await storedDelivery(delivery.id)
           // Both timestamps come from Postgres; the container and host clocks can differ.
-          expect(completed.pushCompletedAt?.getTime()).toBeGreaterThanOrEqual(delivery.pushAfter.getTime())
+          expect(completed.pushCompletedAt?.getTime()).toBeGreaterThanOrEqual(pushAfter?.getTime() ?? Infinity)
           expect(push).toHaveBeenCalledTimes(1)
         })
-      }, 15_000)
+      })
 
       test("acknowledgement during the grace period cancels the worker's push", async () => {
         await withWorker(async (worker) => {
@@ -833,7 +841,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           failed: 1,
           failureCategories: {}
         })
-        await withWorker(async () => {
+        await withWorker(async (worker) => {
           // The attempt records its outcome as it releases the lease, after the provider has answered.
           await waitUntil(
             async () =>
@@ -849,13 +857,15 @@ if (!process.env.CSK_ACTIVITY_TEST) {
           expect(failed?.pushCompletedAt).toBeNull()
           // The first retry waits two seconds; later ones back off to at most a minute.
           expect(failed?.retryInMs).toBeGreaterThan(1_000)
+          // Make the retry due now rather than waiting out the backoff.
+          await makePushDue()
+          worker.wake()
           await waitUntil(
-            async () => (await testDatabase.db.select().from(activityDelivery))[0]?.pushCompletedAt != null,
-            5_000
+            async () => (await testDatabase.db.select().from(activityDelivery))[0]?.pushCompletedAt != null
           )
         })
         expect(push).toHaveBeenCalledTimes(2)
-      }, 10_000)
+      })
 
       test("a stopped worker leaves no lease behind and claims nothing more", async () => {
         const member = await singer()
