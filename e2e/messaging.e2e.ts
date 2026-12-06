@@ -162,7 +162,7 @@ test("older Messages load above the newest ones, and the member keeps their plac
   await expect(messagesLink(reading)).not.toContainText("unread")
 
   // A failed load says so and leaves the loaded Messages; the button tries again.
-  const timeline = reading.getByRole("region", { name: "Messages" })
+  const timeline = reading.locator("section[data-full-screen]").getByRole("region", { name: "Messages" })
   const loadOlder = timeline.getByRole("button", { name: "Load older messages" })
   const olderPage = (url: URL) =>
     url.pathname === `/api/v1${direct.replace("/messages", "/conversations")}` && url.searchParams.has("before")
