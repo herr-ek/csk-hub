@@ -64,13 +64,14 @@ export function AppLayout() {
 }
 
 function SignedInLayout() {
+  const unreadSources = useUnreadSources()
   return (
     <>
       <SavedLocale />
       <ActivitySubscription affectedReads={affectedReads} />
-      <AppNavigation unreadSources={useUnreadSources()} />
+      <AppNavigation unreadSources={unreadSources} />
       <Outlet />
-      <AppQuickAccessBar />
+      <AppQuickAccessBar unreadSources={unreadSources} />
     </>
   )
 }

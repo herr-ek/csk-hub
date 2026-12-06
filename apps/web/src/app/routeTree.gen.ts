@@ -14,6 +14,7 @@ import { Route as PublicRouteImport } from './routes/_public'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSplatRouteImport } from './routes/_app/$'
 import { Route as AppAdminRouteRouteImport } from './routes/_app/admin/route'
+import { Route as AppMessagesRouteRouteImport } from './routes/_app/messages/route'
 import { Route as PublicSignInRouteImport } from './routes/_public/_sign-in'
 import { Route as PublicActivateRouteImport } from './routes/_public/activate'
 import { Route as PublicPrivacyRouteImport } from './routes/_public/privacy'
@@ -81,6 +82,11 @@ const AppSplatRoute = AppSplatRouteImport.update({
 const AppAdminRouteRoute = AppAdminRouteRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMessagesRouteRoute = AppMessagesRouteRouteImport.update({
+  id: '/messages',
+  path: '/messages',
   getParentRoute: () => AppRoute,
 } as any)
 const PublicSignInRoute = PublicSignInRouteImport.update({
@@ -188,15 +194,15 @@ const AppMembersMemberIdRoute = AppMembersMemberIdRouteImport.update({
   getParentRoute: () => AppRoute,
 } as any)
 const AppMessagesIndexRoute = AppMessagesIndexRouteImport.update({
-  id: '/messages/',
-  path: '/messages/',
-  getParentRoute: () => AppRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppMessagesRouteRoute,
 } as any)
 const AppMessagesConversationIdRoute =
   AppMessagesConversationIdRouteImport.update({
-    id: '/messages/$conversationId',
-    path: '/messages/$conversationId',
-    getParentRoute: () => AppRoute,
+    id: '/$conversationId',
+    path: '/$conversationId',
+    getParentRoute: () => AppMessagesRouteRoute,
   } as any)
 const AppNewsIndexRoute = AppNewsIndexRouteImport.update({
   id: '/news/',
@@ -319,6 +325,7 @@ const AppNewsPostIdEditRoute = AppNewsPostIdEditRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/admin': typeof AppAdminRouteRouteWithChildren
+  '/messages': typeof AppMessagesRouteRouteWithChildren
   '/$': typeof AppSplatRoute
   '/activate': typeof PublicActivateRoute
   '/privacy': typeof PublicPrivacyRoute
@@ -417,6 +424,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/_public': typeof PublicRouteWithChildren
   '/_app/admin': typeof AppAdminRouteRouteWithChildren
+  '/_app/messages': typeof AppMessagesRouteRouteWithChildren
   '/_app/$': typeof AppSplatRoute
   '/_public/_sign-in': typeof PublicSignInRouteWithChildren
   '/_public/activate': typeof PublicActivateRoute
@@ -470,6 +478,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/messages'
     | '/$'
     | '/activate'
     | '/privacy'
@@ -567,6 +576,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/_public'
     | '/_app/admin'
+    | '/_app/messages'
     | '/_app/$'
     | '/_public/_sign-in'
     | '/_public/activate'
@@ -656,6 +666,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AppAdminRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/messages': {
+      id: '/_app/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof AppMessagesRouteRouteImport
       parentRoute: typeof AppRoute
     }
     '/_public/_sign-in': {
@@ -807,17 +824,17 @@ declare module '@tanstack/react-router' {
     }
     '/_app/messages/': {
       id: '/_app/messages/'
-      path: '/messages'
+      path: '/'
       fullPath: '/messages/'
       preLoaderRoute: typeof AppMessagesIndexRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppMessagesRouteRoute
     }
     '/_app/messages/$conversationId': {
       id: '/_app/messages/$conversationId'
-      path: '/messages/$conversationId'
+      path: '/$conversationId'
       fullPath: '/messages/$conversationId'
       preLoaderRoute: typeof AppMessagesConversationIdRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppMessagesRouteRoute
     }
     '/_app/news/': {
       id: '/_app/news/'
@@ -1031,21 +1048,33 @@ const AppAdminRouteRouteWithChildren = AppAdminRouteRoute._addFileChildren(
   AppAdminRouteRouteChildren,
 )
 
+interface AppMessagesRouteRouteChildren {
+  AppMessagesConversationIdRoute: typeof AppMessagesConversationIdRoute
+  AppMessagesIndexRoute: typeof AppMessagesIndexRoute
+}
+
+const AppMessagesRouteRouteChildren: AppMessagesRouteRouteChildren = {
+  AppMessagesConversationIdRoute: AppMessagesConversationIdRoute,
+  AppMessagesIndexRoute: AppMessagesIndexRoute,
+}
+
+const AppMessagesRouteRouteWithChildren =
+  AppMessagesRouteRoute._addFileChildren(AppMessagesRouteRouteChildren)
+
 interface AppRouteChildren {
   AppAdminRouteRoute: typeof AppAdminRouteRouteWithChildren
+  AppMessagesRouteRoute: typeof AppMessagesRouteRouteWithChildren
   AppSplatRoute: typeof AppSplatRoute
   AppIndexRoute: typeof AppIndexRoute
   AppEventsEventIdRoute: typeof AppEventsEventIdRoute
   AppMeEditRoute: typeof AppMeEditRoute
   AppMeSettingsRoute: typeof AppMeSettingsRoute
   AppMembersMemberIdRoute: typeof AppMembersMemberIdRoute
-  AppMessagesConversationIdRoute: typeof AppMessagesConversationIdRoute
   AppNewsNewRoute: typeof AppNewsNewRoute
   AppOauthConsentRoute: typeof AppOauthConsentRoute
   AppEventsIndexRoute: typeof AppEventsIndexRoute
   AppMeIndexRoute: typeof AppMeIndexRoute
   AppMembersIndexRoute: typeof AppMembersIndexRoute
-  AppMessagesIndexRoute: typeof AppMessagesIndexRoute
   AppNewsIndexRoute: typeof AppNewsIndexRoute
   AppEventsManageEventIdRoute: typeof AppEventsManageEventIdRoute
   AppEventsManageNewRoute: typeof AppEventsManageNewRoute
@@ -1057,19 +1086,18 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAdminRouteRoute: AppAdminRouteRouteWithChildren,
+  AppMessagesRouteRoute: AppMessagesRouteRouteWithChildren,
   AppSplatRoute: AppSplatRoute,
   AppIndexRoute: AppIndexRoute,
   AppEventsEventIdRoute: AppEventsEventIdRoute,
   AppMeEditRoute: AppMeEditRoute,
   AppMeSettingsRoute: AppMeSettingsRoute,
   AppMembersMemberIdRoute: AppMembersMemberIdRoute,
-  AppMessagesConversationIdRoute: AppMessagesConversationIdRoute,
   AppNewsNewRoute: AppNewsNewRoute,
   AppOauthConsentRoute: AppOauthConsentRoute,
   AppEventsIndexRoute: AppEventsIndexRoute,
   AppMeIndexRoute: AppMeIndexRoute,
   AppMembersIndexRoute: AppMembersIndexRoute,
-  AppMessagesIndexRoute: AppMessagesIndexRoute,
   AppNewsIndexRoute: AppNewsIndexRoute,
   AppEventsManageEventIdRoute: AppEventsManageEventIdRoute,
   AppEventsManageNewRoute: AppEventsManageNewRoute,
