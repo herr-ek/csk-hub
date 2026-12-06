@@ -40,7 +40,13 @@ async function reloadIfUpdated(signal: AbortSignal) {
   }
 }
 
-/** Check on a failed navigation, since Vite also reports failures while preloading links. */
+/**
+ * Reloads once per build when a page's code is gone because a newer build is deployed.
+ *
+ * TanStack Router already reloads once for each import error message in a session. Safari's message
+ * names no file, so after one deployment it stops reloading; a missing stylesheet is not an import
+ * error at all. Checking on a failed navigation, not on Vite's event, leaves failed link preloads alone.
+ */
 export function useDeploymentRecovery(error: unknown) {
   const [checkedError, setCheckedError] = useState<Error>()
   const checking = error instanceof Error && preloadErrors.has(error) && checkedError !== error
