@@ -4,8 +4,9 @@ import { isActiveRoute } from "@/core/navigation/navigation-utils"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { cn } from "@/shared/utils"
 import type { DestinationId } from "./destinations"
+import type { AppPath } from "./navigation-utils"
 
-export type NavLinkItem = { id: DestinationId; href: string; label: string; badge?: React.ReactNode }
+export type NavLinkItem = { id: DestinationId; href: AppPath; label: string; badge?: React.ReactNode }
 
 export interface NavLinksProps {
   items: NavLinkItem[]
