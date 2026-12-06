@@ -10,9 +10,9 @@ import { Badge } from "@/shared/ui/base/badge"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
+import { MemberAvatar } from "@/shared/ui/member-avatar"
 import { ChoirCard, MemberGroupsCard } from "./AffiliationCards"
 import { usePositionLabel } from "./group-label"
-import { MemberAvatar } from "./member-avatar"
 import { memberProfileQuery } from "./queries"
 
 /** A member's profile; `/me` shows the caller's own through the same read. */
