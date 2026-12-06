@@ -1,8 +1,12 @@
 import { getConversation, getConversationUnread, listConversations, searchMessageRecipients } from "@csk-hub/api-client"
-import { queryOptions, useQuery } from "@tanstack/react-query"
-import { z } from "zod"
+import {
+  type InfiniteData,
+  infiniteQueryOptions,
+  type QueryClient,
+  queryOptions,
+  useQuery
+} from "@tanstack/react-query"
 import { read } from "@/core/api-client/result"
-import { firstSearchParam } from "@/core/navigation/search"
 
 /** Every Messaging read, so a Messaging change refreshes them together. */
 export const conversationsQueryKey = ["conversations"] as const
@@ -13,31 +17,114 @@ export const inboxQuery = queryOptions({
     (await read(listConversations())).items.map((item) => ({ ...item, sentAt: new Date(item.sentAt) }))
 })
 
-/** One window of a Conversation's history: the latest Messages, or those before a sequence. */
-export function conversationQuery(conversationId: string, before?: number) {
-  return queryOptions({
-    queryKey: [...conversationsQueryKey, "conversation", conversationId, before ?? null],
-    queryFn: async () => {
-      const page = await read(getConversation({ path: { conversationId }, query: { before } }))
-      return {
-        ...page,
-        nextBeforeSequence: page.nextBeforeSequence ?? undefined,
-        readToken: page.readToken ?? undefined,
-        messages: page.messages.map((item) => ({ ...item, sentAt: new Date(item.sentAt) }))
-      }
-    }
-  })
+/** The latest Messages before `before`, or the newest; with the Conversation and its read marker. */
+async function conversationPage(conversationId: string, before: number | undefined) {
+  const page = await read(getConversation({ path: { conversationId }, query: { before } }))
+  return {
+    ...page,
+    nextBeforeSequence: page.nextBeforeSequence ?? undefined,
+    readToken: page.readToken ?? undefined,
+    messages: page.messages.map((item) => ({ ...item, sentAt: new Date(item.sentAt) }))
+  }
 }
 
-/** A Conversation's address: `?before=` is a positive Message sequence, to show older Messages. */
-export const conversationSearch = z.object({
-  before: firstSearchParam(z.union([z.number(), z.string().regex(/^\d+$/).transform(Number)]).pipe(z.int().positive()))
-})
+type ConversationPage = Awaited<ReturnType<typeof conversationPage>>
+
+/** The loaded pages as one Conversation: its Messages oldest first, and the newest page's read marker. */
+function wholeConversation({ pages: [newest, ...older] }: InfiniteData<ConversationPage>) {
+  return { ...newest, messages: [...older.toReversed(), newest].flatMap((page) => page.messages) }
+}
+
+/**
+ * The newest Messages, reaching back at least to `oldestKept` when it is given. The newest page
+ * then still covers every Message it held before, however many arrived since.
+ */
+async function newestPage(conversationId: string, oldestKept: number | undefined) {
+  let page = await conversationPage(conversationId, undefined)
+  while (oldestKept !== undefined && page.nextBeforeSequence !== undefined && page.nextBeforeSequence > oldestKept) {
+    const older = await conversationPage(conversationId, page.nextBeforeSequence)
+    page = { ...page, nextBeforeSequence: older.nextBeforeSequence, messages: [...older.messages, ...page.messages] }
+  }
+  return page
+}
+
+/**
+ * A Conversation, opened on its newest Messages, with older pages loaded above them on request.
+ * Older pages are the "next" pages. A refetch walks them from the newest page down and fetches as
+ * many pages as were loaded, so the newest page grows to cover what it held before: otherwise each
+ * new Message would push the oldest loaded one back behind "Load older". The window has no gap and
+ * no repeat, and never shrinks.
+ */
+export function conversationQuery(conversationId: string) {
+  const queryKey = [...conversationsQueryKey, "conversation", conversationId] as const
+  return infiniteQueryOptions({
+    queryKey,
+    initialPageParam: undefined as number | undefined,
+    queryFn: ({ client, pageParam }) => {
+      if (pageParam !== undefined) return conversationPage(conversationId, pageParam)
+      const loaded = client.getQueryData<InfiniteData<ConversationPage>>(queryKey)
+      return newestPage(conversationId, loaded?.pages[0]?.messages[0]?.sequence)
+    },
+    getNextPageParam: (page) => page.nextBeforeSequence,
+    select: wholeConversation
+  })
+}
 
 export const conversationUnreadQuery = queryOptions({
   queryKey: [...conversationsQueryKey, "unread"],
   queryFn: () => read(getConversationUnread())
 })
+
+/** Refreshes the inbox and unread badge without rereading an open Conversation. */
+export function refreshConversationSummaries(client: QueryClient) {
+  void client.invalidateQueries({ queryKey: inboxQuery.queryKey })
+  void client.invalidateQueries({ queryKey: conversationUnreadQuery.queryKey })
+}
+
+/** Append a realtime Message without refetching the loaded history. */
+export async function refreshConversationMessages(client: QueryClient, conversationId: string, sequence: number) {
+  const { queryKey } = conversationQuery(conversationId)
+  const query = client.getQueryCache().find({ queryKey })
+  if (!query) return
+  const data = client.getQueryData<InfiniteData<ConversationPage>>(queryKey)
+  const newest = data?.pages[0]
+  if (newest && newest.newestSequence >= sequence) return
+  const refetch = () => client.invalidateQueries({ queryKey, exact: true })
+  if (!query.isActive() || !data || !newest?.messages.length || query.state.fetchStatus !== "idle") return refetch()
+
+  // Catch up across pages only if more than one page arrived since the cached newest Message.
+  const fresh = await newestPage(conversationId, newest.newestSequence).catch(() => undefined)
+  if (client.getQueryCache().find({ queryKey }) !== query) return
+  const current = client.getQueryData<InfiniteData<ConversationPage>>(queryKey)
+  if (current?.pages[0] && current.pages[0].newestSequence >= sequence) return
+  // A concurrent refetch or load-older may have changed the window while the request was in flight.
+  if (
+    !fresh ||
+    fresh.newestSequence < sequence ||
+    fresh.canSend !== newest.canSend ||
+    !fresh.messages.some(({ sequence }) => sequence === newest.newestSequence) ||
+    current !== data ||
+    query.state.fetchStatus !== "idle"
+  ) {
+    return refetch()
+  }
+
+  const firstSequence = newest.messages[0]?.sequence ?? 0
+  const freshMessages = fresh.messages.filter(({ sequence }) => sequence >= firstSequence)
+  const firstFreshSequence = freshMessages[0]?.sequence ?? Infinity
+  client.setQueryData<InfiniteData<ConversationPage>>(queryKey, {
+    ...data,
+    pages: [
+      {
+        ...fresh,
+        hasOlder: newest.hasOlder,
+        nextBeforeSequence: newest.nextBeforeSequence,
+        messages: [...newest.messages.filter(({ sequence }) => sequence < firstFreshSequence), ...freshMessages]
+      },
+      ...data.pages.slice(1)
+    ]
+  })
+}
 
 /** The caller's unread Conversations, for the navigation badge; undefined while loading. */
 export function useConversationUnreadCount() {

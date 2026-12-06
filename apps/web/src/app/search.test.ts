@@ -36,14 +36,14 @@ test("links build the addresses the pages have always used", () => {
   expect(router.buildLocation({ to: "/events/manage", search: { when: "past", status: "Draft" } }).href).toBe(
     "/events/manage?when=past&status=Draft"
   )
-  expect(
-    router.buildLocation({
-      to: "/messages/$conversationId",
-      params: { conversationId: "c-1" },
-      search: { before: 42 }
-    }).href
-  ).toBe("/messages/c-1?before=42")
   expect(router.buildLocation({ to: "/news", search: { query: undefined } }).href).toBe("/news")
+})
+
+test("an address that paged back through a Conversation opens it at its newest Messages", async () => {
+  const member = { user: { id: "user-1", role: "user" } }
+  const conversation = "/messages/9d5c7a3e-0a51-4a0e-9b2b-4f7c8a2e1f10"
+  expect((await open(`${conversation}?before=12`, member)).href).toBe(conversation)
+  expect((await open(`${conversation}?before=12&before=3`, member)).href).toBe(conversation)
 })
 
 test("query strings stay plain text, so a signed OAuth request survives the round trip", () => {
@@ -70,9 +70,6 @@ test("a page reads its search as typed values and ignores malformed ones", async
   expect((await open("/events/manage?when=past&status=Unknown", member)).search).toMatchObject({
     when: "past",
     status: undefined
-  })
-  expect((await open("/messages/9d5c7a3e-0a51-4a0e-9b2b-4f7c8a2e1f10?before=12", member)).search).toMatchObject({
-    before: 12
   })
   // A signed OAuth request's own parameters pass through untouched beside the page's typed ones.
   expect(await open("/login?returnTo=%2Fnews&returnTo=%2Fevents&sig=signed", null)).toMatchObject({

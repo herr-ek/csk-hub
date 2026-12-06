@@ -691,6 +691,7 @@
     "sendMessage": "Skicka meddelande",
     "otherMemberInactive": "Den andra medlemmen är inte längre aktiv.",
     "loadOlder": "Läs in äldre meddelanden",
+    "loadOlderFailed": "Det gick inte att läsa in äldre meddelanden. Försök igen.",
     "sentAt": "Skickat {date}",
     "errors": {
       "blank-message": "Skriv ett meddelande.",

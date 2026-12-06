@@ -107,6 +107,15 @@ hover, focus or touch. Real-time events invalidate the queries they affect: add 
 feature's query keys to `affectedReads` in `realtime-reads.ts` for the event kinds that change them
 (see `apps/api/src/core/realtime/README.md`).
 
+A paged collection is an `infiniteQueryOptions` read in the feature's `queries.ts`. The screen
+reads it with `useSuspenseInfiniteQuery` and loads more in place with `fetchNextPage`, not through
+a search parameter, so the member keeps their place (the News feed, a Conversation). A refetch
+fetches every loaded page again, starting at the first page and following `getNextPageParam`, so
+fetch the page that changes (the newest) first and make each later page follow from the one
+before it. A Conversation, for example, opens on its newest Messages and loads older ones as next
+pages, and its `select` puts them back in reading order. Keep `select` a module function, so it
+does not run again on every render.
+
 The instant-navigation journeys in `e2e/navigation.e2e.ts` cover this, including Home reusing
 the upcoming Events read and the unfiltered News feed when available.
 
@@ -227,6 +236,9 @@ function BoardRoute() {
   return <BoardScreen year={Route.useSearch().year} />
 }
 ```
+
+When a page stops reading a search parameter, redirect its old addresses in `beforeLoad`, as
+the Conversation route does for `?before=`, so links people saved still open the page.
 
 Read the search with `Route.useSearch()` in the route file and pass it to the screen, as with path
 parameters. A form deep inside the screen may read it with `getRouteApi(id).useSearch()` instead,

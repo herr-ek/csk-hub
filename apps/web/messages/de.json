@@ -691,6 +691,7 @@
     "sendMessage": "Nachricht senden",
     "otherMemberInactive": "Das andere Mitglied ist nicht mehr aktiv.",
     "loadOlder": "Ältere Nachrichten laden",
+    "loadOlderFailed": "Ältere Nachrichten konnten nicht geladen werden. Bitte versuche es erneut.",
     "sentAt": "Gesendet {date}",
     "errors": {
       "blank-message": "Gib eine Nachricht ein.",
