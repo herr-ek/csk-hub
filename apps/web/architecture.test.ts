@@ -66,12 +66,15 @@ describe("web architecture rules", () => {
   })
 
   // `ROUTES` lists the URLs the API sends to people. Web pages link with route-tree paths.
+  // `route-meta.test.ts` is the exception: it checks that each of those URLs reaches a route.
   test("never imports the server's ROUTES", () => {
-    const violations = [...sourceFiles("src"), ...sourceFiles("test")].flatMap((file) =>
-      specifiers(file)
-        .filter((specifier) => specifier === "@csk-hub/shared/core/navigation/site")
-        .map((specifier) => `${file} -> ${specifier}`)
-    )
+    const violations = [...sourceFiles("src"), ...sourceFiles("test")]
+      .filter((file) => file !== "src/app/route-meta.test.ts")
+      .flatMap((file) =>
+        specifiers(file)
+          .filter((specifier) => specifier === "@csk-hub/shared/core/navigation/site")
+          .map((specifier) => `${file} -> ${specifier}`)
+      )
 
     expect(violations).toEqual([])
   })
