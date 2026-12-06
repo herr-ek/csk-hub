@@ -35,7 +35,8 @@ export function MobileNavigation({ items, indicator }: MobileNavigationProps) {
           {indicator}
         </>
       }
-      buttonClassName="flex items-center justify-center hover:bg-muted"
+      // A floating disc, as the conversation screen's buttons: glass without its sheen, which looks off on small discs.
+      buttonClassName="glass -inset-0.5 flex items-center justify-center bg-background/60 before:hidden hover:bg-muted"
       panelClassName="top-0 right-0 w-64"
     >
       {(close) => (

@@ -7,11 +7,16 @@ import { cn } from "@/shared/utils"
 import { DESTINATIONS, MENUS, visibleDestinations } from "./destinations"
 import { PointerLight, usePointerLight } from "./PointerLight"
 import { slotIndexAt } from "./quick-access"
+import { UnreadBadge } from "./UnreadBadge"
+import type { UnreadSources } from "./unread-sources"
 import { useCollapseOnScroll } from "./use-collapse-on-scroll"
 import { usePendingIndex } from "./use-pending-index"
 
 /** The bar is the same for every User, so it leaves out what only Admins see. */
-const SHORTCUTS = visibleDestinations(MENUS.quickAccess, { showAdmin: false }).map((id) => DESTINATIONS[id])
+const SHORTCUTS = visibleDestinations(MENUS.quickAccess, { showAdmin: false }).map((id) => ({
+  id,
+  ...DESTINATIONS[id]
+}))
 
 /** Expanded, the bar spans the screen less a small gap at each side, capped so it does not sprawl on small tablets. */
 const EXPANDED_WIDTH = "min(100vw - 1.5rem, 32rem)"
@@ -50,20 +55,21 @@ const CLICK_SWALLOW_MS = 350
  * the page, which blurs away beneath them, and a glowing mark under the current section.
  * Sliding a finger along the bar drags the mark across the slots and opens the one it is released on.
  * While the page scrolls down the bar collapses into a single small button; tapping it or scrolling up restores it.
+ * A section's unread count sits on its icon.
  */
-export function QuickAccessBar() {
+export function QuickAccessBar({ unreadSources = {} }: { unreadSources?: UnreadSources }) {
   return (
-    <Suspense fallback={<Bar pathname={null} />}>
-      <CurrentBar />
+    <Suspense fallback={<Bar pathname={null} unreadSources={unreadSources} />}>
+      <CurrentBar unreadSources={unreadSources} />
     </Suspense>
   )
 }
 
-function CurrentBar() {
-  return <Bar pathname={useLocation({ select: (location) => location.pathname })} />
+function CurrentBar({ unreadSources }: { unreadSources: UnreadSources }) {
+  return <Bar pathname={useLocation({ select: (location) => location.pathname })} unreadSources={unreadSources} />
 }
 
-function Bar({ pathname }: { pathname: string | null }) {
+function Bar({ pathname, unreadSources }: { pathname: string | null; unreadSources: UnreadSources }) {
   const t = useTranslations("Navigation")
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useCollapseOnScroll(pathname)
@@ -89,17 +95,16 @@ function Bar({ pathname }: { pathname: string | null }) {
   return (
     <>
       {/*
-        Keeps the end of the page clear of the fixed bar. Screens pinned to the bottom, such as a conversation, look for
-        it to know the bar is there.
+        Keeps the end of the page clear of the fixed bar. A full-screen page (`data-full-screen`), such as a conversation,
+        hides the bar and its spacer on small screens.
       */}
       <div
         aria-hidden="true"
-        data-bottom-bar-spacer=""
-        className="shrink-0 md:hidden"
+        className="shrink-0 max-md:[body:has([data-full-screen])_&]:hidden md:hidden"
         style={{ height: `calc(${BAR_OFFSET} + 1rem)` }}
       />
       <div
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center md:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center max-md:[body:has([data-full-screen])_&]:hidden md:hidden"
         style={{ paddingBottom: BAR_BOTTOM }}
       >
         {/* Keeps the bar readable over whatever scrolls beneath it, as the header does, and shrinks with it. */}
@@ -164,15 +169,21 @@ function Bar({ pathname }: { pathname: string | null }) {
                 )}
               />
             </span>
-            {SHORTCUTS.map(({ label, href, icon: Icon }, index) => (
+            {SHORTCUTS.map(({ id, label, href, icon: Icon }, index) => (
               <Link
-                key={label}
+                key={id}
                 to={href}
                 aria-current={index === activeIndex ? "page" : undefined}
                 onClick={() => choose(index)}
                 className={slotClass(index === markIndex)}
               >
-                <Icon className="size-6" aria-hidden="true" />
+                <span className="relative">
+                  <Icon className="size-6" aria-hidden="true" />
+                  {/* On the icon's top-right corner, as on a native tab bar. */}
+                  <span className="absolute -top-1.5 left-3.5 flex *:data-[slot=badge]:h-4 *:data-[slot=badge]:min-w-4 *:data-[slot=badge]:px-1 *:data-[slot=badge]:text-[0.625rem] *:data-[slot=badge]:ring-2 *:data-[slot=badge]:ring-background">
+                    <UnreadBadge count={unreadSources[id]} />
+                  </span>
+                </span>
                 <SlotLabel>{t(label)}</SlotLabel>
               </Link>
             ))}

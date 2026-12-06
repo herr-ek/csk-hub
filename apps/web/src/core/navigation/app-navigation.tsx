@@ -104,6 +104,6 @@ export function AppNavigation({ unreadSources }: AppNavigationProps) {
 }
 
 /** The quick-access bar for signed-in members on small screens. Render it after the page content, spacer last. */
-export function AppQuickAccessBar() {
-  return useQuery(capabilitiesQuery).data ? <QuickAccessBar /> : null
+export function AppQuickAccessBar({ unreadSources }: AppNavigationProps) {
+  return useQuery(capabilitiesQuery).data ? <QuickAccessBar unreadSources={unreadSources} /> : null
 }
