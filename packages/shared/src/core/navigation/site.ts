@@ -9,3 +9,8 @@ export const ROUTES = {
   resetPassword: "/reset-password",
   messages: "/messages"
 } as const
+
+/** A Conversation's page, which a new-message push opens. */
+export function conversationPath(conversationId: string) {
+  return `${ROUTES.messages}/${encodeURIComponent(conversationId)}`
+}
