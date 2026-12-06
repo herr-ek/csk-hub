@@ -1,8 +1,8 @@
-import { activateAccount } from "@csk-hub/api-client"
+import { type ActivateAccountData, activateAccount } from "@csk-hub/api-client"
 import { mutationOptions } from "@tanstack/react-query"
-import { formValue } from "@/core/api-client/form"
 import { errorKind } from "@/core/api-client/result"
 import { CommandError } from "@/shared/forms/command-state"
+import { optionalText } from "@/shared/forms/values"
 
 const FAILURES = [
   "password-required",
@@ -18,14 +18,18 @@ type ActivationFailure = (typeof FAILURES)[number] | "unavailable"
  * Sets the invited User's first password through the API, from the session their magic link
  * opened. Resolves to where the activated User goes next.
  */
-export const activateAccountMutation = mutationOptions<"/", CommandError<ActivationFailure>, FormData>({
-  mutationFn: async (formData) => {
+export const activateAccountMutation = mutationOptions<
+  "/",
+  CommandError<ActivationFailure>,
+  ActivateAccountData["body"]
+>({
+  mutationFn: async ({ password, confirmPassword }) => {
     let result: Awaited<ReturnType<typeof activateAccount>>
     try {
       result = await activateAccount({
         body: {
-          password: formValue(formData, "password") ?? "",
-          confirmPassword: formValue(formData, "confirmPassword") ?? ""
+          password: optionalText(password) ?? "",
+          confirmPassword: optionalText(confirmPassword) ?? ""
         }
       })
     } catch {

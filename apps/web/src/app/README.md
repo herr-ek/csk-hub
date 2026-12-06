@@ -262,8 +262,8 @@ function eventMutation<Input, T>(send: (input: Input) => Promise<ApiResult<T>>) 
   })
 }
 
-export const createLocationMutation = eventMutation((formData: FormData) =>
-  createLocation({ body: locationBody(formData) })
+export const createLocationMutation = eventMutation((location: LocationInput) =>
+  createLocation({ body: locationBody(location) })
 )
 ```
 
@@ -272,9 +272,11 @@ export const createLocationMutation = eventMutation((formData: FormData) =>
   answered, or throws a `CommandError` (`shared/forms/command-state.ts`) whose `kind` the form
   translates: the domain kind the API named, a form's own kind for a 403, `invalid-input` for
   failed validation, or `unexpected`. Map an API error code to copy with `errorKind`
-  (`GROUP_NAME_TAKEN` is `errors.group-name-taken` in the feature's catalogue namespace). Read
-  submitted fields with `formText`, `formValue`, `formValues` and `formFlag`
-  (`core/api-client/form.ts`).
+  (`GROUP_NAME_TAKEN` is `errors.group-name-taken` in the feature's catalogue namespace). The
+  input is typed from the generated SDK: its body type, such as `LocationInput`, joined with the
+  path parameters, such as `{ locationId: string } & LocationInput`. Normalise there what the
+  form leaves loose, such as a blank optional field (`optionalText`, `shared/forms/values.ts`)
+  or a name to trim.
 - **`onSuccess`** invalidates only the query keys the feature owns, through the `client` that
   TanStack Query passes in, plus the public keys of a feature whose reads the write changes. For
   example, an org-structure change also refreshes `membersQueryKey`. Don't `return` or `await`
@@ -291,10 +293,47 @@ A command dialog takes the options as `mutation={renameGroupMutation}`. `Command
 (`shared/forms/CommandDialog.tsx`) runs `useMutation`, shows the failure, and closes with a toast
 on success. Its optional `onSuccess` runs after that, such as leaving a deleted Event's page.
 `commandState(mutation)` reads a mutation as the `CommandState` that `CommandDialog`, `EventForm`
-and the other command forms show. Submit with `onSubmit` and `event.preventDefault()`, and reset
-the form yourself after a success if it should clear. A `<form action>` resets its fields when the
-action settles, even after a failure, so keep one only where that reset is wanted, as
-`AddUserForm` does, and await `mutateAsync` in it.
+and the other command forms show.
+
+### Forms
+
+Forms use TanStack Form, through `useAppForm` from `shared/forms/form.tsx`. Its `defaultValues`
+type the form, and `onSubmit` hands the typed `value` to the mutation, so the SDK's body types
+reach every field. A renamed field fails to compile instead of failing with `VALIDATION_FAILED`.
+Don't read a submitted `FormData`.
+
+```tsx
+<CommandDialog
+  defaultValues={{ groupId, name }}
+  mutation={renameGroupMutation}
+  {...copy}
+>
+  {(form) => (
+    <form.AppField name="name">
+      {(field) => <field.InputField label={t("name")} maxLength={NAME_MAX_LENGTH} required />}
+    </form.AppField>
+  )}
+</CommandDialog>
+```
+
+- **Values the form does not show**, such as the id of the record a command changes, go in
+  `defaultValues` rather than in hidden inputs.
+- **Fields** are the shared components bound to the form: `field.InputField`, `SelectField`,
+  `DateField`, `DateTimeField` and `TextareaField`. They take the field's name and value from
+  it. Use `form.Field` with a control's own `value` and change handler for anything else, such as
+  `PersonPicker` or a `Switch`. The browser still checks `required`, `min` and `maxLength` before
+  the form submits.
+- **A field that follows another** changes in the first one's `listeners.onChange`, through
+  `form.setFieldValue`, as picking a Choir picks the Person's voice in it. Read a value the
+  component renders from with `useSelector(form.store, ...)`.
+- **Parts of a form** in their own component use `withForm`, typed by the form's values, or
+  `withFieldGroup` for fields that several forms share, such as `DatesField` in org-structure.
+- **Submit** with `onSubmit`, `event.preventDefault()` and `form.handleSubmit()`. A failure
+  keeps what was typed; reset the form yourself after a success if it should clear, as the
+  message composer does. Pass a button's intent as submit meta, as the Post form's Publish
+  button does (`form.handleSubmit({ publish })`).
+- **An unsaved copy** follows the form's values from a form-level `listeners.onChange`, as
+  `EventForm` does.
 
 A 401 from any command reloads the session by itself. `refreshReads`
 (`core/api-client/refresh.ts`) refreshes every read except the session. Only the activity stream

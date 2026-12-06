@@ -12,17 +12,17 @@ import {
   AlertDialogTrigger
 } from "@/shared/ui/base/alert-dialog"
 import { Button } from "@/shared/ui/base/button"
-import { groupConversationMutation } from "../../mutations"
+import { leaveGroupMutation } from "../../mutations"
 
 export function LeaveGroupDialog({ conversationId }: { conversationId: string }) {
   const t = useTranslations("Messages")
   const common = useTranslations("Common")
   const [open, setOpen] = useState(false)
-  const leave = useMutation(groupConversationMutation)
+  const leave = useMutation(leaveGroupMutation)
   const pending = leave.isPending
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    leave.mutate(new FormData(event.currentTarget), { onSuccess: () => setOpen(false) })
+    leave.mutate({ conversationId }, { onSuccess: () => setOpen(false) })
   }
   return (
     <AlertDialog
@@ -40,8 +40,6 @@ export function LeaveGroupDialog({ conversationId }: { conversationId: string })
           <AlertDialogDescription>{t("leaveGroupDescription")}</AlertDialogDescription>
         </AlertDialogHeader>
         <form onSubmit={submit} className="grid gap-3">
-          <input type="hidden" name="operation" value="leave" />
-          <input type="hidden" name="conversationId" value={conversationId} />
           {leave.error ? (
             <p role="alert" className="text-sm text-destructive">
               {t(leave.error.kind === "unexpected" ? "groupUpdateFailed" : `errors.${leave.error.kind}`)}

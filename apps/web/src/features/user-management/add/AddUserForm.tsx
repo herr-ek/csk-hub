@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
-import { InputField } from "@/shared/forms/fields"
+import { useAppForm } from "@/shared/forms/form"
 import { Button } from "@/shared/ui/base/button"
 import { DialogClose } from "@/shared/ui/base/dialog"
 import { FieldError, FieldGroup } from "@/shared/ui/base/field"
@@ -12,25 +12,36 @@ export function AddUserForm() {
   const common = useTranslations("Common")
   const addUser = useMutation(addUserMutation)
 
-  // Settles with the mutation, so React resets the fields afterwards, as for any form action.
-  async function submit(formData: FormData) {
-    await addUser
-      .mutateAsync(formData, {
+  // The fields clear once the invitation settles, whether or not it went through.
+  const form = useAppForm({
+    defaultValues: { name: "", email: "" },
+    onSubmit: ({ value }) =>
+      addUser.mutate(value, {
         onSuccess: ({ delivery, email }) =>
           toast.add(
             delivery === "sent"
               ? { type: "success", title: t("inviteSent"), description: t("inviteSentDescription", { email }) }
               : { type: "warning", title: t("inviteNotSent"), description: t("inviteNotSentDescription", { email }) }
-          )
+          ),
+        onSettled: () => form.reset()
       })
-      .catch(() => undefined)
-  }
+  })
 
   return (
-    <form action={submit} className="space-y-6">
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        void form.handleSubmit()
+      }}
+      className="space-y-6"
+    >
       <FieldGroup>
-        <InputField label={common("name")} name="name" type="text" autoComplete="name" required />
-        <InputField label={common("email")} name="email" type="email" autoComplete="email" required />
+        <form.AppField name="name">
+          {(field) => <field.InputField label={common("name")} type="text" autoComplete="name" required />}
+        </form.AppField>
+        <form.AppField name="email">
+          {(field) => <field.InputField label={common("email")} type="email" autoComplete="email" required />}
+        </form.AppField>
         <FieldError>{addUser.error ? t(`addErrors.${addUser.error.kind}`) : undefined}</FieldError>
       </FieldGroup>
       <div className="flex flex-wrap items-center gap-3">

@@ -251,7 +251,13 @@ function AddSingersDialog({
             setOpen(false)
           }}
         >
-          <PersonPicker label={t("eligible", { voice })} people={people} name="userIds" onPick={setPicked} multiple />
+          <PersonPicker
+            label={t("eligible", { voice })}
+            people={people}
+            value={picked}
+            onValueChange={setPicked}
+            multiple
+          />
           <div className="flex gap-3">
             <Button type="submit">{t("add")}</Button>
             <DialogClose render={<Button type="button" variant="ghost" />}>{common("cancel")}</DialogClose>

@@ -1,19 +1,19 @@
 import { LONG_TEXT_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH } from "@csk-hub/shared/features/events/limits"
 import type { ParticipationMode, RsvpAnswer } from "@csk-hub/shared/features/events/model"
+import { useSelector } from "@tanstack/react-form"
 import { useMutation } from "@tanstack/react-query"
 import { Check, CircleHelp, X } from "lucide-react"
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
-import { type ReactElement, useId, useState } from "react"
+import { type ReactElement, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { commandState } from "@/shared/forms/command-state"
-import { InputField, SelectField } from "@/shared/forms/fields"
+import { withForm } from "@/shared/forms/form"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
-import { Field, FieldError, FieldLabel } from "@/shared/ui/base/field"
-import { Textarea } from "@/shared/ui/base/textarea"
+import { FieldError } from "@/shared/ui/base/field"
 import { toast } from "@/shared/ui/base/toast"
 import { cn } from "@/shared/utils"
-import { OTHER_REASON, respondMutation } from "../mutations"
+import { OTHER_REASON, type ResponseInput, respondMutation } from "../mutations"
 import { EventCommandDialog } from "../ui/EventCommandDialog"
 import { useEventErrorMessage } from "../ui/errors"
 
@@ -81,11 +81,10 @@ export function ResponseBar({
 
   // Changing the answer keeps the comment; a reason goes only with No, so it is dropped.
   function answer(value: "Yes" | "Maybe") {
-    const data = new FormData()
-    data.set("eventId", eventId)
-    data.set("answer", value)
-    if (own?.comment) data.set("comment", own.comment)
-    respond.mutate(data, { onSuccess: () => toast.add({ type: "success", title: t("saved") }) })
+    respond.mutate(
+      { eventId, answer: value, comment: own?.comment ?? undefined },
+      { onSuccess: () => toast.add({ type: "success", title: t("saved") }) }
+    )
   }
 
   const option = (value: RsvpAnswer) => {
@@ -200,65 +199,70 @@ function ResponseDialog({
   trigger: ReactElement
 }) {
   const t = useTranslations("Events.respond")
+  const strict = mode === "ResponseRequiredStrict"
+  const kept = own?.answer === "No" ? own : null
+  const values: ResponseInput = {
+    eventId,
+    answer,
+    // A reason goes only with No; required in ResponseRequiredStrict.
+    reason:
+      answer === "No"
+        ? (kept?.absenceReasonId ?? (kept?.reasonText ? OTHER_REASON : strict ? (reasons[0]?.id ?? OTHER_REASON) : ""))
+        : undefined,
+    reasonText: kept?.reasonText ?? "",
+    comment: own?.comment ?? ""
+  }
   return (
     <EventCommandDialog
       trigger={trigger}
       title={title}
       description={t("privacy")}
+      defaultValues={values}
       mutation={respondMutation}
       submitLabel={t("save")}
       successMessage={t("saved")}
     >
-      <input type="hidden" name="eventId" value={eventId} />
-      <input type="hidden" name="answer" value={answer} />
-      {answer === "No" ? <ReasonFields mode={mode} reasons={reasons} own={own} /> : null}
-      <CommentField comment={own?.comment ?? ""} />
+      {(form) => (
+        <>
+          {answer === "No" ? <ReasonFields form={form} strict={strict} reasons={reasons} /> : null}
+          <form.AppField name="comment">
+            {(field) => <field.TextareaField label={t("comment")} maxLength={LONG_TEXT_MAX_LENGTH} />}
+          </form.AppField>
+        </>
+      )}
     </EventCommandDialog>
   )
 }
 
-/** Required in ResponseRequiredStrict. */
-function ReasonFields({ mode, reasons, own }: { mode: ParticipationMode; reasons: Reasons; own: OwnResponse | null }) {
-  const t = useTranslations("Events.respond")
-  const strict = mode === "ResponseRequiredStrict"
-  const kept = own?.answer === "No" ? own : null
-  const [reason, setReason] = useState(
-    kept?.absenceReasonId ?? (kept?.reasonText ? OTHER_REASON : strict ? (reasons[0]?.id ?? OTHER_REASON) : "")
-  )
-  return (
-    <>
-      <SelectField
-        label={strict ? t("reason") : t("reasonOptional")}
-        name="reason"
-        options={[
-          ...(strict ? [] : [{ value: "", label: t("noReason") }]),
-          ...reasons.map(({ id, label }) => ({ value: id, label })),
-          { value: OTHER_REASON, label: t("otherReason") }
-        ]}
-        value={reason}
-        onValueChange={setReason}
-        required={strict}
-      />
-      {reason === OTHER_REASON ? (
-        <InputField
-          label={t("reasonText")}
-          name="reasonText"
-          defaultValue={kept?.reasonText ?? ""}
-          maxLength={SHORT_TEXT_MAX_LENGTH}
-          required={strict}
-        />
-      ) : null}
-    </>
-  )
-}
-
-function CommentField({ comment }: { comment: string }) {
-  const t = useTranslations("Events.respond")
-  const id = useId()
-  return (
-    <Field>
-      <FieldLabel htmlFor={id}>{t("comment")}</FieldLabel>
-      <Textarea id={id} name="comment" defaultValue={comment} maxLength={LONG_TEXT_MAX_LENGTH} />
-    </Field>
-  )
-}
+const ReasonFields = withForm({
+  defaultValues: {} as ResponseInput,
+  props: {} as { strict: boolean; reasons: Reasons },
+  render: function Render({ form, strict, reasons }) {
+    const t = useTranslations("Events.respond")
+    const reason = useSelector(form.store, (state) => state.values.reason)
+    return (
+      <>
+        <form.AppField name="reason">
+          {(field) => (
+            <field.SelectField
+              label={strict ? t("reason") : t("reasonOptional")}
+              options={[
+                ...(strict ? [] : [{ value: "", label: t("noReason") }]),
+                ...reasons.map(({ id, label }) => ({ value: id, label })),
+                { value: OTHER_REASON, label: t("otherReason") }
+              ]}
+              required={strict}
+            />
+          )}
+        </form.AppField>
+        {reason === OTHER_REASON ? (
+          <form.AppField name="reasonText">
+            {(field) => (
+              <field.InputField label={t("reasonText")} maxLength={SHORT_TEXT_MAX_LENGTH} required={strict} />
+            )}
+          </form.AppField>
+        ) : null}
+      </>
+    )
+  }
+})

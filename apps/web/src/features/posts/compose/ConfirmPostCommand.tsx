@@ -1,5 +1,7 @@
-import { useActionState, useId, useState } from "react"
+import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
+import { type FormEvent, useId, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import type { CommandError } from "@/shared/forms/command-state"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,7 +14,7 @@ import {
   AlertDialogTrigger
 } from "@/shared/ui/base/alert-dialog"
 import { Button } from "@/shared/ui/base/button"
-import type { PostCommand, PostCommandState } from "./submit"
+import type { PostCommand, PostCommandError } from "../mutations"
 
 const COPY = {
   unpublish: {
@@ -26,32 +28,47 @@ const COPY = {
 
 /**
  * A button that asks before changing a Post's state for good — recalling a published Post,
- * throwing a draft away. The action sends the Member to the feed once it is done. The revision
- * confirmed is the one shown when the dialog opened, even if a live refresh brings a newer one.
+ * throwing a draft away. `onDone` moves the Member on, and the dialog stays busy until it has. The
+ * revision confirmed is the one shown when the dialog opened, even if a live refresh brings a newer one.
  */
-export function ConfirmPostCommand({
+export function ConfirmPostCommand<Data>({
   command,
-  action,
+  mutation: options,
+  onDone,
   revision
 }: {
   command: PostCommand
   revision: number
-  action: (state: PostCommandState, formData: FormData) => Promise<PostCommandState>
+  mutation: UseMutationOptions<Data, CommandError<PostCommandError>, { revision: number }>
+  onDone: (data: Data) => Promise<void>
 }) {
   const t = useTranslations("Posts")
   const common = useTranslations("Common")
   const copy = COPY[command]
   const formId = useId()
   const [confirmedRevision, setConfirmedRevision] = useState<number | null>(null)
-  const [state, submit, pending] = useActionState<PostCommandState, FormData>(action, { status: "idle" })
+  const mutation = useMutation(options)
+  const [leaving, setLeaving] = useState(false)
+  const pending = mutation.isPending || leaving
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    mutation.mutate(
+      { revision: confirmedRevision ?? revision },
+      {
+        onSuccess: async (data) => {
+          setLeaving(true)
+          await onDone(data)
+        }
+      }
+    )
+  }
 
   // The form sits outside the dialog so it adds no gap to the dialog's layout; the
   // confirm button reaches it through its `form` attribute.
   return (
     <>
-      <form id={formId} action={submit}>
-        <input type="hidden" name="revision" value={confirmedRevision ?? revision} />
-      </form>
+      <form id={formId} onSubmit={submit} />
       <AlertDialog
         open={confirmedRevision !== null}
         onOpenChange={(open) => {
@@ -66,9 +83,9 @@ export function ConfirmPostCommand({
             <AlertDialogTitle>{t(copy.title)}</AlertDialogTitle>
             <AlertDialogDescription>{t(copy.description)}</AlertDialogDescription>
           </AlertDialogHeader>
-          {state.status === "error" ? (
+          {mutation.error ? (
             <p role="alert" className="text-sm text-destructive">
-              {t(state.error)}
+              {t(mutation.error.kind)}
             </p>
           ) : null}
           <AlertDialogFooter>

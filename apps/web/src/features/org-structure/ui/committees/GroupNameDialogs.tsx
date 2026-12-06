@@ -1,7 +1,6 @@
 import { NAME_MAX_LENGTH } from "@csk-hub/shared/features/org-structure/limits"
 import type { ReactElement } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { InputField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
 import { archiveGroupMutation, createOtherGroupMutation, renameGroupMutation } from "../../mutations"
 import { GroupCommandDialog } from "../group-command-dialog"
@@ -14,10 +13,15 @@ export function CreateOtherGroupDialog({ trigger }: { trigger: ReactElement }) {
       trigger={trigger}
       title={t("create")}
       description={t("createDescription")}
+      defaultValues={{ name: "" }}
       mutation={createOtherGroupMutation}
       submitLabel={groups("create")}
     >
-      <InputField label={groups("name")} name="name" maxLength={NAME_MAX_LENGTH} required />
+      {(form) => (
+        <form.AppField name="name">
+          {(field) => <field.InputField label={groups("name")} maxLength={NAME_MAX_LENGTH} required />}
+        </form.AppField>
+      )}
     </GroupCommandDialog>
   )
 }
@@ -33,11 +37,15 @@ export function GroupNameActions({ groupId, name }: { groupId: string; name: str
           </Button>
         }
         title={t("renameTitle", { name })}
+        defaultValues={{ groupId, name }}
         mutation={renameGroupMutation}
         submitLabel={t("rename")}
       >
-        <input type="hidden" name="groupId" value={groupId} />
-        <InputField label={t("name")} name="name" defaultValue={name} required maxLength={NAME_MAX_LENGTH} />
+        {(form) => (
+          <form.AppField name="name">
+            {(field) => <field.InputField label={t("name")} required maxLength={NAME_MAX_LENGTH} />}
+          </form.AppField>
+        )}
       </GroupCommandDialog>
       <GroupCommandDialog
         trigger={
@@ -47,12 +55,11 @@ export function GroupNameActions({ groupId, name }: { groupId: string; name: str
         }
         title={t("archiveTitle", { name })}
         description={t("archiveDescription")}
+        defaultValues={{ groupId }}
         mutation={archiveGroupMutation}
         submitLabel={t("archive")}
         destructive
-      >
-        <input type="hidden" name="groupId" value={groupId} />
-      </GroupCommandDialog>
+      />
     </>
   )
 }

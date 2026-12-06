@@ -16,3 +16,15 @@ export function registerDom(): void {
   // tests that run later in the same process.
   Object.assign(globalThis, { fetch, Headers, Request, Response })
 }
+
+/**
+ * Types `value` into a field so React's `onChange` sees it. React reads the DOM once, at import,
+ * and may find none yet; it then listens for typing as in a browser without input events, through
+ * the focused field's key presses, so this sends both kinds.
+ */
+export function typeInto(field: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+  field.focus()
+  field.dispatchEvent(new FocusEvent("focusin", { bubbles: true }))
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")?.set?.call(field, value)
+  for (const type of ["input", "keyup"]) field.dispatchEvent(new Event(type, { bubbles: true }))
+}

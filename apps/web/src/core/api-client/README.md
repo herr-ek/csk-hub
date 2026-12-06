@@ -18,7 +18,6 @@ outside the contract: use `authClient` from `core/auth/auth-client.ts` for them.
   or a `CommandError` naming the kind the form translates.
 - `refresh.ts`: `refreshReads()` marks every cached read except the session stale, when the
   activity stream missed events. Writes invalidate only their own feature's reads.
-- `form.ts`: `formText`, `formValue`, `formValues` and `formFlag` read a submitted form into a request body.
 - `capabilities.ts`: the signed-in User's name, photo, saved locale and capabilities, as UI hints
   only, and the freshly resolved current actor.
 

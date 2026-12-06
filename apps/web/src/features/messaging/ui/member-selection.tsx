@@ -30,7 +30,6 @@ export function MemberSelection({
         <ul className="flex flex-wrap gap-2" aria-label={t("selectedMembers")}>
           {value.map((member) => (
             <li key={member.id} className="max-w-full">
-              <input type="hidden" name="memberIds" value={member.id} />
               <Button
                 type="button"
                 variant="outline"
