@@ -4,6 +4,8 @@
  */
 export const ROUTES = {
   home: "/",
+  login: "/login",
+  oauthConsent: "/oauth/consent",
   activate: "/activate",
   activationFailed: "/activation-failed",
   resetPassword: "/reset-password",
