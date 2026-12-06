@@ -57,10 +57,13 @@ test("a page whose code disappeared after deployment reloads at the requested UR
   await page.goto("/admin")
   await expect(page.getByRole("heading", { name: "Admin", exact: true })).toBeVisible()
 
-  // Stand in for an outdated module, including the event Vite emits in production.
+  // Stand in for the Members page's outdated chunk, which the router loads with import(), including
+  // the event Vite emits in production. A production build names it after the route file; the
+  // `users-` icon chunk shares the prefix but the Admin page has already loaded it.
   await page.route(
-    ({ pathname }) =>
-      pathname === "/src/features/user-management/index.ts" || /^\/assets\/user-management-[^/]+\.js$/.test(pathname),
+    ({ pathname, searchParams }) =>
+      (pathname === "/src/app/routes/_app/admin/users.tsx" && searchParams.has("tsr-split")) ||
+      /^\/assets\/users-[^/]+\.js$/.test(pathname),
     (route) =>
       route.fulfill({
         contentType: "text/javascript",
