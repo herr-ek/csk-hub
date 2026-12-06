@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "bun --env-file=../../.env test",
+    "test": "bun --env-file=../../.env test --parallel",
     "typecheck": "tsc --noEmit",
     "ops": "bun --env-file=../../.env scripts/dev/ops.ts",
     "db:generate": "bun --env-file=../../.env drizzle-kit generate",
