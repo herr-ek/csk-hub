@@ -1,4 +1,3 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import {
   CalendarDays,
   CircleUser,
@@ -21,14 +20,14 @@ type Destination = {
 
 /** Everything the navigation can link to. Client Components look destinations up by id, since an icon can't be a prop. */
 export const DESTINATIONS = {
-  home: { href: ROUTES.home, label: "routes.home", icon: House, shownTo: "user" },
-  events: { href: ROUTES.events, label: "events", icon: CalendarDays, shownTo: "user" },
-  news: { href: ROUTES.news, label: "news", icon: Newspaper, shownTo: "user" },
-  messages: { href: ROUTES.messages, label: "messages", icon: MessageCircle, shownTo: "user" },
-  members: { href: ROUTES.members, label: "members", icon: Users, shownTo: "user" },
-  account: { href: ROUTES.account, label: "profile", icon: CircleUser, shownTo: "user" },
-  admin: { href: ROUTES.admin, label: "admin", icon: Shield, shownTo: "admin" },
-  login: { href: ROUTES.login, label: "login", icon: LogIn, shownTo: "signedOut" }
+  home: { href: "/", label: "routes.home", icon: House, shownTo: "user" },
+  events: { href: "/events", label: "events", icon: CalendarDays, shownTo: "user" },
+  news: { href: "/news", label: "news", icon: Newspaper, shownTo: "user" },
+  messages: { href: "/messages", label: "messages", icon: MessageCircle, shownTo: "user" },
+  members: { href: "/members", label: "members", icon: Users, shownTo: "user" },
+  account: { href: "/me", label: "profile", icon: CircleUser, shownTo: "user" },
+  admin: { href: "/admin", label: "admin", icon: Shield, shownTo: "admin" },
+  login: { href: "/login", label: "login", icon: LogIn, shownTo: "signedOut" }
 } as const satisfies Record<string, Destination>
 
 export type DestinationId = keyof typeof DESTINATIONS

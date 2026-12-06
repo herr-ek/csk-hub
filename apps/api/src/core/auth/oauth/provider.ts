@@ -7,6 +7,7 @@ import {
   signInScope,
   standardLoginScopes
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { eq } from "drizzle-orm"
 import { evaluatePermission } from "@/core/authz/policy-registry"
@@ -42,8 +43,8 @@ export function createOAuthProvider(
   catalogue: OAuthCatalogue = oauthCatalogue
 ) {
   return oauthProvider({
-    loginPage: "/login",
-    consentPage: "/oauth/consent",
+    loginPage: ROUTES.login,
+    consentPage: ROUTES.oauthConsent,
     scopes: [
       signInScope,
       ...standardLoginScopes,

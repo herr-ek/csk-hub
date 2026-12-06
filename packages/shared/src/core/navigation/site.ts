@@ -1,36 +1,18 @@
+/**
+ * URLs the server sends to people (email, push, CLI). The web app links with its route tree's typed
+ * paths instead, so add a path here only when the API builds it.
+ */
 export const ROUTES = {
   home: "/",
   login: "/login",
-  privacy: "/privacy",
-  support: "/support",
-  forgotPassword: "/forgot-password",
-  resetPassword: "/reset-password",
+  oauthConsent: "/oauth/consent",
   activate: "/activate",
   activationFailed: "/activation-failed",
-  twoFactor: "/two-factor",
-  news: "/news",
-  newsCompose: "/news/new",
-  events: "/events",
-  admin: "/admin",
-  adminOidcClients: "/admin/oidc-clients",
-  adminUsers: "/admin/users",
-  adminNotifications: "/admin/notifications",
-  adminChoirs: "/admin/choirs",
-  adminBoard: "/admin/board",
-  adminChoirPositions: "/admin/choir-positions",
-  adminCommittees: "/admin/committees",
-  adminGigGroups: "/admin/gig-groups",
-  adminGroupHistory: "/admin/group-history",
-  eventsManage: "/events/manage",
-  eventsNew: "/events/manage/new",
-  eventsRehearsals: "/events/manage/rehearsals",
-  adminEvents: "/admin/events",
-  adminEventsNew: "/admin/events/new",
-  adminEventLocations: "/admin/events/locations",
-  adminAbsenceReasons: "/admin/events/absence-reasons",
-  account: "/me",
-  accountEditProfile: "/me/edit",
-  messages: "/messages",
-  members: "/members",
-  accountSettings: "/me/settings"
+  resetPassword: "/reset-password",
+  messages: "/messages"
 } as const
+
+/** A Conversation's page, which a new-message push opens. */
+export function conversationPath(conversationId: string) {
+  return `${ROUTES.messages}/${encodeURIComponent(conversationId)}`
+}

@@ -12,7 +12,6 @@ mock.module("@/core/auth/auth-client", () => ({
   }
 }))
 
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { requestPasswordReset, resetPassword } from "./service"
 
 beforeEach(() => {
@@ -30,7 +29,7 @@ describe("password reset service", () => {
 
     expect(requestPasswordResetEndpoint).toHaveBeenCalledWith({
       email: "user@example.com",
-      redirectTo: `${ROUTES.resetPassword}?email=user%40example.com`
+      redirectTo: "/reset-password?email=user%40example.com"
     })
   })
 

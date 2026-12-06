@@ -189,6 +189,12 @@ and `YearStepper`'s `link` do. A path stored in data, such as a navigation desti
 `string` without checking it. Redirect a signed-out caller with `throw loginRedirect(location.href)`. Read the current path with `useLocation({ select: (location) =>
 location.pathname })`.
 
+When a path must be text, such as a guard's `redirect({ href })` or the reset link the API emails,
+check it with `satisfies RoutePath` (`core/navigation/navigation-utils.ts`), so it still fails
+`bun typecheck` when the route moves. `ROUTES` in `@csk-hub/shared` lists only the URLs the server
+sends to people (email, push, CLI); the web app never imports it, and the architecture test checks
+that.
+
 Each route with search parameters declares them with a zod `validateSearch`. Build each parameter
 with `searchParam(schema)` or `firstSearchParam(schema)` from `core/navigation/search.ts`. A missing,
 malformed or repeated value then reads as `undefined` instead of failing the page, and the browser
