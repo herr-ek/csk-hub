@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react"
 import type { SessionSync } from "@/core/auth/session-sync"
 import { useLocale } from "@/core/i18n/I18nProvider"
 import { type Translator, useTranslations } from "@/core/i18n/translations"
-import { NotFoundScreen, PendingScreen, RouteError } from "./AppLayouts"
+import { NotFoundScreen, PendingScreen, RouteError } from "./ErrorScreens"
 import { routeTree } from "./routeTree.gen"
 
 /**
