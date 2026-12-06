@@ -25,6 +25,7 @@ import { MessageComposer } from "./message-composer"
 import { ReadMarker } from "./ReadMarker"
 import { getMessageLayout, type MessageLayout } from "./timeline-layout"
 import { createMessageCalendarDayKey, formatMessageDay, formatMessageTime } from "./timestamp"
+import { useLoadOlderNearTop } from "./use-load-older-near-top"
 import { useVisibleViewport } from "./use-visible-viewport"
 
 /**
@@ -55,6 +56,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
     hasNextPage: hasOlder,
     fetchNextPage: loadOlder,
     isFetchingNextPage: loadingOlder,
+    isFetching,
     // Loaded Messages stay on screen when older ones fail, so the error boundary never sees it.
     isFetchNextPageError: loadOlderFailed
   } = useSuspenseInfiniteQuery(conversationQuery(conversationId))
@@ -64,6 +66,8 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
   const first = conversation.messages[0]
   const screen = useRef<HTMLElement>(null)
   useVisibleViewport(screen)
+  const timelineTop = useRef<HTMLDivElement>(null)
+  useLoadOlderNearTop(timelineTop, { hasOlder, isFetching, failed: loadOlderFailed, loadOlder })
   const title = conversation.otherMemberName ?? t("formerMember")
   const titleContent = (
     <>
@@ -129,7 +133,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
              * item holds only its Message: the button, the first day and the breaks between Messages
              * sit outside the items, and a break that goes away cannot move the Message below it.
              */}
-            <div className={timelineTopClass}>
+            <div ref={timelineTop} className={timelineTopClass}>
               {hasOlder ? (
                 <Button
                   type="button"

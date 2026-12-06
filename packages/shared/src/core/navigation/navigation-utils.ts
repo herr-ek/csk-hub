@@ -1,5 +1,3 @@
-import { ROUTES } from "./site"
-
 const INTERNAL_PATH_ORIGIN = "http://csk-hub.local"
 
 export function parseSafeInternalPath(path: string | undefined): string | undefined {
@@ -22,8 +20,4 @@ export function parseSafeInternalPath(path: string | undefined): string | undefi
   } catch {
     return undefined
   }
-}
-
-export function conversationPath(conversationId: string) {
-  return `${ROUTES.messages}/${encodeURIComponent(conversationId)}`
 }
