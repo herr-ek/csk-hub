@@ -6,7 +6,6 @@ import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useAppForm } from "@/shared/forms/form"
 import { Button } from "@/shared/ui/base/button"
-import { useMessageScroller } from "@/shared/ui/base/message-scroller"
 import { Textarea } from "@/shared/ui/base/textarea"
 import { sendMessageMutation } from "../../mutations"
 import { createMessageIdempotencyKey, nextMessageIdempotencyKey } from "../composer/idempotency-key"
@@ -15,7 +14,6 @@ import { submitOnEnter } from "../composer/submit-on-enter"
 export function MessageComposer({ conversationId, readOnly }: { conversationId: string; readOnly: boolean }) {
   const t = useTranslations("Messages")
   const navigate = useNavigate()
-  const { scrollToEnd } = useMessageScroller()
 
   const [idempotencyKey, setIdempotencyKey] = useState(createMessageIdempotencyKey)
   const send = useMutation(sendMessageMutation)
@@ -38,7 +36,6 @@ export function MessageComposer({ conversationId, readOnly }: { conversationId: 
               replace: true,
               resetScroll: false
             })
-            scrollToEnd({ behavior: "smooth" })
           },
           onError: (error) => {
             if (error.kind === "idempotency-key-reused") setIdempotencyKey(nextMessageIdempotencyKey)
@@ -65,7 +62,8 @@ export function MessageComposer({ conversationId, readOnly }: { conversationId: 
               value={field.state.value}
               onChange={(event) => field.handleChange(event.target.value)}
               onBlur={field.handleBlur}
-              className="pr-14"
+              // Grows with the text up to a few lines, then scrolls. On phones it is a one-line pill until then.
+              className="max-h-40 overflow-y-auto pr-14 max-md:min-h-11 max-md:rounded-[1.375rem] max-md:py-2.5 max-md:pr-11"
               aria-label={t("messageLabel")}
               placeholder={t("messagePlaceholder")}
               required
@@ -77,8 +75,10 @@ export function MessageComposer({ conversationId, readOnly }: { conversationId: 
         <Button
           type="submit"
           size="icon-sm"
-          className="absolute right-3 bottom-3 rounded-full"
+          className="absolute right-3 bottom-3 rounded-full max-md:right-1.5 max-md:bottom-1.5"
           disabled={pending}
+          // Keeps focus, and the phone's keyboard, in the text box after sending.
+          onPointerDown={(event) => event.preventDefault()}
           aria-label={pending ? t("sending") : t("sendMessage")}
           title={pending ? t("sending") : t("sendMessage")}
         >

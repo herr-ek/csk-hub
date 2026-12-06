@@ -1658,6 +1658,11 @@
             "nullable": true,
             "description": "Direct only: the active member's id."
           },
+          "otherMemberImage": {
+            "type": "string",
+            "nullable": true,
+            "description": "Direct only: the active member's avatar URL."
+          },
           "canSend": {
             "type": "boolean"
           },
@@ -1741,6 +1746,7 @@
           "conversationId",
           "otherMemberName",
           "otherMemberProfileId",
+          "otherMemberImage",
           "canSend",
           "members",
           "messages",
