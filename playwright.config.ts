@@ -11,8 +11,10 @@ const stack = process.env.E2E_STACK === "1"
 export default defineConfig({
   testDir: "e2e",
   testMatch: "**/*.e2e.ts",
-  fullyParallel: false,
-  workers: 1,
+  // Each worker signs in as its own fixture Users (`e2e/run.ts` seeds a set per worker), so journeys
+  // run side by side; files that share signed-in pages between journeys declare themselves serial.
+  fullyParallel: true,
+  workers: Number(process.env.E2E_WORKERS ?? 1),
   retries: 0,
   timeout: 60_000,
   expect: { timeout: 15_000 },
