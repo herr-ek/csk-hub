@@ -59,6 +59,9 @@ export async function createTestDatabase(migrationsFolder = "drizzle"): Promise<
   const url = new URL(baseUrl)
   url.pathname = `/${name}`
   const db = createDb(url.toString())
+  // drop() terminates connections still open to this database. An idle pooled connection then
+  // reports the termination as a pool error, which would otherwise fail whichever test is running.
+  db.$client.on("error", () => {})
   await migrateDatabase(db, { migrationsFolder })
 
   return {
