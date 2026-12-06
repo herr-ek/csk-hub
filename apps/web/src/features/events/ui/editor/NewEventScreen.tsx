@@ -1,18 +1,13 @@
-import { createEvent, type EventForm as EventFormBody } from "@csk-hub/api-client"
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { DEFAULT_PARTICIPATION_MODE, EVENT_TYPES, type EventType } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { browserApiClient as client } from "@/core/api-client/browser"
+import { linkOptions, useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
-import { usePageTitle } from "@/core/navigation/page-title"
-import { useAppRouter } from "@/core/navigation/Routing"
-import { eventManagementPath } from "@/features/events/ui/command-state"
 import { Skeleton } from "@/shared/ui/base/skeleton"
+import { createEventMutation } from "../../mutations"
 import { eventFormOptionsQuery } from "../../queries"
-import { useEventAction } from "../commands"
 import { EventForm } from "./EventForm"
-import { EMPTY_EVENT_FORM, readEventForm } from "./form-input"
+import { EMPTY_EVENT_FORM } from "./form-input"
 
 const FIRST_TYPE = EVENT_TYPES[0] as EventType
 
@@ -20,29 +15,23 @@ const FIRST_TYPE = EVENT_TYPES[0] as EventType
 export function NewEventScreen() {
   const { data: options } = useSuspenseQuery(eventFormOptionsQuery)
   const t = useTranslations("Events")
-  const router = useAppRouter()
-  usePageTitle(t("newPage.title"))
-  const action = useEventAction(
-    (formData) => createEvent({ client, body: readEventForm(formData) as EventFormBody }),
-    (created) => {
-      if (created) router.push(eventManagementPath(created.id))
-    }
-  )
+  const navigate = useNavigate()
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-col gap-2">
-        <PageBreadcrumb route="eventsNew" />
+        <PageBreadcrumb />
         <h1 className="font-heading text-2xl font-semibold">{t("newPage.title")}</h1>
         <p className="text-sm text-muted-foreground">{t("newPage.description")}</p>
       </div>
       <EventForm
-        action={action}
+        mutation={createEventMutation}
+        onSaved={(created) => void navigate({ to: "/events/manage/$eventId", params: { eventId: created.id } })}
         initial={{ ...EMPTY_EVENT_FORM, type: FIRST_TYPE, participationMode: DEFAULT_PARTICIPATION_MODE[FIRST_TYPE] }}
         options={options}
         unsavedSlot="new"
         submitLabel={t("newPage.submit")}
-        cancelHref={ROUTES.eventsManage}
+        cancel={linkOptions({ to: "/events/manage" })}
       />
     </main>
   )
@@ -53,7 +42,7 @@ export function NewEventScreenSkeleton() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
       <div className="flex flex-col gap-2">
-        <PageBreadcrumb route="eventsNew" />
+        <PageBreadcrumb />
         <h1 className="font-heading text-2xl font-semibold">{t("newPage.title")}</h1>
       </div>
       <FormSkeleton />

@@ -1,10 +1,12 @@
-import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { MAX_GROUP_NAME_LENGTH } from "@csk-hub/shared/features/messaging/model/group-conversation"
 import { MAX_MESSAGE_BODY_LENGTH } from "@csk-hub/shared/features/messaging/model/message-body"
+import { useSelector } from "@tanstack/react-form"
+import { useMutation } from "@tanstack/react-query"
+import { useNavigate } from "@tanstack/react-router"
 import { PlusIcon, XIcon } from "lucide-react"
-import { type ReactNode, useActionState, useState } from "react"
+import { type ReactNode, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/Routing"
+import { useAppForm } from "@/shared/forms/form"
 import { Button } from "@/shared/ui/base/button"
 import {
   Dialog,
@@ -17,12 +19,9 @@ import {
 } from "@/shared/ui/base/dialog"
 import { Input } from "@/shared/ui/base/input"
 import { Textarea } from "@/shared/ui/base/textarea"
-import { startConversationCommand } from "../api-commands"
+import { startConversationMutation } from "../../mutations"
 import { createMessageIdempotencyKey } from "../composer/idempotency-key"
-import type { MessageCommandState } from "../composer/message-command-state"
 import { MemberSelection, type SelectedMember } from "../member-selection"
-
-const initialState: MessageCommandState = { status: "idle" }
 
 export function StartConversationDialog({
   initialMember,
@@ -79,72 +78,96 @@ function StartConversationForm({
   onStarted: () => void
 }) {
   const t = useTranslations("Messages")
-  const router = useAppRouter()
-  const [selected, setSelected] = useState<SelectedMember[]>(initialMember ? [initialMember] : [])
+  const navigate = useNavigate()
   const [idempotencyKey, setIdempotencyKey] = useState(createMessageIdempotencyKey)
-  const [name, setName] = useState("")
-  const [text, setText] = useState("")
-  const [state, action, pending] = useActionState(async (previous: MessageCommandState, formData: FormData) => {
-    const result = await startConversationCommand(previous, formData)
-    if (result.status === "success") {
-      // Navigate here, not in an effect: React runs effects again when a hidden Activity is shown.
-      onStarted()
-      router.push(conversationPath(result.conversationId))
+  const start = useMutation(startConversationMutation)
+  const pending = start.isPending
+  // A Group takes a name and a direct Conversation its first Message; the field not shown goes empty.
+  const form = useAppForm({
+    defaultValues: { members: initialMember ? [initialMember] : [], name: "", text: "" } as {
+      members: SelectedMember[]
+      name: string
+      text: string
+    },
+    onSubmit: ({ value: { members, name, text } }) => {
+      const isGroup = members.length > 1
+      start.mutate(
+        {
+          memberIds: members.map(({ id }) => id),
+          name: isGroup ? name : "",
+          text: members.length === 1 ? text : "",
+          idempotencyKey
+        },
+        {
+          onSuccess: ({ conversationId }) => {
+            onStarted()
+            void navigate({ to: "/messages/$conversationId", params: { conversationId } })
+          }
+        }
+      )
     }
-    return result
-  }, initialState)
+  })
+  const selected = useSelector(form.store, (state) => state.values.members)
+  const ready = useSelector(form.store, ({ values }) => (values.members.length > 1 ? values.name : values.text).trim())
+  // Another selection or name is another Conversation, sent under a key of its own.
+  const newIntent = { onChange: () => setIdempotencyKey(createMessageIdempotencyKey()) }
   const isGroup = selected.length > 1
   return (
-    <form action={action} className="grid gap-3">
-      <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
-      <MemberSelection
-        value={selected}
-        disabled={pending}
-        onChange={(members) => {
-          setSelected(members)
-          setIdempotencyKey(createMessageIdempotencyKey())
-        }}
-      />
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        void form.handleSubmit()
+      }}
+      className="grid gap-3"
+    >
+      <form.Field name="members" listeners={newIntent}>
+        {(field) => <MemberSelection value={field.state.value} disabled={pending} onChange={field.handleChange} />}
+      </form.Field>
       {selected.length ? (
         <p className="text-sm text-muted-foreground" role="status">
           {t(isGroup ? "groupConversationMode" : "directConversationMode")}
         </p>
       ) : null}
       {isGroup ? (
-        <Input
-          name="name"
-          aria-label={t("groupName")}
-          placeholder={t("groupName")}
-          value={name}
-          onChange={(event) => {
-            setName(event.target.value)
-            setIdempotencyKey(createMessageIdempotencyKey())
-          }}
-          required
-          maxLength={MAX_GROUP_NAME_LENGTH}
-          disabled={pending}
-        />
+        <form.Field name="name" listeners={newIntent}>
+          {(field) => (
+            <Input
+              name={field.name}
+              aria-label={t("groupName")}
+              placeholder={t("groupName")}
+              value={field.state.value}
+              onChange={(event) => field.handleChange(event.target.value)}
+              required
+              maxLength={MAX_GROUP_NAME_LENGTH}
+              disabled={pending}
+            />
+          )}
+        </form.Field>
       ) : selected.length === 1 ? (
-        <Textarea
-          name="text"
-          aria-label={t("firstMessageLabel")}
-          placeholder={t("messagePlaceholder")}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          required
-          maxLength={MAX_MESSAGE_BODY_LENGTH}
-          disabled={pending}
-        />
+        <form.Field name="text">
+          {(field) => (
+            <Textarea
+              name={field.name}
+              aria-label={t("firstMessageLabel")}
+              placeholder={t("messagePlaceholder")}
+              value={field.state.value}
+              onChange={(event) => field.handleChange(event.target.value)}
+              required
+              maxLength={MAX_MESSAGE_BODY_LENGTH}
+              disabled={pending}
+            />
+          )}
+        </form.Field>
       ) : null}
-      {state.status === "error" ? (
+      {start.error ? (
         <p className="text-sm text-destructive" role="alert">
-          {t(state.error === "unexpected" ? "startConversationFailed" : `errors.${state.error}`)}
+          {t(start.error.kind === "unexpected" ? "startConversationFailed" : `errors.${start.error.kind}`)}
         </p>
       ) : null}
       <Button
         type="submit"
         className="w-fit max-w-full whitespace-normal"
-        disabled={pending || selected.length === 0 || (isGroup ? !name.trim() : !text.trim())}
+        disabled={pending || selected.length === 0 || !ready}
       >
         {pending ? t("starting") : t(isGroup ? "createGroup" : "sendMessage")}
       </Button>

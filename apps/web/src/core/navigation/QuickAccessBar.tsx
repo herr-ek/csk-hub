@@ -1,3 +1,4 @@
+import { Link, useLocation, useNavigate } from "@tanstack/react-router"
 import { EllipsisIcon } from "lucide-react"
 import { type MouseEvent, type PointerEvent, type RefObject, Suspense, useEffect, useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -6,7 +7,6 @@ import { cn } from "@/shared/utils"
 import { DESTINATIONS, MENUS, visibleDestinations } from "./destinations"
 import { PointerLight, usePointerLight } from "./PointerLight"
 import { slotIndexAt } from "./quick-access"
-import { Link, useAppRouter, usePathname } from "./Routing"
 import { UnreadBadge } from "./UnreadBadge"
 import type { UnreadSources } from "./unread-sources"
 import { useCollapseOnScroll } from "./use-collapse-on-scroll"
@@ -66,12 +66,12 @@ export function QuickAccessBar({ unreadSources = {} }: { unreadSources?: UnreadS
 }
 
 function CurrentBar({ unreadSources }: { unreadSources: UnreadSources }) {
-  return <Bar pathname={usePathname()} unreadSources={unreadSources} />
+  return <Bar pathname={useLocation({ select: (location) => location.pathname })} unreadSources={unreadSources} />
 }
 
 function Bar({ pathname, unreadSources }: { pathname: string | null; unreadSources: UnreadSources }) {
   const t = useTranslations("Navigation")
-  const router = useAppRouter()
+  const navigate = useNavigate()
   const [collapsed, setCollapsed] = useCollapseOnScroll(pathname)
   useBottomBarOffset()
 
@@ -86,7 +86,7 @@ function Bar({ pathname, unreadSources }: { pathname: string | null; unreadSourc
     // As on iOS, a drag released on the section already open keeps its current subpage; only a tap goes to its top.
     if (index === activeIndex) return
     choose(index)
-    router.push(SHORTCUTS[index].href)
+    void navigate({ to: SHORTCUTS[index].href })
   })
   const markIndex = dragIndex ?? pendingIndex ?? activeIndex
   const markMoving = useIsMoving(markIndex)
@@ -172,7 +172,7 @@ function Bar({ pathname, unreadSources }: { pathname: string | null; unreadSourc
             {SHORTCUTS.map(({ id, label, href, icon: Icon }, index) => (
               <Link
                 key={id}
-                href={href}
+                to={href}
                 aria-current={index === activeIndex ? "page" : undefined}
                 onClick={() => choose(index)}
                 className={slotClass(index === markIndex)}

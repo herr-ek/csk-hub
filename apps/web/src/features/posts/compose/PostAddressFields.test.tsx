@@ -1,7 +1,7 @@
 import { afterEach, expect, mock, test } from "bun:test"
 import { registerDom } from "@test/dom"
 import { MotionGlobalConfig } from "motion/react"
-import { act, cloneElement, createContext, type ReactElement, type ReactNode, useContext } from "react"
+import { act, cloneElement, createContext, type ReactElement, type ReactNode, useContext, useState } from "react"
 import { createPortal } from "react-dom"
 import { createRoot, type Root } from "react-dom/client"
 import { I18nProvider } from "@/core/i18n/I18nProvider"
@@ -65,7 +65,23 @@ const label = (name: string) => {
   return found
 }
 
-test("the form submits the address only once the dialog applies it", async () => {
+/** Holds the address as the Post form does. */
+function Address({ changes }: { changes: PostAddress[] }) {
+  const [address, setAddress] = useState<PostAddress>({ publisherGroupId: choir.id, audienceAll: false, targets: [] })
+  return (
+    <PostAddressFields
+      value={address}
+      options={options}
+      identityFixed={false}
+      onChange={(next) => {
+        changes.push(next)
+        setAddress(next)
+      }}
+    />
+  )
+}
+
+test("the address changes only once the dialog applies it", async () => {
   container = document.createElement("div")
   document.body.appendChild(container)
   root = createRoot(container)
@@ -73,32 +89,20 @@ test("the form submits the address only once the dialog applies it", async () =>
   await act(async () =>
     root?.render(
       <I18nProvider initial={{ locale: "en", messages: getMessages("en") }}>
-        <form>
-          <PostAddressFields
-            initial={{ publisherGroupId: choir.id, audienceAll: false, targets: [] }}
-            options={options}
-            identityFixed={false}
-            onChange={(address) => changes.push(address)}
-          />
-        </form>
+        <Address changes={changes} />
       </I18nProvider>
     )
   )
-  const form = container.querySelector("form")
-  if (!form) throw new Error("Missing form")
-  const submitted = () => Object.fromEntries(new FormData(form))
-  expect(submitted()).toEqual({ publisherGroupId: choir.id, audience: "", targets: "[]" })
   expect(button("Edit").textContent).toContain("Choose an audience")
 
   await click(button("Edit"))
   await click(label("All CSK"))
   await click(button("Cancel"))
-  expect(submitted()).toEqual({ publisherGroupId: choir.id, audience: "", targets: "[]" })
   expect(changes).toEqual([])
+  expect(button("Edit").textContent).toContain("Choose an audience")
 
   await click(button("Edit"))
   await click(label("All CSK"))
   await click(button("Done"))
-  expect(submitted()).toEqual({ publisherGroupId: choir.id, audience: "all", targets: "[]" })
   expect(changes).toEqual([{ publisherGroupId: choir.id, audienceAll: true, targets: [] }])
 })

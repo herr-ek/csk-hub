@@ -1,5 +1,5 @@
-import { useQueryClient } from "@tanstack/react-query"
-import { useActionState, useEffect, useState } from "react"
+import { useMutation } from "@tanstack/react-query"
+import { type FormEvent, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import {
   AlertDialog,
@@ -12,22 +12,18 @@ import {
   AlertDialogTrigger
 } from "@/shared/ui/base/alert-dialog"
 import { Button } from "@/shared/ui/base/button"
-import { conversationsQueryKey } from "../../queries"
-import { groupConversationCommand } from "../api-commands"
-import type { MessageCommandState } from "../composer/message-command-state"
+import { leaveGroupMutation } from "../../mutations"
 
-const initialState: MessageCommandState = { status: "idle" }
 export function LeaveGroupDialog({ conversationId }: { conversationId: string }) {
   const t = useTranslations("Messages")
   const common = useTranslations("Common")
-  const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
-  const [state, action, pending] = useActionState(groupConversationCommand, initialState)
-  useEffect(() => {
-    if (state.status !== "success") return
-    setOpen(false)
-    void queryClient.invalidateQueries({ queryKey: conversationsQueryKey })
-  }, [state, queryClient])
+  const leave = useMutation(leaveGroupMutation)
+  const pending = leave.isPending
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    leave.mutate({ conversationId }, { onSuccess: () => setOpen(false) })
+  }
   return (
     <AlertDialog
       open={open}
@@ -43,12 +39,10 @@ export function LeaveGroupDialog({ conversationId }: { conversationId: string })
           <AlertDialogTitle>{t("confirmLeaveGroup")}</AlertDialogTitle>
           <AlertDialogDescription>{t("leaveGroupDescription")}</AlertDialogDescription>
         </AlertDialogHeader>
-        <form action={action} className="grid gap-3">
-          <input type="hidden" name="operation" value="leave" />
-          <input type="hidden" name="conversationId" value={conversationId} />
-          {state.status === "error" ? (
+        <form onSubmit={submit} className="grid gap-3">
+          {leave.error ? (
             <p role="alert" className="text-sm text-destructive">
-              {t(state.error === "unexpected" ? "groupUpdateFailed" : `errors.${state.error}`)}
+              {t(leave.error.kind === "unexpected" ? "groupUpdateFailed" : `errors.${leave.error.kind}`)}
             </p>
           ) : null}
           <AlertDialogFooter className="flex-row flex-wrap justify-end">

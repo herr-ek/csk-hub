@@ -8,20 +8,26 @@ import { Input } from "@/shared/ui/base/input"
 type PickerProps = {
   label: string
   people: Person[]
-  /** Submitted once per picked person. */
-  name: string
-  onPick?: (userIds: string[]) => void
+  /** The picked people's ids: one at most unless `multiple`. */
+  value: string[]
+  onValueChange: (userIds: string[]) => void
   multiple?: boolean
   /** Allows picking nobody. */
   optional?: boolean
 }
 
-/** A searchable list of people; the picked ones are submitted with the form and, unless optional, one is required. */
-export function PersonPicker({ label, people, name, onPick, multiple = false, optional = false }: PickerProps) {
+/** A searchable list of people to pick from; unless optional, the form requires one. */
+export function PersonPicker({
+  label,
+  people,
+  value: picked,
+  onValueChange,
+  multiple = false,
+  optional = false
+}: PickerProps) {
   const t = useTranslations("OrgAdmin.picker")
   const id = useId()
   const [search, setSearch] = useState("")
-  const [picked, setPicked] = useState<string[]>([])
   const matches = people.filter((person) => person.name.toLowerCase().includes(search.trim().toLowerCase()))
   const chosen = people.filter((person) => picked.includes(person.id))
 
@@ -31,8 +37,7 @@ export function PersonPicker({ label, people, name, onPick, multiple = false, op
       : picked.includes(userId)
         ? picked.filter((other) => other !== userId)
         : [...picked, userId]
-    setPicked(next)
-    onPick?.(next)
+    onValueChange(next)
   }
 
   return (
@@ -76,9 +81,6 @@ export function PersonPicker({ label, people, name, onPick, multiple = false, op
           ))}
         </div>
       ) : null}
-      {picked.map((userId) => (
-        <input key={userId} type="hidden" name={name} value={userId} />
-      ))}
       {/* Holds the browser's required check, which a list of choices filtered by a search cannot. */}
       <input
         value={picked.join(",")}

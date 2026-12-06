@@ -1,6 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/Routing"
+import { accountSessionQuery } from "../../queries"
 import { disableTwoFactor, enableTwoFactor, verifyTwoFactorSetup } from "./two-factor-service"
 
 type Step = { kind: "idle" } | { kind: "confirm"; enable: boolean } | { kind: "verify"; totpUri: string }
@@ -8,7 +9,9 @@ type Feedback = { type: "error" | "success"; message: string }
 
 export function useTwoFactorSettings() {
   const t = useTranslations("AccountSettings")
-  const router = useAppRouter()
+  const queryClient = useQueryClient()
+  // Only the settings' own read shows the two-factor state; the app's session is left alone.
+  const refreshAccount = () => void queryClient.invalidateQueries({ queryKey: accountSessionQuery.queryKey })
   const [step, setStep] = useState<Step>({ kind: "idle" })
   const [backupCodes, setBackupCodes] = useState<string[]>()
   const [feedback, setFeedback] = useState<Feedback | null>(null)
@@ -30,7 +33,7 @@ export function useTwoFactorSettings() {
   async function reconcileAfterUnavailable() {
     setStep({ kind: "idle" })
     setBackupCodes(undefined)
-    router.refresh()
+    refreshAccount()
     setFeedback({ type: "error", message: t("twoFactorRequestFailed") })
   }
 
@@ -66,7 +69,7 @@ export function useTwoFactorSettings() {
       setStep({ kind: "idle" })
       setBackupCodes(undefined)
       setFeedback({ type: "success", message: t("twoFactorDisabled") })
-      router.refresh()
+      refreshAccount()
     })
   }
 
@@ -87,7 +90,7 @@ export function useTwoFactorSettings() {
 
       setStep({ kind: "idle" })
       setFeedback({ type: "success", message: t("authenticatorEnabled") })
-      router.refresh()
+      refreshAccount()
     })
   }
 

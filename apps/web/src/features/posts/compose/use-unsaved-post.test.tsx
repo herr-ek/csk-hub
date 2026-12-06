@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { registerDom } from "@test/dom"
+import { pageRouter } from "@test/router"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { sessionQuery } from "@/core/auth/session"
@@ -38,13 +39,11 @@ async function open(version = "v1") {
     queryKey: sessionQuery.queryKey,
     queryFn: async () => ({ user: { id: "member" } })
   })
-  await act(async () =>
-    root?.render(
-      <QueryClientProvider client={client}>
-        <Form version={version} />
-      </QueryClientProvider>
-    )
-  )
+  const page = pageRouter(() => <Form version={version} />)
+  await act(async () => {
+    await page.router.load()
+    root?.render(<QueryClientProvider client={client}>{page.element}</QueryClientProvider>)
+  })
 }
 
 async function leave() {

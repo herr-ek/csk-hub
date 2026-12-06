@@ -6,7 +6,6 @@ import {
   PARTICIPATION_MODES,
   type ParticipationMode
 } from "@csk-hub/shared/features/events/model"
-import { rows } from "./form-input"
 
 const TEXT_FIELDS = [
   "title",
@@ -32,33 +31,6 @@ function isEventType(value: unknown): value is EventType {
 
 function isParticipationMode(value: unknown): value is ParticipationMode {
   return PARTICIPATION_MODES.includes(value as ParticipationMode)
-}
-
-/**
- * What the form holds now. A field the form does not show at the moment, such as the last day of
- * a timed Event or a Gig's contact on a Rehearsal, keeps its value from `base`, so switching back
- * brings it back.
- */
-export function snapshotEventForm(form: HTMLFormElement, base: EventFormValues): EventFormValues {
-  const data = new FormData(form)
-  const snapshot: EventFormValues = { ...base }
-  for (const field of TEXT_FIELDS) {
-    const value = data.get(field)
-    if (typeof value === "string") snapshot[field] = value
-  }
-  const type = data.get("type")
-  if (isEventType(type)) snapshot.type = type
-  const mode = data.get("participationMode")
-  if (isParticipationMode(mode)) snapshot.participationMode = mode
-  snapshot.allDay = data.get("allDay") === "true"
-  const description = data.get("description")
-  if (typeof description === "string") snapshot.description = eventDocument.parse(description)
-  snapshot.targets = rows(data, "target").map((row) => ({
-    groupId: row.groupId ?? "",
-    voiceFamily: row.voiceFamily ?? ""
-  }))
-  snapshot.details = rows(data, "detail").map((row) => ({ label: row.label ?? "", value: row.value ?? "" }))
-  return snapshot
 }
 
 /** Null for a copy this form could not have written. */

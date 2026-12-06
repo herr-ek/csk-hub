@@ -1,16 +1,22 @@
 import type { CurrentCapabilities } from "@csk-hub/api-client"
 import type { QueryClient, UseSuspenseQueryOptions } from "@tanstack/react-query"
-import { notFound, type ParsedLocation, redirect } from "@tanstack/react-router"
+import { notFound, type ParsedLocation } from "@tanstack/react-router"
 import { z } from "zod"
 import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { isUnauthenticated, isUnavailable } from "@/core/api-client/result"
 import { reloadSession } from "@/core/auth/session"
-import { loginPath } from "@/core/navigation/navigation-utils"
+import type { SessionSync } from "@/core/auth/session-sync"
+import type { Translator } from "@/core/i18n/translations"
+import { loginRedirect } from "@/core/navigation/navigation-utils"
 
+/**
+ * What every route's `beforeLoad`, `loader` and `head` receive; the root route adds the session.
+ * `t` translates in the active locale.
+ */
 export type RouterContext = {
   queryClient: QueryClient
-  reauthenticate: () => Promise<void>
-  sessionChanged: () => Promise<void>
+  sessionSync?: SessionSync
+  t: Translator
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: each page's query keys have their own tuple type.
@@ -40,7 +46,7 @@ export async function load(
   } catch (error) {
     if (isUnauthenticated(error)) {
       await reloadSession(context.queryClient)
-      throw redirect({ href: loginPath(location.href) })
+      throw loginRedirect(location.href)
     }
     if (isUnavailable(error)) throw notFound()
     throw error
@@ -59,8 +65,12 @@ export async function requireCapability(
 
 const uuid = z.uuid()
 
-/** Rejects a malformed ID in the address before asking the API. */
-export function requireUuid(value: string | undefined) {
+/**
+ * Parses a UUID path parameter, in a route's `params.parse`: a malformed ID in the address renders
+ * "Page not found" without asking the API. Route guards and capability gates run first, so
+ * outsiders get the same answer for any ID.
+ */
+export function parseUuid(value: string) {
   const result = uuid.safeParse(value)
   if (!result.success) throw notFound()
   return result.data

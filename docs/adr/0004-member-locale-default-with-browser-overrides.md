@@ -1,7 +1,7 @@
 # A Member locale is a default with per-browser overrides
 
 A Member's saved locale gives new browsers a default. A browser can then use a
-different language through its `NEXT_LOCALE` cookie without changing the Member's
+different language through its `LOCALE` cookie without changing the Member's
 preference for other browsers. Public URLs stay locale-neutral so shared links work
 with each reader's language.
 

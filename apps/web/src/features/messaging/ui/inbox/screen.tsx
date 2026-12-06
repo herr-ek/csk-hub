@@ -1,10 +1,7 @@
-import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-utils"
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { Outlet } from "@tanstack/react-router"
+import { Link, Outlet, useParams } from "@tanstack/react-router"
 import { UserRoundIcon, UsersRoundIcon } from "lucide-react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { Link, usePathname } from "@/core/navigation/Routing"
 import { Badge } from "@/shared/ui/base/badge"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
@@ -26,8 +23,8 @@ export function MessagesLayout() {
   const { data: conversations } = useSuspenseQuery(inboxQuery)
   const t = useTranslations("Messages")
   const format = useFormatter()
-  const pathname = usePathname()
-  const conversationOpen = pathname !== ROUTES.messages
+  const { conversationId: openConversationId } = useParams({ strict: false })
+  const conversationOpen = openConversationId !== undefined
 
   return (
     <main className={layoutClass}>
@@ -44,14 +41,14 @@ export function MessagesLayout() {
         {conversations.length ? (
           <ol className="grid grid-cols-1 gap-3" aria-label={t("conversations")}>
             {conversations.map((conversation) => {
-              const href = conversationPath(conversation.id)
-              const current = pathname === href
+              const current = conversation.id === openConversationId
               // An unread conversation stands out as in a phone's chat app: bold name, full-contrast preview, a count.
               const unread = Boolean(conversation.unreadCount)
               return (
                 <li key={conversation.id}>
                   <Link
-                    href={href}
+                    to="/messages/$conversationId"
+                    params={{ conversationId: conversation.id }}
                     aria-current={current ? "page" : undefined}
                     className={cn(
                       "block rounded-xl border bg-card p-4 transition-colors hover:bg-accent",

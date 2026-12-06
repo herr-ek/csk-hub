@@ -1,14 +1,12 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { GROUP_POLICIES, GroupType, groupTypeKey, positionCodeKey } from "@csk-hub/shared/core/org-structure"
 import type { CommitteeOverview } from "@csk-hub/shared/features/org-structure/model"
 import { yearLabel, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link, linkOptions } from "@tanstack/react-router"
 import { ChevronLeftIcon, PlusIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
-import { usePageTitle } from "@/core/navigation/page-title"
-import { Link, useSearchParams } from "@/core/navigation/Routing"
-import { committeePath } from "@/features/org-structure/ui/command-state"
+import { boardLink, committeeLink } from "@/features/org-structure/ui/command-state"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
 import { Skeleton } from "@/shared/ui/base/skeleton"
@@ -26,14 +24,17 @@ import { AddMembersDialog } from "./MemberDialogs"
  * Every committee of a year beside the roster of one. On a narrow screen it is either the list or,
  * once a committee is asked for, its roster.
  */
-export function CommitteesScreen() {
-  const search = useSearchParams()
-  const requestedCommittee = search.get("committee") ?? undefined
-  const { data } = useSuspenseQuery(committeesRosterQuery(search.get("year") ?? undefined))
+export function CommitteesScreen({
+  committee: requestedCommittee,
+  year: requestedYear
+}: {
+  committee: string | undefined
+  year: string | undefined
+}) {
+  const { data } = useSuspenseQuery(committeesRosterQuery(requestedYear))
   const t = useTranslations("OrgAdmin")
   const types = useTranslations("Groups.types")
   const labels = useTranslations("Groups.positionLabels")
-  usePageTitle(t("committees.title"))
   const { committees, choirs, helpers, people, today, year, years, setUp } = data
   const selected = committees.find(({ key }) => key === requestedCommittee) ?? committees[0]
   if (!selected) return null
@@ -52,7 +53,7 @@ export function CommitteesScreen() {
     return (
       <li key={committee.key}>
         <Link
-          href={committeePath(committee.key, year)}
+          {...committeeLink(committee.key, year)}
           aria-current={committee.key === selected.key ? "page" : undefined}
           className="flex flex-col rounded-xl px-3 py-2 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring md:aria-[current=page]:bg-muted md:aria-[current=page]:font-medium"
         >
@@ -68,7 +69,7 @@ export function CommitteesScreen() {
   return (
     <PeopleProvider people={people} today={today}>
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <PageBreadcrumb route="adminCommittees" />
+        <PageBreadcrumb />
         <h1 className={cn("font-heading text-2xl font-semibold", requestedCommittee && "max-md:hidden")}>
           {t("committees.title")}
         </h1>
@@ -96,7 +97,9 @@ export function CommitteesScreen() {
           </nav>
           <div className={cn("flex min-w-0 flex-col gap-5", !requestedCommittee && "max-md:hidden")}>
             <Link
-              href={`${ROUTES.adminCommittees}?year=${year}`}
+              to="/admin/committees"
+              search={{ year }}
+              activeOptions={{ exact: true }}
               className="flex items-center gap-1 text-sm text-muted-foreground md:hidden"
             >
               <ChevronLeftIcon className="size-4" aria-hidden="true" />
@@ -114,7 +117,7 @@ export function CommitteesScreen() {
                     year={year}
                     years={years}
                     today={today}
-                    href={(target) => committeePath(selected.key, target)}
+                    link={(target) => committeeLink(selected.key, target)}
                   />
                 ) : (
                   <Badge variant="outline">{t("committees.ongoing")}</Badge>
@@ -130,9 +133,9 @@ export function CommitteesScreen() {
                 {selected.slots.map((slot) => {
                   const managedAt =
                     slot.contextType === GroupType.Board
-                      ? { href: `${ROUTES.adminBoard}?year=${year}`, label: t("board.setHere") }
+                      ? { link: boardLink(year), label: t("board.setHere") }
                       : slot.contextType === GroupType.Choir
-                        ? { href: ROUTES.adminChoirPositions, label: t("choirPositions.setHere") }
+                        ? { link: linkOptions({ to: "/admin/choir-positions" }), label: t("choirPositions.setHere") }
                         : undefined
                   return (
                     <SlotRow
@@ -196,7 +199,7 @@ export function CommitteesScreenSkeleton() {
   const t = useTranslations("OrgAdmin.committees")
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
-      <PageBreadcrumb route="adminCommittees" />
+      <PageBreadcrumb />
       <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
       <div className="grid gap-6 md:grid-cols-[15rem_1fr]">
         <Skeleton className="h-80 rounded-2xl" />

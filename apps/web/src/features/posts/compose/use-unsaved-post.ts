@@ -1,6 +1,6 @@
 import { postTargetValuesSchema } from "@csk-hub/shared/features/posts/compose/schemas"
 import { postDocument } from "@csk-hub/shared/features/posts/post-document"
-import { useCallback, useMemo, useRef } from "react"
+import { useRef } from "react"
 import { useUserUnsavedForm } from "@/core/auth/use-user-unsaved-form"
 import type { RichTextDocument } from "@/features/rich-text"
 import type { PostAddress } from "./post-address"
@@ -33,68 +33,53 @@ function parseStoredPost(value: unknown): StoredPost | null {
  * `initial` is what the form starts from without a copy. After a mount the hook may report
  * `restored`, which the form should start from instead. Call `changeTitle`/`changeBody` on
  * every edit, `saving` when the form submits, and `saveFailed` when the action hands the
- * form back an error.
+ * form back an error. Render `LeaveUnsavedFormDialog` with `leaving`.
  */
 export function useUnsavedPost({ slot, version, initial }: { slot: string; version: string; initial: UnsavedPost }) {
   const unsaved = useUserUnsavedForm({ storageKey: `post.${slot}`, version, parse: parseStoredPost })
   const latest = useRef<StoredPost | null>(null)
 
-  const restored = useMemo<UnsavedPost | null>(
-    () =>
-      unsaved.restored && {
-        ...unsaved.restored,
-        title: unsaved.restored.title,
-        body: unsaved.restored.body ? (postDocument.parse(unsaved.restored.body) ?? undefined) : undefined
-      },
-    [unsaved.restored]
-  )
+  const restored: UnsavedPost | null = unsaved.restored && {
+    ...unsaved.restored,
+    title: unsaved.restored.title,
+    body: unsaved.restored.body ? (postDocument.parse(unsaved.restored.body) ?? undefined) : undefined
+  }
 
   // The first edit copies the untouched field from the restored copy or `initial`, so the copy is always whole.
   const { title: initialTitle, body: initialBody, publisherGroupId, audienceAll, targets } = initial
-  const { keep } = unsaved
-  const restoredCopy = unsaved.restored
-  const change = useCallback(
-    (values: Partial<StoredPost>) => {
-      const base = latest.current ??
-        restoredCopy ?? {
-          title: initialTitle,
-          body: initialBody ? JSON.stringify(initialBody) : null,
-          ...(publisherGroupId !== undefined ? { publisherGroupId } : {}),
-          ...(audienceAll !== undefined ? { audienceAll } : {}),
-          ...(targets ? { targets } : {})
-        }
-      latest.current = { ...base, ...values }
-      keep(latest.current)
-    },
-    [keep, restoredCopy, initialTitle, initialBody, publisherGroupId, audienceAll, targets]
-  )
+  function change(values: Partial<StoredPost>) {
+    const base = latest.current ??
+      unsaved.restored ?? {
+        title: initialTitle,
+        body: initialBody ? JSON.stringify(initialBody) : null,
+        ...(publisherGroupId !== undefined ? { publisherGroupId } : {}),
+        ...(audienceAll !== undefined ? { audienceAll } : {}),
+        ...(targets ? { targets } : {})
+      }
+    latest.current = { ...base, ...values }
+    unsaved.keep(latest.current)
+  }
 
-  // Stable too: the editor re-renders whenever its `onChange` changes identity.
-  const changeTitle = useCallback((title: string) => change({ title }), [change])
-  const changeAddress = useCallback((address: PostAddress) => change(address), [change])
-  const changeBody = useCallback((body: RichTextDocument) => change({ body: JSON.stringify(body) }), [change])
-
-  const { discard: discardCopy } = unsaved
-  const discard = useCallback(() => {
+  function discard() {
     latest.current = null
-    discardCopy()
-  }, [discardCopy])
+    unsaved.discard()
+  }
 
-  const { saved: markSaved } = unsaved
-  const saved = useCallback(() => {
+  function saved() {
     latest.current = null
-    markSaved()
-    discardCopy()
-  }, [markSaved, discardCopy])
+    unsaved.saved()
+    unsaved.discard()
+  }
 
   return {
     saved,
     restored,
-    changeTitle,
-    changeBody,
-    changeAddress,
+    changeTitle: (title: string) => change({ title }),
+    changeBody: (body: RichTextDocument) => change({ body: JSON.stringify(body) }),
+    changeAddress: (address: PostAddress) => change(address),
     saving: unsaved.saving,
     saveFailed: unsaved.saveFailed,
-    discard
+    discard,
+    leaving: unsaved.leaving
   }
 }

@@ -44,6 +44,44 @@ holds.
 
 These casing rules govern file and directory names; keep ordinary JavaScript/TypeScript variables and functions in camelCase and types in PascalCase.
 
+### Links And Navigation In The Web App
+
+Link and navigate with TanStack Router's typed API, never with paths built from strings:
+`<Link to="/news/$postId" params={{ postId }}>`, `navigate({ to: "/members", search: { query } })`.
+Declare a route's search parameters with a zod `validateSearch` and read them with
+`Route.useSearch()`. A path that must be text is checked with `satisfies RoutePath`. The shared
+`ROUTES` holds only the URLs the server sends to people (email, push, CLI). The [web shell guide](../apps/web/src/app/README.md#links-navigation-and-search)
+has the details.
+
+### Writes In The Web App
+
+Write through TanStack Query mutations. Each feature exports a `mutationOptions(...)` per
+command from its `mutations.ts`, beside `queries.ts`. The `mutationFn` throws a `CommandError` on
+failure, through `command()`. Its `onSuccess` invalidates only the query keys the feature owns,
+without awaiting them. Put screen effects, such as a toast, closing a dialog or navigating, in the
+callbacks passed to `mutate`. Don't watch a mutation's state in a `useEffect`, and don't call
+`refreshReads` after a write. The [web shell guide](../apps/web/src/app/README.md#writes) has the
+details.
+
+### Forms In The Web App
+
+New forms use TanStack Form through `useAppForm` (`shared/forms/form.tsx`), with typed
+`defaultValues` and the shared field components bound to it (`field.InputField`,
+`field.SelectField`, ...). `onSubmit` passes the typed `value` to the feature's mutation, whose
+input is typed from the generated SDK. Keep values no field shows, such as a record's id, in
+`defaultValues` rather than hidden inputs, and don't build request bodies from `FormData`. The
+[web shell guide](../apps/web/src/app/README.md#forms) has the details.
+
+### Memoization In The Web App
+
+The React Compiler memoizes components and hooks, so values and functions keep their identity
+between renders while their inputs are unchanged, including those an effect depends on. Don't
+write `useMemo`, `useCallback` or `memo` by hand. Keep one only when a measured problem needs it,
+or when the compiler skips the component (it bails out on code it can't compile, such as
+`try`/`finally`) and an effect depends on the value. Give each kept one a one-line comment that
+says why. Prefer fixing what makes the compiler skip a component over adding a memo. The
+generated components in `shared/ui/base` are left as generated.
+
 ### Database Migrations
 
 Give every new database migration a meaningful kebab-case name describing the change, such as `add-group-memberships` or `post-body-to-document`. Keep Drizzle's generated ordering prefix; avoid its default random names.

@@ -1,0 +1,167 @@
+import {
+  type AbsenceReasonInput,
+  archiveAbsenceReason,
+  archiveLocation,
+  changeEventStatus,
+  createAbsenceReason,
+  createEvent,
+  createLocation,
+  createRehearsalSeries,
+  deleteEvent,
+  type EventForm as EventFormBody,
+  type EventResponseInput,
+  type EventStatusChange,
+  type LocationInput,
+  type PublishRehearsalDraftsInput,
+  previewRehearsalSeries,
+  publishRehearsalDrafts,
+  type RehearsalSeriesInput,
+  type RehearsalSeriesPreview,
+  type RehearsalSeriesPreviewInput,
+  renameAbsenceReason,
+  respondToEvent,
+  setEventLocation,
+  updateEvent,
+  updateLocation
+} from "@csk-hub/api-client"
+import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
+import { EVENT_VIOLATIONS } from "@csk-hub/shared/features/events/model"
+import { mutationOptions } from "@tanstack/react-query"
+import { command } from "@/core/api-client/command"
+import type { ApiResult } from "@/core/api-client/result"
+import type { CommandError } from "@/shared/forms/command-state"
+import { optionalText } from "@/shared/forms/values"
+import { eventsQueryKey } from "./queries"
+import type { EventCommandError } from "./ui/command-state"
+import { eventBody } from "./ui/editor/form-input"
+
+/** The reason picker's value for the User's own words. */
+export const OTHER_REASON = "other"
+
+/**
+ * Reports a write as Events forms show it: the Events rule the API named (its 409 code), and
+ * `access-denied` for a refusal, besides the common failures.
+ */
+function eventCommand<T>(call: Promise<ApiResult<T>>) {
+  return command(call, { kinds: EVENT_VIOLATIONS, denied: "access-denied" })
+}
+
+/**
+ * A write that refreshes every Events read once it succeeded. The refresh is not awaited: the form
+ * reports its success before the refreshed reads re-render the page, which may replace the very
+ * dialog that ran the command.
+ */
+function eventMutation<Input, T>(send: (input: Input) => Promise<ApiResult<T>>) {
+  return mutationOptions<T, CommandError<EventCommandError>, Input>({
+    mutationFn: (input) => eventCommand(send(input)),
+    onSuccess: (_data, _input, _context, { client }) => {
+      void client.invalidateQueries({ queryKey: eventsQueryKey })
+    }
+  })
+}
+
+export const createEventMutation = eventMutation((values: EventFormValues) =>
+  createEvent({ body: eventBody(values) as EventFormBody })
+)
+
+export function updateEventMutation(eventId: string) {
+  return eventMutation((values: EventFormValues) =>
+    updateEvent({ path: { eventId }, body: eventBody(values) as EventFormBody })
+  )
+}
+
+export const changeEventStatusMutation = eventMutation(({ eventId, status }: { eventId: string } & EventStatusChange) =>
+  changeEventStatus({ path: { eventId }, body: { status } })
+)
+
+export const deleteEventMutation = eventMutation(({ eventId }: { eventId: string }) =>
+  deleteEvent({ path: { eventId } })
+)
+
+/** Publishes every Draft the dialog lists. */
+export const publishRehearsalDraftsMutation = eventMutation((body: PublishRehearsalDraftsInput) =>
+  publishRehearsalDrafts({ body })
+)
+
+/**
+ * The signed-in User's Response from the answer buttons or the dialog. `reason` is the picker's
+ * value: a preset reason's id, `OTHER_REASON` for the User's own words in `reasonText`, or nothing.
+ */
+export type ResponseInput = { eventId: string; reason?: string } & Omit<EventResponseInput, "absenceReasonId">
+
+export const respondMutation = eventMutation(({ eventId, answer, comment, reason, reasonText }: ResponseInput) => {
+  const picked = optionalText(reason)
+  return respondToEvent({
+    path: { eventId },
+    body: {
+      answer,
+      comment: optionalText(comment),
+      absenceReasonId: picked === OTHER_REASON ? undefined : picked,
+      reasonText: picked === OTHER_REASON ? optionalText(reasonText) : undefined
+    }
+  })
+})
+
+/** Only the name is required. */
+function locationBody({ name, address, mapUrl }: LocationInput): LocationInput {
+  return { name, address: optionalText(address), mapUrl: optionalText(mapUrl) }
+}
+
+export const createLocationMutation = eventMutation((location: LocationInput) =>
+  createLocation({ body: locationBody(location) })
+)
+
+export const updateLocationMutation = eventMutation(
+  ({ locationId, ...location }: { locationId: string } & LocationInput) =>
+    updateLocation({ path: { locationId }, body: locationBody(location) })
+)
+
+export const archiveLocationMutation = eventMutation(({ locationId }: { locationId: string }) =>
+  archiveLocation({ path: { locationId } })
+)
+
+export const createAbsenceReasonMutation = eventMutation(({ label }: AbsenceReasonInput) =>
+  createAbsenceReason({ body: { label } })
+)
+
+export const renameAbsenceReasonMutation = eventMutation(
+  ({ reasonId, label }: { reasonId: string } & AbsenceReasonInput) =>
+    renameAbsenceReason({ path: { reasonId }, body: { label } })
+)
+
+export const archiveAbsenceReasonMutation = eventMutation(({ reasonId }: { reasonId: string }) =>
+  archiveAbsenceReason({ path: { reasonId } })
+)
+
+/** The dates a Rehearsal series would take, and which already hold an Event. Changes nothing. */
+export const previewRehearsalSeriesMutation = mutationOptions<
+  RehearsalSeriesPreview,
+  CommandError<EventCommandError>,
+  RehearsalSeriesPreviewInput
+>({
+  mutationFn: (body) => eventCommand(previewRehearsalSeries({ body }))
+})
+
+/** Succeeds once the Events reads have refreshed, so the schedule already lists the new Rehearsals. */
+export const createRehearsalSeriesMutation = mutationOptions<
+  unknown,
+  CommandError<EventCommandError>,
+  RehearsalSeriesInput
+>({
+  mutationFn: (body) => eventCommand(createRehearsalSeries({ body })),
+  onSuccess: (_data, _body, _context, { client }) => client.invalidateQueries({ queryKey: eventsQueryKey })
+})
+
+/**
+ * Sets a Rehearsal's Location. Succeeds once the Events reads have refreshed, so the row can show
+ * the chosen Location until the saved one arrives.
+ */
+export const setEventLocationMutation = mutationOptions<
+  unknown,
+  CommandError<EventCommandError>,
+  { eventId: string; locationId: string }
+>({
+  mutationFn: ({ eventId, locationId }) =>
+    eventCommand(setEventLocation({ path: { eventId }, body: { locationId: locationId || null } })),
+  onSuccess: (_data, _input, _context, { client }) => client.invalidateQueries({ queryKey: eventsQueryKey })
+})

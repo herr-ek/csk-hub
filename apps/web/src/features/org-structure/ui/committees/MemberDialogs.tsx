@@ -1,13 +1,13 @@
+import type { GroupMembersInput } from "@csk-hub/api-client"
 import { GROUP_POLICIES, organisationYearPeriod, shiftDate } from "@csk-hub/shared/core/org-structure"
 import type { Committee, PositionSlot, RosterMember } from "@csk-hub/shared/features/org-structure/model"
 import { defaultStart, singsFamily } from "@csk-hub/shared/features/org-structure/roster"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { PlusIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { DateField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
-import { sendAddMembers, sendRemoveMember, useOrganisationAction } from "../commands"
-import { DatesField } from "../DatesField"
+import { addMembersMutation, removeMemberMutation } from "../../mutations"
+import { DATES, DatesField } from "../DatesField"
 import { GroupCommandDialog } from "../group-command-dialog"
 import { usePeople } from "../PeopleContext"
 import { PersonPicker } from "../PersonPicker"
@@ -28,7 +28,6 @@ export function AddMembersDialog({
 }) {
   const t = useTranslations("OrgAdmin.committees")
   const { people, today } = usePeople()
-  const action = useOrganisationAction(sendAddMembers)
   const { organisationYear: year } = committee
   const bounds = year === null ? null : organisationYearPeriod(year)
   const helpers = GROUP_POLICIES[committee.type].directMembership === "helpers"
@@ -41,6 +40,14 @@ export function AddMembersDialog({
   const label = family
     ? t(extra ? "addExtra" : "addVoice", { voice: family })
     : t(helpers ? "addHelpers" : "addMembers")
+  // A yearly committee is named by its type and year, since its group may not exist yet.
+  const values: GroupMembersInput = {
+    ...(year === null ? { groupId: committee.groupId ?? undefined } : { type: committee.type, organisationYear: year }),
+    voiceFamily: family,
+    userIds: [],
+    startDate: defaultStart(year, today),
+    lastDay: ""
+  }
 
   return (
     <GroupCommandDialog
@@ -57,24 +64,31 @@ export function AddMembersDialog({
       }
       title={family ? t("addVoiceTo", { voice: family, name }) : t("addTo", { name })}
       description={family ? t("onlyVoice", { voice: family }) : undefined}
-      action={action}
+      defaultValues={values}
+      mutation={addMembersMutation}
       submitLabel={t("add")}
     >
-      {year === null ? (
-        <input type="hidden" name="groupId" value={committee.groupId ?? ""} />
-      ) : (
+      {(form) => (
         <>
-          <input type="hidden" name="type" value={committee.type} />
-          <input type="hidden" name="organisationYear" value={year} />
+          <form.Field name="userIds">
+            {(field) => (
+              <PersonPicker
+                label={t("people")}
+                people={options}
+                value={field.state.value}
+                onValueChange={field.handleChange}
+                multiple
+              />
+            )}
+          </form.Field>
+          <DatesField
+            form={form}
+            fields={DATES}
+            min={bounds?.startDate}
+            max={bounds ? shiftDate(bounds.endDate, -1) : undefined}
+          />
         </>
       )}
-      {family ? <input type="hidden" name="voiceFamily" value={family} /> : null}
-      <PersonPicker label={t("people")} people={options} name="userIds" multiple />
-      <DatesField
-        start={defaultStart(year, today)}
-        min={bounds?.startDate}
-        max={bounds ? shiftDate(bounds.endDate, -1) : undefined}
-      />
     </GroupCommandDialog>
   )
 }
@@ -82,7 +96,6 @@ export function AddMembersDialog({
 export function RemoveMemberDialog({ member, name }: { member: RosterMember; name: string }) {
   const t = useTranslations("OrgAdmin.committees")
   const { today } = usePeople()
-  const action = useOrganisationAction(sendRemoveMember)
   const notBegun = member.startDate >= today
   return (
     <GroupCommandDialog
@@ -93,21 +106,25 @@ export function RemoveMemberDialog({ member, name }: { member: RosterMember; nam
       }
       title={t("removeTitle", { member: member.name, name })}
       description={notBegun ? t("removeNotBegun") : undefined}
-      action={action}
+      defaultValues={{ membershipId: member.membershipId, lastDay: notBegun ? undefined : today }}
+      mutation={removeMemberMutation}
       submitLabel={t("remove")}
       destructive
     >
-      <input type="hidden" name="membershipId" value={member.membershipId} />
-      {notBegun ? null : (
-        <DateField
-          label={t("lastDay")}
-          name="lastDay"
-          defaultValue={today}
-          min={member.startDate}
-          max={member.endDate ? shiftDate(member.endDate, -1) : undefined}
-          required
-        />
-      )}
+      {(form) =>
+        notBegun ? null : (
+          <form.AppField name="lastDay">
+            {(field) => (
+              <field.DateField
+                label={t("lastDay")}
+                min={member.startDate}
+                max={member.endDate ? shiftDate(member.endDate, -1) : undefined}
+                required
+              />
+            )}
+          </form.AppField>
+        )
+      }
     </GroupCommandDialog>
   )
 }

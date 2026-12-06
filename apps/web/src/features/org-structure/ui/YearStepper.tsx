@@ -1,8 +1,8 @@
 import { type IsoDate, organisationYearPeriod } from "@csk-hub/shared/core/org-structure"
 import { yearLabel, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
+import { Link, type LinkOptions } from "@tanstack/react-router"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/Routing"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { cn } from "@/shared/utils"
 
@@ -11,17 +11,18 @@ export function YearStepper({
   year,
   years,
   today,
-  href
+  link
 }: {
   year: number
   years: number[]
   today: IsoDate
-  href: (year: number) => string
+  /** The page of a year. */
+  link: (year: number) => LinkOptions
 }) {
   const t = useTranslations("OrgAdmin.year")
   const step = (to: number, label: string, Icon: typeof ChevronLeftIcon) =>
     years.includes(to) ? (
-      <Link href={href(to)} aria-label={label} className={cn(buttonVariants({ variant: "outline", size: "icon" }))}>
+      <Link {...link(to)} aria-label={label} className={cn(buttonVariants({ variant: "outline", size: "icon" }))}>
         <Icon aria-hidden="true" />
       </Link>
     ) : (

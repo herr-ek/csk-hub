@@ -4,6 +4,7 @@ import {
   messagingErrorKinds
 } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { z } from "@hono/zod-openapi"
+import type { Context } from "hono"
 import { answerDomainError, apiError, domainErrorCode, ValidationErrorSchema } from "@/core/http"
 
 const MessagingErrorSchema = z
@@ -64,3 +65,8 @@ export function failures<Status extends 400 | 403 | 404 | 409>(...statuses: Stat
 export const messagingErrorAnswer = answerDomainError(MessagingAccessError, (error, c) =>
   apiError(c, statusOf[error.kind], domainErrorCode(error.kind))
 )
+
+/** A Conversation id that is not a UUID names no Conversation, so it answers like a missing one. */
+export function conversationNotFound(c: Context) {
+  return apiError(c, statusOf["conversation-not-found"], domainErrorCode("conversation-not-found"))
+}

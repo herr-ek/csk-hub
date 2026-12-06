@@ -17,8 +17,10 @@ for (const [form, path] of [
     const origin = new URL(page.url()).origin
 
     async function switchAccount(email: string) {
-      // Replace the session while the editor stays open, as a sign-in in another tab can do.
-      expect((await page.request.post("/api/auth/sign-out", { headers: { origin } })).ok()).toBe(true)
+      // Replace the session while the editor stays open, as a sign-in in another tab can do. A
+      // sign-in alone swaps the cookie in one step: signing out first would leave a moment with no
+      // session, and a read or the activity stream answering 401 then would send this tab to
+      // sign-in and close the editor.
       expect(
         (
           await page.request.post("/api/auth/sign-in/email", {
@@ -43,5 +45,21 @@ for (const [form, path] of [
     await switchAccount(first.email)
     await expect(title).toHaveValue("First author's draft")
     expect(await marker(page)).toBe("same document")
+  })
+
+  test(`sign out with an unsaved ${form} and restore it after signing in`, async ({ page, users }) => {
+    const author = await users.create("Draft Author", { role: "admin" })
+    await signIn(page, author)
+    await page.goto(path)
+
+    const title = page.getByLabel("Title", { exact: true })
+    await title.fill("A draft to come back to")
+    await page.getByRole("button", { name: "My account" }).click()
+    await page.getByRole("button", { name: "Logout" }).click()
+
+    await expect(page).toHaveURL(/\/login$/)
+    await signIn(page, author)
+    await page.goto(path)
+    await expect(title).toHaveValue("A draft to come back to")
   })
 }

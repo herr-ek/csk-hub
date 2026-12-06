@@ -1,6 +1,5 @@
 import { describeConsentRequest, listOidcClients } from "@csk-hub/api-client"
 import { queryOptions } from "@tanstack/react-query"
-import { browserApiClient } from "@/core/api-client/browser"
 import { ApiRequestError, read } from "@/core/api-client/result"
 
 /**
@@ -11,7 +10,7 @@ export function consentRequestQuery(query: string) {
   return queryOptions({
     queryKey: ["oauth-consent", query],
     queryFn: async () => {
-      const { data, error, response } = await describeConsentRequest({ client: browserApiClient, body: { query } })
+      const { data, error, response } = await describeConsentRequest({ body: { query } })
       if (response?.ok && data) return data
       if (response?.status === 400) return null
       throw new ApiRequestError(response?.status ?? 0, error)
@@ -22,5 +21,5 @@ export function consentRequestQuery(query: string) {
 
 export const oidcClientsQuery = queryOptions({
   queryKey: ["oidc-clients"],
-  queryFn: () => read(listOidcClients({ client: browserApiClient }))
+  queryFn: () => read(listOidcClients())
 })

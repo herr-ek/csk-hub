@@ -1,14 +1,20 @@
-import { describe, expect, mock, test } from "bun:test"
+import { describe, expect, test } from "bun:test"
 import { app } from "@csk-hub/shared/core/config/app"
 import messages from "@messages/en.json"
 import swedishMessages from "@messages/sv.json"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { renderToStaticMarkup } from "react-dom/server"
 import { IntlProvider } from "@/core/i18n/I18nProvider"
-import type { UserListItem } from "./UserList"
+import type { UserListItem } from "./queries"
+import { UserList as Users } from "./UserList"
 
-const navigation = await import("@/core/navigation/Routing")
-mock.module("@/core/navigation/Routing", () => ({ ...navigation, useAppRouter: () => ({ refresh: () => {} }) }))
-const { UserList } = await import("./UserList")
+function UserList({ users }: { users: UserListItem[] }) {
+  return (
+    <QueryClientProvider client={new QueryClient()}>
+      <Users users={users} />
+    </QueryClientProvider>
+  )
+}
 
 describe("UserList", () => {
   test("formats the table caption with the application name", () => {

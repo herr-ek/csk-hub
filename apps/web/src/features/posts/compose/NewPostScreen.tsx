@@ -1,14 +1,13 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { linkOptions, useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
-import { usePageTitle } from "@/core/navigation/page-title"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Skeleton } from "@/shared/ui/base/skeleton"
+import { createPostMutation } from "../mutations"
 import { composeOptionsQuery } from "../queries"
 import { PostForm } from "./PostForm"
 import { useComposeOptions } from "./post-address"
-import { usePostCommands } from "./submit"
 
 function ComposeHeader() {
   const t = useTranslations("Posts")
@@ -21,21 +20,23 @@ function ComposeHeader() {
 }
 
 export function NewPostScreen() {
-  const t = useTranslations("Posts")
-  usePageTitle(t("writePost"))
   const { data } = useSuspenseQuery(composeOptionsQuery)
   const options = useComposeOptions()(data)
-  const { createPost } = usePostCommands()
+  const navigate = useNavigate()
   return (
     <ContentPage>
-      <PageBreadcrumb route="newsCompose" />
+      <PageBreadcrumb />
       <ComposeHeader />
       <PostForm
         options={options}
-        action={createPost}
+        mutation={createPostMutation}
+        // A publish opens the Post, and a new draft its editor.
+        onSaved={({ id }, publish) =>
+          navigate({ to: publish ? "/news/$postId" : "/news/$postId/edit", params: { postId: id } })
+        }
         stage="draft"
         unsaved={{ slot: "new", version: "new" }}
-        cancelHref={ROUTES.news}
+        cancel={linkOptions({ to: "/news" })}
       />
     </ContentPage>
   )
@@ -44,7 +45,7 @@ export function NewPostScreen() {
 export function NewPostScreenSkeleton() {
   return (
     <ContentPage busy>
-      <PageBreadcrumb route="newsCompose" />
+      <PageBreadcrumb />
       <ComposeHeader />
       <Skeleton className="h-56 w-full" />
     </ContentPage>

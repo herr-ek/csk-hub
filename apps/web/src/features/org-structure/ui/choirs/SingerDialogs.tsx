@@ -1,3 +1,4 @@
+import type { SingerPlacementInput } from "@csk-hub/api-client"
 import { GroupType, positionCodeKey } from "@csk-hub/shared/core/org-structure"
 import type {
   ChoirStructure,
@@ -5,12 +6,13 @@ import type {
   Person,
   SingerPlacement
 } from "@csk-hub/shared/features/org-structure/model"
-import { contains, VOICE_DIVISIONS } from "@csk-hub/shared/features/voice/model"
-import { type ReactElement, useState } from "react"
+import { contains, VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
+import { useSelector } from "@tanstack/react-form"
+import type { ReactElement } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { DateField, SelectField } from "@/shared/forms/fields"
+import { withForm } from "@/shared/forms/form"
 import { Button } from "@/shared/ui/base/button"
-import { sendChangeVoice, sendLeaveChoir, sendPlaceSinger, useOrganisationAction } from "../commands"
+import { changeVoiceMutation, leaveChoirMutation, placeSingerMutation } from "../../mutations"
 import { GroupCommandDialog } from "../group-command-dialog"
 import { Notice } from "../positions/PositionDialogs"
 
@@ -21,30 +23,20 @@ function voiceOptions(choir: ChoirStructure) {
   })
 }
 
-function VoiceField({
-  choir,
-  value,
-  onChange
-}: {
-  choir: ChoirStructure
-  value: string
-  onChange: (voice: string) => void
-}) {
-  const t = useTranslations("OrgAdmin.choirs")
-  return (
-    <SelectField
-      label={t("voice")}
-      name="voice"
-      value={value}
-      onValueChange={onChange}
-      required
-      options={voiceOptions(choir).map(({ voice, section }) => ({
-        value: voice,
-        label: section.name.endsWith(voice) ? section.name : t("voiceInSection", { voice, section: section.name })
-      }))}
-    />
-  )
+function voiceSelectOptions(choir: ChoirStructure, t: ReturnType<typeof useTranslations<"OrgAdmin.choirs">>) {
+  return voiceOptions(choir).map(({ voice, section }) => ({
+    value: voice,
+    label: section.name.endsWith(voice) ? section.name : t("voiceInSection", { voice, section: section.name })
+  }))
 }
+
+/** A Person's first voice the Choir has, or else its first. */
+function firstVoice(person: Person, choir: ChoirStructure | undefined) {
+  const voices = choir ? voiceOptions(choir).map(({ voice }) => voice) : []
+  return voices.find((voice) => person.voices.includes(voice)) ?? voices[0]
+}
+
+type Placement = { choirId: string } & SingerPlacementInput
 
 export function PlaceSingerDialog({
   person,
@@ -58,63 +50,83 @@ export function PlaceSingerDialog({
   trigger: ReactElement
 }) {
   const t = useTranslations("OrgAdmin.choirs")
-  const action = useOrganisationAction(sendPlaceSinger)
+  const suggested =
+    choirs.find((choir) => voiceOptions(choir).some(({ voice }) => person.voices.includes(voice))) ?? choirs[0]
+  const values: Placement = {
+    choirId: suggested?.id ?? "",
+    userId: person.id,
+    voice: firstVoice(person, suggested) ?? ("" as VoiceDivision),
+    startDate: today
+  }
   return (
     <GroupCommandDialog
       trigger={trigger}
       title={t("placeTitle", { name: person.name })}
       description={person.voices.length > 0 ? t("declares", { voices: person.voices.join(", ") }) : undefined}
-      action={action}
+      defaultValues={values}
+      mutation={placeSingerMutation}
       submitLabel={t("place")}
     >
-      <input type="hidden" name="userId" value={person.id} />
-      <PlacementFields person={person} choirs={choirs} />
-      <DateField label={t("firstDay")} name="startDate" defaultValue={today} required />
+      {(form) => (
+        <>
+          {suggested ? <PlacementFields form={form} person={person} choirs={choirs} /> : null}
+          <form.AppField name="startDate">
+            {(field) => <field.DateField label={t("firstDay")} required />}
+          </form.AppField>
+        </>
+      )}
     </GroupCommandDialog>
   )
 }
 
-function PlacementFields({ person, choirs }: { person: Person; choirs: ChoirStructure[] }) {
-  const t = useTranslations("OrgAdmin.choirs")
-  const firstVoice = (candidate: ChoirStructure | undefined) => {
-    const voices = candidate ? voiceOptions(candidate).map(({ voice }) => voice) : []
-    return voices.find((voice) => person.voices.includes(voice)) ?? voices[0] ?? ""
+/** Picking a Choir picks the Person's voice in it. */
+const PlacementFields = withForm({
+  defaultValues: {} as Placement,
+  props: {} as { person: Person; choirs: ChoirStructure[] },
+  render: function Render({ form, person, choirs }) {
+    const t = useTranslations("OrgAdmin.choirs")
+    const choirId = useSelector(form.store, (state) => state.values.choirId)
+    const choir = choirs.find(({ id }) => id === choirId)
+    return (
+      <>
+        <form.AppField
+          name="choirId"
+          listeners={{
+            onChange: ({ value }) =>
+              form.setFieldValue(
+                "voice",
+                firstVoice(
+                  person,
+                  choirs.find(({ id }) => id === value)
+                ) ?? ("" as VoiceDivision)
+              )
+          }}
+        >
+          {(field) => (
+            <field.SelectField
+              label={t("choir")}
+              required
+              options={choirs.map(({ id, name }) => ({ value: id, label: name }))}
+            />
+          )}
+        </form.AppField>
+        {choir ? (
+          <form.AppField name="voice">
+            {(field) => <field.SelectField label={t("voice")} required options={voiceSelectOptions(choir, t)} />}
+          </form.AppField>
+        ) : null}
+      </>
+    )
   }
-  const suggested = choirs.find((choir) => voiceOptions(choir).some(({ voice }) => person.voices.includes(voice)))
-  const [choir, setChoir] = useState(suggested ?? choirs[0])
-  const [voice, setVoice] = useState<string>(firstVoice(choir))
-  if (!choir) return null
-  return (
-    <>
-      <SelectField
-        label={t("choir")}
-        name="choirId"
-        value={choir.id}
-        onValueChange={(id) => {
-          const next = choirs.find((candidate) => candidate.id === id) ?? choir
-          setChoir(next)
-          setVoice(firstVoice(next))
-        }}
-        required
-        options={choirs.map(({ id, name }) => ({ value: id, label: name }))}
-      />
-      <VoiceField choir={choir} value={voice} onChange={setVoice} />
-    </>
-  )
-}
+})
 
-/** Says which Positions a change ends, and tells the command that the Admin knows. */
+/** Says which Positions a change ends. The form tells the command so through `endAppointments`. */
 function EndedPositions({ appointments }: { appointments: DependentAppointment[] }) {
   const t = useTranslations("OrgAdmin.choirs")
   const labels = useTranslations("Groups.positionLabels")
   if (appointments.length === 0) return null
   const positions = appointments.map(({ positionCode }) => labels(positionCodeKey(positionCode))).join(", ")
-  return (
-    <>
-      <Notice>{t("endsPositions", { positions })}</Notice>
-      <input type="hidden" name="endAppointments" value="true" />
-    </>
-  )
+  return <Notice>{t("endsPositions", { positions })}</Notice>
 }
 
 export function ChangeVoiceDialog({
@@ -131,7 +143,15 @@ export function ChangeVoiceDialog({
   today: string
 }) {
   const t = useTranslations("OrgAdmin.choirs")
-  const action = useOrganisationAction(sendChangeVoice)
+  const own = dependents.filter(
+    ({ userId, contextGroupId }) => userId === person.id && contextGroupId === placement.sectionId
+  )
+  const sectionOf = (voice: string) => voiceOptions(choir).find((option) => option.voice === voice)?.section
+  // A voice in another Section ends the Positions held in this one.
+  const moves = (voice: string) => {
+    const section = sectionOf(voice)
+    return section !== undefined && section.id !== placement.sectionId
+  }
   return (
     <GroupCommandDialog
       trigger={
@@ -141,42 +161,43 @@ export function ChangeVoiceDialog({
       }
       title={t("changeVoiceTitle", { name: person.name })}
       description={t("changeVoiceDescription")}
-      action={action}
+      defaultValues={{
+        choirId: choir.id,
+        userId: person.id,
+        voice: placement.voice,
+        startDate: today,
+        endAppointments: moves(placement.voice) && own.length > 0
+      }}
+      mutation={changeVoiceMutation}
       submitLabel={t("changeVoice")}
     >
-      <input type="hidden" name="userId" value={person.id} />
-      <input type="hidden" name="choirId" value={choir.id} />
-      <NewVoiceFields
-        placement={placement}
-        choir={choir}
-        dependents={dependents.filter(
-          ({ userId, contextGroupId }) => userId === person.id && contextGroupId === placement.sectionId
-        )}
-      />
-      <DateField label={t("from")} name="startDate" defaultValue={today} min={placement.startDate} required />
+      {(form) => (
+        <>
+          <form.AppField
+            name="voice"
+            listeners={{
+              onChange: ({ value }) => form.setFieldValue("endAppointments", moves(value) && own.length > 0)
+            }}
+          >
+            {(field) => {
+              const section = sectionOf(field.state.value)
+              return (
+                <>
+                  <field.SelectField label={t("voice")} required options={voiceSelectOptions(choir, t)} />
+                  {section && moves(field.state.value) ? (
+                    <Notice>{t("movesTo", { section: section.name })}</Notice>
+                  ) : null}
+                  <EndedPositions appointments={moves(field.state.value) ? own : []} />
+                </>
+              )
+            }}
+          </form.AppField>
+          <form.AppField name="startDate">
+            {(field) => <field.DateField label={t("from")} min={placement.startDate} required />}
+          </form.AppField>
+        </>
+      )}
     </GroupCommandDialog>
-  )
-}
-
-function NewVoiceFields({
-  placement,
-  choir,
-  dependents
-}: {
-  placement: SingerPlacement
-  choir: ChoirStructure
-  dependents: DependentAppointment[]
-}) {
-  const t = useTranslations("OrgAdmin.choirs")
-  const [voice, setVoice] = useState<string>(placement.voice)
-  const section = voiceOptions(choir).find((option) => option.voice === voice)?.section
-  const moves = section !== undefined && section.id !== placement.sectionId
-  return (
-    <>
-      <VoiceField choir={choir} value={voice} onChange={setVoice} />
-      {moves ? <Notice>{t("movesTo", { section: section.name })}</Notice> : null}
-      <EndedPositions appointments={moves ? dependents : []} />
-    </>
   )
 }
 
@@ -196,7 +217,6 @@ export function LeaveChoirDialog({
     ({ userId, contextType, contextGroupId, choirId }) =>
       userId === person.id && (contextType === GroupType.Choir ? contextGroupId : choirId) === choir.id
   )
-  const action = useOrganisationAction(sendLeaveChoir)
   return (
     <GroupCommandDialog
       trigger={
@@ -206,14 +226,19 @@ export function LeaveChoirDialog({
       }
       title={t("leaveTitle", { name: person.name, choir: choir.name })}
       description={t("leaveDescription")}
-      action={action}
+      defaultValues={{ choirId: choir.id, userId: person.id, lastDay: today, endAppointments: ended.length > 0 }}
+      mutation={leaveChoirMutation}
       submitLabel={t("leave", { choir: choir.name })}
       destructive
     >
-      <input type="hidden" name="userId" value={person.id} />
-      <input type="hidden" name="choirId" value={choir.id} />
-      <EndedPositions appointments={ended} />
-      <DateField label={t("lastDay")} name="lastDay" defaultValue={today} min={choir.since} required />
+      {(form) => (
+        <>
+          <EndedPositions appointments={ended} />
+          <form.AppField name="lastDay">
+            {(field) => <field.DateField label={t("lastDay")} min={choir.since} required />}
+          </form.AppField>
+        </>
+      )}
     </GroupCommandDialog>
   )
 }

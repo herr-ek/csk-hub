@@ -1,61 +1,77 @@
-import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { MAX_MESSAGE_BODY_LENGTH } from "@csk-hub/shared/features/messaging/model/message-body"
-import { useQueryClient } from "@tanstack/react-query"
+import { useMutation } from "@tanstack/react-query"
+import { useNavigate } from "@tanstack/react-router"
 import { ArrowUpIcon } from "lucide-react"
-import { useActionState, useEffect, useState } from "react"
+import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/Routing"
+import { useAppForm } from "@/shared/forms/form"
 import { Button } from "@/shared/ui/base/button"
-import { useMessageScroller } from "@/shared/ui/base/message-scroller"
 import { Textarea } from "@/shared/ui/base/textarea"
-import { conversationsQueryKey } from "../../queries"
-import { sendMessageCommand } from "../api-commands"
+import { sendMessageMutation } from "../../mutations"
 import { createMessageIdempotencyKey, nextMessageIdempotencyKey } from "../composer/idempotency-key"
-import type { MessageCommandState } from "../composer/message-command-state"
 import { submitOnEnter } from "../composer/submit-on-enter"
-
-const initialState: MessageCommandState = { status: "idle" }
 
 export function MessageComposer({ conversationId, readOnly }: { conversationId: string; readOnly: boolean }) {
   const t = useTranslations("Messages")
-  const router = useAppRouter()
-  const queryClient = useQueryClient()
-  const { scrollToEnd } = useMessageScroller()
+  const navigate = useNavigate()
 
   const [idempotencyKey, setIdempotencyKey] = useState(createMessageIdempotencyKey)
-  const [state, action, pending] = useActionState(sendMessageCommand, initialState)
+  const send = useMutation(sendMessageMutation)
+  const pending = send.isPending
 
-  useEffect(() => {
-    if (state.status !== "success") return
-    setIdempotencyKey((currentKey) => nextMessageIdempotencyKey(currentKey))
-    router.replace(conversationPath(state.conversationId), { scroll: false })
-    void queryClient.invalidateQueries({ queryKey: conversationsQueryKey })
-    scrollToEnd({ behavior: "smooth" })
-  }, [router, queryClient, scrollToEnd, state])
-
-  useEffect(() => {
-    if (state.status !== "error" || state.error !== "idempotency-key-reused") return
-    setIdempotencyKey((currentKey) => nextMessageIdempotencyKey(currentKey))
-  }, [state])
+  // A failed send keeps the text and the key, so sending again retries the same Message, unless the
+  // API has already used the key for another one.
+  const form = useAppForm({
+    defaultValues: { text: "" },
+    onSubmit: ({ value }) =>
+      send.mutate(
+        { conversationId, idempotencyKey, text: value.text },
+        {
+          onSuccess: ({ conversationId }) => {
+            form.reset()
+            setIdempotencyKey((currentKey) => nextMessageIdempotencyKey(currentKey))
+            void navigate({
+              to: "/messages/$conversationId",
+              params: { conversationId },
+              replace: true,
+              resetScroll: false
+            })
+          },
+          onError: (error) => {
+            if (error.kind === "idempotency-key-reused") setIdempotencyKey(nextMessageIdempotencyKey)
+          }
+        }
+      )
+  })
 
   if (readOnly) return <p className="text-sm text-muted-foreground">{t("readOnly")}</p>
 
   return (
-    <form action={action} className="grid gap-3">
-      <input name="conversationId" type="hidden" value={conversationId} />
-      <input name="idempotencyKey" type="hidden" value={idempotencyKey} />
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        void form.handleSubmit()
+      }}
+      className="grid gap-3"
+    >
       <div className="relative">
-        <Textarea
-          name="text"
-          // Grows with the text up to a few lines, then scrolls. On phones it is a one-line pill until then.
-          className="max-h-40 overflow-y-auto pr-14 max-md:min-h-11 max-md:rounded-[1.375rem] max-md:py-2.5 max-md:pr-11"
-          aria-label={t("messageLabel")}
-          placeholder={t("messagePlaceholder")}
-          required
-          maxLength={MAX_MESSAGE_BODY_LENGTH}
-          defaultValue={state.status === "error" ? state.text : undefined}
-          onKeyDown={(event) => submitOnEnter(event, pending)}
-        />
+        <form.Field name="text">
+          {(field) => (
+            <Textarea
+              name={field.name}
+              value={field.state.value}
+              onChange={(event) => field.handleChange(event.target.value)}
+              onBlur={field.handleBlur}
+              // Grows with the text up to a few lines, then scrolls. On phones it is a one-line pill until then.
+              className="max-h-40 overflow-y-auto pr-14 max-md:min-h-11 max-md:rounded-[1.375rem] max-md:py-2.5 max-md:pr-11"
+              aria-label={t("messageLabel")}
+              placeholder={t("messagePlaceholder")}
+              required
+              maxLength={MAX_MESSAGE_BODY_LENGTH}
+              onKeyDown={(event) => submitOnEnter(event, pending)}
+            />
+          )}
+        </form.Field>
         <Button
           type="submit"
           size="icon-sm"
@@ -69,9 +85,9 @@ export function MessageComposer({ conversationId, readOnly }: { conversationId: 
           <ArrowUpIcon aria-hidden="true" />
         </Button>
       </div>
-      {state.status === "error" ? (
+      {send.error ? (
         <p className="text-sm text-destructive" role="alert">
-          {t(`errors.${state.error}`)}
+          {t(`errors.${send.error.kind}`)}
         </p>
       ) : null}
     </form>

@@ -1,12 +1,11 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { type EventStatus, statusChangesFrom } from "@csk-hub/shared/features/events/model"
+import { useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/Routing"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
+import { changeEventStatusMutation, deleteEventMutation } from "../../mutations"
 import type { EventEditor } from "../../queries"
 import { EventCommandDialog } from "../EventCommandDialog"
-import { useChangeEventStatus, useDeleteEvent } from "../event-commands"
 
 const STATUS_CHANGE: Record<EventStatus, Partial<Record<EventStatus, "publish" | "cancel" | "reinstate">>> = {
   Draft: { Published: "publish" },
@@ -26,10 +25,7 @@ export function EventLifecycle({
   impact: EventEditor["impact"]
 }) {
   const t = useTranslations("Events.lifecycle")
-  const router = useAppRouter()
-  const changeStatus = useChangeEventStatus()
-  // Leaves the deleted Event's page for the list.
-  const deleteEvent = useDeleteEvent(() => router.push(ROUTES.eventsManage))
+  const navigate = useNavigate()
   const recorded = impact.responses + impact.registrations + impact.attendance
 
   return (
@@ -52,14 +48,12 @@ export function EventLifecycle({
               }
               title={t(`${change}Title`, { title })}
               description={t(`${change}Explanation`)}
-              action={changeStatus}
+              defaultValues={{ eventId, status: next }}
+              mutation={changeEventStatusMutation}
               submitLabel={t(change)}
               successMessage={t(`${change}Done`)}
               destructive={change === "cancel"}
-            >
-              <input type="hidden" name="eventId" value={eventId} />
-              <input type="hidden" name="status" value={next} />
-            </EventCommandDialog>
+            />
           )
         })}
         <EventCommandDialog
@@ -77,13 +71,14 @@ export function EventLifecycle({
               </span>
             </>
           }
-          action={deleteEvent}
+          mutation={deleteEventMutation}
+          // Leaves the deleted Event's page for the list; its unsaved edits have nothing left to save into.
+          onSuccess={() => void navigate({ to: "/events/manage", ignoreBlocker: true })}
+          defaultValues={{ eventId }}
           submitLabel={t("delete")}
           successMessage={t("deleteDone")}
           destructive
-        >
-          <input type="hidden" name="eventId" value={eventId} />
-        </EventCommandDialog>
+        />
       </CardContent>
     </Card>
   )

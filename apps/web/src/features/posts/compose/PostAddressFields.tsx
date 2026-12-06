@@ -58,15 +58,14 @@ function lostPublisher(publisherGroupId: string | null, { options, identityFixed
 
 /**
  * Who a Post is from and to, as a summary that opens a dialog to change them. The dialog edits
- * a copy that applies on Done. Its fields render outside the form, so the form submits the
- * applied address through the hidden inputs here.
+ * a copy that applies on Done, through `onChange`.
  */
 export function PostAddressFields({
-  initial,
+  value: address,
   onChange,
   ...props
 }: AddressOptions & {
-  initial: PostAddress
+  value: PostAddress
   onChange: (address: PostAddress) => void
 }) {
   const { options, targetErrors, audienceInvalid } = props
@@ -74,7 +73,6 @@ export function PostAddressFields({
   const common = useTranslations("Common")
   const formatValidation = useValidationMessage()
   const errorId = useId()
-  const [address, setAddress] = useState(initial)
   const [open, setOpen] = useState(false)
   const lost = lostPublisher(address.publisherGroupId, props)
   const error = lost
@@ -93,9 +91,6 @@ export function PostAddressFields({
   return (
     <MotionConfig reducedMotion="user">
       <Field data-invalid={Boolean(error)}>
-        <input type="hidden" name="publisherGroupId" value={address.publisherGroupId ?? ""} />
-        <input type="hidden" name="audience" value={address.audienceAll ? "all" : ""} />
-        <input type="hidden" name="targets" value={JSON.stringify(address.targets)} />
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger
             type="button"
@@ -142,7 +137,6 @@ export function PostAddressFields({
               {...props}
               initial={address}
               onDone={(next) => {
-                setAddress(next)
                 onChange(next)
                 setOpen(false)
               }}
@@ -192,7 +186,6 @@ function AddressEditor({
         ) : (
           <SelectField
             label={t("publisherLabel")}
-            name="publisherGroupId"
             value={publisherGroupId ?? ""}
             invalid={Boolean(lost)}
             error={lost ? t("publisherNoLongerAvailable", { name: lost.name }) : undefined}
@@ -251,7 +244,6 @@ function AddressEditor({
                         <SelectField
                           label={t("targetGroup", { number: index + 1 })}
                           invalid={invalid}
-                          name={`target.${row.key}.groupId`}
                           value={row.groupId ?? ""}
                           options={[
                             { value: "", label: t("allCsk") },
@@ -273,7 +265,6 @@ function AddressEditor({
                         <SelectField
                           label={t("targetVoice")}
                           invalid={invalid}
-                          name={`target.${row.key}.voiceFamily`}
                           value={row.voiceFamily ?? ""}
                           disabled={Boolean(unavailable)}
                           options={[

@@ -1,3 +1,4 @@
+import type { PositionFill } from "@csk-hub/api-client"
 import {
   type GroupType,
   groupTypeKey,
@@ -8,13 +9,14 @@ import {
 } from "@csk-hub/shared/core/org-structure"
 import type { Person, PositionSlot, SlotHolder } from "@csk-hub/shared/features/org-structure/model"
 import { defaultStart, holdersByStatus, yearLabel } from "@csk-hub/shared/features/org-structure/roster"
+import { useSelector } from "@tanstack/react-form"
 import { UserMinusIcon } from "lucide-react"
-import { type ReactElement, useState } from "react"
+import type { ReactElement } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { DateField } from "@/shared/forms/fields"
+import { withForm } from "@/shared/forms/form"
 import { Button } from "@/shared/ui/base/button"
-import { sendFillPosition, sendVacatePosition, useOrganisationAction } from "../commands"
-import { DatesField } from "../DatesField"
+import { fillPositionMutation, vacatePositionMutation } from "../../mutations"
+import { DATES, DatesField } from "../DatesField"
 import { GroupCommandDialog } from "../group-command-dialog"
 import { usePeople } from "../PeopleContext"
 import { PersonPicker } from "../PersonPicker"
@@ -60,7 +62,15 @@ export function FillPositionDialog({
   const replaced = current ?? (start > today ? planned[0] : undefined)
   const bounds = slot.organisationYear === null ? null : organisationYearPeriod(slot.organisationYear)
   const longDate = (date: string) => format.dateTime(new Date(`${date}T12:00:00Z`), { dateStyle: "long" })
-  const action = useOrganisationAction(sendFillPosition)
+  const values: PositionFill = {
+    userId: "",
+    positionCode: slot.positionCode,
+    contextGroupId: slot.contextGroupId || undefined,
+    organisationYear: slot.organisationYear ?? undefined,
+    replaces: replaced?.appointmentId,
+    startDate: start,
+    lastDay: ""
+  }
 
   return (
     <GroupCommandDialog
@@ -73,62 +83,73 @@ export function FillPositionDialog({
             ? t("replaceDescription", { name: replaced.name })
             : t("appointDescription")
       }
-      action={action}
+      defaultValues={values}
+      mutation={fillPositionMutation}
       submitLabel={start > today ? t("plan") : replaced ? t("replace") : t("appoint")}
     >
-      <input type="hidden" name="positionCode" value={slot.positionCode} />
-      {slot.contextGroupId ? <input type="hidden" name="contextGroupId" value={slot.contextGroupId} /> : null}
-      {slot.organisationYear === null ? null : (
-        <input type="hidden" name="organisationYear" value={slot.organisationYear} />
+      {(form) => (
+        <>
+          <CandidateField form={form} slot={slot} helpers={helpers} only={only} replacedId={replaced?.userId} />
+          <DatesField
+            form={form}
+            fields={DATES}
+            min={bounds?.startDate}
+            max={bounds ? shiftDate(bounds.endDate, -1) : undefined}
+          />
+        </>
       )}
-      {replaced ? <input type="hidden" name="replaces" value={replaced.appointmentId} /> : null}
-      <CandidateField slot={slot} helpers={helpers} only={only} replacedId={replaced?.userId} />
-      <DatesField start={start} min={bounds?.startDate} max={bounds ? shiftDate(bounds.endDate, -1) : undefined} />
     </GroupCommandDialog>
   )
 }
 
 /** The candidates, and what else happens to the one picked. Mounted with its dialog, so each opening starts afresh. */
-function CandidateField({
-  slot,
-  helpers,
-  only,
-  replacedId
-}: {
-  slot: PositionSlot
-  helpers: { userId: string; type: GroupType }[]
-  only?: string[]
-  replacedId?: string
-}) {
-  const t = useTranslations("OrgAdmin.positions")
-  const types = useTranslations("Groups.types")
-  const { people } = usePeople()
-  const [pickedId, setPickedId] = useState<string>()
-  const options = candidates(slot, people).filter(({ id }) => id !== replacedId && (!only || only.includes(id)))
-  const picked = people.find(({ id }) => id === pickedId)
-  const joinsChoir =
-    slot.positionCode === PositionCode.Conductor && picked && !picked.choirs.some(({ id }) => id === slot.choir?.id)
-  return (
-    <>
-      <PersonPicker label={t("person")} name="userId" people={options} onPick={([userId]) => setPickedId(userId)} />
-      {helpers
-        .filter(({ userId }) => userId === pickedId)
-        .map(({ type }) => (
-          <Notice key={type}>
-            {t("endsHelper", { name: picked?.name ?? "", committee: types(groupTypeKey(type)) })}
-          </Notice>
-        ))}
-      {joinsChoir ? <Notice>{t("joinsChoir", { name: picked.name, choir: slot.choir?.name ?? "" })}</Notice> : null}
-    </>
-  )
-}
+const CandidateField = withForm({
+  defaultValues: {} as PositionFill,
+  props: {} as {
+    slot: PositionSlot
+    helpers: { userId: string; type: GroupType }[]
+    only?: string[]
+    replacedId?: string
+  },
+  render: function Render({ form, slot, helpers, only, replacedId }) {
+    const t = useTranslations("OrgAdmin.positions")
+    const types = useTranslations("Groups.types")
+    const { people } = usePeople()
+    const pickedId = useSelector(form.store, (state) => state.values.userId)
+    const options = candidates(slot, people).filter(({ id }) => id !== replacedId && (!only || only.includes(id)))
+    const picked = people.find(({ id }) => id === pickedId)
+    const joinsChoir =
+      slot.positionCode === PositionCode.Conductor && picked && !picked.choirs.some(({ id }) => id === slot.choir?.id)
+    return (
+      <>
+        <form.Field name="userId">
+          {(field) => (
+            <PersonPicker
+              label={t("person")}
+              people={options}
+              value={field.state.value ? [field.state.value] : []}
+              onValueChange={([userId]) => field.handleChange(userId ?? "")}
+            />
+          )}
+        </form.Field>
+        {helpers
+          .filter(({ userId }) => userId === pickedId)
+          .map(({ type }) => (
+            <Notice key={type}>
+              {t("endsHelper", { name: picked?.name ?? "", committee: types(groupTypeKey(type)) })}
+            </Notice>
+          ))}
+        {joinsChoir ? <Notice>{t("joinsChoir", { name: picked.name, choir: slot.choir?.name ?? "" })}</Notice> : null}
+      </>
+    )
+  }
+})
 
 export function VacatePositionDialog({ slot, holder }: { slot: PositionSlot; holder: SlotHolder }) {
   const t = useTranslations("OrgAdmin.positions")
   const positionName = usePositionName()
   const { today } = usePeople()
   const notBegun = holder.startDate >= today
-  const action = useOrganisationAction(sendVacatePosition)
   return (
     <GroupCommandDialog
       trigger={
@@ -137,21 +158,25 @@ export function VacatePositionDialog({ slot, holder }: { slot: PositionSlot; hol
         </Button>
       }
       title={t(notBegun ? "clearPlanTitle" : "leaveVacantTitle", { name: holder.name, position: positionName(slot) })}
-      action={action}
+      defaultValues={{ appointmentId: holder.appointmentId, lastDay: notBegun ? undefined : today }}
+      mutation={vacatePositionMutation}
       submitLabel={notBegun ? t("clearPlan") : t("leaveVacant")}
       destructive
     >
-      <input type="hidden" name="appointmentId" value={holder.appointmentId} />
-      {notBegun ? null : (
-        <DateField
-          label={t("lastDay")}
-          name="lastDay"
-          defaultValue={today}
-          min={holder.startDate}
-          max={holder.endDate ? shiftDate(holder.endDate, -1) : undefined}
-          required
-        />
-      )}
+      {(form) =>
+        notBegun ? null : (
+          <form.AppField name="lastDay">
+            {(field) => (
+              <field.DateField
+                label={t("lastDay")}
+                min={holder.startDate}
+                max={holder.endDate ? shiftDate(holder.endDate, -1) : undefined}
+                required
+              />
+            )}
+          </form.AppField>
+        )
+      }
     </GroupCommandDialog>
   )
 }

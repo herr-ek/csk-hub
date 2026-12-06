@@ -178,7 +178,11 @@
     "toggleSidebar": "Toggle sidebar",
     "pickDate": "Pick a date",
     "clearDate": "Clear",
-    "time": "Time"
+    "time": "Time",
+    "leaveUnsavedTitle": "Leave without saving?",
+    "leaveUnsavedDescription": "Your changes stay in this tab, and the form offers them again when you come back.",
+    "stay": "Stay",
+    "leave": "Leave"
   },
   "Navigation": {
     "admin": "Admin",
@@ -691,6 +695,7 @@
     "sendMessage": "Send message",
     "otherMemberInactive": "The other member is no longer active.",
     "loadOlder": "Load older messages",
+    "loadOlderFailed": "Older messages couldn’t be loaded. Please try again.",
     "sentAt": "Sent {date}",
     "errors": {
       "blank-message": "Enter a message.",

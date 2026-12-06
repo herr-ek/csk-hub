@@ -1,16 +1,18 @@
 import { parseSafeInternalPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import type { ActivityChange, ActivityEvent } from "@csk-hub/shared/core/realtime/events"
 import { resolveActivityToastText } from "@csk-hub/shared/core/realtime/toast-text"
-import { type QueryKey, useQueryClient } from "@tanstack/react-query"
+import { type QueryClient, type QueryKey, useQueryClient } from "@tanstack/react-query"
+import { useLocation, useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef } from "react"
+import { refreshReads } from "@/core/api-client/refresh"
+import { useReauthenticate } from "@/core/auth/session-sync"
 import { useTranslations } from "@/core/i18n/translations"
-import { refreshReads, useAppRouter, usePathname, useSearchParams } from "@/core/navigation/Routing"
 import { toast } from "@/shared/ui/base/toast"
 import { listenToActivity } from "./activity-stream"
 import { canPresentActivity } from "./presentation"
 
 /** The cached reads an activity change affects, composed by the app from its features. */
-export type AffectedReads = (change: ActivityChange) => QueryKey[]
+export type AffectedReads = (change: ActivityChange, client: QueryClient) => QueryKey[]
 
 /**
  * One SSE connection for this session (`GET /api/realtime/events`, frames as the contract's
@@ -19,15 +21,16 @@ export type AffectedReads = (change: ActivityChange) => QueryKey[]
  * missed refreshes every read. Hidden clients never acknowledge notifications.
  */
 export function ActivityConnection({ userId, affectedReads }: { userId: string; affectedReads: AffectedReads }) {
-  const router = useAppRouter()
+  const navigate = useNavigate()
+  const reauthenticate = useReauthenticate()
   const queryClient = useQueryClient()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const older = useLocation({ select: (location) => "before" in location.search })
   const t = useTranslations("Realtime")
   const translate = useRef(t)
   translate.current = t
-  const route = useRef({ pathname, older: searchParams.has("before") })
-  route.current = { pathname, older: searchParams.has("before") }
+  const route = useRef({ pathname, older })
+  route.current = { pathname, older }
   const affected = useRef(affectedReads)
   affected.current = affectedReads
 
@@ -36,7 +39,7 @@ export function ActivityConnection({ userId, affectedReads }: { userId: string; 
     const deferred = new Map<string, ActivityEvent>()
 
     const invalidate = (change: ActivityChange) => {
-      for (const queryKey of affected.current(change)) void queryClient.invalidateQueries({ queryKey })
+      for (const queryKey of affected.current(change, queryClient)) void queryClient.invalidateQueries({ queryKey })
     }
 
     const present = async (event: ActivityEvent) => {
@@ -66,7 +69,9 @@ export function ActivityConnection({ userId, affectedReads }: { userId: string; 
             description: content.description ? (
               <span className="line-clamp-2 [overflow-wrap:anywhere]">{content.description}</span>
             ) : undefined,
-            ...(href ? { actionProps: { children: translate.current("open"), onClick: () => router.push(href) } } : {})
+            ...(href
+              ? { actionProps: { children: translate.current("open"), onClick: () => void navigate({ href }) } }
+              : {})
           })
           try {
             localStorage.setItem(key, String(Date.now()))
@@ -96,7 +101,7 @@ export function ActivityConnection({ userId, affectedReads }: { userId: string; 
       },
       reset: () => void refreshReads(queryClient),
       // The account changed status or the session ended: establish who is signed in again.
-      unauthorized: () => void router.reauthenticate()
+      unauthorized: () => void reauthenticate()
     })
     // Notifications that arrived while hidden are shown once the page is visible again, if their
     // push deadline has not passed. Reads need no refresh here: the events already invalidated them.
@@ -127,7 +132,7 @@ export function ActivityConnection({ userId, affectedReads }: { userId: string; 
       window.removeEventListener("focus", resume)
       document.removeEventListener("visibilitychange", resume)
     }
-  }, [router, queryClient, userId])
+  }, [navigate, reauthenticate, queryClient, userId])
 
   return null
 }

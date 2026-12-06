@@ -1,33 +1,41 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { minPasswordLength } from "@csk-hub/shared/shared/schemas"
-import { useActionState, useEffect } from "react"
+import { useMutation } from "@tanstack/react-query"
+import { getRouteApi, Link } from "@tanstack/react-router"
+import { useSessionChanged } from "@/core/auth/session-sync"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link, useAppRouter, useSearchParams } from "@/core/navigation/Routing"
-import { InputField } from "@/shared/forms/fields"
+import { useAppForm } from "@/shared/forms/form"
 import { Button } from "@/shared/ui/base/button"
 import { FieldError, FieldGroup } from "@/shared/ui/base/field"
-import { type ActivationState, activateAccount } from "./activate"
+import { activateAccountMutation } from "./mutations"
+
+const activateRoute = getRouteApi("/_public/activate")
 
 export function ActivationForm() {
   const t = useTranslations("Public.activation")
-  const router = useAppRouter()
-  const searchParams = useSearchParams()
-  const [state, action, pending] = useActionState<ActivationState, FormData>(activateAccount, { status: "idle" })
-  const invalidLink =
-    (state.status === "error" && state.kind === "invalid-link") || searchParams.get("error") === "INVALID_TOKEN"
+  const sessionChanged = useSessionChanged()
+  const { error } = activateRoute.useSearch()
+  const activate = useMutation(activateAccountMutation)
+  const failure = activate.error?.kind
+  const invalidLink = failure === "invalid-link" || error === "INVALID_TOKEN"
 
-  useEffect(() => {
-    if (state.status === "success") void router.sessionChanged(state.redirectTo)
-  }, [router, state])
+  // The fields clear once the activation settles, whether or not it went through.
+  const form = useAppForm({
+    defaultValues: { password: "", confirmPassword: "" },
+    onSubmit: ({ value }) =>
+      activate.mutate(value, {
+        onSuccess: (redirectTo) => void sessionChanged(redirectTo),
+        onSettled: () => form.reset()
+      })
+  })
 
-  if (state.status === "success")
+  if (activate.isSuccess)
     return (
       <>
         <header>
           <h1 className="text-2xl font-semibold">{t("completeTitle")}</h1>
           <p>{t("completeDescription")}</p>
         </header>
-        <Link className="underline" href={state.redirectTo}>
+        <Link className="underline" to={activate.data}>
           {t("continue")}
         </Link>
       </>
@@ -42,37 +50,49 @@ export function ActivationForm() {
       {invalidLink ? (
         <div className="space-y-2">
           <p className="text-destructive">{t("invalidLink")}</p>
-          <Link className="underline" href={ROUTES.forgotPassword}>
+          <Link className="underline" to="/forgot-password">
             {t("requestFreshLink")}
           </Link>
         </div>
       ) : (
-        <form action={action} className="space-y-4">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            void form.handleSubmit()
+          }}
+          className="space-y-4"
+        >
           <FieldGroup>
-            <InputField
-              label={t("password")}
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              minLength={minPasswordLength}
-            />
-            <InputField
-              label={t("confirmPassword")}
-              name="confirmPassword"
-              type="password"
-              autoComplete="new-password"
-              minLength={minPasswordLength}
-            />
+            <form.AppField name="password">
+              {(field) => (
+                <field.InputField
+                  label={t("password")}
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={minPasswordLength}
+                />
+              )}
+            </form.AppField>
+            <form.AppField name="confirmPassword">
+              {(field) => (
+                <field.InputField
+                  label={t("confirmPassword")}
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={minPasswordLength}
+                />
+              )}
+            </form.AppField>
             <FieldError>
-              {state.status === "error"
-                ? state.kind === "password-too-short"
-                  ? t("errors.password-too-short", { count: minPasswordLength })
-                  : t(`errors.${state.kind}`)
-                : undefined}
+              {failure === "password-too-short"
+                ? t("errors.password-too-short", { count: minPasswordLength })
+                : failure
+                  ? t(`errors.${failure}`)
+                  : undefined}
             </FieldError>
           </FieldGroup>
-          <Button type="submit" disabled={pending}>
-            {pending ? t("submitting") : t("submit")}
+          <Button type="submit" disabled={activate.isPending}>
+            {activate.isPending ? t("submitting") : t("submit")}
           </Button>
         </form>
       )}

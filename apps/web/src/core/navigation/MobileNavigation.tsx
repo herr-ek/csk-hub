@@ -1,4 +1,5 @@
 import { app } from "@csk-hub/shared/core/config/app"
+import { Link, useLocation } from "@tanstack/react-router"
 import { MenuIcon, XIcon } from "lucide-react"
 import { motion } from "motion/react"
 import type { ReactNode } from "react"
@@ -8,7 +9,6 @@ import { cn } from "@/shared/utils"
 import { DESTINATIONS } from "./destinations"
 import { MorphMenu, reveal, spring } from "./MorphMenu"
 import type { NavLinkItem } from "./NavLinks"
-import { Link, usePathname } from "./Routing"
 
 export interface MobileNavigationProps {
   items: NavLinkItem[]
@@ -23,7 +23,7 @@ export interface MobileNavigationProps {
  */
 export function MobileNavigation({ items, indicator }: MobileNavigationProps) {
   const t = useTranslations("Navigation")
-  const pathname = usePathname()
+  const pathname = useLocation({ select: (location) => location.pathname })
   return (
     <MorphMenu
       layoutId="navigation-menu"
@@ -68,7 +68,7 @@ export function MobileNavigation({ items, indicator }: MobileNavigationProps) {
                     exit={{ opacity: 0, filter: "blur(6px)", transition: { duration: 0.1 } }}
                   >
                     <Link
-                      href={item.href}
+                      to={item.href}
                       aria-current={current ? "page" : undefined}
                       onClick={() => close()}
                       className={cn(

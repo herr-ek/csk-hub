@@ -1,25 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
-import { getPostLoginPath, isActiveRoute, loginPath, twoFactorPath } from "./navigation-utils"
-import { ROUTE_PARENTS, routeTrail } from "./route-hierarchy"
-
-describe("route hierarchy", () => {
-  test("a top-level section is its own trail", () => {
-    expect(routeTrail("news")).toEqual(["news"])
-  })
-
-  test("nested routes list their ancestors from the top", () => {
-    expect(routeTrail("newsCompose")).toEqual(["news", "newsCompose"])
-    expect(routeTrail("adminCommittees")).toEqual(["admin", "adminCommittees"])
-    expect(routeTrail("adminChoirPositions")).toEqual(["admin", "adminChoirPositions"])
-  })
-
-  test("every parent is a known route", () => {
-    for (const parent of Object.values(ROUTE_PARENTS)) {
-      expect(Object.keys(ROUTES)).toContain(parent)
-    }
-  })
-})
+import { getPostLoginPath, isActiveRoute, loginRedirect, twoFactorPath } from "./navigation-utils"
 
 describe("active route", () => {
   test("matches the page and its descendants", () => {
@@ -58,8 +38,15 @@ describe("site navigation", () => {
     )
   })
 
+  test("sends a signed-out caller to sign-in with the page to come back to", () => {
+    expect(loginRedirect("/events?when=past").options).toMatchObject({
+      to: "/login",
+      search: { returnTo: "/events?when=past" }
+    })
+  })
+
   test("does not include an unsafe destination in login URLs", () => {
-    expect(loginPath("https://example.com/steal-session")).toBe("/login")
+    expect(loginRedirect("https://example.com/steal-session").options.search).toEqual({ returnTo: undefined })
     expect(twoFactorPath(["totp"], "https://example.com/steal-session")).toBe("/two-factor?methods=totp")
   })
 
@@ -67,7 +54,7 @@ describe("site navigation", () => {
     for (const control of ["\t", "\n", "\r"]) {
       const returnTo = `/${control}/example.com`
       expect(getPostLoginPath("user", returnTo)).toBe("/")
-      expect(loginPath(returnTo)).toBe("/login")
+      expect(loginRedirect(returnTo).options.search).toEqual({ returnTo: undefined })
       expect(twoFactorPath(["totp"], returnTo)).toBe("/two-factor?methods=totp")
     }
   })

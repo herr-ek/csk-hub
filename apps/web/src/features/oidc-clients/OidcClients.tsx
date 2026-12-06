@@ -1,4 +1,4 @@
-import { type OidcClient, type OidcClientCommand, type OidcClientUpdate, updateOidcClient } from "@csk-hub/api-client"
+import type { OidcClient, OidcClientCommand, OidcClientUpdate } from "@csk-hub/api-client"
 import {
   type ClaimGroupId,
   claimGroups,
@@ -6,10 +6,8 @@ import {
   signInScope,
   standardLoginScopes
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
-import { useQueryClient } from "@tanstack/react-query"
-import { useState, useTransition } from "react"
-import { browserApiClient } from "@/core/api-client/browser"
-import { read } from "@/core/api-client/result"
+import { useMutation } from "@tanstack/react-query"
+import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { InputField } from "@/shared/forms/fields"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
@@ -19,7 +17,7 @@ import { Checkbox } from "@/shared/ui/base/checkbox"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/shared/ui/base/field"
 import { Textarea } from "@/shared/ui/base/textarea"
-import { oidcClientsQuery } from "./queries"
+import { updateOidcClientMutation } from "./mutations"
 
 type ClientDetails = {
   name: string
@@ -32,8 +30,8 @@ type ClientDetails = {
 
 export function OidcClients({ clients }: { clients: OidcClient[] }) {
   const t = useTranslations("OidcClients")
-  const queryClient = useQueryClient()
-  const [pending, startTransition] = useTransition()
+  const update = useMutation(updateOidcClientMutation)
+  const pending = update.isPending
   const [error, setError] = useState<"error" | "accessRequired" | null>(null)
   const [editor, setEditor] = useState<OidcClient | "create">()
   const [rotation, setRotation] = useState<OidcClient>()
@@ -41,16 +39,13 @@ export function OidcClients({ clients }: { clients: OidcClient[] }) {
 
   function run(command: OidcClientCommand) {
     setError(null)
-    startTransition(async () => {
-      try {
-        const { credentials } = await read(updateOidcClient({ client: browserApiClient, body: command }))
+    update.mutate(command, {
+      onSuccess: (credentials) => {
         setEditor(undefined)
         setRotation(undefined)
         setCredentials(credentials)
-        await queryClient.invalidateQueries({ queryKey: oidcClientsQuery.queryKey })
-      } catch {
-        setError("error")
-      }
+      },
+      onError: () => setError("error")
     })
   }
 

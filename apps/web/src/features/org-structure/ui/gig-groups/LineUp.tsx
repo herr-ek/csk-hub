@@ -1,11 +1,12 @@
 import type { GigGroup, Person, RosterMember } from "@csk-hub/shared/features/org-structure/model"
 import { tenureStatus } from "@csk-hub/shared/features/org-structure/roster"
 import { familyOf, VOICE_DIVISIONS, VOICE_FAMILIES, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
+import { useMutation } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { PlusIcon, Undo2Icon, XIcon } from "lucide-react"
-import { type ReactNode, startTransition, useActionState, useEffect, useState } from "react"
+import { type ReactNode, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/Routing"
-import { IDLE } from "@/shared/forms/command-state"
+import { commandState } from "@/shared/forms/command-state"
 import { DateField } from "@/shared/forms/fields"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
@@ -14,7 +15,7 @@ import { FieldError } from "@/shared/ui/base/field"
 import { NativeSelect, NativeSelectOption } from "@/shared/ui/base/native-select"
 import { toast } from "@/shared/ui/base/toast"
 import { cn } from "@/shared/utils"
-import { sendRefillGigGroup, useOrganisationAction } from "../commands"
+import { refillGigGroupMutation } from "../../mutations"
 import { useCommandErrorMessage } from "../group-command-dialog"
 import { usePeople } from "../PeopleContext"
 import { PersonDetail, PersonPicker } from "../PersonPicker"
@@ -65,13 +66,9 @@ function LineUpEditor({ gigGroup, onDone }: { gigGroup: GigGroup; onDone: () => 
   const [leaving, setLeaving] = useState<string[]>([])
   const [voices, setVoices] = useState<Record<string, VoiceDivision>>({})
   const [joins, setJoins] = useState<Join[]>([])
-  const [state, dispatch, pending] = useActionState(useOrganisationAction(sendRefillGigGroup), IDLE)
-
-  useEffect(() => {
-    if (state.status !== "success") return
-    toast.add({ type: "success", title: groups("saved") })
-    onDone()
-  }, [state, groups, onDone])
+  const refill = useMutation(refillGigGroupMutation)
+  const state = commandState(refill)
+  const pending = refill.isPending
 
   const voiceOf = (member: RosterMember) => voices[member.membershipId] ?? member.voice
   const staying = gigGroup.members.filter(({ membershipId }) => !leaving.includes(membershipId))
@@ -89,14 +86,20 @@ function LineUpEditor({ gigGroup, onDone }: { gigGroup: GigGroup; onDone: () => 
   const dirty = leaving.length > 0 || joins.length > 0 || changed.length > 0
 
   const save = () =>
-    startTransition(() =>
-      dispatch({
+    refill.mutate(
+      {
         groupId: gigGroup.id,
         date,
         leave: leaving,
         voices: changed.map(({ membershipId }) => ({ membershipId, voice: voices[membershipId] as VoiceDivision })),
         join: joins.map(({ person, voice }) => ({ userId: person.id, voice }))
-      })
+      },
+      {
+        onSuccess: () => {
+          toast.add({ type: "success", title: groups("saved") })
+          onDone()
+        }
+      }
     )
 
   return (
@@ -248,7 +251,13 @@ function AddSingersDialog({
             setOpen(false)
           }}
         >
-          <PersonPicker label={t("eligible", { voice })} people={people} name="userIds" onPick={setPicked} multiple />
+          <PersonPicker
+            label={t("eligible", { voice })}
+            people={people}
+            value={picked}
+            onValueChange={setPicked}
+            multiple
+          />
           <div className="flex gap-3">
             <Button type="submit">{t("add")}</Button>
             <DialogClose render={<Button type="button" variant="ghost" />}>{common("cancel")}</DialogClose>
@@ -309,7 +318,7 @@ function MemberName({ member, leads }: { member: RosterMember; leads: boolean })
   const date = useShortDate()
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <Link href={`/members/${encodeURIComponent(member.userId)}`} className="underline-offset-4 hover:underline">
+      <Link to="/members/$memberId" params={{ memberId: member.userId }} className="underline-offset-4 hover:underline">
         {member.name}
       </Link>
       {leads ? <Badge variant="outline">{labels("GigLeader")}</Badge> : null}

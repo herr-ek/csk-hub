@@ -1,6 +1,6 @@
 import type { ChoirStructure, DependentAppointment, Person } from "@csk-hub/shared/features/org-structure/model"
+import { Link } from "@tanstack/react-router"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { Link } from "@/core/navigation/Routing"
 import { Button } from "@/shared/ui/base/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/base/sheet"
 import { ChangeVoiceDialog, LeaveChoirDialog, PlaceSingerDialog } from "./SingerDialogs"
@@ -106,7 +106,8 @@ export function SingerSheet({
                 />
               ) : null}
               <Link
-                href={`/members/${encodeURIComponent(person.id)}`}
+                to="/members/$memberId"
+                params={{ memberId: person.id }}
                 className="text-sm text-muted-foreground underline underline-offset-4"
               >
                 {t("profile")}

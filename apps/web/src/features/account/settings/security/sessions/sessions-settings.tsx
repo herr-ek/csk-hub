@@ -1,9 +1,9 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useCallback, useEffect, useState } from "react"
 import { authClient } from "@/core/auth/auth-client"
+import { useSessionChanged } from "@/core/auth/session-sync"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { logout } from "@/core/navigation/logout"
-import { useAppRouter } from "@/core/navigation/Routing"
+import { loginPath } from "@/core/navigation/navigation-utils"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
@@ -15,11 +15,12 @@ export function SessionsSettings({ currentSessionToken }: { currentSessionToken:
   const t = useTranslations("AccountSettings")
   const common = useTranslations("Common")
   const format = useFormatter()
-  const router = useAppRouter()
+  const sessionChanged = useSessionChanged()
   const [sessions, setSessions] = useState<Session[]>([])
   const [error, setError] = useState<string>()
   const [pendingToken, setPendingToken] = useState<string>()
 
+  // Kept: the compiler skips this component (it has try/finally), and the effect below depends on this function.
   const loadSessions = useCallback(async () => {
     setError(undefined)
     const result = await authClient.listSessions()
@@ -38,7 +39,7 @@ export function SessionsSettings({ currentSessionToken }: { currentSessionToken:
       const current = token === currentSessionToken
       const result = current ? await logout() : await authClient.revokeSession({ token })
       if (result.error) setError(t("sessionRevokeFailed"))
-      else if (current) await router.sessionChanged(ROUTES.login)
+      else if (current) await sessionChanged(loginPath())
       else await loadSessions()
     } catch {
       setError(t("sessionRevokeFailed"))

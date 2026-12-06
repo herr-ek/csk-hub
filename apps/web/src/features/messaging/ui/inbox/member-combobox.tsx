@@ -10,7 +10,7 @@ import {
   ComboboxItem,
   ComboboxList
 } from "@/shared/ui/base/combobox"
-import { searchRecipients } from "../api-commands"
+import { searchRecipients } from "../../queries"
 
 type Member = { id: string; name: string; username: string | null }
 
@@ -30,6 +30,7 @@ export function MemberCombobox({
   const [, startTransition] = useTransition()
   const latestRequest = useRef(0)
 
+  // Kept: the compiler skips this component (its props have default values), and the effect below depends on this function.
   const searchMembers = useCallback((query: string, request: number) => {
     startTransition(() => {
       return searchRecipients(query)

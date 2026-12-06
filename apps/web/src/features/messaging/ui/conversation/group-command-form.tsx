@@ -1,16 +1,15 @@
 import { MAX_GROUP_NAME_LENGTH } from "@csk-hub/shared/features/messaging/model/group-conversation"
-import { useQueryClient } from "@tanstack/react-query"
-import { useActionState, useEffect, useRef, useState } from "react"
+import { useSelector } from "@tanstack/react-form"
+import { useMutation } from "@tanstack/react-query"
+import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { useAppForm } from "@/shared/forms/form"
 import { Button } from "@/shared/ui/base/button"
 import { Input } from "@/shared/ui/base/input"
-import { conversationsQueryKey } from "../../queries"
-import { groupConversationCommand } from "../api-commands"
-import type { MessageCommandState } from "../composer/message-command-state"
+import { addGroupMembersMutation, renameGroupMutation } from "../../mutations"
 import { MemberSelection } from "../member-selection"
 
 type Member = { id: string; name: string }
-const initialState: MessageCommandState = { status: "idle" }
 const operationLabels = {
   add: "addMembers",
   rename: "renameGroup"
@@ -29,45 +28,61 @@ export function GroupCommandForm({
 }) {
   const t = useTranslations("Messages")
   const common = useTranslations("Common")
-  const queryClient = useQueryClient()
   const nameInput = useRef<HTMLInputElement>(null)
   const [editing, setEditing] = useState(false)
-  const [draftName, setDraftName] = useState(name ?? "")
-  const [selected, setSelected] = useState<Member[]>([])
-  const [state, action, pending] = useActionState(groupConversationCommand, initialState)
+  const rename = useMutation(renameGroupMutation)
+  const add = useMutation(addGroupMembersMutation)
+  const command = operation === "rename" ? rename : add
+  const pending = command.isPending
   const selectsMembers = operation === "add"
+  const form = useAppForm({
+    defaultValues: { name: name ?? "", members: [] } as { name: string; members: Member[] },
+    onSubmit: ({ value }) => {
+      const done = {
+        onSuccess: () => {
+          form.reset({ name: name ?? "", members: [] })
+          setEditing(false)
+        }
+      }
+      if (operation === "rename") rename.mutate({ conversationId: conversationId ?? "", name: value.name }, done)
+      else add.mutate({ conversationId: conversationId ?? "", memberIds: value.members.map(({ id }) => id) }, done)
+    }
+  })
+  const draftName = useSelector(form.store, (state) => state.values.name)
+  const selected = useSelector(form.store, (state) => state.values.members)
   const canRename = editing && draftName.trim().length > 0 && draftName.trim() !== (name ?? "").trim()
-  useEffect(() => {
-    if (state.status !== "success") return
-    setSelected([])
-    setEditing(false)
-    setDraftName(name ?? "")
-    void queryClient.invalidateQueries({ queryKey: conversationsQueryKey })
-  }, [state, name, queryClient])
   useEffect(() => {
     if (editing) nameInput.current?.focus()
   }, [editing])
   return (
-    <form action={action} className="grid gap-3">
-      <input type="hidden" name="operation" value={operation} />
-      <input type="hidden" name="conversationId" value={conversationId ?? ""} />
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        void form.handleSubmit()
+      }}
+      className="grid gap-3"
+    >
       {operation === "rename" ? (
         <div className="grid gap-2">
           <label htmlFor={`group-name-${conversationId}`} className="text-sm font-medium">
             {t("groupName")}
           </label>
           <div className="flex items-center gap-2">
-            <Input
-              ref={nameInput}
-              id={`group-name-${conversationId}`}
-              name="name"
-              value={editing ? draftName : (name ?? "")}
-              onChange={(event) => setDraftName(event.target.value)}
-              required
-              maxLength={MAX_GROUP_NAME_LENGTH}
-              disabled={!editing || pending}
-              className="min-w-0 flex-1"
-            />
+            <form.Field name="name">
+              {(field) => (
+                <Input
+                  ref={nameInput}
+                  id={`group-name-${conversationId}`}
+                  name={field.name}
+                  value={editing ? field.state.value : (name ?? "")}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  required
+                  maxLength={MAX_GROUP_NAME_LENGTH}
+                  disabled={!editing || pending}
+                  className="min-w-0 flex-1"
+                />
+              )}
+            </form.Field>
             <Button
               type="button"
               variant="outline"
@@ -75,7 +90,7 @@ export function GroupCommandForm({
               className="shrink-0"
               disabled={pending}
               onClick={() => {
-                setDraftName(name ?? "")
+                form.setFieldValue("name", name ?? "")
                 setEditing((current) => !current)
               }}
             >
@@ -85,19 +100,23 @@ export function GroupCommandForm({
         </div>
       ) : null}
       {selectsMembers ? (
-        <MemberSelection
-          value={selected}
-          onChange={setSelected}
-          disabled={pending}
-          excludedIds={members.map((member) => member.id)}
-        />
+        <form.Field name="members">
+          {(field) => (
+            <MemberSelection
+              value={field.state.value}
+              onChange={field.handleChange}
+              disabled={pending}
+              excludedIds={members.map((member) => member.id)}
+            />
+          )}
+        </form.Field>
       ) : null}
-      {state.status === "error" ? (
+      {command.error ? (
         <p className="text-sm text-destructive" role="alert">
-          {t(state.error === "unexpected" ? "groupUpdateFailed" : `errors.${state.error}`)}
+          {t(command.error.kind === "unexpected" ? "groupUpdateFailed" : `errors.${command.error.kind}`)}
         </p>
       ) : null}
-      {state.status === "success" ? (
+      {command.isSuccess ? (
         <p role="status" className="text-sm text-muted-foreground">
           {t("groupUpdated")}
         </p>

@@ -1,15 +1,13 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { linkOptions, useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { newsPostPath } from "@/core/navigation/navigation-utils"
-import { usePageTitle } from "@/core/navigation/page-title"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Skeleton } from "@/shared/ui/base/skeleton"
+import { discardDraftMutation, editPublishedPostMutation, saveDraftMutation } from "../mutations"
 import { PostTime } from "../PostTime"
 import { editablePostQuery } from "../queries"
 import { PostForm } from "./PostForm"
 import { useComposeOptions } from "./post-address"
-import { usePostCommands } from "./submit"
 
 /** Someone else's draft, and a Post the reader may not change, look like no Post at all. */
 export function EditPostScreen({ postId }: { postId: string }) {
@@ -18,19 +16,22 @@ export function EditPostScreen({ postId }: { postId: string }) {
     data: { post, options }
   } = useSuspenseQuery(editablePostQuery(postId))
   const composeOptions = useComposeOptions()(options)
-  const commands = usePostCommands()
+  const navigate = useNavigate()
   const draft = post.state === "draft"
   const title = post.recalled ? t("editRecalled") : draft ? t("editDraft") : t("editPublished")
-  usePageTitle(title)
 
   return (
     <ContentPage>
       <PostForm
         key={post.id}
-        action={draft ? commands.saveDraft(post.id) : commands.editPublishedPost(post.id)}
+        mutation={draft ? saveDraftMutation(post.id) : editPublishedPostMutation(post.id)}
+        // A publish, or a change readers see at once, opens the Post; a saved draft stays open.
+        onSaved={(_saved, publish) =>
+          !draft || publish ? navigate({ to: "/news/$postId", params: { postId: post.id } }) : undefined
+        }
         stage={post.recalled ? "recalled" : post.state}
         canPublish={!draft || post.permissions.publish}
-        discardAction={post.permissions.discard ? commands.discardDraft(post.id) : undefined}
+        discard={post.permissions.discard ? { mutation: discardDraftMutation(post.id) } : undefined}
         header={
           <div>
             <h1 className="font-heading text-2xl font-semibold">{title}</h1>
@@ -49,7 +50,9 @@ export function EditPostScreen({ postId }: { postId: string }) {
         options={composeOptions}
         initial={post}
         unsaved={{ slot: post.id, version: String(post.revision) }}
-        cancelHref={draft ? ROUTES.news : newsPostPath(post.id)}
+        cancel={
+          draft ? linkOptions({ to: "/news" }) : linkOptions({ to: "/news/$postId", params: { postId: post.id } })
+        }
       />
     </ContentPage>
   )
