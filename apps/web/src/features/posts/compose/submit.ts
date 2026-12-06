@@ -7,7 +7,6 @@ import {
   saveDraft as saveDraftRequest,
   unpublishPost as unpublishPostRequest
 } from "@csk-hub/api-client"
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import {
   type PostFormInput,
   parsePostTargets,
@@ -16,12 +15,11 @@ import {
 } from "@csk-hub/shared/features/posts/compose/schemas"
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { useQueryClient } from "@tanstack/react-query"
+import { useNavigate } from "@tanstack/react-router"
 import { browserApiClient as client } from "@/core/api-client/browser"
 import { formText } from "@/core/api-client/form"
 import { type ApiResult, errorKind } from "@/core/api-client/result"
 import { useTranslations } from "@/core/i18n/translations"
-import { newsPostEditPath, newsPostPath } from "@/core/navigation/navigation-utils"
-import { useAppRouter } from "@/core/navigation/Routing"
 import { toast } from "@/shared/ui/base/toast"
 import { postsQueryKey } from "../queries"
 
@@ -194,7 +192,7 @@ function requestBody({ title, body, publisherGroupId, audienceAll, targets }: Po
  * opens the Post, a new Draft its editor, a recall or discard the feed.
  */
 export function usePostCommands() {
-  const router = useAppRouter()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const t = useTranslations("Posts")
   const refresh = () => queryClient.invalidateQueries({ queryKey: postsQueryKey })
@@ -210,7 +208,7 @@ export function usePostCommands() {
       createPostRequest({ client, body: { ...requestBody(content), publish } })
     )
     if ("state" in result) return result.state
-    await router.push(publish ? newsPostPath(result.saved.id) : newsPostEditPath(result.saved.id))
+    await navigate({ to: publish ? "/news/$postId" : "/news/$postId/edit", params: { postId: result.saved.id } })
     void refresh()
     return { status: "idle" }
   }
@@ -231,7 +229,7 @@ export function usePostCommands() {
       )
       if ("state" in result) return result.state
       if (publish) {
-        await router.push(newsPostPath(result.saved.id))
+        await navigate({ to: "/news/$postId", params: { postId: result.saved.id } })
         void refresh()
         return { status: "idle" }
       }
@@ -253,7 +251,7 @@ export function usePostCommands() {
         })
       )
       if ("state" in result) return result.state
-      await router.push(newsPostPath(result.saved.id))
+      await navigate({ to: "/news/$postId", params: { postId: result.saved.id } })
       void refresh()
       return { status: "idle" }
     }
@@ -274,7 +272,7 @@ export function usePostCommands() {
     }
     if (!result.response?.ok) return postCommandFailure(result, command)
     // Leave first: the Post's own page and editor stop loading once it is recalled or discarded.
-    await router.push(ROUTES.news)
+    await navigate({ to: "/news" })
     void refresh()
     if (result.data !== undefined) done(result.data)
     return { status: "idle" }

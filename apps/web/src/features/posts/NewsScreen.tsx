@@ -1,11 +1,8 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useSuspenseInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query"
-import { getRouteApi } from "@tanstack/react-router"
+import { getRouteApi, Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { newsPostEditPath, newsPostPath } from "@/core/navigation/navigation-utils"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { Link } from "@/core/navigation/Routing"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Badge } from "@/shared/ui/base/badge"
@@ -51,7 +48,8 @@ function OwnDrafts() {
         {drafts.map((draft) => (
           <li key={draft.id}>
             <Link
-              href={newsPostEditPath(draft.id)}
+              to="/news/$postId/edit"
+              params={{ postId: draft.id }}
               className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
             >
               <span className="font-medium break-words">
@@ -83,7 +81,7 @@ export function NewsScreen() {
     <ContentPage>
       <NewsHeader>
         {canPublish ? (
-          <Link href={ROUTES.newsCompose} className={buttonVariants()}>
+          <Link to="/news/new" className={buttonVariants()}>
             {t("writePost")}
           </Link>
         ) : null}
@@ -108,7 +106,7 @@ export function NewsScreen() {
         </div>
         <NewsSearchButton />
         {query ? (
-          <Link href={ROUTES.news} className={buttonVariants({ variant: "outline" })}>
+          <Link to="/news" className={buttonVariants({ variant: "outline" })}>
             {t("clearSearch")}
           </Link>
         ) : null}
@@ -129,7 +127,11 @@ export function NewsScreen() {
           {entries.map(({ entry, order }) => (
             <li key={entry.id}>
               <Reveal order={order}>
-                <Link href={newsPostPath(entry.id)} className="group block focus-visible:outline-none">
+                <Link
+                  to="/news/$postId"
+                  params={{ postId: entry.id }}
+                  className="group block focus-visible:outline-none"
+                >
                   <Card className="transition-colors group-hover:bg-muted/50 group-focus-visible:ring-2 group-focus-visible:ring-ring">
                     <CardHeader>
                       <CardTitle className={cn("text-lg break-words", entry.unread && "font-semibold")}>

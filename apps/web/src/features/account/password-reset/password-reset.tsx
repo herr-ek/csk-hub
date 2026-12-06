@@ -1,8 +1,8 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { getRouteApi, Link, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
+import { useSessionChanged } from "@/core/auth/session-sync"
 import { useTranslations } from "@/core/i18n/translations"
 import { getPostLoginPath, twoFactorPath } from "@/core/navigation/navigation-utils"
-import { Link, useAppRouter, useSearchParams } from "@/core/navigation/Routing"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { PasswordResetForm } from "./password-reset-form"
 import { PasswordResetRequestForm } from "./password-reset-request-form"
@@ -24,7 +24,7 @@ export function PasswordResetRequest() {
       </header>
       {isComplete ? (
         <div role="status">
-          <Link href={ROUTES.login} className="text-sm underline underline-offset-4">
+          <Link to="/login" className="text-sm underline underline-offset-4">
             {t("returnToSignIn")}
           </Link>
         </div>
@@ -35,13 +35,14 @@ export function PasswordResetRequest() {
   )
 }
 
+const resetPasswordRoute = getRouteApi("/_public/_sign-in/reset-password")
+
 export function PasswordReset() {
   const t = useTranslations("Public.passwordReset")
-  const router = useAppRouter()
-  const searchParams = useSearchParams()
-  const token = searchParams.get("token") ?? undefined
-  const email = searchParams.get("email") ?? ""
-  const invalidLink = searchParams.get("error") === "INVALID_TOKEN" || !token
+  const sessionChanged = useSessionChanged()
+  const navigate = useNavigate()
+  const { token, email = "", error } = resetPasswordRoute.useSearch()
+  const invalidLink = error === "INVALID_TOKEN" || !token
   const [freshRequested, setFreshRequested] = useState(false)
   const [resetCompleted, setResetCompleted] = useState(false)
 
@@ -68,12 +69,12 @@ export function PasswordReset() {
 
   function handleResetSuccess(completion: PasswordResetCompletion) {
     if ("signIn" in completion) {
-      void router.sessionChanged(getPostLoginPath(completion.signIn.role))
+      void sessionChanged(getPostLoginPath(completion.signIn.role))
       return
     }
 
     if ("requiresTwoFactor" in completion) {
-      router.replace(twoFactorPath(completion.methods))
+      void navigate({ href: twoFactorPath(completion.methods), replace: true })
       return
     }
 
@@ -92,7 +93,7 @@ export function PasswordReset() {
           </p>
         </header>
         <div role="status">
-          <Link href={ROUTES.login} className="text-sm underline underline-offset-4">
+          <Link to="/login" className="text-sm underline underline-offset-4">
             {t("returnToSignIn")}
           </Link>
         </div>

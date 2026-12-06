@@ -5,8 +5,10 @@ import { NotFoundScreen, PendingScreen, RouteError } from "./AppLayouts"
 import { routeTree } from "./routeTree.gen"
 
 /**
- * Query strings stay plain strings, as the pages and their bookmarks have always used them. A
- * repeated key, as in a signed OAuth request, becomes a list so that it survives the round trip.
+ * Query strings stay plain text instead of TanStack Router's JSON values, for two reasons. A signed
+ * OAuth request (`sig`, `exp`, repeated `ba_param`) must reach the API exactly as signed, and
+ * bookmarked addresses such as `?year=2025` keep their meaning. A repeated key becomes a list, so it
+ * survives the round trip. Each route's `validateSearch` turns the text into typed values.
  */
 export function parseSearch(search: string): Record<string, unknown> {
   const parsed: Record<string, string | string[]> = {}

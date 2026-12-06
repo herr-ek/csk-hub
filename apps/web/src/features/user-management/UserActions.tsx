@@ -2,8 +2,8 @@ import { app } from "@csk-hub/shared/core/config/app"
 import { ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { MoreHorizontalIcon } from "lucide-react"
 import { useState, useTransition } from "react"
+import { useRefreshReads } from "@/core/api-client/refresh"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppRouter } from "@/core/navigation/Routing"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -127,7 +127,7 @@ export function UserActions({
   const t = useTranslations("Members")
   const common = useTranslations("Common")
   const userActionConfig = getUserActionConfig(t, userName, email)
-  const router = useAppRouter()
+  const refreshReads = useRefreshReads()
   const [pending, startTransition] = useTransition()
   const [dialogAction, setDialogAction] = useState<UserAction | null>(null)
   const [deleteConfirmation, setDeleteConfirmation] = useState("")
@@ -156,7 +156,7 @@ export function UserActions({
       }
       closeDialog()
       toast.add({ type: "success", ...dialogCopy.success() })
-      await router.refresh()
+      await refreshReads()
     })
   }
 

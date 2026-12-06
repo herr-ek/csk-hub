@@ -1,9 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { newsPostEditPath } from "@/core/navigation/navigation-utils"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { Link } from "@/core/navigation/Routing"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { buttonVariants } from "@/shared/ui/base/button"
@@ -31,7 +30,8 @@ function PostControls({
     <div className="flex flex-wrap gap-2">
       {permissions.edit ? (
         <Link
-          href={newsPostEditPath(postId)} // `cn` settles the base border against the outline one, as `Button` does.
+          to="/news/$postId/edit"
+          params={{ postId: postId }} // `cn` settles the base border against the outline one, as `Button` does.
           className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
         >
           {t("editPost")}

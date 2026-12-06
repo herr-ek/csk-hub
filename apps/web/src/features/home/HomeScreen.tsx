@@ -1,8 +1,7 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { Link } from "@tanstack/react-router"
 import { useSession } from "@/core/auth/session"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { Link } from "@/core/navigation/Routing"
 import { ComingUpCard, NextEventCard } from "@/features/events"
 import { LatestPostsCard } from "@/features/posts"
 import { ContentPage } from "@/shared/layouts/content-page"
@@ -24,10 +23,10 @@ export function HomeScreen() {
         <LatestPostsCard />
       </div>
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-        <Link href={ROUTES.privacy} className="underline underline-offset-4">
+        <Link to="/privacy" className="underline underline-offset-4">
           {info("privacyTitle")}
         </Link>
-        <Link href={ROUTES.support} className="underline underline-offset-4">
+        <Link to="/support" className="underline underline-offset-4">
           {info("supportTitle")}
         </Link>
       </div>

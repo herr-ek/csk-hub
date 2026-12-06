@@ -1,11 +1,9 @@
 import type { MemberProfile, MemberProfileView } from "@csk-hub/api-client"
-import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-utils"
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { ArrowLeft, Award, MessageCircle, Music2, PencilLine, Settings, Users } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { Link } from "@/core/navigation/Routing"
 import { StartConversationDialog } from "@/features/messaging"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { Badge } from "@/shared/ui/base/badge"
@@ -25,10 +23,7 @@ export function MemberProfileScreen({ memberId }: { memberId: string }) {
   usePageTitle(profile.name)
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-8 sm:px-6">
-      <Link
-        href={ROUTES.members}
-        className="flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-      >
+      <Link to="/members" className="flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t("directoryTitle")}
       </Link>
@@ -74,19 +69,23 @@ function ProfileActions({ data: { profile, permissions, messageConversationId } 
   return (
     <div className="flex flex-wrap gap-2">
       {permissions.canEdit ? (
-        <Link href={ROUTES.accountEditProfile} className={buttonVariants()}>
+        <Link to="/me/edit" className={buttonVariants()}>
           <PencilLine className="size-4" aria-hidden="true" />
           {t("editProfile")}
         </Link>
       ) : null}
       {profile.isOwn ? (
-        <Link href={ROUTES.accountSettings} className={buttonVariants({ variant: "outline" })}>
+        <Link to="/me/settings" className={buttonVariants({ variant: "outline" })}>
           <Settings className="size-4" aria-hidden="true" />
           {t("settings")}
         </Link>
       ) : null}
       {permissions.canMessage && messageConversationId ? (
-        <Link href={conversationPath(messageConversationId)} className={buttonVariants()}>
+        <Link
+          to="/messages/$conversationId"
+          params={{ conversationId: messageConversationId }}
+          className={buttonVariants()}
+        >
           <MessageCircle className="size-4" aria-hidden="true" />
           {t("message")}
         </Link>

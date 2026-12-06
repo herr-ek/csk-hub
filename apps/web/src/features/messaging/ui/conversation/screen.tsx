@@ -1,12 +1,9 @@
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
-import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-utils"
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { ChevronLeftIcon } from "lucide-react"
 import { Fragment, useEffect, useRef } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { memberProfilePath } from "@/core/navigation/navigation-utils"
-import { Link } from "@/core/navigation/Routing"
 import { Message, MessageContent, MessageGroup } from "@/shared/ui/base/message"
 import {
   MessageScroller,
@@ -77,7 +74,7 @@ export function ConversationScreen({
     <section ref={screen} aria-labelledby="conversation-title" className={screenClass} data-full-screen="">
       <div className={topBarClass}>
         <Link
-          href={ROUTES.messages}
+          to="/messages"
           aria-label={t("backToInbox")}
           title={t("backToInbox")}
           className={cn(floatingClass, "flex size-10 items-center justify-center text-muted-foreground md:hidden")}
@@ -94,7 +91,8 @@ export function ConversationScreen({
           >
             {conversation.kind === "direct" && conversation.otherMemberProfileId ? (
               <Link
-                href={memberProfilePath(conversation.otherMemberProfileId)}
+                to="/members/$memberId"
+                params={{ memberId: conversation.otherMemberProfileId }}
                 className={cn(titlePillClass, "md:hover:underline")}
               >
                 {titleContent}
@@ -127,7 +125,9 @@ export function ConversationScreen({
               {conversation.nextBeforeSequence ? (
                 <Link
                   className="self-center text-sm underline"
-                  href={`${conversationPath(conversationId)}?before=${conversation.nextBeforeSequence}`}
+                  to="/messages/$conversationId"
+                  params={{ conversationId }}
+                  search={{ before: conversation.nextBeforeSequence }}
                 >
                   {t("loadOlder")}
                 </Link>

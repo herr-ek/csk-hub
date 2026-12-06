@@ -1,13 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { load, routeSearch } from "@/app/pages"
+import { load } from "@/app/pages"
 import { EventsScreen, EventsScreenSkeleton } from "@/features/events"
-import { eventListFilters, managedEventsQuery } from "@/features/events/queries"
+import { eventListFilters, eventListSearch, managedEventsQuery } from "@/features/events/queries"
 
 /** The Events the caller organises; the API answers with only those. */
 export const Route = createFileRoute("/_app/events/manage/")({
-  validateSearch: routeSearch,
+  validateSearch: eventListSearch,
   loaderDeps: ({ search }) => ({ filters: eventListFilters(search) }),
   loader: ({ context, location, deps: { filters } }) => load(context, location, managedEventsQuery(filters)),
   pendingComponent: EventsScreenSkeleton,
-  component: EventsScreen
+  component: EventsRoute
 })
+
+function EventsRoute() {
+  return <EventsScreen filters={eventListFilters(Route.useSearch())} />
+}

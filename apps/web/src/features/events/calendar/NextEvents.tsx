@@ -1,9 +1,7 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { addDays, stockholmDate } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { eventPath } from "@/core/navigation/navigation-utils"
-import { Link } from "@/core/navigation/Routing"
 import { OverviewCard, OverviewList, overviewLinkClassName, overviewRowClassName } from "@/shared/layouts/overview-card"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { cn } from "@/shared/utils"
@@ -29,7 +27,7 @@ export function NextEventCard({ className }: { className?: string }) {
       <OverviewCard
         title={t("title")}
         action={
-          <Link href={ROUTES.events} className={overviewLinkClassName}>
+          <Link to="/events" className={overviewLinkClassName}>
             {t("seeAll")}
           </Link>
         }
@@ -51,7 +49,11 @@ export function NextEventCard({ className }: { className?: string }) {
   return (
     <Card size="sm" className={cn("bg-primary/5", className)}>
       <CardContent>
-        <Link href={eventPath(next.id)} className={cn(overviewRowClassName, "-m-2 flex-col gap-1")}>
+        <Link
+          to="/events/$eventId"
+          params={{ eventId: next.id }}
+          className={cn(overviewRowClassName, "-m-2 flex-col gap-1")}
+        >
           <span className="text-xs font-semibold tracking-wide text-primary uppercase">
             {t("nextUpWhen", { when })}
           </span>
@@ -89,7 +91,7 @@ export function ComingUpCard() {
     <OverviewCard
       title={t("comingUp")}
       action={
-        <Link href={ROUTES.events} className={overviewLinkClassName}>
+        <Link to="/events" className={overviewLinkClassName}>
           {t("seeAll")}
         </Link>
       }
@@ -117,7 +119,7 @@ function ComingUpRow({ event, today }: { event: UpcomingEvent; today: boolean })
   const day = today ? t("today") : format.dateTime(event.startsAt, { weekday: "short", day: "numeric", month: "short" })
 
   return (
-    <Link href={eventPath(event.id)} className={overviewRowClassName}>
+    <Link to="/events/$eventId" params={{ eventId: event.id }} className={overviewRowClassName}>
       <time
         dateTime={event.startsAt.toISOString()}
         className="flex w-20 shrink-0 flex-col text-sm tabular-nums text-muted-foreground"

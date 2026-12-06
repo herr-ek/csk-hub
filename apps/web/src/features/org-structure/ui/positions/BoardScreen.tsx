@@ -1,12 +1,11 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { COMMITTEE_TYPES, groupTypeKey } from "@csk-hub/shared/core/org-structure"
 import { isVacant, slotsGranting, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { Link, useSearchParams } from "@/core/navigation/Routing"
-import { committeePath } from "@/features/org-structure/ui/command-state"
+import { boardLink, committeeLink } from "@/features/org-structure/ui/command-state"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { boardRosterQuery } from "../../queries"
@@ -15,8 +14,7 @@ import { PeopleProvider } from "../PeopleContext"
 import { YearBanner, YearStepper } from "../YearStepper"
 import { SlotRow } from "./SlotRow"
 
-export function BoardScreen() {
-  const year = useSearchParams().get("year") ?? undefined
+export function BoardScreen({ year }: { year: string | undefined }) {
   const { data } = useSuspenseQuery(boardRosterQuery(year))
   const t = useTranslations("OrgAdmin")
   const types = useTranslations("Groups.types")
@@ -37,12 +35,7 @@ export function BoardScreen() {
           </div>
           <div className="flex items-center gap-2">
             {groupId ? <HistoryLink groupId={groupId} /> : null}
-            <YearStepper
-              year={data.year}
-              years={years}
-              today={today}
-              href={(target) => `${ROUTES.adminBoard}?year=${target}`}
-            />
+            <YearStepper year={data.year} years={years} today={today} link={boardLink} />
           </div>
         </div>
         <YearBanner year={data.year} today={today} setUp={setUp} />
@@ -55,7 +48,7 @@ export function BoardScreen() {
                   <SlotRow slot={slot} helpers={helpers[slot.key]} />
                   {committee ? (
                     <Link
-                      href={committeePath(committee, data.year)}
+                      {...committeeLink(committee, data.year)}
                       className="self-start text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
                     >
                       {t("board.alsoIn", { committee: types(groupTypeKey(committee)) })}

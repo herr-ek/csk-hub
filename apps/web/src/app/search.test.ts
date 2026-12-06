@@ -1,16 +1,78 @@
-import { describe, expect, test } from "bun:test"
-import { parseSearch, stringifySearch } from "./AppRouter"
+import { afterAll, beforeAll, expect, test } from "bun:test"
+import { QueryClient } from "@tanstack/react-query"
+import { createMemoryHistory } from "@tanstack/react-router"
+import { registerDom } from "@test/dom"
+import { sessionQuery } from "@/core/auth/session"
+import { createAppRouter, parseSearch, stringifySearch } from "./AppRouter"
 
-describe("the router's query strings", () => {
-  test("keep plain string values, as bookmarks carry them", () => {
-    expect(parseSearch("?q=tenor&page=2")).toEqual({ q: "tenor", page: "2" })
-    expect(stringifySearch({ q: "tenor", page: 2, empty: undefined })).toBe("?q=tenor&page=2")
+// The router runs as in the browser. No API answers: a page that loads data shows its error.
+registerDom()
+const fetch = globalThis.fetch
+beforeAll(() => {
+  globalThis.fetch = (() => Promise.reject(new TypeError("No API in this test"))) as unknown as typeof fetch
+})
+afterAll(() => {
+  globalThis.fetch = fetch
+})
+
+function appRouter(path = "/", session: { user: { id: string; role: string } } | null = null) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  queryClient.setQueryData(sessionQuery.queryKey, session as never)
+  return createAppRouter(queryClient, () => {}, createMemoryHistory({ initialEntries: [path] }))
+}
+
+test("links build the addresses the pages have always used", () => {
+  const router = appRouter()
+  expect(router.buildLocation({ to: "/admin/committees", search: { committee: "Board", year: 2025 } }).href).toBe(
+    "/admin/committees?committee=Board&year=2025"
+  )
+  expect(router.buildLocation({ to: "/members", search: { query: "Ada Lovelace", page: 2 } }).href).toBe(
+    "/members?query=Ada+Lovelace&page=2"
+  )
+  expect(router.buildLocation({ to: "/events/manage", search: { when: "past", status: "Draft" } }).href).toBe(
+    "/events/manage?when=past&status=Draft"
+  )
+  expect(
+    router.buildLocation({
+      to: "/messages/$conversationId",
+      params: { conversationId: "c-1" },
+      search: { before: 42 }
+    }).href
+  ).toBe("/messages/c-1?before=42")
+  expect(router.buildLocation({ to: "/news", search: { query: undefined } }).href).toBe("/news")
+})
+
+test("query strings stay plain text, so a signed OAuth request survives the round trip", () => {
+  const signed = "client_id=app&exp=1700000000&sig=abc%2B%2F%3D&ba_param=client_id&ba_param=exp&returnTo=%2Fnews"
+  expect(stringifySearch(parseSearch(`?${signed}`))).toBe(
+    "?client_id=app&exp=1700000000&sig=abc%2B%2F%3D&ba_param=client_id&ba_param=exp&returnTo=%2Fnews"
+  )
+  expect(parseSearch("?year=2025&ok=true")).toEqual({ year: "2025", ok: "true" })
+})
+
+/** The search the page at `path` reads, and where the router settled. */
+async function open(path: string, session: { user: { id: string; role: string } } | null) {
+  const router = appRouter(path, session)
+  await router.load()
+  return { href: router.state.location.href, search: router.state.matches.at(-1)?.search }
+}
+
+test("a page reads its search as typed values and ignores malformed ones", async () => {
+  const member = { user: { id: "user-1", role: "user" } }
+  expect(await open("/members?query=Ada&page=two", member)).toMatchObject({
+    href: "/members?query=Ada&page=two",
+    search: { query: "Ada", page: undefined }
   })
-
-  test("keep every value of a repeated key, as a signed OAuth request repeats them", () => {
-    const search = "?ba_param=client_id&ba_param=scope&sig=abc"
-
-    expect(parseSearch(search)).toEqual({ ba_param: ["client_id", "scope"], sig: "abc" })
-    expect(stringifySearch(parseSearch(search))).toBe(search)
+  expect((await open("/events/manage?when=past&status=Unknown", member)).search).toMatchObject({
+    when: "past",
+    status: undefined
+  })
+  expect((await open("/messages/9d5c7a3e-0a51-4a0e-9b2b-4f7c8a2e1f10?before=12", member)).search).toMatchObject({
+    before: 12
+  })
+  // A signed OAuth request's own parameters pass through untouched beside the page's typed ones.
+  expect(await open("/login?returnTo=%2Fnews&returnTo=%2Fevents&sig=signed", null)).toMatchObject({
+    href: "/login?returnTo=%2Fnews&returnTo=%2Fevents&sig=signed",
+    search: { returnTo: "/news", sig: "signed" }
   })
 })

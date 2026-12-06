@@ -8,7 +8,7 @@ const root = join(import.meta.dir, "../..")
 
 /**
  * The route tree is generated from `routes/` by the Vite plugin and committed, as the API client
- * is. Run `bun run --cwd apps/web build` (or the dev server) after changing a route file.
+ * is. Run `bun run --cwd apps/web routes` (`typecheck` runs it too) after changing a route file.
  */
 test("the committed route tree matches the route files", async () => {
   const writes: string[] = []

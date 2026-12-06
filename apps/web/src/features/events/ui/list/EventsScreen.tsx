@@ -1,25 +1,22 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { addDays, byPresentValue, stockholmDate, stockholmInstant } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { CalendarPlus, CalendarRange, ListChecks, MapPin } from "lucide-react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { usePageTitle } from "@/core/navigation/page-title"
-import { Link, useSearchParams } from "@/core/navigation/Routing"
-import { eventManagementPath } from "@/features/events/ui/command-state"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { Badge } from "@/shared/ui/base/badge"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Card } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
-import { eventListFilters, type ManagedEvent, managedEventsQuery } from "../../queries"
+import { type EventListFilters, type ManagedEvent, managedEventsQuery } from "../../queries"
 import { StatusBadge } from "../StatusBadge"
 import { EventFilters } from "./EventFilters"
 
 /** The Events the viewer may manage, filtered by the address. Also the Admin pages' list. */
-export function EventsScreen() {
-  const filters = eventListFilters(Object.fromEntries(useSearchParams()))
+export function EventsScreen({ filters }: { filters: EventListFilters }) {
   const {
     data: { items, permissions }
   } = useSuspenseQuery(managedEventsQuery(filters))
@@ -61,25 +58,25 @@ function EventsHeader({
         </div>
         <div className="flex flex-wrap gap-2">
           {permissions.scheduleRehearsals ? (
-            <Link href={ROUTES.eventsRehearsals} className={buttonVariants({ variant: "outline" })}>
+            <Link to="/events/manage/rehearsals" className={buttonVariants({ variant: "outline" })}>
               <CalendarRange aria-hidden="true" />
               {t("list.rehearsalSchedule")}
             </Link>
           ) : null}
           {permissions.administer ? (
-            <Link href={ROUTES.adminEventLocations} className={buttonVariants({ variant: "outline" })}>
+            <Link to="/admin/events/locations" className={buttonVariants({ variant: "outline" })}>
               <MapPin aria-hidden="true" />
               {t("list.locations")}
             </Link>
           ) : null}
           {permissions.administer ? (
-            <Link href={ROUTES.adminAbsenceReasons} className={buttonVariants({ variant: "outline" })}>
+            <Link to="/admin/events/absence-reasons" className={buttonVariants({ variant: "outline" })}>
               <ListChecks aria-hidden="true" />
               {t("list.absenceReasons")}
             </Link>
           ) : null}
           {permissions.create ? (
-            <Link href={ROUTES.eventsNew} className={buttonVariants()}>
+            <Link to="/events/manage/new" className={buttonVariants()}>
               <CalendarPlus aria-hidden="true" />
               {t("list.new")}
             </Link>
@@ -117,7 +114,8 @@ function EventRow({ row }: { row: ManagedEvent }) {
 
   return (
     <Link
-      href={eventManagementPath(row.id)}
+      to="/events/manage/$eventId"
+      params={{ eventId: row.id }}
       className="flex flex-col gap-1 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">

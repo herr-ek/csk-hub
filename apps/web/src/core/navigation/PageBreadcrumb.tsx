@@ -1,4 +1,5 @@
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { Link } from "@tanstack/react-router"
 import { Fragment, type ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import {
@@ -9,7 +10,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator
 } from "@/shared/ui/base/breadcrumb"
-import { Link } from "./Routing"
 import { type MenuRouteId, routeTrail } from "./route-hierarchy"
 
 export interface PageBreadcrumbProps {
@@ -32,7 +32,7 @@ export function PageBreadcrumb({ route, current }: PageBreadcrumbProps) {
         {links.map((id) => (
           <Fragment key={id}>
             <BreadcrumbItem className="shrink-0">
-              <BreadcrumbLink render={<Link href={ROUTES[id]} />}>{t(`routes.${id}`)}</BreadcrumbLink>
+              <BreadcrumbLink render={<Link to={ROUTES[id]} />}>{t(`routes.${id}`)}</BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
           </Fragment>

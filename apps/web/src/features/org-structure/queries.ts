@@ -9,8 +9,10 @@ import {
   getGroupHistory
 } from "@csk-hub/api-client"
 import { queryOptions } from "@tanstack/react-query"
+import { z } from "zod"
 import { browserApiClient as client } from "@/core/api-client/browser"
 import { read } from "@/core/api-client/result"
+import { firstSearchParam, searchParam } from "@/core/navigation/search"
 
 /** Every organisation read, so a change to the organisation refreshes them together. */
 export const organisationQueryKey = ["organisation"] as const
@@ -66,7 +68,8 @@ export function groupHistoryQuery(groupId: string) {
   })
 }
 
-/** The `?year=` of a year-by-year page. */
-export function yearSearch(search: Record<string, string | string[] | undefined>) {
-  return typeof search.year === "string" ? search.year : undefined
-}
+/** A year-by-year page's address: `?year=` names the organisation year shown; the API settles what it means. */
+export const yearSearch = z.object({ year: searchParam(z.union([z.string(), z.int().transform(String)])) })
+
+/** The committees page's address: a year, and `?committee=`, a Group type or an Other Group's ID. */
+export const committeesSearch = z.object({ committee: firstSearchParam(z.string()), ...yearSearch.shape })
