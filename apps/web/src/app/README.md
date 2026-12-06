@@ -8,15 +8,38 @@ them.
 | File | Holds |
 | --- | --- |
 | `main.tsx` | Start-up: locale, query client, router, theme, service worker. |
-| `AppRouter.tsx` | Route tree assembly, the "Page not found" catch-all, and session recovery. |
-| `pages.ts` | Shared loader helpers `load`, `requireCapability`, `requireUuid`. |
-| `routes/<area>.ts` | Each area's typed routes and lazy screen bindings. |
-| `AppLayouts.tsx` | Root and layout routes, session and access guards, and error screens. |
+| `AppRouter.tsx` | The router: preloading, pending and error defaults, query strings, and session recovery. |
+| `routes/` | One file per page and layout, in TanStack Router's file-based routing. |
+| `routeTree.gen.ts` | The route tree, generated from `routes/`. Do not edit it. |
+| `pages.ts` | Shared loader helpers `load`, `requireCapability`, `parseUuid`, `routeSearch`. |
+| `AppLayouts.tsx` | The shell and public layouts, and the error, not-found and pending screens. |
 | `query-client.ts` | Cache defaults, session-scoped reads, and 401 detection. |
 | `screens/` | Public screens the shell owns itself. |
 
 Run it with `bun run dev` (web on 3000, API on 3101). Vite proxies `/api` and `/.well-known`.
 `bun run --cwd apps/web build` builds `dist/` without the API.
+
+## Routes
+
+The routes live in `routes/` (the paths are in `apps/web/tsr.config.json`). The Vite plugin
+regenerates `routeTree.gen.ts` whenever the dev server or a build runs; commit it with the route
+files. `route-tree.test.ts` fails when it is out of date. A file's path is its URL, and a name
+starting with `_` adds a layout without a URL segment:
+
+| Route | Holds |
+| --- | --- |
+| `__root.tsx` | The locale-prefix redirect and the session, for every route. |
+| `_app.tsx` | The signed-in shell. Signed-out callers go to sign-in. |
+| `_app/<area>/…` | Signed-in pages, such as `_app/news/$postId/index.tsx` for `/news/<id>`. |
+| `_app/$.tsx` | "Page not found" for a path no page claims, inside the shell. |
+| `_app/admin/route.tsx` | Administration: "No access" for a non-Admin, inside the shell. |
+| `_app/admin/events/route.tsx` | Events administration, for Admins who may administer Events. |
+| `_public.tsx` | The public layout, for sign-in, recovery and information pages. |
+| `_public/_sign-in.tsx` | Sign-in pages. Signed-in callers go to their landing page. |
+
+A folder's `index.tsx` is the page at the folder's path. Use a folder with `index.tsx` instead of
+a file when a page has pages below it (`news/$postId/index.tsx` beside `news/$postId/edit.tsx`):
+a file named like a folder becomes that folder's layout.
 
 ## Session and access
 
@@ -28,16 +51,24 @@ Call `reauthenticate()` after a 401 you handle yourself. An account-status event
 session. When a reload finds a different identity or role, the app clears the old reads and rechecks
 the current route. A background refresh that confirms 403 or 404 discards cached data for that read.
 
-The router applies `core/auth/route-access.ts` before any page loads:
+Layout routes guard their pages in `beforeLoad`, before any page loads. The root route puts the
+session in the router context, so every `beforeLoad` and `loader` reads it as `context.session`:
 
-- a signed-out caller of a protected page goes to `/login?returnTo=<the page>`;
-- a signed-in caller of a sign-in page (login, two-factor, forgot password, activation failed)
-  goes to their landing page;
-- an administration path (`/admin/...`) for a non-Admin renders "No access" inside the shell;
-- a path no page claims renders "Page not found" inside the shell.
+- a signed-out caller of a signed-in page, or of a path no page claims, goes to
+  `/login?returnTo=<the page>` (`_app.tsx`; `_public/activate.tsx` does the same);
+- a signed-in caller of a sign-in page goes to their landing page (`_public/_sign-in.tsx`),
+  unless the page carries a signed OAuth request (`sig`) or a password-reset `token`;
+- an administration path (`/admin/...`) for a non-Admin renders "No access" inside the shell
+  (`_app/admin/route.tsx`);
+- a path no page claims renders "Page not found" inside the shell (`_app/$.tsx`).
+
+`route-guards.test.ts` opens the real route tree with a signed-out, member or Admin session.
 
 These guards only shape navigation. The API checks authority again on every operation, and a 403
-or 404 from a page's loader renders "Page not found", so a refused resource looks missing.
+or 404 from a page's loader renders "Page not found", so a refused resource looks missing. A
+`notFound()` renders in place of the nearest route with a `notFoundComponent` (only
+`_app/admin/route.tsx` has one), else in place of the route that threw it; either way inside
+its layout.
 
 ## Data and instant navigation
 
@@ -55,22 +86,27 @@ the upcoming Events read and the unfiltered News feed when available.
 
 1. **Queries.** Put the page's query options in the feature's `queries.ts`, for example
    `features/members/queries.ts`, reading through `read(...)` from `core/api-client/result` and
-   the generated client with `browserApiClient`. Keep them out of screen modules: the router
-   imports queries statically and screens lazily, and the architecture test allows importing a
+   the generated client with `browserApiClient`. Route files import them from there, so that the
+   screens stay in the chunk the router loads on demand; the architecture test allows importing a
    feature's `queries` module from outside it.
 2. **Screen.** Export the screen (and optionally a skeleton for its first load) from the feature's
-   `index.ts`. Read the data with `useSuspenseQuery(sameQuery)`. Pass required path parameters
-   from the route's typed `useParams()` hook into the screen as props. Set the tab title with
-   `usePageTitle`. Start the main column with `PageBreadcrumb` for pages in the menu hierarchy.
-3. **Route.** Use TanStack Router's `createRoute` in the appropriate `routes/<area>.ts` file.
-   Use `withLazyScreen` with a dynamic import so the feature loads on demand.
-   See [the member routes](routes/members.ts) for a screen with a path parameter.
-   Use `loaderDeps` for search parameters that affect a query. `load` puts the
-   queries in the cache, redirects on a 401 and renders the in-shell “Page not found” state on
-   a 403 or 404. For a paged collection, pass `infiniteQueryOptions` so `load`
-   loads its first page. Gate a page on a capability with
-   `requireCapability` before loading it, and validate UUID IDs with `requireUuid` after that gate,
-   so outsiders get the same answer for any ID. User IDs are Better Auth's own, not UUIDs.
+   `index.ts`. Read the data with `useSuspenseQuery(sameQuery)`. Take required path parameters as
+   props. Set the tab title with `usePageTitle`. Start the main column with `PageBreadcrumb` for
+   pages in the menu hierarchy.
+3. **Route.** Add a file under `routes/` whose path is the page's URL, such as
+   `routes/_app/news/$postId/index.tsx`, and run the dev server to add it to `routeTree.gen.ts`.
+   Export `Route = createFileRoute(...)` with the `loader`, the screen as `component` and its
+   skeleton as `pendingComponent`. The Vite plugin splits the screen and skeleton into a chunk of
+   their own, loaded on demand. For a path parameter, read `Route.useParams()` in a small component
+   in the route file and pass it to the screen; see [a Post's page](routes/_app/news/$postId/index.tsx).
+   Use `loaderDeps` for search parameters that affect a query, with `validateSearch: routeSearch`
+   to keep them as parsed. `load` puts the queries in the cache, redirects on a 401 and renders
+   the in-shell "Page not found" state on a 403 or 404. For a paged collection, pass
+   `infiniteQueryOptions` so `load` loads its first page. Gate a page on a capability with
+   `requireCapability` before loading it (in a layout's `beforeLoad` for a group of pages), and
+   validate UUID IDs with `params: { parse }` and `parseUuid`. Guards run before the parsed
+   parameters are checked, so outsiders get the same answer for any ID. User IDs are Better
+   Auth's own, not UUIDs.
 4. **Unread badge**, if the page has one: return the count from `useUnreadSources` in
    `AppLayouts.tsx` under the destination's ID.
 5. **Journey.** Add a happy path and an invalid, expired or denied path to `e2e/` (see

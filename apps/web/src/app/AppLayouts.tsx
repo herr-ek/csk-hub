@@ -1,20 +1,10 @@
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { useQuery, useQueryErrorResetBoundary } from "@tanstack/react-query"
-import {
-  createRootRouteWithContext,
-  createRoute,
-  type ErrorComponentProps,
-  type NotFoundRouteProps,
-  notFound,
-  Outlet,
-  redirect,
-  useRouter
-} from "@tanstack/react-router"
+import { type ErrorComponentProps, type NotFoundRouteProps, notFound, Outlet, useRouter } from "@tanstack/react-router"
 import { useEffect } from "react"
 import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { isUnavailable } from "@/core/api-client/result"
-import { canonicalPathname, getRouteAccessDecision } from "@/core/auth/route-access"
-import { sessionQuery, sessionScope, useSession } from "@/core/auth/session"
+import { sessionScope, useSession } from "@/core/auth/session"
 import { useLocaleControl } from "@/core/i18n/I18nProvider"
 import { saveLocalePreference } from "@/core/i18n/locale-preference"
 import { LocaleSwitcher } from "@/core/i18n/locale-switcher"
@@ -32,7 +22,6 @@ import { CenteredPage } from "@/shared/layouts/centered-page"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Spinner } from "@/shared/ui/base/spinner"
-import type { RouterContext } from "./pages"
 
 /** Starts a browser without a locale choice in the member's saved locale, once it is known. */
 function SavedLocale() {
@@ -157,7 +146,12 @@ export function PendingScreen() {
  */
 const FORBIDDEN = { forbidden: true } as const
 
-function MissingOrForbidden({ data }: NotFoundRouteProps) {
+export function forbidden() {
+  return notFound({ data: FORBIDDEN })
+}
+
+/** The not-found boundary of a guarded area: a refused role sees "No access", anything else "Page not found". */
+export function MissingOrForbidden({ data }: NotFoundRouteProps) {
   return data === FORBIDDEN ? <ForbiddenScreen /> : <NotFoundScreen />
 }
 
@@ -175,39 +169,3 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
     />
   )
 }
-
-export const rootRoute = createRootRouteWithContext<RouterContext>()({
-  beforeLoad: async ({ context, location }) => {
-    const pathname = canonicalPathname(location.pathname)
-    if (pathname !== location.pathname) {
-      const suffix = location.href.match(/[?#].*$/)?.[0] ?? ""
-      throw redirect({ href: pathname + suffix, replace: true })
-    }
-    const session = await context.queryClient.ensureQueryData(sessionQuery)
-    const access = await getRouteAccessDecision(pathname, session, location.href)
-    if (access.kind === "redirect") throw redirect({ href: access.location })
-    return { access }
-  },
-  notFoundComponent: NotFoundScreen,
-  errorComponent: RouteError
-})
-
-export const appLayout = createRoute({ getParentRoute: () => rootRoute, id: "app", component: AppLayout })
-export const publicLayout = createRoute({ getParentRoute: () => rootRoute, id: "public", component: PublicLayout })
-
-/**
- * The signed-in pages, below the shell so that a refused page still shows the navigation. Every
- * path no page claims lands here too and renders "Page not found".
- */
-export const appPages = createRoute({
-  getParentRoute: () => appLayout,
-  id: "pages",
-  beforeLoad: ({ context }) => {
-    if (context.access.kind === "forbidden") throw notFound({ data: FORBIDDEN })
-  },
-  // A refused role, and a page's loader answering 403 or 404 with notFound(), render here, inside the shell.
-  notFoundComponent: MissingOrForbidden,
-  errorComponent: RouteError
-})
-
-export type SignedInRoute = typeof appPages

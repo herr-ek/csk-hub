@@ -21,7 +21,7 @@ import { PostTime } from "./PostTime"
 import { PostByline } from "./post-byline"
 import { newsFeedQuery, ownDraftsQuery } from "./queries"
 
-const newsRoute = getRouteApi("/app/pages/news")
+const newsRoute = getRouteApi("/_app/news/")
 
 function NewsHeader({ children }: { children?: ReactNode }) {
   const t = useTranslations("Posts")
