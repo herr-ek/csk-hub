@@ -2,9 +2,9 @@ import { SHORT_TEXT_MAX_LENGTH, URL_MAX_LENGTH } from "@csk-hub/shared/features/
 import { useTranslations } from "@/core/i18n/translations"
 import { InputField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
+import { archiveLocationMutation, createLocationMutation, updateLocationMutation } from "../../mutations"
 import type { LocationRow } from "../../queries"
 import { EventCommandDialog } from "../EventCommandDialog"
-import { useArchiveLocation, useCreateLocation, useUpdateLocation } from "../event-commands"
 
 function LocationFields({ location }: { location?: LocationRow }) {
   const t = useTranslations("Events.locations")
@@ -41,7 +41,7 @@ export function CreateLocationDialog() {
     <EventCommandDialog
       trigger={<Button type="button">{t("create")}</Button>}
       title={t("create")}
-      action={useCreateLocation()}
+      mutation={createLocationMutation}
       submitLabel={t("create")}
       successMessage={t("saved")}
     >
@@ -61,7 +61,7 @@ export function EditLocationDialog({ location }: { location: LocationRow }) {
       }
       title={t("editTitle", { name: location.name })}
       description={location.eventCount > 0 ? t("editAffectsEvents", { count: location.eventCount }) : undefined}
-      action={useUpdateLocation()}
+      mutation={updateLocationMutation}
       submitLabel={t("save")}
       successMessage={t("saved")}
     >
@@ -82,7 +82,7 @@ export function ArchiveLocationDialog({ location }: { location: LocationRow }) {
       }
       title={t("archiveTitle", { name: location.name })}
       description={t("archiveExplanation")}
-      action={useArchiveLocation()}
+      mutation={archiveLocationMutation}
       submitLabel={t("archive")}
       successMessage={t("archived")}
       destructive

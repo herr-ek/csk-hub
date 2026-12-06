@@ -21,6 +21,11 @@ export function createQueryClient() {
         // A refused or missing resource will not change on retry; a network blip may.
         retry: (failures, error) =>
           failures < 2 && !(error instanceof ApiRequestError && error.status >= 400 && error.status < 500)
+      },
+      mutations: {
+        // Send a write at once, even offline, so it fails where the User can retry it. The default
+        // pauses it and sends it on reconnect, after the User may have moved on.
+        networkMode: "always"
       }
     }
   })

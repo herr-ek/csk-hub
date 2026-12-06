@@ -12,7 +12,7 @@ import { useTranslations } from "@/core/i18n/translations"
 import { DateField, SelectField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
 import { useGroupLabel } from "../../group-label"
-import { sendCorrectTenure, sendRecordTenure, useOrganisationAction } from "../commands"
+import { correctTenureMutation, recordTenureMutation } from "../../mutations"
 import { GroupCommandDialog } from "../group-command-dialog"
 import { usePeople } from "../PeopleContext"
 import { PersonPicker } from "../PersonPicker"
@@ -25,7 +25,6 @@ function isAnnual(code: PositionCode) {
 
 export function RecordTenureDialog({ history }: { history: GroupHistory }) {
   const t = useTranslations("OrgAdmin.history")
-  const action = useOrganisationAction(sendRecordTenure)
   return (
     <GroupCommandDialog
       trigger={
@@ -35,7 +34,7 @@ export function RecordTenureDialog({ history }: { history: GroupHistory }) {
       }
       title={t("recordHolder")}
       description={t("recordDescription")}
-      action={action}
+      mutation={recordTenureMutation}
       submitLabel={t("record")}
     >
       <RecordFields history={history} />
@@ -68,7 +67,6 @@ function RecordFields({ history }: { history: GroupHistory }) {
 
 export function CorrectTenureDialog({ history, tenure }: { history: GroupHistory; tenure: Tenure }) {
   const t = useTranslations("OrgAdmin.history")
-  const action = useOrganisationAction(sendCorrectTenure)
   return (
     <GroupCommandDialog
       trigger={
@@ -78,7 +76,7 @@ export function CorrectTenureDialog({ history, tenure }: { history: GroupHistory
       }
       title={t("correctFor", { name: tenure.name })}
       description={t("correctDescription")}
-      action={action}
+      mutation={correctTenureMutation}
       submitLabel={t("save")}
     >
       <input type="hidden" name="appointmentId" value={tenure.id} />

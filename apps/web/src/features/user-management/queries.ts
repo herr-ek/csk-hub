@@ -1,10 +1,16 @@
-import { listUsers } from "@csk-hub/api-client"
+import { type AdministeredUser, listUsers, findExistingUserEmails as lookupEmails } from "@csk-hub/api-client"
 import { queryOptions } from "@tanstack/react-query"
 import { read } from "@/core/api-client/result"
-import type { UserListItem } from "./UserList"
+
+export type UserListItem = Omit<AdministeredUser, "createdAt"> & { createdAt: Date }
 
 export const usersQuery = queryOptions({
   queryKey: ["users"],
   queryFn: async (): Promise<UserListItem[]> =>
     (await read(listUsers())).items.map((item) => ({ ...item, createdAt: new Date(item.createdAt) }))
 })
+
+/** Which of the emails already belong to a user, for an import's preview. */
+export async function findExistingUserEmails(emails: string[]) {
+  return (await read(lookupEmails({ body: { emails } }))).emails
+}

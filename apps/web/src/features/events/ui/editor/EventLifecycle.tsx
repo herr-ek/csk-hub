@@ -3,9 +3,9 @@ import { useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
+import { changeEventStatusMutation, deleteEventMutation } from "../../mutations"
 import type { EventEditor } from "../../queries"
 import { EventCommandDialog } from "../EventCommandDialog"
-import { useChangeEventStatus, useDeleteEvent } from "../event-commands"
 
 const STATUS_CHANGE: Record<EventStatus, Partial<Record<EventStatus, "publish" | "cancel" | "reinstate">>> = {
   Draft: { Published: "publish" },
@@ -26,9 +26,6 @@ export function EventLifecycle({
 }) {
   const t = useTranslations("Events.lifecycle")
   const navigate = useNavigate()
-  const changeStatus = useChangeEventStatus()
-  // Leaves the deleted Event's page for the list.
-  const deleteEvent = useDeleteEvent(() => navigate({ to: "/events/manage" }))
   const recorded = impact.responses + impact.registrations + impact.attendance
 
   return (
@@ -51,7 +48,7 @@ export function EventLifecycle({
               }
               title={t(`${change}Title`, { title })}
               description={t(`${change}Explanation`)}
-              action={changeStatus}
+              mutation={changeEventStatusMutation}
               submitLabel={t(change)}
               successMessage={t(`${change}Done`)}
               destructive={change === "cancel"}
@@ -76,7 +73,9 @@ export function EventLifecycle({
               </span>
             </>
           }
-          action={deleteEvent}
+          mutation={deleteEventMutation}
+          // Leaves the deleted Event's page for the list.
+          onSuccess={() => void navigate({ to: "/events/manage" })}
           submitLabel={t("delete")}
           successMessage={t("deleteDone")}
           destructive

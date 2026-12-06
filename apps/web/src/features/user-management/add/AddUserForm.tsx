@@ -1,50 +1,41 @@
-import { useActionState, useEffect, useRef } from "react"
-import { useRefreshReads } from "@/core/api-client/refresh"
+import { useMutation } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
 import { InputField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
 import { DialogClose } from "@/shared/ui/base/dialog"
 import { FieldError, FieldGroup } from "@/shared/ui/base/field"
 import { toast } from "@/shared/ui/base/toast"
-import { type AddUserState, addUser } from "../user-commands"
+import { addUserMutation } from "../mutations"
 
 export function AddUserForm() {
   const t = useTranslations("Members")
   const common = useTranslations("Common")
-  const [state, action, pending] = useActionState<AddUserState, FormData>(addUser, { status: "idle" })
-  const formRef = useRef<HTMLFormElement>(null)
-  const refreshReads = useRefreshReads()
+  const addUser = useMutation(addUserMutation)
 
-  useEffect(() => {
-    if (state.status === "success" || state.status === "email-failed") {
-      formRef.current?.reset()
-      refreshReads()
-      if (state.status === "success") {
-        toast.add({
-          type: "success",
-          title: t("inviteSent"),
-          description: t("inviteSentDescription", { email: state.email })
-        })
-      } else {
-        toast.add({
-          type: "warning",
-          title: t("inviteNotSent"),
-          description: t("inviteNotSentDescription", { email: state.email })
-        })
-      }
-    }
-  }, [state, t, refreshReads])
+  // Settles with the mutation, so React resets the fields afterwards, as for any form action.
+  async function submit(formData: FormData) {
+    await addUser
+      .mutateAsync(formData, {
+        onSuccess: ({ delivery, email }) =>
+          toast.add(
+            delivery === "sent"
+              ? { type: "success", title: t("inviteSent"), description: t("inviteSentDescription", { email }) }
+              : { type: "warning", title: t("inviteNotSent"), description: t("inviteNotSentDescription", { email }) }
+          )
+      })
+      .catch(() => undefined)
+  }
 
   return (
-    <form ref={formRef} action={action} className="space-y-6">
+    <form action={submit} className="space-y-6">
       <FieldGroup>
         <InputField label={common("name")} name="name" type="text" autoComplete="name" required />
         <InputField label={common("email")} name="email" type="email" autoComplete="email" required />
-        <FieldError>{state.status === "error" ? t(`addErrors.${state.kind}`) : undefined}</FieldError>
+        <FieldError>{addUser.error ? t(`addErrors.${addUser.error.kind}`) : undefined}</FieldError>
       </FieldGroup>
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={pending}>
-          {pending ? t("adding") : t("add")}
+        <Button type="submit" disabled={addUser.isPending}>
+          {addUser.isPending ? t("adding") : t("add")}
         </Button>
         <DialogClose render={<Button type="button" variant="ghost" />}>{common("cancel")}</DialogClose>
       </div>

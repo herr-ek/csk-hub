@@ -2,9 +2,9 @@ import { SHORT_TEXT_MAX_LENGTH } from "@csk-hub/shared/features/events/limits"
 import { useTranslations } from "@/core/i18n/translations"
 import { InputField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
+import { archiveAbsenceReasonMutation, createAbsenceReasonMutation, renameAbsenceReasonMutation } from "../../mutations"
 import type { AbsenceReasonRow } from "../../queries"
 import { EventCommandDialog } from "../EventCommandDialog"
-import { useArchiveAbsenceReason, useCreateAbsenceReason, useRenameAbsenceReason } from "../event-commands"
 
 function LabelField({ reason }: { reason?: AbsenceReasonRow }) {
   const t = useTranslations("Events.absenceReasons")
@@ -25,7 +25,7 @@ export function CreateAbsenceReasonDialog() {
     <EventCommandDialog
       trigger={<Button type="button">{t("create")}</Button>}
       title={t("create")}
-      action={useCreateAbsenceReason()}
+      mutation={createAbsenceReasonMutation}
       submitLabel={t("create")}
       successMessage={t("saved")}
     >
@@ -45,7 +45,7 @@ export function RenameAbsenceReasonDialog({ reason }: { reason: AbsenceReasonRow
       }
       title={t("renameTitle", { label: reason.label })}
       description={reason.responseCount > 0 ? t("renameAffectsResponses", { count: reason.responseCount }) : undefined}
-      action={useRenameAbsenceReason()}
+      mutation={renameAbsenceReasonMutation}
       submitLabel={t("save")}
       successMessage={t("saved")}
     >
@@ -66,7 +66,7 @@ export function ArchiveAbsenceReasonDialog({ reason }: { reason: AbsenceReasonRo
       }
       title={t("archiveTitle", { label: reason.label })}
       description={t("archiveExplanation")}
-      action={useArchiveAbsenceReason()}
+      mutation={archiveAbsenceReasonMutation}
       submitLabel={t("archive")}
       successMessage={t("archived")}
       destructive

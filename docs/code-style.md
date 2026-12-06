@@ -53,6 +53,16 @@ Declare a route's search parameters with a zod `validateSearch` and read them wi
 `ROUTES` holds only the URLs the server sends to people (email, push, CLI). The [web shell guide](../apps/web/src/app/README.md#links-navigation-and-search)
 has the details.
 
+### Writes In The Web App
+
+Write through TanStack Query mutations. Each feature exports a `mutationOptions(...)` per
+command from its `mutations.ts`, beside `queries.ts`. The `mutationFn` throws a `CommandError` on
+failure, through `command()`. Its `onSuccess` invalidates only the query keys the feature owns,
+without awaiting them. Put screen effects, such as a toast, closing a dialog or navigating, in the
+callbacks passed to `mutate`. Don't watch a mutation's state in a `useEffect`, and don't call
+`refreshReads` after a write. The [web shell guide](../apps/web/src/app/README.md#writes) has the
+details.
+
 ### Database Migrations
 
 Give every new database migration a meaningful kebab-case name describing the change, such as `add-group-memberships` or `post-body-to-document`. Keep Drizzle's generated ordering prefix; avoid its default random names.

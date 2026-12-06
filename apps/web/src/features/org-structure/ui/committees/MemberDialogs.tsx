@@ -6,7 +6,7 @@ import { PlusIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { DateField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
-import { sendAddMembers, sendRemoveMember, useOrganisationAction } from "../commands"
+import { addMembersMutation, removeMemberMutation } from "../../mutations"
 import { DatesField } from "../DatesField"
 import { GroupCommandDialog } from "../group-command-dialog"
 import { usePeople } from "../PeopleContext"
@@ -28,7 +28,6 @@ export function AddMembersDialog({
 }) {
   const t = useTranslations("OrgAdmin.committees")
   const { people, today } = usePeople()
-  const action = useOrganisationAction(sendAddMembers)
   const { organisationYear: year } = committee
   const bounds = year === null ? null : organisationYearPeriod(year)
   const helpers = GROUP_POLICIES[committee.type].directMembership === "helpers"
@@ -57,7 +56,7 @@ export function AddMembersDialog({
       }
       title={family ? t("addVoiceTo", { voice: family, name }) : t("addTo", { name })}
       description={family ? t("onlyVoice", { voice: family }) : undefined}
-      action={action}
+      mutation={addMembersMutation}
       submitLabel={t("add")}
     >
       {year === null ? (
@@ -82,7 +81,6 @@ export function AddMembersDialog({
 export function RemoveMemberDialog({ member, name }: { member: RosterMember; name: string }) {
   const t = useTranslations("OrgAdmin.committees")
   const { today } = usePeople()
-  const action = useOrganisationAction(sendRemoveMember)
   const notBegun = member.startDate >= today
   return (
     <GroupCommandDialog
@@ -93,7 +91,7 @@ export function RemoveMemberDialog({ member, name }: { member: RosterMember; nam
       }
       title={t("removeTitle", { member: member.name, name })}
       description={notBegun ? t("removeNotBegun") : undefined}
-      action={action}
+      mutation={removeMemberMutation}
       submitLabel={t("remove")}
       destructive
     >

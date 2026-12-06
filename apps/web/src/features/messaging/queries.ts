@@ -1,4 +1,4 @@
-import { getConversation, getConversationUnread, listConversations } from "@csk-hub/api-client"
+import { getConversation, getConversationUnread, listConversations, searchMessageRecipients } from "@csk-hub/api-client"
 import { queryOptions, useQuery } from "@tanstack/react-query"
 import { z } from "zod"
 import { read } from "@/core/api-client/result"
@@ -42,4 +42,9 @@ export const conversationUnreadQuery = queryOptions({
 /** The caller's unread Conversations, for the navigation badge; undefined while loading. */
 export function useConversationUnreadCount() {
   return useQuery(conversationUnreadQuery).data?.count
+}
+
+/** Members to message, by name or username. */
+export async function searchRecipients(query: string) {
+  return (await read(searchMessageRecipients({ query: { query } }))).items
 }

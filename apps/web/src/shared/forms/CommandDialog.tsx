@@ -1,14 +1,6 @@
-import {
-  type FormEvent,
-  type ReactElement,
-  type ReactNode,
-  startTransition,
-  useActionState,
-  useEffect,
-  useRef,
-  useState
-} from "react"
-import { type CommandState, IDLE } from "@/shared/forms/command-state"
+import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
+import { type FormEvent, type ReactElement, type ReactNode, useState } from "react"
+import { type CommandError, commandState } from "@/shared/forms/command-state"
 import { Button } from "@/shared/ui/base/button"
 import {
   Dialog,
@@ -22,11 +14,14 @@ import {
 import { FieldError, FieldGroup } from "@/shared/ui/base/field"
 import { toast } from "@/shared/ui/base/toast"
 
-export type CommandDialogProps<Error extends string> = {
+export type CommandDialogProps<Error extends string, Data = unknown> = {
   trigger: ReactElement
   title: string
   description?: ReactNode
-  action: (state: CommandState<Error>, formData: FormData) => Promise<CommandState<Error>>
+  /** The command the dialog's form submits: a feature's mutation options, such as `renameGroupMutation`. */
+  mutation: UseMutationOptions<Data, CommandError<Error>, FormData>
+  /** Runs after a success, once the dialog has reported it and closed, such as leaving a deleted record's page. */
+  onSuccess?: () => void
   submitLabel: string
   pendingLabel: string
   cancelLabel: string
@@ -40,12 +35,12 @@ export type CommandDialogProps<Error extends string> = {
  * A dialog holding one command: it shows the command's failure, or closes on success. Features
  * wrap it to fill in their own copy.
  */
-export function CommandDialog<Error extends string>({
+export function CommandDialog<Error extends string, Data>({
   trigger,
   title,
   description,
   ...form
-}: CommandDialogProps<Error>) {
+}: CommandDialogProps<Error, Data>) {
   const [open, setOpen] = useState(false)
 
   return (
@@ -57,14 +52,14 @@ export function CommandDialog<Error extends string>({
           {description ? <DialogDescription>{description}</DialogDescription> : null}
         </DialogHeader>
         {/* Mounted only while open, so every opening starts from a clean command state. */}
-        <CommandForm {...form} onSuccess={() => setOpen(false)} />
+        <CommandForm {...form} onClose={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   )
 }
 
-function CommandForm<Error extends string>({
-  action,
+function CommandForm<Error extends string, Data>({
+  mutation: options,
   submitLabel,
   pendingLabel,
   cancelLabel,
@@ -72,25 +67,24 @@ function CommandForm<Error extends string>({
   errorMessage,
   destructive,
   children,
-  onSuccess
-}: Omit<CommandDialogProps<Error>, "trigger" | "title" | "description"> & { onSuccess: () => void }) {
-  const [state, formAction, pending] = useActionState(action, IDLE)
-  const handled = useRef<number | null>(null)
-
-  useEffect(() => {
-    // The dialog stays mounted while it animates closed, so each success is handled once.
-    if (state.status !== "success" || handled.current === state.completedAt) return
-    handled.current = state.completedAt
-    toast.add({ type: "success", title: successMessage })
-    onSuccess()
-  }, [state, onSuccess, successMessage])
+  onSuccess,
+  onClose
+}: Omit<CommandDialogProps<Error, Data>, "trigger" | "title" | "description"> & { onClose: () => void }) {
+  const mutation = useMutation(options)
+  const state = commandState(mutation)
+  const pending = mutation.isPending
 
   // Submitted by hand rather than through `action`: React resets an action form's fields when the
   // action settles, which would silently revert a choice the user is about to correct after an error.
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const formData = new FormData(event.currentTarget)
-    startTransition(() => formAction(formData))
+    mutation.mutate(new FormData(event.currentTarget), {
+      onSuccess: () => {
+        toast.add({ type: "success", title: successMessage })
+        onClose()
+        onSuccess?.()
+      }
+    })
   }
 
   return (
