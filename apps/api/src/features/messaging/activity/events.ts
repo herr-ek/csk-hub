@@ -1,4 +1,4 @@
-import { conversationPath } from "@csk-hub/shared/core/navigation/navigation-utils"
+import { conversationPath } from "@csk-hub/shared/core/navigation/site"
 import type { ActivityToastText } from "@csk-hub/shared/core/realtime/toast-text"
 import { and, eq, isNull, or, sql } from "drizzle-orm"
 import { getEnv } from "@/core/config/env"
