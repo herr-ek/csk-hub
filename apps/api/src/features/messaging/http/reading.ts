@@ -32,6 +32,7 @@ const ConversationPageSchema = z
     conversationId: z.string(),
     otherMemberName: z.string().nullable(),
     otherMemberProfileId: z.string().nullable().openapi({ description: "Direct only: the active member's id." }),
+    otherMemberImage: z.string().nullable().openapi({ description: "Direct only: the active member's avatar URL." }),
     canSend: z.boolean(),
     members: z.array(z.object({ id: z.string(), name: z.string() })),
     messages: z.array(
@@ -145,6 +146,7 @@ export const conversationReadingRouter = createRouter({ invalidParams: conversat
       {
         ...page,
         otherMemberProfileId: page.kind === "direct" ? page.otherMemberProfileId : null,
+        otherMemberImage: page.kind === "direct" ? page.otherMemberImage : null,
         messages: page.messages.map((item) => ({
           ...item,
           authorUserId: item.authorUserId ?? null,
