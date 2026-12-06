@@ -22,7 +22,8 @@ Run it with `bun run dev` (web on 3000, API on 3101). Vite proxies `/api` and `/
 ## Routes
 
 The routes live in `routes/` (the paths are in `apps/web/tsr.config.json`). The Vite plugin
-regenerates `routeTree.gen.ts` whenever the dev server or a build runs; commit it with the route
+regenerates `routeTree.gen.ts` whenever the dev server or a build runs, and `bun typecheck` runs
+`bun run routes` first so it checks links against the route files on disk; commit it with the route
 files. `route-tree.test.ts` fails when it is out of date. A file's path is its URL, and a name
 starting with `_` adds a layout without a URL segment:
 
@@ -109,7 +110,7 @@ the upcoming Events read and the unfiltered News feed when available.
    props. Start the main column with `PageBreadcrumb` for pages below a section; see
    [Titles and breadcrumbs](#titles-and-breadcrumbs).
 3. **Route.** Add a file under `routes/` whose path is the page's URL, such as
-   `routes/_app/news/$postId/index.tsx`, and run the dev server to add it to `routeTree.gen.ts`.
+   `routes/_app/news/$postId/index.tsx`, and run `bun run --cwd apps/web routes` (or `bun typecheck`) to add it to `routeTree.gen.ts`.
    Export `Route = createFileRoute(...)` with the `loader`, the screen as `component` and its
    skeleton as `pendingComponent`, and title the page with `head`. The Vite plugin splits the
    screen and skeleton into a chunk of their own, loaded on demand. For a path parameter, read `Route.useParams()` in a small component
@@ -181,7 +182,9 @@ Navigate from code with `useNavigate()`: `navigate({ to, params, search, replace
 Pass `href` instead only for an address that arrives as text: a sign-in's `returnTo`, an activity
 notification's link, or a page carrying a signed OAuth request. To hand a link to another component,
 build it with `linkOptions({ to, ... })` and type the prop `LinkOptions`, as `PostForm`'s `cancel`
-and `YearStepper`'s `link` do. Read the current path with `useLocation({ select: (location) =>
+and `YearStepper`'s `link` do. A path stored in data, such as a navigation destination, is an
+`AppPath` (from `core/navigation/navigation-utils.ts`), never a `string`: `Link` accepts any
+`string` without checking it. Redirect a signed-out caller with `throw loginRedirect(location.href)`. Read the current path with `useLocation({ select: (location) =>
 location.pathname })`.
 
 Each route with search parameters declares them with a zod `validateSearch`. Build each parameter

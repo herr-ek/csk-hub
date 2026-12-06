@@ -1,7 +1,7 @@
-import { createFileRoute, redirect } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod"
 import { ActivatePage } from "@/app/screens/PublicScreens"
-import { loginPath } from "@/core/navigation/navigation-utils"
+import { loginRedirect } from "@/core/navigation/navigation-utils"
 import { pageTitle } from "@/core/navigation/page-title"
 import { firstSearchParam } from "@/core/navigation/search"
 
@@ -9,7 +9,7 @@ import { firstSearchParam } from "@/core/navigation/search"
 export const Route = createFileRoute("/_public/activate")({
   validateSearch: z.object({ error: firstSearchParam(z.string()) }),
   beforeLoad: ({ context, location }) => {
-    if (!context.session) throw redirect({ href: loginPath(location.href) })
+    if (!context.session) throw loginRedirect(location.href)
   },
   head: ({ match }) => pageTitle(match, match.context.t("Public.activation.pageTitle")),
   component: ActivatePage
