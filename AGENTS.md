@@ -20,3 +20,18 @@ Single-context layout: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/a
 ### Code conventions
 
 Use the task-based reading index in `CONTRIBUTING.md#which-guide-to-read` to select relevant guides and sections. Read `docs/code-style.md` when writing or reviewing code, and `docs/codebase-structure.md` when adding or reorganizing modules, changing dependencies, composing screens, or choosing tests. Read `apps/web/src/core/i18n/README.md` when adding user-facing copy or changing locale behavior. Follow applicable conventions; do not load every linked guide for every task.
+
+### Checks
+
+Run the checks that cover the change, not the whole pipeline after every edit:
+
+- While working, run the affected tests from their workspace, e.g. `bun run test src/features/posts`
+  in `apps/api` (Bun filters by path or with `-t <name>`), and the affected journeys with
+  `bun --env-file=.env run e2e posts`.
+- Before handing work back, run `bun run pr` (tests, lint, typecheck, `api:check`).
+- Ask the user before running `bun run pr:full`, and run it only when they agree or ask for it,
+  typically once before opening a PR. Never run it to check a fix to one failing test.
+- When something fails, fix it and rerun only that part: the failing test file, the journeys
+  that failed with `bun --env-file=.env run e2e --last-failed`, or the one check (`bun lint`,
+  `bun typecheck`). A failure unrelated to the change, such as a busy port or a missing local
+  service, is an environment problem: fix or report it, do not rerun everything.
