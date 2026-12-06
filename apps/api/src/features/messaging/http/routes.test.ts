@@ -193,7 +193,7 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
       body: { text: "Hello?", idempotencyKey: crypto.randomUUID() }
     })
 
-    expect(page.data).toMatchObject({ canSend: false, otherMemberProfileId: null })
+    expect(page.data).toMatchObject({ canSend: false, otherMemberProfileId: null, otherMemberImage: null })
     expect(page.data?.messages.map((item) => item.text)).toEqual(["Still here"])
     expect(sent.response?.status).toBe(409)
     expect(sent.error).toEqual({ code: "CONVERSATION_RECIPIENT_INACTIVE" })
