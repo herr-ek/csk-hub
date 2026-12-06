@@ -17,8 +17,10 @@ for (const [form, path] of [
     const origin = new URL(page.url()).origin
 
     async function switchAccount(email: string) {
-      // Replace the session while the editor stays open, as a sign-in in another tab can do.
-      expect((await page.request.post("/api/auth/sign-out", { headers: { origin } })).ok()).toBe(true)
+      // Replace the session while the editor stays open, as a sign-in in another tab can do. A
+      // sign-in alone swaps the cookie in one step: signing out first would leave a moment with no
+      // session, and a read or the activity stream answering 401 then would send this tab to
+      // sign-in and close the editor.
       expect(
         (
           await page.request.post("/api/auth/sign-in/email", {
