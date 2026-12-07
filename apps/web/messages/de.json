@@ -1294,6 +1294,10 @@
       "bookie-access": {
         "title": "Zugriffskontrolle Bookie",
         "description": "Organizer für aktive Hub-Admins sowie aktuelle First- und Chor-Konzertmeister."
+      },
+      "klokkylen-access": {
+        "title": "Zugriffskontrolle Klokkylen",
+        "description": "Klokkylen-Admin für aktive Hub-Admins und aktuelle Mitglieder der Sexmästeriet."
       }
     },
     "save": "Speichern",

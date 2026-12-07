@@ -1294,6 +1294,10 @@
       "bookie-access": {
         "title": "Behörighet för Bookie",
         "description": "Arrangör för aktiva Hub-administratörer och nuvarande förste och kör-konsertmästare."
+      },
+      "klokkylen-access": {
+        "title": "Behörighet för Klokkylen",
+        "description": "Klokkyladministratör för aktiva Hub-administratörer och nuvarande medlemmar i Sexmästeriet."
       }
     },
     "save": "Spara",
