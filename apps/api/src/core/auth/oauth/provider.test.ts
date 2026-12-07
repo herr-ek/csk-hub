@@ -15,7 +15,7 @@ import {
 } from "@csk-hub/shared/core/org-structure"
 import { betterAuth } from "better-auth"
 import { admin, jwt } from "better-auth/plugins"
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import * as schema from "@/core/db/schema/auth"
 import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import { createTestDatabase } from "../../../../test/database"
@@ -451,6 +451,80 @@ describe.skipIf(!database)("Hub OIDC provider", () => {
       await accessToken(enabled.client_id, enabled.client_secret as string, choirConcertMaster, scope)
     )
     expect(banned.ok ? (await banned.json())[bookie] : undefined).toBeUndefined()
+  })
+
+  test("klokkylen-access claim is released to active Admins and current Sexmästeri members only", async () => {
+    const admin = await account("admin")
+    const helper = await account("user")
+    const socialCoordinator = await account("user")
+    const deputySocialCoordinator = await account("user")
+    const formerHelper = await account("user")
+    const member = await account("user")
+    const klokkylen = claimName("klokkylen-access")
+    const scope = "openid profile"
+    const enabled = await register(admin.headers, { metadata: withReleasedClaims({}, ["klokkylen-access"]) })
+    const notEnabled = await register(admin.headers)
+    const releasedTo = async (subject: { cookie: string }, client = enabled) =>
+      (
+        await (
+          await userInfo(await accessToken(client.client_id, client.client_secret as string, subject, scope))
+        ).json()
+      )[klokkylen]
+
+    // With no current Sexmästeri, active Admins still qualify.
+    expect(await releasedTo(admin)).toEqual(["klokkyl_admin"])
+    expect(await releasedTo(admin, notEnabled)).toBeUndefined()
+
+    const today = cskToday()
+    const year = currentOrganisationYear(today)
+    const period = organisationYearPeriod(year)
+    // The Board is a singleton per year, and an earlier test in this file may have created it.
+    await t.db.insert(group).values({ type: GroupType.Board, organisationYear: year }).onConflictDoNothing()
+    const [board] = await t.db
+      .select()
+      .from(group)
+      .where(and(eq(group.type, GroupType.Board), eq(group.organisationYear, year)))
+    const [sexmasteri] = await t.db
+      .insert(group)
+      .values({ type: GroupType.SocialCommittee, organisationYear: year })
+      .returning()
+    const [lastYearsSexmasteri] = await t.db
+      .insert(group)
+      .values({ type: GroupType.SocialCommittee, organisationYear: year - 1 })
+      .returning()
+    const lastYear = organisationYearPeriod(year - 1)
+    await t.db.insert(directMembership).values([
+      { userId: helper.id, groupId: sexmasteri.id, ...period },
+      { userId: formerHelper.id, groupId: lastYearsSexmasteri.id, ...lastYear }
+    ])
+    await t.db.insert(positionAppointment).values([
+      {
+        userId: socialCoordinator.id,
+        contextGroupId: board.id,
+        positionCode: PositionCode.SocialCoordinator,
+        organisationYear: year,
+        ...period
+      },
+      {
+        userId: deputySocialCoordinator.id,
+        contextGroupId: sexmasteri.id,
+        positionCode: PositionCode.DeputySocialCoordinator,
+        organisationYear: year,
+        ...period
+      }
+    ])
+
+    expect(await releasedTo(helper)).toEqual(["klokkyl_admin"])
+    expect(await releasedTo(socialCoordinator)).toEqual(["klokkyl_admin"])
+    expect(await releasedTo(deputySocialCoordinator)).toEqual(["klokkyl_admin"])
+    expect(await releasedTo(formerHelper)).toBeUndefined()
+    expect(await releasedTo(member)).toBeUndefined()
+
+    await t.db.delete(positionAppointment).where(eq(positionAppointment.userId, socialCoordinator.id))
+    expect(await releasedTo(socialCoordinator)).toBeUndefined()
+    await t.db.update(schema.user).set({ banned: true }).where(eq(schema.user.id, helper.id))
+    const banned = await userInfo(await accessToken(enabled.client_id, enabled.client_secret as string, helper, scope))
+    expect(banned.ok ? (await banned.json())[klokkylen] : undefined).toBeUndefined()
   })
 
   test("editing claim settings keeps an unrelated metadata key", async () => {

@@ -25,7 +25,8 @@ export const oauthCatalogue: OAuthCatalogue = { userScopes: [], apiScopes: [] }
  */
 export const claimGroups = [
   { id: "website-access", claim: "https://chalmerssangkor.se/claims/website-roles" },
-  { id: "bookie-access", claim: "https://chalmerssangkor.se/claims/bookie-roles" }
+  { id: "bookie-access", claim: "https://chalmerssangkor.se/claims/bookie-roles" },
+  { id: "klokkylen-access", claim: "https://chalmerssangkor.se/claims/klokkylen-roles" }
 ] as const
 
 export type ClaimGroup = (typeof claimGroups)[number]

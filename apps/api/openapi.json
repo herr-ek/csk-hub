@@ -692,7 +692,8 @@
               "type": "string",
               "enum": [
                 "website-access",
-                "bookie-access"
+                "bookie-access",
+                "klokkylen-access"
               ]
             }
           },
@@ -772,7 +773,8 @@
                   "type": "string",
                   "enum": [
                     "website-access",
-                    "bookie-access"
+                    "bookie-access",
+                    "klokkylen-access"
                   ]
                 }
               },
@@ -830,7 +832,8 @@
                   "type": "string",
                   "enum": [
                     "website-access",
-                    "bookie-access"
+                    "bookie-access",
+                    "klokkylen-access"
                   ]
                 }
               },
