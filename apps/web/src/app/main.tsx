@@ -17,6 +17,7 @@ import { createTranslator } from "@/core/i18n/translations"
 import { watchTheme } from "@/core/theme/theme"
 import { Toaster } from "@/shared/ui/base/toast"
 import { AppRouterProvider, createAppRouter } from "./AppRouter"
+import { StartupFailure } from "./ErrorScreens"
 import { createQueryClient } from "./query-client"
 import { registerServiceWorker } from "./service-worker"
 
@@ -51,25 +52,38 @@ async function resolveInitialLocale() {
   return saved ?? defaultLocale
 }
 
-const locale = await resolveInitialLocale()
-const messages = await loadMessages(locale)
-applyDocumentLocale(locale, messages)
+async function startApp() {
+  const root = createRoot(document.getElementById("root") as HTMLElement)
+  const locale = await resolveInitialLocale()
+  const messages = await loadMessages(locale).catch((error: unknown) => {
+    console.error("Loading the message catalogue failed.", error)
+    return null
+  })
+  if (!messages) {
+    document.documentElement.lang = locale
+    root.render(<StartupFailure locale={locale} />)
+    return
+  }
+  applyDocumentLocale(locale, messages)
 
-const router = createAppRouter(queryClient, { t: createTranslator({ locale, messages, timeZone }) })
-const sessionSync = connectSessionSync({ queryClient, router, apiClient: client })
-import.meta.hot?.dispose(sessionSync.disconnect)
-registerServiceWorker()
+  const router = createAppRouter(queryClient, { t: createTranslator({ locale, messages, timeZone }) })
+  const sessionSync = connectSessionSync({ queryClient, router, apiClient: client })
+  import.meta.hot?.dispose(sessionSync.disconnect)
+  registerServiceWorker()
 
-createRoot(document.getElementById("root") as HTMLElement).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <I18nProvider initial={{ locale, messages }}>
-        <AppRouterProvider router={router} sessionSync={sessionSync} />
-        <Toaster />
-        <Suspense fallback={null}>
-          <Analytics />
-        </Suspense>
-      </I18nProvider>
-    </QueryClientProvider>
-  </StrictMode>
-)
+  root.render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider initial={{ locale, messages }}>
+          <AppRouterProvider router={router} sessionSync={sessionSync} />
+          <Toaster />
+          <Suspense fallback={null}>
+            <Analytics />
+          </Suspense>
+        </I18nProvider>
+      </QueryClientProvider>
+    </StrictMode>
+  )
+}
+
+await startApp()
