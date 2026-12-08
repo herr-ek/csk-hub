@@ -19,11 +19,14 @@ import { Toaster } from "@/shared/ui/base/toast"
 import { AppRouterProvider, createAppRouter } from "./AppRouter"
 import { createQueryClient } from "./query-client"
 import { registerServiceWorker } from "./service-worker"
+import { trackPreloadErrors } from "./use-deployment-recovery"
 
 // Web Analytics page views, in Vercel builds only.
 const Analytics = import.meta.env.VERCEL_ANALYTICS
   ? lazy(() => import("@vercel/analytics/react").then((m) => ({ default: m.Analytics })))
   : () => null
+
+trackPreloadErrors()
 
 configureBrowserApiClient(client)
 const queryClient = createQueryClient()
