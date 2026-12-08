@@ -7,6 +7,7 @@ export const ROUTES = {
   login: "/login",
   oauthConsent: "/oauth/consent",
   activate: "/activate",
+  privacy: "/privacy",
   activationFailed: "/activation-failed",
   resetPassword: "/reset-password",
   messages: "/messages"
