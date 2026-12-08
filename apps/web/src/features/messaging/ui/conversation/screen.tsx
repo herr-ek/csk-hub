@@ -161,11 +161,8 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                 return (
                   <Fragment key={item.id}>
                     {index > 0 ? <TimelineBreak item={item} layout={itemLayout} /> : null}
-                    <MessageScrollerItem
-                      messageId={item.id}
-                      scrollAnchor={item.sequence === conversation.newestSequence}
-                      className="pt-1"
-                    >
+                    {/* No scrollAnchor: the scroller would pin an anchor to the top and pad empty space below it. */}
+                    <MessageScrollerItem messageId={item.id} className="pt-1">
                       <Message align={item.isOwnMessage ? "end" : "start"}>
                         <MessageContent className="w-fit! max-w-[85%]">
                           {conversation.kind === "group" && itemLayout.startsNewGroup && !item.isOwnMessage ? (
