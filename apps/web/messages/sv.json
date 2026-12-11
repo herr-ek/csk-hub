@@ -467,7 +467,8 @@
       "cannotDemoteLastAdmin": "Du kan inte ta bort administratörsrollen från den sista kvarvarande administratören.",
       "deactivateFirst": "Inaktivera användaren innan du raderar den.",
       "confirmationMismatch": "Skriv raderingsbekräftelsen exakt för att radera användaren.",
-      "alreadyActivated": "Användaren har redan aktiverat sitt konto."
+      "alreadyActivated": "Användaren har redan aktiverat sitt konto.",
+      "memberKeepsAccess": "Aktiva och passiva medlemmar behåller sin åtkomst. Markera medlemmen som före detta först."
     },
     "actionsFor": "Åtgärder för {memberName}",
     "manageRoles": "Hantera roller",
@@ -854,7 +855,8 @@
       "annual-group-needs-year": "Denna årsgrupp saknar ett fastställt verksamhetsår. Förbered eller välj en grupp för rätt år, eller fastställ gruppens år innan deltagande läggs till eller korrigeras.",
       "organisation-year-too-far-ahead": "Årsgrupper kan bara förberedas till och med nästa verksamhetsår.",
       "group-name-derived": "Gruppens namn härleds från dess typ, verksamhetsår, kör eller sektionens stämma och kan inte ändras.",
-      "voice-not-sung-by-member": "Personen har varken angett stämman eller sjunger den i en kör."
+      "voice-not-sung-by-member": "Personen har varken angett stämman eller sjunger den i en kör.",
+      "former-member": "Personen har lämnat CSK. Gör personen till aktiv eller passiv medlem innan den får en ny plats."
     },
     "positionLabels": {
       "Chair": "Ordförande",

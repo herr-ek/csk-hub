@@ -19,7 +19,14 @@ import { appointmentMemberships } from "./appointment-memberships"
 import { validateUserParticipation } from "./direct-membership"
 import { cskToday } from "./effective-reads"
 import { requireActiveGroup, requireGroup } from "./lookup"
-import { lockPositions, lockUser, RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
+import {
+  lockPositions,
+  lockUser,
+  RuleViolation,
+  requireDate,
+  requireNotFormer,
+  runOrgStructureCommand
+} from "./operation"
 
 async function resolveGrantGroups(
   tx: Transaction,
@@ -169,6 +176,7 @@ export function appointPosition(
   return runOrgStructureCommand(database, async (tx) => {
     await lockUser(tx, input.userId)
     await lockPositions(tx, [input])
+    await requireNotFormer(tx, input.userId)
     const context = await requireActiveGroup(tx, input.contextGroupId)
     const definition = POSITION_DEFINITIONS[input.positionCode]
     if (!definition || context.type !== definition.context) throw new RuleViolation("position-not-allowed")

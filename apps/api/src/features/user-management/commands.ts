@@ -1,4 +1,5 @@
 import { logger } from "@csk-hub/shared/core/logging"
+import { keepsHubAccess } from "@csk-hub/shared/features/user-management/association"
 import type { UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
 import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { type AccessRole, ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
@@ -6,6 +7,7 @@ import { and, eq, exists, isNotNull, isNull, or } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { account, user } from "@/core/db/schema/auth"
 import type { AuthApi } from "@/core/http"
+import { getAssociationStatus } from "./association"
 import { sendActivationInvitation } from "./invite-user"
 
 /**
@@ -86,6 +88,7 @@ export async function deactivateUserCommand(context: UserAdministration, userId:
   if (!target) return refuse("user-not-found")
   if (target.id === context.actorId) return refuse("cannot-change-self")
   if (target.banned) return refuse("already-deactivated")
+  if (keepsHubAccess(await getAssociationStatus(context.database, target.id))) return refuse("member-keeps-access")
   if (await isLastAdmin(context.database, target, true)) return refuse("last-admin")
   return run("deactivate", () =>
     context.authApi.banUser({

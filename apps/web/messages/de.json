@@ -467,7 +467,8 @@
       "cannotDemoteLastAdmin": "Du kannst dem letzten verbleibenden Admin die Admin-Rolle nicht entziehen.",
       "deactivateFirst": "Deaktiviere den Benutzer, bevor du ihn löschst.",
       "confirmationMismatch": "Gib die Löschbestätigung genau ein, um diesen Benutzer zu löschen.",
-      "alreadyActivated": "Der Benutzer hat die Kontoaktivierung bereits abgeschlossen."
+      "alreadyActivated": "Der Benutzer hat die Kontoaktivierung bereits abgeschlossen.",
+      "memberKeepsAccess": "Aktive und passive Mitglieder behalten ihren Zugang. Markiere das Mitglied zuerst als ehemalig."
     },
     "actionsFor": "Aktionen für {memberName}",
     "manageRoles": "Rollen verwalten",
@@ -854,7 +855,8 @@
       "annual-group-needs-year": "Diese Jahresgruppe hat noch kein festgelegtes Jahr. Bereite eine Gruppe für das gewünschte Jahr vor oder wähle sie aus, oder kläre zuerst das Jahr dieser Gruppe, bevor du die Teilnahme hinzufügst oder korrigierst.",
       "organisation-year-too-far-ahead": "Jahresgruppen können nur bis zum nächsten Organisationsjahr vorbereitet werden.",
       "group-name-derived": "Die Bezeichnung dieser Gruppe wird aus Typ, Organisationsjahr, Chor oder der Stimme der Sektion abgeleitet und kann nicht geändert werden.",
-      "voice-not-sung-by-member": "Die Person hat diese Stimme weder angegeben noch singt sie sie in einem Chor."
+      "voice-not-sung-by-member": "Die Person hat diese Stimme weder angegeben noch singt sie sie in einem Chor.",
+      "former-member": "Diese Person hat CSK verlassen. Mache sie zu einem aktiven oder passiven Mitglied, bevor sie einen neuen Platz erhält."
     },
     "positionLabels": {
       "Chair": "Vorsitzende:r",

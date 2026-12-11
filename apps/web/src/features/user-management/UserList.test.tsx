@@ -37,6 +37,7 @@ describe("UserList", () => {
       hasPassword: true,
       role: "member",
       deactivated: false,
+      associationStatus: "active",
       createdAt: new Date("2026-09-08T23:30:00-02:00")
     } satisfies UserListItem
     const markup = renderToStaticMarkup(

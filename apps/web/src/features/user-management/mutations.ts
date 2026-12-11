@@ -31,6 +31,7 @@ const refusalLabels = {
   "deactivate-first": "deactivateFirst",
   "confirmation-mismatch": "confirmationMismatch",
   "already-activated": "alreadyActivated",
+  "member-keeps-access": "memberKeepsAccess",
   unavailable: "unavailable",
   "invalid-input": "unavailable",
   unexpected: "unavailable"

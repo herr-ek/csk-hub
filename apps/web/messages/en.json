@@ -467,7 +467,8 @@
       "cannotDemoteLastAdmin": "You cannot demote the final remaining admin.",
       "deactivateFirst": "Deactivate the user before deleting them.",
       "confirmationMismatch": "Type the deletion confirmation exactly to erase this user.",
-      "alreadyActivated": "That user has already completed account activation."
+      "alreadyActivated": "That user has already completed account activation.",
+      "memberKeepsAccess": "Active and passive members keep their access. Mark the member as former first."
     },
     "actionsFor": "Actions for {memberName}",
     "manageRoles": "Manage roles",
@@ -854,7 +855,8 @@
       "annual-group-needs-year": "This annual Group has no concrete year. Prepare or select a Group for the intended year, or reconcile this Group’s year before adding or correcting participation.",
       "organisation-year-too-far-ahead": "Annual groups can only be prepared up to the next organisational year.",
       "group-name-derived": "This group’s name is derived from its type, year, choir, or Section Voice and cannot be renamed.",
-      "voice-not-sung-by-member": "They neither declare that Voice nor sing it in a Choir."
+      "voice-not-sung-by-member": "They neither declare that Voice nor sing it in a Choir.",
+      "former-member": "This person has left CSK. Make them an Active or Passive member before giving them a new place."
     },
     "positionLabels": {
       "Chair": "Chair",
