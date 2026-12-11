@@ -35,7 +35,8 @@ Commands enforce the relationships the database cannot fully express:
   Ending or changing prerequisite participation is refused if it would invalidate an appointment,
   unless the caller passes `endAppointments`, which a form does only after naming what will end.
 - A Former member gets no new direct Membership, Position appointment or new period of an existing
-  one (`former-member`); corrections to existing periods stay possible. `departFromGroups` ends a
+  one (`former-member`). Corrections to existing periods stay possible, but not one that makes a
+  Former member's period reach past today when it did not before. `departFromGroups` ends a
   departing member's current periods on the day of departure, removes those that begin on it or
   later, and leaves earlier ones as they are; `planDeparture` lists what it would do. The
   user-management feature records the Former status in the same transaction, under the same User
