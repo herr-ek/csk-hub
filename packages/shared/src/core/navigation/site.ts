@@ -9,10 +9,16 @@ export const ROUTES = {
   activate: "/activate",
   activationFailed: "/activation-failed",
   resetPassword: "/reset-password",
-  messages: "/messages"
+  messages: "/messages",
+  events: "/events"
 } as const
 
 /** A Conversation's page, which a new-message push opens. */
 export function conversationPath(conversationId: string) {
   return `${ROUTES.messages}/${encodeURIComponent(conversationId)}`
+}
+
+/** An Event's page, which a promotion push opens. */
+export function eventPath(eventId: string) {
+  return `${ROUTES.events}/${encodeURIComponent(eventId)}`
 }
