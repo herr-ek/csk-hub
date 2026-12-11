@@ -512,7 +512,6 @@ export type PostComposeOptions = {
         active: boolean;
         label: GroupLabel;
     }>;
-    voiceCapabilityTargetsEnabled: boolean;
     /**
      * Groups the caller may publish as.
      */
@@ -790,7 +789,6 @@ export type EventFormOptions = {
         active: boolean;
         label: GroupLabel;
     }>;
-    voiceCapabilityTargetsEnabled: boolean;
     /**
      * The Groups offered as the Organiser group.
      */

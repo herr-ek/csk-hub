@@ -1897,9 +1897,6 @@
             },
             "description": "Every Group the options mention, unsorted: clients sort by their own label."
           },
-          "voiceCapabilityTargetsEnabled": {
-            "type": "boolean"
-          },
           "publisherIds": {
             "type": "array",
             "items": {
@@ -1920,7 +1917,6 @@
         },
         "required": [
           "groups",
-          "voiceCapabilityTargetsEnabled",
           "publisherIds",
           "audiencesByPublisher"
         ],
@@ -2916,9 +2912,6 @@
             },
             "description": "Every Group the form may name, unsorted: clients sort by their own label."
           },
-          "voiceCapabilityTargetsEnabled": {
-            "type": "boolean"
-          },
           "organiserGroupIds": {
             "type": "array",
             "items": {
@@ -2954,7 +2947,6 @@
         "required": [
           "locations",
           "groups",
-          "voiceCapabilityTargetsEnabled",
           "organiserGroupIds",
           "users"
         ],
