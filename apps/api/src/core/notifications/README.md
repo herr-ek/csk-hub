@@ -137,7 +137,7 @@ A feature that notifies Users on its own events, such as a published Post or a n
 - Send only when the write created something. An idempotent retry, such as `appendMessage` returning `created: false`, must not notify twice.
 - Write the text in each recipient's Language (ADR-0004): group recipients by their locale and send each group its own body.
 - Set `url` to the item's permalink and `tag` to `<feature>:<id>`.
-- Whether inactive Users are excluded is still open in #99; follow its decision once made.
+- Whether deactivated Users are excluded is still open in #99; follow its decision once made.
 
 Notifying on events the product has said are silent, such as publishing a Post, is a product decision first: record it in an ADR before wiring it in.
 

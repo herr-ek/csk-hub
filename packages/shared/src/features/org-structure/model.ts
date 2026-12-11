@@ -1,4 +1,5 @@
 import type { CommitteeType, GroupLabelInput, GroupType, IsoDate, PositionCode } from "../../core/org-structure"
+import type { AssociationStatus } from "../user-management/association"
 import type { Voice, VoiceDivision, VoiceFamily } from "../voice/model"
 import type { Placement } from "./roster"
 
@@ -19,6 +20,7 @@ export type SingerPlacement = Placement & {
 export type Person = {
   id: string
   name: string
+  associationStatus: AssociationStatus | null
   choirs: { id: string; name: string; since: IsoDate }[]
   placements: SingerPlacement[]
   planned: SingerPlacement[]
@@ -32,7 +34,7 @@ export type SlotHolder = {
   appointmentId: string
   userId: string
   name: string
-  inactive: boolean
+  deactivated: boolean
   startDate: IsoDate
   endDate: IsoDate | null
 }
@@ -92,7 +94,7 @@ export type GigGroup = {
   id: string
   name: string
   active: boolean
-  /** Current and planned members; Inactive Users are left out. */
+  /** Current and planned members; Deactivated Users are left out. */
   members: RosterMember[]
   /** The Gigledare Position, with its current and planned holders. */
   leader: PositionSlot

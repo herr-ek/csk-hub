@@ -24,7 +24,14 @@ import { voiceCapability } from "@/core/db/schema/voice"
 import { appointmentMemberships } from "./appointment-memberships"
 import { cskToday } from "./effective-reads"
 import { requireActiveGroup, requireGroup } from "./lookup"
-import { lockUser, RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
+import {
+  lockUser,
+  RuleViolation,
+  requireDate,
+  requireNoReopening,
+  requireNotFormer,
+  runOrgStructureCommand
+} from "./operation"
 
 type Period = { startDate: IsoDate; endDate: IsoDate | null }
 type MembershipInput = {
@@ -45,6 +52,7 @@ type MembershipInput = {
 export function addDirectMembership(database: Database, input: MembershipInput) {
   return runOrgStructureCommand(database, async (tx) => {
     await lockUser(tx, input.userId)
+    await requireNotFormer(tx, input.userId)
     const values = await membershipValues(tx, input)
     await requireSungVoice(tx, values)
     await ensurePlacementChoir(tx, values)
@@ -120,12 +128,14 @@ export function correctDirectMembership(
     endDate: IsoDate | null
     voice?: VoiceDivision | null
     voiceFamily?: VoiceFamily | null
-  }
+  },
+  today: IsoDate = cskToday()
 ) {
   return runOrgStructureCommand(database, async (tx) => {
     const current = await membershipForEdit(tx, input.membershipId)
     await requireAllowedMembershipTransfer(tx, current.groupId, input.groupId)
     const values = await membershipValues(tx, { ...input, userId: current.userId }, true)
+    await requireNoReopening(tx, { userId: current.userId, endDate: values.endDate, stored: current, today })
     if (values.voice !== current.voice || values.voiceFamily !== current.voiceFamily) await requireSungVoice(tx, values)
     await tx.update(directMembership).set(values).where(eq(directMembership.id, current.id))
     await validateUserParticipation(tx, current.userId)
@@ -182,6 +192,7 @@ export function changeDirectMembership(
       await validateUserParticipation(tx, current.userId)
       return { id: current.id }
     }
+    await requireNotFormer(tx, current.userId)
     await tx.update(directMembership).set({ endDate: date }).where(eq(directMembership.id, current.id))
     const [created] = await tx.insert(directMembership).values(values).returning({ id: directMembership.id })
     if (input.endAppointments) await endUncoveredAppointments(tx, current.userId, date, today)

@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/shared/ui/base/card"
 import { Input } from "@/shared/ui/base/input"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { MemberAvatar } from "@/shared/ui/member-avatar"
+import { AssociationStatusBadge } from "./association-status"
 import { DirectorySearchButton, DirectorySearchForm } from "./DirectorySearchButton"
 import { type DirectorySearch, directoryQuery } from "./queries"
 
@@ -62,6 +63,9 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
                     <MemberAvatar name={member.name} image={member.image} />
                     <div className="min-w-0">
                       <h2 className="font-heading font-semibold wrap-break-word">{member.name}</h2>
+                      {member.associationStatus === "passive" ? (
+                        <AssociationStatusBadge status="passive" className="mt-1" />
+                      ) : null}
                       <p className="mt-1 min-h-4 text-xs text-muted-foreground wrap-break-word">
                         {member.username ? t("username", { username: member.username }) : null}
                       </p>
