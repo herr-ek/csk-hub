@@ -31,7 +31,8 @@ function isChoirSeriesRehearsal(
     event.seriesId !== null &&
     others.length === 0 &&
     only?.groupType === GroupType.Choir &&
-    only.voiceFamily === null
+    only.voiceFamily === null &&
+    !only.voiceCapability
   )
 }
 
@@ -71,7 +72,8 @@ function canViewEvent(actor: AuthorizationActor, context: PermissionContext["eve
             startsAt: context.event.startsAt,
             targets: context.targets
           },
-          context.now
+          context.now,
+          context.voiceCapabilities
         )))
   )
 }

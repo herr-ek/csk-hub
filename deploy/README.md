@@ -202,3 +202,10 @@ The `postgres_data` volume persists data across restarts and redeploys. **It is 
 it lives on the same host, and deleting the stack's volumes, host failure or a bad migration
 loses it. Backup and restore are not implemented here. Who backs up what, and how recovery
 works, must be agreed with GUD before real data is stored.
+
+## Deploying Voice capability Targets
+
+Apply the migration, then replace the API and web app in the same release. Take the previous API
+offline before the new API accepts writes against the shared database. Once capability Targets
+exist, use a rollback version that understands them. Older readers can interpret those Targets
+as having wider audiences.
