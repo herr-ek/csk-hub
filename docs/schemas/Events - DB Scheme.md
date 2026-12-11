@@ -1,7 +1,7 @@
 # Events database schema
 
-The Hub supports Event management, the member calendar, and Responses. The schema also
-supports Registrations and Attendance for future workflows. See the [Events feature guide](../../apps/api/src/features/events/README.md)
+The Hub supports Event management, the member calendar, Responses and Registrations. The
+schema also supports Attendance for future workflows. See the [Events feature guide](../../apps/api/src/features/events/README.md)
 for commands and application invariants, and the [glossary](../../GLOSSARY.md#events) for terminology.
 
 ## Storage
@@ -63,6 +63,9 @@ erDiagram
 | An Event cannot change to a mode that would strand its Responses, Registrations, or questions. | `event_participation_mode_change_check` trigger. |
 | A Response write requires a Published Event in a response mode. Strict mode permits Yes or No, with a reason required for No. | `event_response_check` trigger, plus checks limiting a Response to one reason and reasons to No. |
 | The responder belongs to the Audience and the Event has yet to start. | The Events Response command. |
+| A Registration belongs to an Event in Registration mode. An active one (Registered or Waitlisted) requires a Published Event. | `event_registration_check` trigger, replaced in the [capacity migration](../../apps/api/drizzle/20261211114020_event-registration-capacity/migration.sql). |
+| A capacity is positive and only set in Registration mode. | `event_registration_capacity_check`. |
+| Confirmed Registrations never exceed the capacity, and places go to the Waitlist in sign-up order. | The Events Registration commands, which lock the Event row. |
 
 ## Audience and Responses
 
@@ -80,9 +83,10 @@ it starts. An answer after the response deadline counts and is marked late. See 
 Response summaries the calendar exposes, and [participation access](../authorization.md#event-participation-access)
 for private fields.
 
-## Registration and Attendance storage
+## Registrations and Attendance
 
-Registration, its questions and answers, and Attendance have storage and database tests.
+Registrations, their questions and answers, and Attendance have storage and database tests;
+Attendance has no workflow yet.
 
 ```mermaid
 erDiagram
@@ -98,10 +102,13 @@ erDiagram
     USER |o..o{ EVENT_ATTENDANCE : attends
 ```
 
-Registrations are distinct from Responses. Withdrawal keeps the Registration row and its
-answers. The original design requires answers to required questions at registration time
-and accepts late Registrations with a late flag. Attendance records what happened
-independently of either form of advance participation.
+Registrations are distinct from Responses. `Registered` holds a confirmed place and
+`Waitlisted` waits for one; `registered_at` is the place in the queue, set when the User signs
+up or rejoins and kept through answer edits and promotions. An optional
+`event.registration_capacity` limits the confirmed places. Withdrawal keeps the Registration row
+and its answers. Answers to every required question are needed at sign-up, even to wait. The
+Event's `respond_by` closes sign-ups and answer edits, so there are no late Registrations.
+Attendance records what happened independently of either form of advance participation.
 
 An answer is keyed by Registration and question. Text and Checkbox answers use fields
 on that row. Single- and multiple-choice answers use a row per selected option, with a
@@ -113,4 +120,4 @@ The Registration answer trigger checks that an answer's Registration and questio
 to the same Event. That check runs when the answer is written. A future workflow that moves
 a Registration or question between Events would need to preserve that invariant on those
 writes too. See the [deferred participation rules](../authorization.md#deferred-participation-workflows)
-before adding a workflow using these tables.
+before adding an Attendance workflow.

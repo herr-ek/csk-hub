@@ -82,7 +82,9 @@ See [issue #168](https://github.com/herr-ek/csk-hub/issues/168) for conductor ac
 The [Events schema guide](schemas/Events%20-%20DB%20Scheme.md#audience-and-responses)
 describes audience timing and eligibility to respond. Calendar reads share that check
 with `event.view`. The Event page shows the viewer their own Response comment and
-reason. Admins can see the full Responses in the Event editor. See
+reason. Admins can see the full Responses in the Event editor. A Registration's answers are
+for the User and for Admins and current Event managers, who read the roster and its CSV
+export (`event.read`) and promote from the Waitlist (`event.update`). See
 [Events HTTP tests](../apps/api/src/features/events/http/routes.test.ts) for examples of
 audience access, delegation, privacy, and the Board grant.
 

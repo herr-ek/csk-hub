@@ -4,8 +4,9 @@ The CSK calendar covers Events, who they are for, and where they are held. Termi
 [`GLOSSARY.md`](../../../../../GLOSSARY.md#events). The [Events schema guide](../../../../../docs/schemas/Events%20-%20DB%20Scheme.md)
 explains storage and points to the database constraints.
 This module covers what an organiser writes: the Event, its extension row, Targets, Event
-details and Locations, what each User reads: their upcoming Events and each Event page, and the
-Audience's Responses with the Absence reasons they give. Registrations and Attendance come later.
+details and Locations, what each User reads: their upcoming Events and each Event page, the
+Audience's Responses with the Absence reasons they give, and Registrations with their Waitlist.
+Attendance comes later.
 
 ## The write path
 
@@ -36,6 +37,23 @@ The following rules are enforced by the Events module:
 - Only the Event's Audience responds, through `inAudience`, and only before the Event starts;
   after that, what happened is Attendance. A Response is replaced, never removed, and every
   change sets `respondedAt`. One after `respondBy` is accepted and late.
+- Only the Audience registers, for themselves, while Registration is open: the Event is
+  Published, and it is before `respondBy` (the hard sign-up deadline in Registration mode) or
+  the start without one. Answer edits follow the same window; withdrawing stays open until the
+  start, and a Cancelled Event takes neither. Every required question needs a valid answer,
+  even to join the Waitlist; an unticked Checkbox is stored as `false`.
+- A new sign-up or a rejoin joins the back of the queue (`registeredAt`), and is confirmed only
+  when nobody waits ahead and there is room. While Registration is open, every freed place, from
+  a withdrawal, a raised capacity, a later deadline or a reinstatement, goes to the queue in order
+  (`fillOpenPlaces`). After the deadline places do not fill by themselves: a manager promotes
+  the first in line (`promoteRegistration`). A capacity never drops below the confirmed places.
+  Sign-up, withdrawal, promotion and the Event form lock the Event row first, so the headcount
+  they check holds until they write. A promotion queues a notification in its transaction that
+  names and links the Event, never the answers; promoting someone already confirmed is a no-op.
+- Registration questions are saved with the Event form. A saved question keeps its id: it may
+  be relabelled, reordered or made required, but once answered it keeps its kind and is not
+  removed, nor is a chosen option. Leaving Registration mode drops unanswered questions and is
+  refused once anyone has registered.
 - In `ResponseRequired` a reason with No is optional; only an active Absence reason can be
   picked, except the archived one the User's Response already gives. Absence reasons are archived,
   never deleted.
@@ -73,6 +91,10 @@ never surface as thrown errors.
 - Locations: `createLocation`, `updateLocation`, `archiveLocation`.
 - Responses: `respondToEvent`, which takes the responding User and returns whether the answer was
   late. Absence reasons: `createAbsenceReason`, `renameAbsenceReason`, `archiveAbsenceReason`.
+- Registrations (`registrations.ts`): `saveRegistration`, which signs the User up or saves their
+  answers and returns their status, `withdrawRegistration` and `promoteRegistration`. The
+  questions live in `registration-form.ts`; `createEvent` and `updateEvent` save them with
+  `registration.questions` and the capacity with `registration.capacity`.
 
 **Commands check no permissions.** Callers must establish authority before invoking them. The
 Audience check of `respondToEvent` is a rule of the Event, not a permission: the caller still
@@ -119,7 +141,11 @@ page; the web app shows them at `/events` and `/events/$eventId`. Their reads ar
   the viewers who may manage it (`event.read`) get that card; the read leaves the names out for
   everyone else.
 
-For delegated Response access, Registrations, or Attendance, see the
+- An Event in Registration mode shows its form, the deadline and the places left, and the viewer's
+  own status, place in the queue and answers (`registration`): never anyone else's. The Audience
+  signs up or edits with `PUT /events/{eventId}/registration` and withdraws with `DELETE`.
+
+For delegated Response access or Attendance, see the
 [deferred participation rules](../../../../../docs/authorization.md#deferred-participation-workflows).
 
 ## Management
@@ -129,14 +155,18 @@ The web app's `/events/manage` lists the Events the viewer may manage (`GET /eve
 `/events/manage/$eventId` edits it and moves it through its lifecycle (`GET /events/{eventId}/editor`,
 `PUT /events/{eventId}`, `POST /events/{eventId}/status`, `DELETE /events/{eventId}`). For Admins
 the editor read also carries every Response with its reason, comment and late flag, and who has
-not answered. The `/admin/events` pages show the same screens to Admins; `/admin/events/locations`
+not answered. Everyone who manages a Registration Event reads its roster (`GET
+/events/{eventId}/registrations`: confirmed, waitlisted in queue order, and withdrawn, flagged
+when after the deadline), downloads the confirmed Registrations as CSV (`.../registrations/export`,
+spreadsheet formulas neutralised) and promotes the next in line
+(`POST /events/{eventId}/registrations/{registrationId}/promote`). The `/admin/events` pages show the same screens to Admins; `/admin/events/locations`
 keeps the shared Locations and `/admin/events/absence-reasons` the Absence reasons.
 `/events/manage/rehearsals` is the Rehearsal schedule (`GET /events/rehearsal-schedule`, the
 preview, `POST /events/rehearsal-series`, the publish and `PUT /events/{eventId}/location`).
 
 ```text
 read-models/   one read per screen, shaped for it: list/, editor/, locations/, absence-reasons/,
-               responses/, schedule/
+               responses/, registrations/ (the roster and its CSV), schedule/
 rehearsal-schedule.ts   the schedule's preview, Series creation and publishing in its scope
 http/          the routes, and `event-input.ts`, which turns the form's body into `EventInput`
 ```
@@ -159,4 +189,6 @@ they are skipped with a warning. `test-support.ts` writes the groups the tests n
 since this feature reaches org-structure only through its entrypoint. `schema.test.ts` tests the
 database's own constraints by writing the tables directly. `http/routes.test.ts` tests the
 routes through HTTP: audience visibility, organiser and Admin scope, Responses, the lifecycle, the
-Rehearsal schedule, Locations and Absence reasons.
+Rehearsal schedule, Locations and Absence reasons. `http/registrations.test.ts` covers
+Registrations: answers, the Waitlist and its order, both deadlines, capacity changes, promotion
+and its notification, the roster and CSV, and parallel sign-ups for the last place.
