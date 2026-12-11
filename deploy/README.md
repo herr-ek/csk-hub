@@ -202,3 +202,12 @@ The `postgres_data` volume persists data across restarts and redeploys. **It is 
 it lives on the same host, and deleting the stack's volumes, host failure or a bad migration
 loses it. Backup and restore are not implemented here. Who backs up what, and how recovery
 works, must be agreed with GUD before real data is stored.
+
+## Enabling Voice capability Targets
+
+Apply the migration and deploy the updated API and web app with
+`VOICE_CAPABILITY_TARGET_WRITES=false`. Once every API instance serving the database has the
+updated audience rules, set `VOICE_CAPABILITY_TARGET_WRITES=true` for the API. The flag controls
+editor options and API writes. Development and test API processes enable it by default, and the
+deployed Compose stack defaults to `false`. The local stack enables it for browser journeys. After capability Targets have been written, keep the updated
+audience readers deployed. Older readers can interpret those Targets as having wider audiences.

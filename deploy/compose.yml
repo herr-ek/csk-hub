@@ -19,6 +19,7 @@ x-runtime-url: &runtime-url postgresql://csk_hub_app:${POSTGRES_APP_PASSWORD:?Se
 x-api-environment: &api-environment
   POSTGRES_URL: *runtime-url
   REDIS_URL: redis://redis:6379
+  VOICE_CAPABILITY_TARGET_WRITES: ${VOICE_CAPABILITY_TARGET_WRITES:-false}
   REDIS_KEY_PREFIX: ${REDIS_KEY_PREFIX:-csk-hub}
   BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Set BETTER_AUTH_URL to the public origin}
   BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}

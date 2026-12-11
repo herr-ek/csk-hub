@@ -59,7 +59,7 @@ erDiagram
 | --- | --- |
 | End follows start. Call time and response deadline cannot follow the start. A deadline requires a participation mode that collects something. | PostgreSQL checks on `event`. |
 | An extension matches the Event type. Every Event of an extensible type gets its row. | The composite foreign key enforces the match. The Events write path creates or replaces the extension. |
-| A Target specifies at least one criterion. Duplicate Group and Voice combinations are rejected, including pairs with a null criterion. | PostgreSQL check and `NULLS NOT DISTINCT` uniqueness. |
+| A Target specifies at least one criterion and at most one Voice criterion. Duplicate combinations of Group, assigned Voice family and capability are rejected, including nulls. | PostgreSQL check and `NULLS NOT DISTINCT` uniqueness. |
 | An Event cannot change to a mode that would strand its Responses, Registrations, or questions. | `event_participation_mode_change_check` trigger. |
 | A Response write requires a Published Event in a response mode. Strict mode permits Yes or No, with a reason required for No. | `event_response_check` trigger, plus checks limiting a Response to one reason and reasons to No. |
 | The responder belongs to the Audience and the Event has yet to start. | The Events Response command. |
@@ -68,10 +68,12 @@ erDiagram
 
 With no Targets, an Event is for every active User, including Users without a Choir
 Membership. Match any Target, and require both criteria when a Target includes a Group
-and a Voice family. The Audience uses effective Membership, including appointment grants,
+and a Voice criterion. The Audience uses effective Membership, including appointment grants,
 on the Stockholm date of the Event start. Before the start, a Membership that has already
 ended stops granting access. From the start onward, the historical Membership preserves
-viewing after departure, including for multi-day Events.
+viewing after departure, including for multi-day Events. A capability Target uses the current
+self-reported Voice division for both future and past Events. A Group scope still requires the
+same dated Membership.
 
 Published and Cancelled Events appear on the calendar. Drafts are accessed through
 management. Audience members can respond to a Published Event in a Response mode until
