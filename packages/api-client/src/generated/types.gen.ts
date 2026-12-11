@@ -4635,6 +4635,10 @@ export type ExportEventRegistrationsData = {
 
 export type ExportEventRegistrationsErrors = {
     /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
      * No active signed-in User.
      */
     401: ApiError;
