@@ -268,6 +268,10 @@ export type DirectoryMember = {
     name: string;
     username: string | null;
     image: string | null;
+    /**
+     * The member's Association membership status; null without one, as for an external Dirigent.
+     */
+    associationStatus: 'active' | 'passive' | 'former' | null;
     choirs: Array<{
         id: string;
         name: string;
@@ -307,6 +311,10 @@ export type MemberProfile = {
      */
     email: string | null;
     isOwn: boolean;
+    /**
+     * The member's Association membership status; null without one, as for an external Dirigent.
+     */
+    associationStatus: 'active' | 'passive' | 'former' | null;
     /**
      * Self-reported voices the member can sing.
      */
@@ -892,10 +900,21 @@ export type EventEditor = {
             reasonText: string | null;
             respondedAt: string;
             late: boolean;
+            /**
+             * The person's Association membership status today; null without one.
+             */
+            associationStatus: 'active' | 'passive' | 'former' | null;
         }>;
+        /**
+         * Everyone in the Audience who has not answered, Passive and Former members included.
+         */
         notAnswered: Array<{
             id: string;
             name: string;
+            /**
+             * The person's Association membership status today; null without one.
+             */
+            associationStatus: 'active' | 'passive' | 'former' | null;
         }>;
     } | null;
 };
@@ -1260,11 +1279,15 @@ export type ChoirStructure = {
 };
 
 /**
- * An active User as the Admin pages' pickers and rosters show them. Sorted by name.
+ * A User who is not deactivated, as the Admin pages' pickers and rosters show them. Sorted by name.
  */
 export type OrganisationPerson = {
     id: string;
     name: string;
+    /**
+     * Null without an Association membership, as for an external Dirigent.
+     */
+    associationStatus: 'active' | 'passive' | 'former' | null;
     choirs: Array<{
         id: string;
         name: string;
