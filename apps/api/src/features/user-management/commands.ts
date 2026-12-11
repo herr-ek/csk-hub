@@ -74,18 +74,18 @@ async function run(action: string, operation: () => Promise<unknown>): Promise<U
   }
 }
 
-export async function activateUserCommand(context: UserAdministration, userId: string) {
+export async function reactivateUserCommand(context: UserAdministration, userId: string) {
   const target = await getUser(context.database, userId)
   if (!target) return refuse("user-not-found")
-  if (!target.banned) return refuse("already-active")
-  return run("activate", () => context.authApi.unbanUser({ headers: context.headers, body: { userId: target.id } }))
+  if (!target.banned) return refuse("not-deactivated")
+  return run("reactivate", () => context.authApi.unbanUser({ headers: context.headers, body: { userId: target.id } }))
 }
 
 export async function deactivateUserCommand(context: UserAdministration, userId: string) {
   const target = await getUser(context.database, userId)
   if (!target) return refuse("user-not-found")
   if (target.id === context.actorId) return refuse("cannot-change-self")
-  if (target.banned) return refuse("already-inactive")
+  if (target.banned) return refuse("already-deactivated")
   if (await isLastAdmin(context.database, target, true)) return refuse("last-admin")
   return run("deactivate", () =>
     context.authApi.banUser({

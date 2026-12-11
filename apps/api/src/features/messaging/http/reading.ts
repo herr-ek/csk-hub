@@ -20,7 +20,7 @@ const InboxSchema = z
         preview: z.string().nullable(),
         sentAt: instant(),
         unreadCount: z.int(),
-        canSend: z.boolean().openapi({ description: "False after departure or when the other member is inactive." })
+        canSend: z.boolean().openapi({ description: "False after departure or when the other member is deactivated." })
       })
     )
   })

@@ -10,7 +10,7 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import type { UserListItem } from "./queries"
 import { UserActions } from "./UserActions"
 
-type UserStatusFilter = "active" | "inactive" | "all"
+type UserStatusFilter = "active" | "deactivated" | "all"
 
 /** A row of the user list: an administered User with their join date parsed. */
 
@@ -29,8 +29,8 @@ export function UserList({ users }: { users: UserListItem[] }) {
   const [status, setStatus] = useState<UserStatusFilter>("active")
   const normalizedQuery = query.trim().toLocaleLowerCase()
   const visibleUsers = users.filter((user) => {
-    if (status === "active" && user.inactive) return false
-    if (status === "inactive" && !user.inactive) return false
+    if (status === "active" && user.deactivated) return false
+    if (status === "deactivated" && !user.deactivated) return false
     return !normalizedQuery || `${user.name} ${user.email}`.toLocaleLowerCase().includes(normalizedQuery)
   })
 
@@ -45,7 +45,7 @@ export function UserList({ users }: { users: UserListItem[] }) {
           {t("status")}
           <NativeSelect value={status} onChange={(event) => setStatus(event.target.value as UserStatusFilter)}>
             <NativeSelectOption value="active">{t("active")}</NativeSelectOption>
-            <NativeSelectOption value="inactive">{t("inactive")}</NativeSelectOption>
+            <NativeSelectOption value="deactivated">{t("deactivated")}</NativeSelectOption>
             <NativeSelectOption value="all">{t("all")}</NativeSelectOption>
           </NativeSelect>
         </label>
@@ -99,8 +99,8 @@ export function UserList({ users }: { users: UserListItem[] }) {
                     </TableCell>
                     <TableCell>{roleLabel(user.role) || "—"}</TableCell>
                     <TableCell>
-                      <Badge variant={user.inactive ? "secondary" : hasPassword ? "default" : "outline"}>
-                        {user.inactive ? t("inactiveStatus") : hasPassword ? t("activeStatus") : t("pending")}
+                      <Badge variant={user.deactivated ? "secondary" : hasPassword ? "default" : "outline"}>
+                        {user.deactivated ? t("deactivatedStatus") : hasPassword ? t("activeStatus") : t("pending")}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -111,7 +111,7 @@ export function UserList({ users }: { users: UserListItem[] }) {
                         userId={user.id}
                         userName={user.name}
                         email={user.email}
-                        inactive={user.inactive ?? false}
+                        deactivated={user.deactivated ?? false}
                         hasPassword={hasPassword}
                         role={user.role ?? USER_ROLE}
                       />

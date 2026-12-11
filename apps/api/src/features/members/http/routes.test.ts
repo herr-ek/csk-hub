@@ -33,8 +33,8 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
     const tag = unique()
     const viewer = await signedIn({ name: `Viewer ${tag}` })
     const alto = await hub.createMember({ name: `Alto ${tag}` })
-    const inactive = await hub.createMember({ name: `Gone ${tag}` })
-    await hub.setAccount(inactive.id, { banned: true })
+    const deactivated = await hub.createMember({ name: `Gone ${tag}` })
+    await hub.setAccount(deactivated.id, { banned: true })
     const choir = success(
       await createChoir(t.db, {
         name: `KK${tag}`,
@@ -133,12 +133,12 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
     ).toMatchObject({ capabilities: [] })
   })
 
-  test("hides inactive and unknown members behind 404", async () => {
+  test("hides deactivated and unknown members behind 404", async () => {
     const viewer = await signedIn()
-    const inactive = await hub.createMember()
-    await hub.setAccount(inactive.id, { banned: true })
+    const deactivated = await hub.createMember()
+    await hub.setAccount(deactivated.id, { banned: true })
 
-    for (const memberId of [inactive.id, crypto.randomUUID(), "missing"]) {
+    for (const memberId of [deactivated.id, crypto.randomUUID(), "missing"]) {
       const profile = await getMemberProfile({ client: viewer.client, path: { memberId } })
       const save = await updateProfile({ client: viewer.client, path: { memberId }, body: { voices: [] } })
       expect(profile.response?.status).toBe(404)

@@ -19,10 +19,10 @@ import {
   requireMember
 } from "@/core/http"
 import {
-  activateUserCommand,
   changeUserRoleCommand,
   deactivateUserCommand,
   eraseUserCommand,
+  reactivateUserCommand,
   resendInvitationCommand,
   type UserAdministration,
   type UserCommandResult
@@ -41,7 +41,7 @@ const AdministeredUserSchema = z
     emailVerified: z.boolean(),
     hasPassword: z.boolean().openapi({ description: "False until the User completes activation." }),
     role: z.string().nullable(),
-    inactive: z.boolean().nullable(),
+    deactivated: z.boolean().nullable(),
     createdAt: instant()
   })
   .openapi("AdministeredUser")
@@ -166,7 +166,7 @@ const importUsersRoute = createRoute({
   }
 })
 
-const activateUserRoute = command("activate", "activateUser", "Reactivates an inactive User. Admins only.")
+const reactivateUserRoute = command("reactivate", "reactivateUser", "Reactivates a Deactivated User. Admins only.")
 
 const deactivateUserRoute = command(
   "deactivate",
@@ -178,7 +178,7 @@ const eraseUserRoute = createRoute({
   method: "post",
   path: "/users/{userId}/erase",
   operationId: "eraseUser",
-  summary: "Erases an inactive User. The confirmation must read `delete <name>`.",
+  summary: "Erases a Deactivated User. The confirmation must read `delete <name>`.",
   tags: ["users"],
   request: {
     params: userParams,
@@ -264,8 +264,8 @@ export const usersRouter = $(createRouter<UsersEnv>().use("/users/*", requireMem
     }
     return c.json({ created, emailFailed, failed }, 200)
   })
-  .openapi(activateUserRoute, async (c) =>
-    answer(c, await activateUserCommand(c.var.administration, c.req.valid("param").userId))
+  .openapi(reactivateUserRoute, async (c) =>
+    answer(c, await reactivateUserCommand(c.var.administration, c.req.valid("param").userId))
   )
   .openapi(deactivateUserRoute, async (c) =>
     answer(c, await deactivateUserCommand(c.var.administration, c.req.valid("param").userId))

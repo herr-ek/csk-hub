@@ -195,7 +195,7 @@ export async function listPositionSlots(database: Database, year: number, today:
             appointmentId: appointment.id,
             userId: appointment.userId,
             name,
-            inactive: banned === true,
+            deactivated: banned === true,
             startDate: appointment.startDate as IsoDate,
             endDate: appointment.endDate as IsoDate | null
           }))
@@ -228,7 +228,7 @@ export async function isYearSetUp(database: Database, year: number) {
 
 /**
  * Every committee of a year with its independent members, then the ongoing Groups: continuing committees
- * and active Other Groups. A committee whose year is not set up is listed without a Group. Inactive Users
+ * and active Other Groups. A committee whose year is not set up is listed without a Group. Deactivated Users
  * are left out, except in a finished year.
  */
 export async function listCommittees(database: Database, year: number, today: IsoDate): Promise<Committee[]> {
@@ -253,7 +253,7 @@ export async function listCommittees(database: Database, year: number, today: Is
     members.filter(
       (member) =>
         member.groupId === id &&
-        (annual && finished ? true : !member.inactive && tenureStatus(member, today) !== "ended")
+        (annual && finished ? true : !member.deactivated && tenureStatus(member, today) !== "ended")
     )
   return [
     ...COMMITTEE_TYPES.map((type): Committee => {
@@ -303,7 +303,7 @@ async function listRosterMembers(database: Database, groupIds: string[], choirsO
           .orderBy(asc(group.name))
   return rows.map(({ membership, name, banned }) => ({
     groupId: membership.groupId,
-    inactive: banned === true,
+    deactivated: banned === true,
     membershipId: membership.id,
     userId: membership.userId,
     name,
@@ -342,7 +342,7 @@ export async function getGigGroup(database: Database, groupId: string, today: Is
     id: row.id,
     name: row.name ?? "",
     active: row.active,
-    members: members.filter((member) => !member.inactive && tenureStatus(member, today) !== "ended"),
+    members: members.filter((member) => !member.deactivated && tenureStatus(member, today) !== "ended"),
     leader: {
       key: `${PositionCode.GigLeader}:${row.id}`,
       positionCode: PositionCode.GigLeader,
@@ -355,7 +355,7 @@ export async function getGigGroup(database: Database, groupId: string, today: Is
         appointmentId: appointment.id,
         userId: appointment.userId,
         name,
-        inactive: banned === true,
+        deactivated: banned === true,
         startDate: appointment.startDate as IsoDate,
         endDate: appointment.endDate as IsoDate | null
       }))
@@ -380,7 +380,7 @@ export async function listGigGroups(database: Database, today: IsoDate): Promise
     name: row.name ?? "",
     active: row.active,
     voices: members
-      .filter((member) => member.groupId === row.id && !member.inactive && tenureStatus(member, today) === "current")
+      .filter((member) => member.groupId === row.id && !member.deactivated && tenureStatus(member, today) === "current")
       .flatMap(({ voice }) => (voice ? [voice] : []))
   }))
 }

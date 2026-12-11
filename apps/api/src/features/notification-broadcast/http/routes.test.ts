@@ -27,7 +27,7 @@ describeWithDatabase("Admin broadcasts over HTTP", database, (t) => {
     expect(h.delivery.scheduled).toBe(0)
   })
 
-  test("finds active subscribers and excludes an inactive subscriber", async () => {
+  test("finds active subscribers and excludes a deactivated subscriber", async () => {
     const { cookie } = await h.signedIn({ role: "admin" })
     const subscriber = await h.signedIn({ name: "Broadcast Petra" })
     await h.createMember({ name: "Broadcast Pia" })

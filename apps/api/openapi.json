@@ -1578,7 +1578,7 @@
                 },
                 "canSend": {
                   "type": "boolean",
-                  "description": "False after departure or when the other member is inactive."
+                  "description": "False after departure or when the other member is deactivated."
                 }
               },
               "required": [
@@ -1771,13 +1771,13 @@
               "MESSAGE_TOO_LONG",
               "SIGN_IN_REQUIRED",
               "RECIPIENT_REQUIRED",
-              "RECIPIENT_INACTIVE",
+              "RECIPIENT_DEACTIVATED",
               "IDEMPOTENCY_KEY_REQUIRED",
               "IDEMPOTENCY_KEY_REUSED",
               "SELF_RECIPIENT",
               "CONVERSATION_SEND_FORBIDDEN",
               "GROUP_MANAGEMENT_FORBIDDEN",
-              "CONVERSATION_RECIPIENT_INACTIVE",
+              "CONVERSATION_RECIPIENT_DEACTIVATED",
               "CONVERSATION_UNAVAILABLE",
               "CONVERSATION_VIEW_FORBIDDEN",
               "CONVERSATION_NOT_FOUND",
@@ -4998,7 +4998,7 @@
           "name": {
             "type": "string"
           },
-          "inactive": {
+          "deactivated": {
             "type": "boolean"
           },
           "startDate": {
@@ -5016,7 +5016,7 @@
           "appointmentId",
           "userId",
           "name",
-          "inactive",
+          "deactivated",
           "startDate",
           "endDate"
         ]
@@ -6486,7 +6486,7 @@
             "type": "string",
             "nullable": true
           },
-          "inactive": {
+          "deactivated": {
             "type": "boolean",
             "nullable": true
           },
@@ -6503,7 +6503,7 @@
           "emailVerified",
           "hasPassword",
           "role",
-          "inactive",
+          "deactivated",
           "createdAt"
         ]
       },
@@ -6720,8 +6720,8 @@
           "code": {
             "type": "string",
             "enum": [
-              "ALREADY_ACTIVE",
-              "ALREADY_INACTIVE",
+              "NOT_DEACTIVATED",
+              "ALREADY_DEACTIVATED",
               "ALREADY_ACTIVATED",
               "CANNOT_CHANGE_SELF",
               "LAST_ADMIN",
@@ -7339,7 +7339,7 @@
     "/api/v1/account/push-subscriptions/remove": {
       "post": {
         "operationId": "removePushSubscription",
-        "summary": "Removes the caller's own binding for a push endpoint, as on disabling notifications or signing out. A signed-in User who has become inactive may still remove theirs.",
+        "summary": "Removes the caller's own binding for a push endpoint, as on disabling notifications or signing out. A signed-in User who has become deactivated may still remove theirs.",
         "description": "Sent as POST so the endpoint, a bearer-like secret, stays out of URLs and logs.",
         "tags": [
           "account"
@@ -8078,7 +8078,7 @@
             }
           },
           "409": {
-            "description": "Messaging codes: `RECIPIENT_INACTIVE`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_INACTIVE`.",
+            "description": "Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8364,7 +8364,7 @@
             }
           },
           "409": {
-            "description": "Messaging codes: `RECIPIENT_INACTIVE`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_INACTIVE`.",
+            "description": "Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8586,7 +8586,7 @@
             }
           },
           "409": {
-            "description": "Messaging codes: `RECIPIENT_INACTIVE`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_INACTIVE`.",
+            "description": "Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13583,10 +13583,10 @@
         }
       }
     },
-    "/api/v1/users/{userId}/activate": {
+    "/api/v1/users/{userId}/reactivate": {
       "post": {
-        "operationId": "activateUser",
-        "summary": "Reactivates an inactive User. Admins only.",
+        "operationId": "reactivateUser",
+        "summary": "Reactivates a Deactivated User. Admins only.",
         "tags": [
           "users"
         ],
@@ -13776,7 +13776,7 @@
     "/api/v1/users/{userId}/erase": {
       "post": {
         "operationId": "eraseUser",
-        "summary": "Erases an inactive User. The confirmation must read `delete <name>`.",
+        "summary": "Erases a Deactivated User. The confirmation must read `delete <name>`.",
         "tags": [
           "users"
         ],

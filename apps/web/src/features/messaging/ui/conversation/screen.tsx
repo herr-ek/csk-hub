@@ -120,7 +120,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
         </div>
         {!conversation.canSend ? (
           <p className="mt-1 text-sm text-muted-foreground md:basis-full max-md:col-span-3 max-md:justify-self-center max-md:rounded-full max-md:bg-background/80 max-md:px-3 max-md:text-xs">
-            {t(conversation.kind === "group" ? "leftGroup" : "otherMemberInactive")}
+            {t(conversation.kind === "group" ? "leftGroup" : "otherMemberDeactivated")}
           </p>
         ) : null}
       </div>

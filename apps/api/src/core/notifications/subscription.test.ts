@@ -67,7 +67,7 @@ if (process.env.CSK_NOTIFICATION_TEST_FILE !== import.meta.path) {
       }
     })
 
-    test("inactive Users are excluded from every delivery operation and the picker", async () => {
+    test("deactivated Users are excluded from every delivery operation and the picker", async () => {
       await subscribe(t.db, firstUser, subscription)
       await t.db.update(user).set({ banned: true }).where(eq(user.id, firstUser))
       for (const send of [

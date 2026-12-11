@@ -27,16 +27,16 @@ obtainable only this way; there is no public sign-up. An Invite creates the User
 immediately — it is an action, not a pending object that can be cancelled.
 _Avoid_: Registration, sign-up, enrolment
 
-**Inactive User**:
-A User whose access has been withdrawn — typically because they have left the
-organisation. They cannot sign in and are hidden from the default User list, but the
-record survives so that historical participation remains intact. The ordinary outcome of
-leaving.
-_Avoid_: Deleted, banned, archived, disabled
+**Deactivated User**:
+A User whose Hub access an Admin has withdrawn. They cannot sign in and are hidden from the
+default User list, but the record survives so that historical participation remains intact.
+Only a Former member or a User without an Association membership can be deactivated; leaving
+CSK does not deactivate anyone by itself.
+_Avoid_: Inactive, deleted, banned, archived, disabled
 
 **Erasure**:
 The permanent destruction of a User's record at their request, under GDPR. Distinct
-from becoming an Inactive User: erasure is irreversible, removes the User's identity
+from becoming a Deactivated User: erasure is irreversible, removes the User's identity
 from retained Messages while preserving shared Conversation history.
 _Avoid_: Delete, purge, GDPR-delete
 

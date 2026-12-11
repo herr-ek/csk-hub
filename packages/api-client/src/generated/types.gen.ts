@@ -413,7 +413,7 @@ export type Inbox = {
         sentAt: string;
         unreadCount: number;
         /**
-         * False after departure or when the other member is inactive.
+         * False after departure or when the other member is deactivated.
          */
         canSend: boolean;
     }>;
@@ -470,7 +470,7 @@ export type MessagingError = {
     /**
      * Stable Messaging failure code. Clients must tolerate unknown codes.
      */
-    code: 'GROUP_NAME_INVALID' | 'GROUP_MEMBERS_TOO_MANY' | 'BLANK_MESSAGE' | 'MESSAGE_TOO_LONG' | 'SIGN_IN_REQUIRED' | 'RECIPIENT_REQUIRED' | 'RECIPIENT_INACTIVE' | 'IDEMPOTENCY_KEY_REQUIRED' | 'IDEMPOTENCY_KEY_REUSED' | 'SELF_RECIPIENT' | 'CONVERSATION_SEND_FORBIDDEN' | 'GROUP_MANAGEMENT_FORBIDDEN' | 'CONVERSATION_RECIPIENT_INACTIVE' | 'CONVERSATION_UNAVAILABLE' | 'CONVERSATION_VIEW_FORBIDDEN' | 'CONVERSATION_NOT_FOUND' | 'READ_POSITION_INVALID';
+    code: 'GROUP_NAME_INVALID' | 'GROUP_MEMBERS_TOO_MANY' | 'BLANK_MESSAGE' | 'MESSAGE_TOO_LONG' | 'SIGN_IN_REQUIRED' | 'RECIPIENT_REQUIRED' | 'RECIPIENT_DEACTIVATED' | 'IDEMPOTENCY_KEY_REQUIRED' | 'IDEMPOTENCY_KEY_REUSED' | 'SELF_RECIPIENT' | 'CONVERSATION_SEND_FORBIDDEN' | 'GROUP_MANAGEMENT_FORBIDDEN' | 'CONVERSATION_RECIPIENT_DEACTIVATED' | 'CONVERSATION_UNAVAILABLE' | 'CONVERSATION_VIEW_FORBIDDEN' | 'CONVERSATION_NOT_FOUND' | 'READ_POSITION_INVALID';
 };
 
 export type ConversationRef = {
@@ -1372,7 +1372,7 @@ export type SlotHolder = {
     appointmentId: string;
     userId: string;
     name: string;
-    inactive: boolean;
+    deactivated: boolean;
     startDate: string;
     /**
      * Exclusive.
@@ -1768,7 +1768,7 @@ export type AdministeredUser = {
      */
     hasPassword: boolean;
     role: string | null;
-    inactive: boolean | null;
+    deactivated: boolean | null;
     createdAt: string;
 };
 
@@ -1826,7 +1826,7 @@ export type UserNotFound = {
 };
 
 export type UserCommandViolation = {
-    code: 'ALREADY_ACTIVE' | 'ALREADY_INACTIVE' | 'ALREADY_ACTIVATED' | 'CANNOT_CHANGE_SELF' | 'LAST_ADMIN' | 'DEACTIVATE_FIRST' | 'CONFIRMATION_MISMATCH';
+    code: 'NOT_DEACTIVATED' | 'ALREADY_DEACTIVATED' | 'ALREADY_ACTIVATED' | 'CANNOT_CHANGE_SELF' | 'LAST_ADMIN' | 'DEACTIVATE_FIRST' | 'CONFIRMATION_MISMATCH';
 };
 
 export type UserErasure = {
@@ -2522,7 +2522,7 @@ export type StartConversationErrors = {
      */
     404: MessagingError;
     /**
-     * Messaging codes: `RECIPIENT_INACTIVE`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_INACTIVE`.
+     * Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.
      */
     409: MessagingError;
     /**
@@ -2669,7 +2669,7 @@ export type SendMessageErrors = {
      */
     404: MessagingError;
     /**
-     * Messaging codes: `RECIPIENT_INACTIVE`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_INACTIVE`.
+     * Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.
      */
     409: MessagingError;
     /**
@@ -2760,7 +2760,7 @@ export type AddGroupConversationMembersErrors = {
      */
     404: MessagingError;
     /**
-     * Messaging codes: `RECIPIENT_INACTIVE`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_INACTIVE`.
+     * Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.
      */
     409: MessagingError;
     /**
@@ -5386,16 +5386,16 @@ export type ImportUsersResponses = {
 
 export type ImportUsersResponse = ImportUsersResponses[keyof ImportUsersResponses];
 
-export type ActivateUserData = {
+export type ReactivateUserData = {
     body?: never;
     path: {
         userId: string;
     };
     query?: never;
-    url: '/api/v1/users/{userId}/activate';
+    url: '/api/v1/users/{userId}/reactivate';
 };
 
-export type ActivateUserErrors = {
+export type ReactivateUserErrors = {
     /**
      * The request failed validation.
      */
@@ -5426,16 +5426,16 @@ export type ActivateUserErrors = {
     500: UserAdministrationUnavailable;
 };
 
-export type ActivateUserError = ActivateUserErrors[keyof ActivateUserErrors];
+export type ReactivateUserError = ReactivateUserErrors[keyof ReactivateUserErrors];
 
-export type ActivateUserResponses = {
+export type ReactivateUserResponses = {
     /**
      * Done.
      */
     204: void;
 };
 
-export type ActivateUserResponse = ActivateUserResponses[keyof ActivateUserResponses];
+export type ReactivateUserResponse = ReactivateUserResponses[keyof ReactivateUserResponses];
 
 export type DeactivateUserData = {
     body?: never;

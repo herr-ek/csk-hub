@@ -158,6 +158,6 @@ for the contract in [`http/schemas.ts`](http/schemas.ts). A refused command answ
 `OrgStructureViolation` as the code (`group-name-taken` travels as `GROUP_NAME_TAKEN`). Admin forms send
 an inclusive `lastDay`; the routes store the day after.
 
-Inactive Users are left out of current rosters, counts and pickers, and stay in a finished year. An
-Inactive holder is shown as such with a way to replace them, because they still hold the Position.
+Deactivated Users are left out of current rosters, counts and pickers, and stay in a finished year. An
+Deactivated holder is shown as such with a way to replace them, because they still hold the Position.
 Missing Voices, Choirs and holders are reminders and never refuse a change.
