@@ -434,7 +434,7 @@
     "confirmAndSendInvites": "Bekräfta och skicka inbjudningar",
     "reactivate": "Återaktivera",
     "reactivateDescription": "Detta återställer medlemmens åtkomst så att de kan logga in på {appName} igen.",
-    "memberActivated": "Medlem återaktiverad",
+    "memberReactivated": "Medlem återaktiverad",
     "memberCanSignIn": "{memberName} kan logga in igen.",
     "deactivate": "Inaktivera",
     "deactivateDescription": "Detta hindrar medlemmen från att logga in. Kontot och historiken behålls och en administratör kan återställa åtkomsten senare.",
@@ -1557,7 +1557,6 @@
     "home": "Till startsidan"
   },
   "AssociationStatus": {
-    "label": "Medlemsstatus",
     "active": "Aktiv medlem",
     "passive": "Passiv medlem",
     "former": "Före detta medlem",

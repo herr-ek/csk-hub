@@ -434,7 +434,7 @@
     "confirmAndSendInvites": "Bestätigen und Einladungen senden",
     "reactivate": "Reaktivieren",
     "reactivateDescription": "Dadurch wird der Zugriff des Mitglieds wiederhergestellt, damit es sich erneut bei {appName} anmelden kann.",
-    "memberActivated": "Mitglied reaktiviert",
+    "memberReactivated": "Mitglied reaktiviert",
     "memberCanSignIn": "{memberName} kann sich wieder anmelden.",
     "deactivate": "Deaktivieren",
     "deactivateDescription": "Dadurch kann sich das Mitglied nicht mehr anmelden. Konto und Verlauf bleiben erhalten; ein Administrator kann den Zugriff später wiederherstellen.",
@@ -1557,7 +1557,6 @@
     "home": "Zur Startseite"
   },
   "AssociationStatus": {
-    "label": "Mitgliedsstatus",
     "active": "Aktives Mitglied",
     "passive": "Passives Mitglied",
     "former": "Ehemaliges Mitglied",
