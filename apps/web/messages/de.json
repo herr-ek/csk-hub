@@ -744,6 +744,11 @@
     "groupUpdateFailed": "Die Unterhaltung konnte nicht aktualisiert werden. Bitte versuche es erneut."
   },
   "MemberProfiles": {
+    "loadingMoreMembers": "Weitere Mitglieder werden geladen…",
+    "retryLoadingMembers": "Mitglieder erneut laden",
+    "rosterView": "Liste",
+    "viewMode": "Ansicht",
+    "tileView": "Kacheln",
     "directoryTitle": "Mitglieder",
     "directoryDescription": "Lerne die Menschen kennen, die CSK ausmachen.",
     "searchLabel": "Mitglied finden",

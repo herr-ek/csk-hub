@@ -8,9 +8,14 @@ import { Input } from "@/shared/ui/base/input"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { MemberAvatar } from "@/shared/ui/member-avatar"
 import { DirectorySearchButton, DirectorySearchForm } from "./DirectorySearchButton"
+import { PrototypeDirectoryScreen } from "./PrototypeDirectoryScreen"
 import { type DirectorySearch, directoryQuery } from "./queries"
 
 export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
+  return import.meta.env.DEV ? <PrototypeDirectoryScreen search={search} /> : <DirectoryScreen search={search} />
+}
+
+function DirectoryScreen({ search }: { search: DirectorySearch }) {
   const {
     data: { items: members, query, page, totalPages, total }
   } = useSuspenseQuery(directoryQuery(search))
