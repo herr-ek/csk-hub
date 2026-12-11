@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "9",
   "dialect": "postgres",
-  "id": "0d12727c-9ee0-4c87-9cd2-c44ba758296b",
+  "id": "5626e5f1-763c-43ee-808b-fbbe4d0406c4",
   "prevIds": [
     "30862dc4-b713-4e58-a462-fdad3f6670fd",
     "c5e7dd0b-e3ae-43a7-8b52-c920a70a5355"
@@ -37,6 +37,24 @@
       ],
       "reads": [
         "n|tbl|public.event",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "event_registration",
+        "withdrawn_after_deadline"
+      ],
+      "writes": [
+        "s|col|public.event_registration.withdrawn_after_deadline",
+        "n|col|public.event_registration.withdrawn_after_deadline",
+        "e|col|public.event_registration.withdrawn_after_deadline"
+      ],
+      "reads": [
+        "n|tbl|public.event_registration",
         "n|sch|public"
       ]
     },
@@ -95,6 +113,22 @@
         "notNull": false,
         "dimensions": 0,
         "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "event_registration",
+        "name": "withdrawn_after_deadline",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
         "generated": null,
         "identity": null,
         "entityType": "columns"

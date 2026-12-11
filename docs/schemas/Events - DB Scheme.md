@@ -63,7 +63,7 @@ erDiagram
 | An Event cannot change to a mode that would strand its Responses, Registrations, or questions. | `event_participation_mode_change_check` trigger. |
 | A Response write requires a Published Event in a response mode. Strict mode permits Yes or No, with a reason required for No. | `event_response_check` trigger, plus checks limiting a Response to one reason and reasons to No. |
 | The responder belongs to the Audience and the Event has yet to start. | The Events Response command. |
-| A Registration belongs to an Event in Registration mode. An active one (Registered or Waitlisted) requires a Published Event. | `event_registration_check` trigger, replaced in the [capacity migration](../../apps/api/drizzle/20261211112150_event-registration-capacity/migration.sql). |
+| A Registration belongs to an Event in Registration mode. An active one (Registered or Waitlisted) requires a Published Event. | `event_registration_check` trigger, replaced in the [capacity migration](../../apps/api/drizzle/20261211114020_event-registration-capacity/migration.sql). |
 | A capacity is positive and only set in Registration mode. | `event_registration_capacity_check`. |
 | Confirmed Registrations never exceed the capacity, and places go to the Waitlist in sign-up order. | The Events Registration commands, which lock the Event row. |
 
