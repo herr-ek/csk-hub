@@ -1263,6 +1263,7 @@
   "Realtime": {
     "groupMessage": "{sender} · {conversation}",
     "newMessage": "New Message",
+    "newPost": "New Post",
     "notification": "Notification",
     "open": "Open"
   },
