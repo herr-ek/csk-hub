@@ -996,7 +996,7 @@ export type AbsenceReasonInput = {
 
 export type RehearsalSchedule = {
     /**
-     * The active Choirs, unsorted.
+     * The active Choirs the caller may schedule, unsorted.
      */
     choirs: Array<{
         id: string;
@@ -1023,6 +1023,10 @@ export type RehearsalSchedule = {
      * Today in Europe/Stockholm, the earliest day a Series may start.
      */
     today: string;
+    /**
+     * May generate a Series and publish Drafts in bulk.
+     */
+    canManageSeries: boolean;
 };
 
 export type RehearsalSeriesPreview = {
