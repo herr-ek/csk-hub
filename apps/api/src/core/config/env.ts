@@ -7,10 +7,7 @@ function emptyAsUnset<T extends z.ZodType>(schema: T) {
 
 const envSchema = z
   .object({
-    ENVIRONMENT: z.enum(["development", "test", "preview", "production"]).default("development"),
-    VERCEL_ENV: z.enum(["development", "preview", "production"]).optional(),
-    VERCEL_URL: z.string().min(1).optional(),
-    VERCEL_BRANCH_URL: z.string().min(1).optional(),
+    ENVIRONMENT: z.enum(["development", "test", "production"]).default("development"),
 
     POSTGRES_URL: z.string(),
 
@@ -67,8 +64,7 @@ const envSchema = z
   })
 
 function readEnv() {
-  const environment = process.env.ENVIRONMENT ?? process.env.VERCEL_ENV
-  const parsed = envSchema.safeParse({ ...process.env, ENVIRONMENT: environment })
+  const parsed = envSchema.safeParse(process.env)
   if (!parsed.success) {
     console.error("❌ Invalid environment variables:", JSON.stringify(z.treeifyError(parsed.error), null, 2))
     process.exit(1)

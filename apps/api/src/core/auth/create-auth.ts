@@ -10,7 +10,7 @@ import { oauthDisabledPaths } from "./oauth/provider"
 
 export type AuthSettings = {
   database: Database
-  baseURL: NonNullable<BetterAuthOptions["baseURL"]>
+  baseURL: string
   /** Production requires email verification and omits Better Auth's test utilities. */
   production: boolean
   /** Lets OIDC clients register plain-HTTP loopback callbacks, for local development only. */
@@ -35,9 +35,8 @@ export type AuthSettings = {
  * own prefix is turned off and Secure is set directly. Plain-HTTP local development keeps the
  * unprefixed names.
  */
-export function hostOnlyCookies(baseURL: AuthSettings["baseURL"]): BetterAuthOptions["advanced"] {
-  const https = typeof baseURL === "string" ? baseURL.startsWith("https://") : baseURL.protocol === "https"
-  if (!https) return {}
+export function hostOnlyCookies(baseURL: string): BetterAuthOptions["advanced"] {
+  if (!baseURL.startsWith("https://")) return {}
   return {
     useSecureCookies: false,
     cookiePrefix: "__Host-better-auth",

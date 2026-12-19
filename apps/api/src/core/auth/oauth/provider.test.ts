@@ -159,18 +159,6 @@ describe.skipIf(!database)("Hub OIDC provider", () => {
     return request("/oauth2/userinfo", undefined, "", `Bearer ${token}`)
   }
 
-  test("discovery metadata uses the allowed preview request host and auth path", async () => {
-    const deployment = "https://deployment.example.test"
-    const branch = "branch.example.test"
-    const preview = betterAuth({
-      ...auth.options,
-      baseURL: { allowedHosts: [new URL(deployment).host, branch], fallback: deployment, protocol: "https" },
-      plugins: [...createAuthPlugins(t.db, true, createTestMailer().mailer)]
-    })
-    const metadata = await preview.api.getOpenIdConfig({ headers: new Headers({ host: branch }) })
-    expect(metadata.issuer).toBe(`https://${branch}/api/auth`)
-  })
-
   test("shared Admin management, fresh permissions, rotation, disabling and discovery", async () => {
     const first = await account("admin")
     const second = await account("admin")
